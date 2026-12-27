@@ -74,8 +74,9 @@
 .stamina-text > p { color: var(--soft); }
 .stamina-text > p strong { color: var(--ink); }
 .stamina-text > p .certain { display: block; }
-.inline { display: grid; grid-template-columns: minmax(0, 130px) max-content; justify-content: start; gap: 8px; margin-top: 20px; }
-.inline label { grid-column: 1 / -1; color: var(--soft); font-size: 14px !important; }
+.inline { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+:is(.app, .overlay) .inline input { flex: 0 1 78px; width: 0; }
+.inline label { flex: 1 0 100%; color: var(--soft); font-size: 14px !important; }
 .ask { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--hot); display: flex; flex-wrap: wrap; gap: 10px; }
 .ask p { flex: 1 1 100%; }
 
