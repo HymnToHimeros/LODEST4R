@@ -1,4 +1,5 @@
 import { isNewer } from "./pack";
+import { STYLE_IDS } from "./types";
 import type {
   Account, AccountData, AppState, CardId, GamePack, Leak, LinkGrant, Settings, StaminaEntry,
 } from "./types";
@@ -17,7 +18,7 @@ export function newState(): AppState {
     leaks: [],
     grants: [],
     settings: {
-      style: "sharp",
+      style: "midnight",
       showLeaks: false,
       bar: true,
       cards: {
@@ -232,7 +233,9 @@ export function readState(text: string): AppState | null {
     const v = JSON.parse(text) as AppState;
     if (v?.schema !== 1 || !Array.isArray(v.accounts) || typeof v.packs !== "object" || !v.settings?.cards) return null;
     const fresh = newState();
-    return { ...fresh, ...v, settings: { ...fresh.settings, ...v.settings, cards: { ...fresh.settings.cards, ...v.settings.cards } } };
+    // A look that no longer exists falls back to the standard one.
+    const style = STYLE_IDS.includes(v.settings.style) ? v.settings.style : fresh.settings.style;
+    return { ...fresh, ...v, settings: { ...fresh.settings, ...v.settings, style, cards: { ...fresh.settings.cards, ...v.settings.cards } } };
   } catch {
     return null;
   }

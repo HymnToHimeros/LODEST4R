@@ -2,9 +2,9 @@ import { useState } from "preact/hooks";
 import type { Host, Store } from "../core/host";
 import { backupText } from "../core/state";
 import { CARDS, type AppState, type CardId, type StyleId } from "../core/types";
-import { Dialog, Switch } from "../ui/parts";
+import { Dial, Dialog, Switch } from "../ui/parts";
 
-export const STYLES: [StyleId, string][] = [["sharp", "Dark and sharp"], ["bold", "Bright and bold"], ["rosy", "Soft and rosy"]];
+export const STYLES: [StyleId, string][] = [["midnight", "Midnight"], ["porcelain", "Porcelain"], ["emerald", "Emerald"]];
 export const CARD_NAMES: Record<CardId, string> = { stamina: "Stamina", resets: "Resets", checklist: "Checklist", pulls: "Pulls" };
 const KEYS = [["deck", "Full-screen view"], ["overlay", "Show or hide the overlay"], ["move", "Move the cards"]] as const;
 
@@ -18,7 +18,7 @@ export function SettingsPage({ store, state, host }: { store: Store; state: AppS
       <section>
         <h2>Look</h2>
         <div class="styles" role="radiogroup" aria-label="Look">
-          {STYLES.map(([id, name]) => <button type="button" role="radio" aria-checked={s.style === id} key={id} class="quiet" onClick={() => store.do({ do: "settings", change: { style: id } })}>{name}</button>)}
+          {STYLES.map(([id, name]) => <button type="button" role="radio" aria-checked={s.style === id} key={id} class="look" data-style={id} onClick={() => store.do({ do: "settings", change: { style: id } })}><Dial share={0.62} /><span>{name}</span></button>)}
         </div>
       </section>
       <section>

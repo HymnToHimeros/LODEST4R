@@ -125,7 +125,7 @@ Order among the three not set. Each needs its own connections.
 ## 11. Open questions
 1. Which leak sources does Himeros use?
 2. Approval of the added sentence in section 2.
-3. Which of the three styles to keep.
+3. Whether the second look (Midnight, Porcelain, Emerald) is right.
 
 ## 12. Game packs (slot-in **Decided**, details **Proposed**)
 - The core contains no game names, rules or special cases. Anything game-specific found in the core is a bug.

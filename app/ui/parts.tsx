@@ -19,6 +19,28 @@ const clock = (t: number) => new Date(t).toLocaleString([], { weekday: "short", 
 
 export const Certain = ({ children }: { children: string }) => <small class="certain">{children}</small>;
 
+/** The slim four-point star that marks a place on every dial and line. */
+export const Star = () => <svg class="star" viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0-12Q.9-.9 12 0 .9.9 0 12-.9.9-12 0-.9-.9 0-12Z" /></svg>;
+
+const TICKS = Array.from({ length: 60 }, (_, i) => i);
+
+/** A fine ring with a star travelling round it. */
+export function Dial({ share, children }: { share: number; children?: ComponentChildren }) {
+  const round = 2 * Math.PI * 88;
+  const at = Math.min(1, Math.max(0, share));
+  return (
+    <div class="dial">
+      <svg viewBox="-104 -104 208 208" aria-hidden="true">
+        <g class="ticks">{TICKS.map((i) => <path key={i} class={i / 60 < at ? "on" : ""} d={`M0-${i % 15 ? 78 : 81}V-${i % 15 ? 74 : 71}`} transform={`rotate(${i * 6})`} />)}</g>
+        <circle class="track" r="88" />
+        <circle class="arc" r="88" transform="rotate(-90)" stroke-dasharray={`${round * at} ${round}`} />
+        <path class="mark" transform={`rotate(${at * 360}) translate(0 -88)`} d="M0-14Q1-1 14 0 1 1 0 14-1 1-14 0-1-1 0-14Z" />
+      </svg>
+      {children && <div class="dial-text">{children}</div>}
+    </div>
+  );
+}
+
 export function Switch({ on, label, onChange, id }: { on: boolean; label: string; onChange: (on: boolean) => void; id: string }) {
   return <button id={id} type="button" role="switch" aria-checked={on} aria-label={label} class="switch" onClick={() => onChange(!on)}><i /></button>;
 }
@@ -47,15 +69,14 @@ export function Stamina({ view, edit }: { view: GameView; edit?: boolean }) {
     <>
       {staminaViews(view).map(({ def, live, pending }) => (
         <div class="stamina" key={def.id}>
-          <div class="figure">
+          <Dial share={live ? live.value / def.cap : 0}>
             <b>{live ? live.value : "–"}</b>
-            <span>of {def.cap} {def.name}</span>
-          </div>
-          <div class="meter" role="img" aria-label={live ? `${live.value} of ${def.cap}` : "Not known yet"}>
-            <i style={{ width: `${live ? Math.min(100, (live.value / def.cap) * 100) : 0}%` }} />
-          </div>
+            <span>of {def.cap}</span>
+          </Dial>
+          <div class="stamina-text">
+          <h3>{def.name}</h3>
           <p>
-            {!live ? "Not known yet." : live.full ? "Full." : <>Full in <strong>{duration(live.fullAt - view.now)}</strong>, {clock(live.fullAt)}.</>}{" "}
+            {!live ? "Not known yet" : live.full ? "Full" : <>Full in <strong>{duration(live.fullAt - view.now)}</strong><span class="when"><br />{clock(live.fullAt)}</span></>}{" "}
             {live && <Certain>Estimated</Certain>}
           </p>
           {edit && pending && (
@@ -79,6 +100,7 @@ export function Stamina({ view, edit }: { view: GameView; edit?: boolean }) {
               <button type="submit">Set</button>
             </form>
           )}
+          </div>
         </div>
       ))}
     </>
@@ -137,9 +159,17 @@ export function Pulls({ view, edit }: { view: GameView; edit?: boolean }) {
             const left = Math.max(1, c.hard - since);
             return (
               <div class="counter" key={c.id}>
-                <div><span>{c.name}</span><strong>{since} pulls since the last one</strong></div>
-                <div><span>Chance in the next 10</span><strong>{percent(chanceWithin(c, since, 10))} <Certain>{c.certainty === "exact" ? "Exact" : c.certainty === "estimated" ? "Estimated" : "Rule of thumb"}</Certain></strong></div>
-                <div><span>Guaranteed within</span><strong>{left} pulls, {(left * b.costPerPull).toLocaleString()} {b.currency}</strong></div>
+                <p class="counter-name">{c.name}</p>
+                <div class="line" aria-hidden="true">
+                  {c.softFrom && <i class="soft" style={{ left: `${(c.softFrom / c.hard) * 100}%`, right: 0 }} />}
+                  <i class="gone" style={{ width: `${(since / c.hard) * 100}%` }} />
+                  <span style={{ left: `${(since / c.hard) * 100}%` }}><Star /></span>
+                </div>
+                <dl class="figures">
+                  <div><dt>Since the last one</dt><dd>{since}</dd></div>
+                  <div><dt>Chance in the next 10</dt><dd>{percent(chanceWithin(c, since, 10))}</dd><Certain>{c.certainty === "exact" ? "Exact" : c.certainty === "estimated" ? "Estimated" : "Rule of thumb"}</Certain></div>
+                  <div><dt>Guaranteed within</dt><dd>{left}</dd><small>{(left * b.costPerPull).toLocaleString()} {b.currency}</small></div>
+                </dl>
                 {edit && (
                   <div class="steps">
                     <button type="button" onClick={() => view.store.do({ do: "setCounter", accountId: view.account.id, key, pulls: Math.min(c.hard - 1, since + 1) })}>+1</button>

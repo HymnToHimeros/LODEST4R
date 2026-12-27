@@ -128,7 +128,8 @@ export interface LinkGrant {
   scopes: LinkScope[];
 }
 
-export type StyleId = "sharp" | "bold" | "rosy";
+export const STYLE_IDS = ["midnight", "porcelain", "emerald"] as const;
+export type StyleId = (typeof STYLE_IDS)[number];
 export type CardId = "stamina" | "resets" | "checklist" | "pulls";
 export const CARDS: CardId[] = ["stamina", "resets", "checklist", "pulls"];
 

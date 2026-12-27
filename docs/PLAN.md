@@ -114,6 +114,6 @@ One folder for each thing, with a short note inside saying what it holds. A fold
 ## Still open
 
 1. **Leak sources.** The starting pick is Nanoka (nanoka.cc), which has sections for Genshin, Star Rail, Zenless and Wuthering Waves. Whether the app can read it reliably is not checked yet.
-2. **The look.** Three styles are in the skeleton to choose from.
+2. **The look.** Himeros found the first three styles cheap and rough and asked for cool, luxurious and refined. The second version has fine lines, elegant lettering and a star dial, in three colourings: Midnight, Porcelain and Emerald.
 
 The socket for other apps is planned for both Himeros's own tools and other people's apps.
