@@ -13,8 +13,9 @@ export const shellHost: Host = {
   setTitles: (titles) => invoke("set_titles", { titles }),
   setHotkeys: (keys) => invoke<void>("set_hotkeys", { keys }).catch(fail),
   openTestGame: (title) => invoke<void>("open_test_game", { title }).catch(fail),
-  keepLogin: (key, value) => invoke<void>("secret_save", { key, value }).catch(fail),
-  forgetLogin: (key) => invoke<void>("secret_forget", { key }).catch(fail),
+  signIn: (key, plan) => invoke<void>("login_open", { key, page: plan.page, hosts: plan.hosts, cookies: plan.cookies }).catch(fail),
+  ask: (key, a) => invoke<string>("login_ask", { key, ask: a }).catch(fail),
+  forgetLogin: (key) => invoke<void>("login_forget", { key }).catch(fail),
 };
 
 export const overlayMode = {

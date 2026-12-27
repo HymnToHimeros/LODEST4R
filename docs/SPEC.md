@@ -152,6 +152,10 @@ Order among the three not set. Each needs its own connections.
 - HoYoLAB, wish-record link, traffic import and each leak source are separate modules. Several packs can share one, as Genshin, Star Rail and Zenless do with HoYoLAB.
 - Each can be switched off alone. Removing the last game that uses one also stops it.
 
+- **Login handling (built):** the shell opens the company's page in a private window, takes only the named cookies, and encrypts them together with the list of websites they may be sent to. `login_ask` adds the login to a request, refuses other websites, plain http and redirects, and returns only the answer. No command returns a login.
+- **Running (built):** `app/ui/connections.ts` runs due connections while the app is open. After a hiccup it waits an hour. When a sign-in or a human check is needed it stops and tells the person. It never tries to get past such a check.
+- **HoYoLAB (built, not tried with a real account):** request rules follow genshin.py 1.7.32 (MIT). Notes every 10 minutes, check-in once a day after asking whether it was already done. Imports only add ticks and never replace typed Resin without asking.
+
 ## 14. App link (connecting **Decided**, details **Proposed**)
 - Serves Himeros's own later tools and other people's apps alike. Runs only on this computer and is unreachable from the internet or home network. Off until switched on.
 - An app asks to connect; the person approves it by name and picks which games and which kinds of data it sees. Access can be withdrawn any time.

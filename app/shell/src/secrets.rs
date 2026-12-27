@@ -15,6 +15,13 @@ pub fn save(dir: &Path, key: &str, value: &str) -> Result<(), String> {
     fs::write(f, locked).map_err(|e| e.to_string())
 }
 
+/// Only for sending a login to its own website. No window can call this.
+pub fn open(dir: &Path, key: &str) -> Result<String, String> {
+    let locked = fs::read(file(dir, key)?).map_err(|_| "There is no saved login. Turn this off and on again to sign in.".to_string())?;
+    String::from_utf8(unprotect(&locked)?).map_err(|_| "The saved login is damaged. Turn this off and on again to sign in.".into())
+}
+
+#[cfg(all(windows, test))]
 pub fn exists(dir: &Path, key: &str) -> bool {
     file(dir, key).is_ok_and(|f| f.exists())
 }
@@ -39,7 +46,7 @@ fn protect(plain: &[u8]) -> Result<Vec<u8>, String> {
     }
 }
 
-#[cfg(all(windows, test))]
+#[cfg(windows)]
 fn unprotect(locked: &[u8]) -> Result<Vec<u8>, String> {
     use windows::Win32::Security::Cryptography::*;
     let input = blob(locked);
@@ -70,6 +77,11 @@ fn protect(_: &[u8]) -> Result<Vec<u8>, String> {
     Err("Logins can only be stored on Windows.".into())
 }
 
+#[cfg(not(windows))]
+fn unprotect(_: &[u8]) -> Result<Vec<u8>, String> {
+    Err("Logins can only be opened on Windows.".into())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -88,7 +100,7 @@ mod tests {
         save(&d, "a_b", "very secret").unwrap();
         let raw = fs::read(file(&d, "a_b").unwrap()).unwrap();
         assert!(!raw.windows(6).any(|w| w == b"secret"));
-        assert_eq!(unprotect(&raw).unwrap(), b"very secret");
+        assert_eq!(open(&d, "a_b").unwrap(), "very secret");
         forget(&d, "a_b").unwrap();
         assert!(!exists(&d, "a_b"));
         fs::remove_dir_all(d).unwrap();

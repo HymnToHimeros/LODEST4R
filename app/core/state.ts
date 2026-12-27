@@ -1,4 +1,4 @@
-import { staminaNow } from "./calc";
+import { comesBack, staminaNow } from "./calc";
 import { checkPack, isNewer } from "./pack";
 import { STYLE_IDS } from "./types";
 import type {
@@ -45,6 +45,7 @@ export type Action =
   | { do: "typeStamina"; accountId: string; staminaId: string; value: number }
   | { do: "spendStamina"; accountId: string; staminaId: string; amount: number }
   | { do: "importStamina"; accountId: string; staminaId: string; value: number; at: number }
+  | { do: "importDone"; accountId: string; itemId: string; count: number }
   | { do: "settlePending"; accountId: string; staminaId: string; take: "mine" | "import" }
   | { do: "check"; accountId: string; itemId: string; count: number }
   | { do: "setCounter"; accountId: string; key: string; pulls: number }
@@ -154,9 +155,28 @@ export function act(old: AppState, a: Action, now: number): AppState {
     case "importStamina": {
       const d = data(a.accountId);
       const entry: StaminaEntry = { value: a.value, at: a.at, source: "imported" };
-      // Something typed by hand is never replaced without asking.
-      if (d.stamina[a.staminaId]?.source === "typed") d.pending[a.staminaId] = entry;
+      // Something typed by hand is never replaced without asking, unless both say the same.
+      const def = packOf(a.accountId)?.stamina.find((x) => x.id === a.staminaId);
+      if (!def) return old;
+      const mine = d.stamina[a.staminaId];
+      const same = staminaNow(def, mine, now)?.value === staminaNow(def, entry, now)?.value;
+      if (same) delete d.pending[a.staminaId];
+      if (mine?.source === "typed" && !same) d.pending[a.staminaId] = entry;
       else d.stamina[a.staminaId] = entry;
+      break;
+    }
+    case "importDone": {
+      const d = data(a.accountId);
+      const pack = packOf(a.accountId);
+      const item = pack?.checklist.find((x) => x.id === a.itemId);
+      const server = pack?.servers.find((x) => x.id === s.accounts.find((y) => y.id === a.accountId)!.server) ?? pack?.servers[0];
+      if (!pack || !item || !server) return old;
+      const at = d.checks[item.id];
+      const had = at !== undefined && comesBack(item, pack.resets, server.utcOffset, at) > now ? (d.counts[item.id] ?? item.times ?? 1) : 0;
+      // It only ever adds ticks. One made by hand stays.
+      if (a.count <= had) return old;
+      d.checks[item.id] = now;
+      d.counts[item.id] = Math.min(item.times ?? 1, a.count);
       break;
     }
     case "settlePending": {

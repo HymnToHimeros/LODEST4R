@@ -1,8 +1,9 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useMemo, useState } from "preact/hooks";
 import { GamePage } from "../../design/screens/GamePage";
 import { Home } from "../../design/screens/Home";
 import type { Host, Store } from "../core/host";
 import { bundledLeaks } from "../ui/catalog";
+import { Connector } from "../ui/connections";
 import { dress, openGames } from "../ui/games";
 import { useNow, useStore } from "../ui/hooks";
 import { Accounts } from "./Accounts";
@@ -19,6 +20,13 @@ export function App({ store, host }: { store: Store; host: Host }) {
   useEffect(() => {
     if (JSON.stringify(store.state.leaks) !== JSON.stringify(bundledLeaks)) void store.do({ do: "setLeaks", leaks: bundledLeaks });
   }, [store]);
+
+  const connector = useMemo(() => new Connector(store, host), [store, host]);
+  useEffect(() => {
+    void connector.tick();
+    const t = setInterval(() => void connector.tick(), 60_000);
+    return () => clearInterval(t);
+  }, [connector]);
 
   const titles = Object.values(state.packs).filter((p) => p.enabled).flatMap((p) => p.pack.windowTitles).join("\n");
   useEffect(() => void host.setTitles(titles ? titles.split("\n") : []), [host, titles]);
@@ -43,7 +51,7 @@ export function App({ store, host }: { store: Store; host: Host }) {
       </nav>
       <main key={at}>
         {store.notice && <div class="notice" role="status"><p>{store.notice}</p><button type="button" class="quiet" onClick={() => store.say("")}>Close</button></div>}
-        {game && <GamePage key={game.account.id} game={game}><Accounts store={store} state={state} pack={game.pack} account={game.account} /></GamePage>}
+        {game && <GamePage key={game.account.id} game={game}><Accounts store={store} state={state} pack={game.pack} account={game.account} connector={connector} /></GamePage>}
         {at === "home" && (games.length ? (
           <Home games={games} day={today.toLocaleDateString("en-GB", { weekday: "long" })} date={today.toLocaleDateString("en-GB", { day: "numeric", month: "long" })} open={(id) => go(`game:${id}`)} />
         ) : (
@@ -53,7 +61,7 @@ export function App({ store, host }: { store: Store; host: Host }) {
             <button type="button" onClick={() => go("games")}>Add a game</button>
           </section>
         ))}
-        {at === "games" && <Games store={store} state={state} host={host} />}
+        {at === "games" && <Games store={store} state={state} connector={connector} />}
         {at === "settings" && <SettingsPage store={store} state={state} host={host} />}
       </main>
     </div>

@@ -1,4 +1,5 @@
 import { act, newState, readState, type Action } from "./state";
+import type { Ask, LoginPlan } from "./connection";
 import type { AppState, Settings } from "./types";
 
 export interface OverlayMode {
@@ -16,7 +17,10 @@ export interface Host {
   setTitles(titles: string[]): Promise<void>;
   setHotkeys(keys: Settings["hotkeys"]): Promise<void>;
   openTestGame?(title: string): Promise<void>;
-  keepLogin(key: string, value: string): Promise<void>;
+  /** Opens the company's own sign-in page and locks the login away. */
+  signIn(key: string, plan: LoginPlan): Promise<void>;
+  /** Asks a website with the stored login. Gives back only the answer. */
+  ask(key: string, a: Ask): Promise<string>;
   forgetLogin(key: string): Promise<void>;
 }
 

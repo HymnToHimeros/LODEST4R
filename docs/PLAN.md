@@ -62,7 +62,8 @@ This covers HoYoLAB (live stamina, daily sign-in), SKPORT for Endfield, Wutherin
 
 **Step 3: Genshin**
 - Done first, typed in by hand: Resin, timers, checklist, wishes, pity and odds
-- Then the everyday connections: live resin with the game closed, daily sign-in, timers, checklist, wish history, pity and odds
+- Built, waiting for a real test on a PC: live Resin and the daily check-in through HoYoLAB
+- Then the rest of the everyday things: live resin with the game closed, daily sign-in, timers, checklist, wish history, pity and odds
 - Then leaks and planning: upcoming characters and banners, saving pulls for them, your collection, what to farm, and the backlog
 - Then the clever parts: team scores, the artifact checker and automatic import
 

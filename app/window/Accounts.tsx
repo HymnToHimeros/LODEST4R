@@ -2,10 +2,11 @@ import { useState } from "preact/hooks";
 import type { Store } from "../core/host";
 import type { Account, AppState, GamePack } from "../core/types";
 import { homeServer } from "../ui/catalog";
+import type { Connector } from "../ui/connections";
 import { Dialog } from "../ui/parts";
 
 /** Which account a game shows, and the way to add or change one. */
-export function Accounts({ store, state, pack, account }: { store: Store; state: AppState; pack: GamePack; account: Account }) {
+export function Accounts({ store, state, pack, account, connector }: { store: Store; state: AppState; pack: GamePack; account: Account; connector: Connector }) {
   const [editing, setEditing] = useState<{ account?: Account } | null>(null);
   const mine = state.accounts.filter((a) => a.packId === pack.id);
   return (
@@ -22,12 +23,12 @@ export function Accounts({ store, state, pack, account }: { store: Store; state:
         <option value="edit">Name and server…</option>
         <option value="+">Add an account…</option>
       </select>
-      {editing && <EditAccount store={store} pack={pack} account={editing.account} last={mine.length < 2} close={() => setEditing(null)} />}
+      {editing && <EditAccount store={store} connector={connector} pack={pack} account={editing.account} last={mine.length < 2} close={() => setEditing(null)} />}
     </>
   );
 }
 
-function EditAccount({ store, pack, account, last, close }: { store: Store; pack: GamePack; account?: Account; last: boolean; close: () => void }) {
+function EditAccount({ store, connector, pack, account, last, close }: { store: Store; connector: Connector; pack: GamePack; account?: Account; last: boolean; close: () => void }) {
   const [sure, setSure] = useState(false);
   return (
     <Dialog title={account ? account.name : `Add an account for ${pack.name}`} onClose={close}>
@@ -48,7 +49,7 @@ function EditAccount({ store, pack, account, last, close }: { store: Store; pack
         <div class="buttons"><button type="submit">{account ? "Save" : "Add"}</button><button type="button" class="quiet" onClick={close}>Cancel</button></div>
       </form>
       {account && !last && (sure
-        ? <button type="button" class="danger" onClick={() => { void store.do({ do: "removeAccount", accountId: account.id }); close(); }}>Yes, delete {account.name} and its numbers</button>
+        ? <button type="button" class="danger" onClick={() => { void connector.forgetAll(pack, [account]).then(() => store.do({ do: "removeAccount", accountId: account.id }), (e: Error) => store.say(`The account is still here, because its login couldn't be erased. ${e.message}`)); close(); }}>Yes, delete {account.name} and its numbers</button>
         : <button type="button" class="danger" onClick={() => setSure(true)}>Remove this account…</button>)}
     </Dialog>
   );

@@ -1,48 +1,34 @@
 import { useState } from "preact/hooks";
-import type { Host, Store } from "../core/host";
+import type { Store } from "../core/host";
 import { checkPack } from "../core/pack";
 import { isOn } from "../core/state";
 import type { Account, AppState, ConnectionDef, FeatureId, GamePack } from "../core/types";
-import { available, connectionModule, homeServer, updateFor } from "../ui/catalog";
+import { available, homeServer, updateFor } from "../ui/catalog";
+import type { Connector } from "../ui/connections";
 import { Dialog, Switch } from "../ui/parts";
 
 const NAMES: Record<FeatureId, string> = { stamina: "Stamina", checklist: "Checklist", resets: "Reset timers", pulls: "Pull counter" };
-const loginKey = (accountId: string, connectionId: string) => `${accountId}_${connectionId}`;
 
-export function Games({ store, state, host }: { store: Store; state: AppState; host: Host }) {
+export function Games({ store, state, connector }: { store: Store; state: AppState; connector: Connector }) {
   const [removing, setRemoving] = useState<GamePack | null>(null);
-  const [warning, setWarning] = useState<{ account: Account; def: ConnectionDef } | null>(null);
+  const [warning, setWarning] = useState<{ pack: GamePack; account: Account; def: ConnectionDef } | null>(null);
   const slots = Object.values(state.packs);
   const rest = available.filter((p) => !state.packs[p.id]);
 
-  const forget = (account: Account, id: string) =>
-    host.forgetLogin(loginKey(account.id, id)).catch((e: Error) => store.say(`The login couldn't be erased. ${e.message}`));
+  const trying = (what: string, job: Promise<unknown>) => job.catch((e: Error) => store.say(`${what} ${e.message}`));
 
-  async function connect(account: Account, def: ConnectionDef) {
+  function connect(pack: GamePack, account: Account, def: ConnectionDef) {
     setWarning(null);
-    try {
-      const module = connectionModule(def.id);
-      if (!module) throw new Error("This version of LODEST4R doesn't include it.");
-      await host.keepLogin(loginKey(account.id, def.id), await module.signIn());
-      await store.do({ do: "connect", accountId: account.id, connectionId: def.id, warningAccepted: true });
-    } catch (e) {
-      store.say(`${def.name} stayed off. ${e instanceof Error ? e.message : String(e)}`);
-    }
+    void trying(`${def.name} stayed off.`, connector.turnOn(pack, account, def.id).then(() => read(pack, account, def)));
   }
 
-  async function read(pack: GamePack, account: Account, def: ConnectionDef) {
-    try {
-      const got = await connectionModule(def.id)!.fetch(pack);
-      await store.do(...got.map((r) => ({ do: "importStamina" as const, accountId: account.id, ...r })));
-      store.say("Updated. Have a look at the game's page.");
-    } catch (e) {
-      store.say(`${def.name} couldn't update. ${e instanceof Error ? e.message : String(e)}`);
-    }
+  function read(pack: GamePack, account: Account, def: ConnectionDef) {
+    return trying(`${def.name} couldn't update.`, connector.run(pack, account, def.id).then(() => store.say(`${def.name} is up to date.`)));
   }
 
   async function remove(pack: GamePack, data: "keep" | "delete") {
     setRemoving(null);
-    for (const a of state.accounts.filter((x) => x.packId === pack.id)) for (const c of pack.connections) await forget(a, c.id);
+    await trying("A login couldn't be erased.", connector.forgetAll(pack, state.accounts.filter((a) => a.packId === pack.id)));
     await store.do({ do: "removePack", packId: pack.id, data });
   }
 
@@ -72,9 +58,9 @@ export function Games({ store, state, host }: { store: Store; state: AppState; h
                       {on ? (
                         <div class="buttons">
                           <button type="button" onClick={() => read(pack, a, c)}>Update now</button>
-                          <button type="button" class="quiet" onClick={async () => { await forget(a, c.id); await store.do({ do: "disconnect", accountId: a.id, connectionId: c.id }); }}>Turn off and forget this login</button>
+                          <button type="button" class="quiet" onClick={() => trying(`${c.name} is still on.`, connector.turnOff(pack, a, c.id))}>Turn off</button>
                         </div>
-                      ) : <button type="button" onClick={() => setWarning({ account: a, def: c })}>Turn on…</button>}
+                      ) : <button type="button" onClick={() => setWarning({ pack, account: a, def: c })}>Turn on…</button>}
                     </div>
                   );
                 }))}
@@ -136,7 +122,7 @@ export function Games({ store, state, host }: { store: Store; state: AppState; h
           <p>Your login is stored encrypted on this computer. You can turn this off and erase it any time.</p>
           <div class="buttons">
             <button type="button" class="quiet" autofocus onClick={() => setWarning(null)}>Leave it off</button>
-            <button type="button" onClick={() => connect(warning.account, warning.def)}>I understand, turn it on</button>
+            <button type="button" onClick={() => connect(warning.pack, warning.account, warning.def)}>I understand, turn it on</button>
           </div>
         </Dialog>
       )}

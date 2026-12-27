@@ -4,7 +4,7 @@ import type { GamePack, Leak } from "../core/types";
 
 // Everything in games/ and connections/ is found by looking, never listed here by name.
 const files = import.meta.glob<unknown>(["../../games/*/*.json", "!../../games/_template/*"], { eager: true, import: "default" });
-const modules = import.meta.glob<Connection>("../../connections/*/index.ts", { eager: true, import: "default" });
+const modules = import.meta.glob<Connection[]>("../../connections/*/index.ts", { eager: true, import: "default" });
 
 const packs: GamePack[] = [];
 export const bundledLeaks: Leak[] = [];
@@ -29,4 +29,4 @@ export function homeServer(p: GamePack): string {
 export const updateFor = (p: GamePack) =>
   packs.filter((q) => q.id === p.id && isNewer(q.version, p.version)).sort((a, b) => (isNewer(a.version, b.version) ? -1 : 1))[0];
 
-export const connectionModule = (id: string) => Object.values(modules).find((c) => c.id === id);
+export const connectionModule = (id: string) => Object.values(modules).flat().find((c) => c.id === id);

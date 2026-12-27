@@ -1,5 +1,8 @@
 # Connections
 
-One folder for each way of fetching numbers automatically. Every one is off until the person switches it on after reading its warning. A connection sends a login only to the company that runs that game.
+One folder for each place numbers can come from by themselves. Every connection is off until the person switches it on after reading its warning.
 
-`practice` is pretend. It contacts nothing and makes up its numbers.
+- **hoyolab:** live Resin and the daily check-in for Genshin. `site.ts` knows how HoYoLAB is asked. `genshin.ts` knows what the answers mean. The next games get a file each.
+- **practice:** pretend. It contacts nothing and makes up its numbers.
+
+A connection never sees the login. It says what to ask, and the Windows side adds the login and refuses any website that isn't on the connection's own short list.

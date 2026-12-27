@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod front;
+mod login;
 mod secrets;
 mod store;
 
@@ -160,21 +161,22 @@ async fn open_test_game(app: AppHandle, window: WebviewWindow, title: String) ->
         .map_err(|e| e.to_string())
 }
 
-// Logins can be stored, checked for and forgotten. There is deliberately no command that reads one back.
+// Logins can be made, used and forgotten. There is deliberately no command that gives one back.
 #[tauri::command]
-fn secret_save(app: AppHandle, window: WebviewWindow, key: String, value: String) -> Result<(), String> {
+async fn login_open(app: AppHandle, window: WebviewWindow, key: String, page: String, hosts: Vec<String>, cookies: Vec<String>) -> Result<(), String> {
     from_main(&window)?;
-    secrets::save(&store::dir(&app)?, &key, &value)
+    let dir = store::dir(&app)?;
+    login::sign_in(app, &dir, &key, &page, hosts, cookies).await
 }
 
 #[tauri::command]
-fn secret_exists(app: AppHandle, window: WebviewWindow, key: String) -> Result<bool, String> {
+async fn login_ask(app: AppHandle, window: WebviewWindow, key: String, ask: login::Ask) -> Result<String, String> {
     from_main(&window)?;
-    Ok(secrets::exists(&store::dir(&app)?, &key))
+    login::ask(&store::dir(&app)?, &key, ask).await
 }
 
 #[tauri::command]
-fn secret_forget(app: AppHandle, window: WebviewWindow, key: String) -> Result<(), String> {
+fn login_forget(app: AppHandle, window: WebviewWindow, key: String) -> Result<(), String> {
     from_main(&window)?;
     secrets::forget(&store::dir(&app)?, &key)
 }
@@ -222,7 +224,7 @@ fn main() {
         .manage(Mutex::new(Shell::default()))
         .invoke_handler(tauri::generate_handler![
             load_state, save_state, set_titles, set_hotkeys, open_test_game, overlay_mode_now, overlay_done,
-            secret_save, secret_exists, secret_forget
+            login_open, login_ask, login_forget
         ])
         .on_window_event(|w, e| {
             // Closing the app window keeps the overlay and timers going from the tray.
