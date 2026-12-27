@@ -11,6 +11,7 @@ import { Connector } from "../app/ui/connections";
 import { contentOf } from "../app/ui/content";
 import modules from "../connections/hoyolab";
 import { read } from "../connections/hoyolab/genshin";
+import { weekdays } from "../connections/hoyolab/plan";
 import { md5 } from "../connections/hoyolab/md5";
 import { stamp } from "../connections/hoyolab/site";
 
@@ -48,7 +49,7 @@ async function setup(answers: Record<string, unknown | unknown[]> = {}, looks: (
     forgetBrowser: async (key) => void log.push(`erase ${key}`),
     ask: async (_key, a) => {
       asked.push(a);
-      const name = ["changeDataSwitch", "getUserGameRolesByCookie", "dailyNote", "/info", "/sign", "genAuthKey", "getGachaLog", "/index", "act_calendar", "character/list", "character/detail"].find((n) => a.url.includes(n))!;
+      const name = ["changeDataSwitch", "getUserGameRolesByCookie", "dailyNote", "/info", "/sign", "genAuthKey", "getGachaLog", "/index", "act_calendar", "character/list", "character/detail", "sync/avatar/list", "avatar/auth", "batch_compute"].find((n) => a.url.includes(n))!;
       const fine: Record<string, unknown> = {
         getUserGameRolesByCookie: { retcode: 0, data: { list: [{ game_uid: "1", region: "prod_official_eur", game_biz: "hkrpg_global" }, { game_uid: "800000001", region: "os_asia", game_biz: "hk4e_global" }, { game_uid: "700000001", region: "os_euro", game_biz: "hk4e_global" }] } },
         changeDataSwitch: { retcode: 0 },
@@ -64,6 +65,16 @@ async function setup(answers: Record<string, unknown | unknown[]> = {}, looks: (
           avatar_card_pool_list: [{ pool_name: "Some Wish", countdown_seconds: 86400, pool_status: 2, avatars: [{ name: "New Star", rarity: 5 }, { name: "Helper", rarity: 4 }] }],
           act_list: [{ name: "Fair", countdown_seconds: 3600, is_finished: false, reward_list: [{ item_id: 201, num: 420 }, { item_id: 202, num: 9 }] }, { name: "Old fair", countdown_seconds: 3600, is_finished: true, reward_list: [{ item_id: 201, num: 420 }] }],
           fixed_act_list: [{ name: "Abyss", countdown_seconds: 7200, is_finished: false, tower_detail: { max_star: 36, total_star: 33 } }],
+        } },
+        "sync/avatar/list": { retcode: 0, data: { list: [{
+          id: 10, name: "New Star", element_attr_id: 1, level_current: 80, promote_level: 6, max_level: 90, weapon: { id: 77, name: "Long Spear", level_current: 90, max_level: 90 },
+          skill_list: [{ group_id: 5, level_current: 6, max_level: 10 }, { group_id: 6, level_current: 1, max_level: 1 }],
+        }] } },
+        "avatar/auth": { retcode: 0, data: {} },
+        batch_compute: { retcode: 0, data: {
+          has_user_info: true,
+          overall_consume: [{ id: 1, name: "Old Book", num: 20, lack_num: 12 }, { id: 2, name: "Fang", num: 9, lack_num: 0 }],
+          overall_material_consume: { avatar_skill_consume: [{ consume: [{ id: 1, name: "Old Book", num: 20 }], avatars: [{ id: 10 }], dungeon_calendar: { dungeon_name: "Quiet Hall", drop_day: ["1", "4", "7"] } }] },
         } },
         "character/list": { retcode: 0, data: { list: [{ id: 10 }] } },
         "character/detail": { retcode: 0, data: {
@@ -286,6 +297,31 @@ describe("HoYoLAB", () => {
     expect(c.backlog).toMatchObject({ pulls: 2, events: [{ name: "Fair", worth: "420 Primogems" }] });
     expect(c.trials).toMatchObject([{ name: "Abyss", done: 33, of: 36 }]);
     expect(c.pulls!.running).toMatchObject([{ prizes: ["New Star"] }]);
+  });
+  it("works out what a goal still needs, as soon as the goal changes", async () => {
+    const { connector, account, asked, store } = await setup({ "sync/avatar/list": [{ retcode: -502002 }] });
+    const goal = { id: "10", name: "New Star", level: 90, gear: 80, skills: 9 };
+    await connector.turnOn(pack, account, "hoyolab-plan");
+    asked.length = 0;
+    await connector.tick();
+    expect(asked).toHaveLength(0); // No goal, nothing to ask.
+    await store.do({ do: "setGoal", accountId: id, goal });
+    await connector.tick();
+    // The calculator's own switch was off, so it was turned on once.
+    expect(asked.filter((a) => a.url.includes("avatar/auth"))).toHaveLength(1);
+    const sent = JSON.parse(asked.at(-1)!.body!).items[0];
+    expect(sent).toMatchObject({ avatar_id: 10, avatar_level_current: 80, avatar_level_target: 90, skill_list: [{ id: 5, level_current: 6, level_target: 9 }], weapon: { level_target: 90 } });
+    const show = (day: number) => contentOf(store.state, pack, store.state.accounts[0]!, Date.UTC(2026, 11, day, 12)).planner!;
+    // The 28th is a Monday, the 29th a Tuesday.
+    expect(show(28).groups).toMatchObject([{ today: true, items: [{ name: "Old Book", left: 12, note: "Quiet Hall, for New Star" }] }]);
+    expect(show(29).groups).toMatchObject([{ today: false, items: [{ note: "Quiet Hall, Mon, Thu, Sun, for New Star" }] }]);
+    const n = asked.length;
+    await connector.tick();
+    expect(asked).toHaveLength(n);
+  });
+  it("reads weekdays whichever way they are counted", () => {
+    for (const raw of [["1", "4", "7"], [1, 4, 0], [0, 3, 6]]) expect([...weekdays(raw)!].sort()).toEqual([0, 1, 4]);
+    expect(weekdays([1, 2, 3, 4, 5, 6, 7])).toBeUndefined();
   });
   it("starts switched off", () => {
     expect(act(newState(), { do: "addPack", pack }, 0).connections).toEqual({});

@@ -18,6 +18,8 @@ export class Connector {
   readonly trouble = new Map<string, { text: string; signIn: boolean }>();
   private signingIn = false;
   private store: Store;
+  /** The goals each connection last worked with. */
+  private goals = new Map<string, string>();
   private host: Host;
   private find: Find;
 
@@ -123,8 +125,8 @@ export class Connector {
     this.busy.add(key);
     this.next.set(key, Date.now() + c.everyMinutes * 60_000);
     try {
-      const { pulls } = this.store.state.data[account.id] ?? {};
-      const got = await c.run({ pack, server: account.server, pause: this.pause, newest: (b) => pulls?.[b]?.at(-1)?.[0], ask: (a) => {
+      const { pulls, goals = [] } = this.store.state.data[account.id] ?? {};
+      const got = await c.run({ pack, server: account.server, pause: this.pause, goals, newest: (b) => pulls?.[b]?.at(-1)?.[0], ask: (a) => {
         if (!c.login) throw new Error("This connection has no login to ask with.");
         return this.host.ask(loginKey(account, c.login.part), a).catch((e: Error) => {
           // This is how the Windows side ends its message when the saved login is missing or damaged.
@@ -163,7 +165,12 @@ export class Connector {
       for (const account of state.accounts.filter((a) => a.packId === pack.id)) {
         for (const def of pack.connections) {
           const c = this.find(def.id);
-          if (!c || !isOn(state, account.id, def.id) || (this.next.get(`${account.id}/${def.id}`) ?? 0) > now) continue;
+          const key = `${account.id}/${def.id}`;
+          if (!c || !isOn(state, account.id, def.id)) continue;
+          const goals = c.forGoals && JSON.stringify(state.data[account.id]?.goals ?? []);
+          const changed = goals && this.goals.get(key) !== goals && !this.trouble.get(key)?.signIn;
+          if (goals) this.goals.set(key, goals);
+          if (!changed && (this.next.get(key) ?? 0) > now) continue;
           const item = pack.checklist.find((x) => x.id === c.untilDone);
           const at = item && state.data[account.id]?.checks[item.id];
           const offset = (pack.servers.find((s) => s.id === account.server) ?? pack.servers[0]!).utcOffset;

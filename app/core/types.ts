@@ -84,6 +84,8 @@ export interface CollectionDef {
   gearRank: string;
   pieces: string;
   skills: string;
+  /** The groups of weekdays some places are open on, 0 is Sunday. */
+  openDays: number[][];
   /** A colour for each element. */
   tones: Record<string, string>;
 }
@@ -122,6 +124,8 @@ export interface GamePack {
   resets: ResetDef[];
   checklist: ChecklistDef[];
   currencies: { id: string; name: string }[];
+  /** What comes in every day by itself, offered when working out savings. Counted in the first banner's main currency. */
+  income?: { id: string; name: string; perDay: number }[];
   /** What the game calls a pull, for one and for many. */
   pullWords: [string, string];
   banners: BannerDef[];
@@ -180,6 +184,24 @@ export interface Owned {
 
 export interface Area { id: string; name: string; /** 0 to 1. */ share: number; /** The bigger area it belongs to. */ parent?: string; typed?: true }
 
+export interface Need {
+  id: string;
+  name: string;
+  amount: number;
+  /** Still missing. The full amount if nobody knows what is in the bag. */
+  left: number;
+  /** Where it comes from. */
+  from?: string;
+  /** Weekdays it can be farmed on, 0 is Sunday. Any day if missing. */
+  days?: number[];
+  /** Who it is for. */
+  who?: string[];
+  typed?: true;
+}
+
+/** How far a character should be raised. */
+export interface Goal { id: string; name: string; level: number; gear: number; skills: number }
+
 /** What a connection found out about an account. Each part stands alone and may be missing. */
 export interface About {
   owned?: Owned[];
@@ -187,6 +209,8 @@ export interface About {
   /** Things to do that end. `pays` is what is left to earn, in one of the game's currencies. */
   events?: { name: string; ends: number; done: boolean; pays?: { currency: string; amount: number } }[];
   trials?: { name: string; ends: number; done: number; of: number; unit: string }[];
+  /** What the goals still need. */
+  needs?: Need[];
   /** What can be pulled for right now. */
   running?: { name: string; ends: number; prizes: string[] }[];
 }
@@ -195,6 +219,11 @@ export interface AccountData {
   /** Pulls by banner, oldest first. */
   pulls: Record<string, PullRecord[]>;
   about: About;
+  goals: Goal[];
+  /** Saving up until a day, written like 2027-01-31. `from` names entries in the game's income. */
+  plan: { until: string; from: string[]; extra: number };
+  /** When the stamina last dropped between two readings, so somebody was probably playing. */
+  playedAt?: number;
   /** When each part of `about` was last read. */
   aboutAt: Partial<Record<keyof About, number>>;
   /** Counters that came from the pull history, not from the person. */

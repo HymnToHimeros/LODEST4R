@@ -30,6 +30,14 @@ export const content: GameContent = {
     areas: [{ name: "Natlan", share: 0.42, pulls: 21 }, { name: "Fontaine", share: 0.71, pulls: 14 }, { name: "Sumeru", share: 0.86, pulls: 9 }, { name: "Inazuma", share: 0.95, pulls: 3 }],
     events: [{ name: "Main version event", ends: "9 days left", pulls: 6 }, { name: "Combat event", ends: "4 days left", pulls: 3 }, { name: "Web event", ends: "2 days left", pulls: 2 }],
   },
+  planner: {
+    goals: [{ id: "a", name: "Main damage", text: "Level 90, weapon 90, talents 9", tone: "#e0714f" }],
+    groups: [
+      { name: "Open today", today: true, items: [{ id: "1", name: "Guide to a sample virtue", left: 14, note: "Sample domain, for Main damage" }] },
+      { name: "Any day", items: [{ id: "2", name: "Sample flower", left: 32, note: "for Main damage" }] },
+    ],
+    days: [{ id: "", name: "Any day" }],
+  },
   roster: {
     one: "Character", many: "Characters", gear: "Weapon", pieces: "Artifacts", skills: "Talents", maxLevel: 100, maxRank: 6,
     people: [

@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import { Line, Panel, Sure, Toggle, TypeIn, useKept } from "./parts";
-import type { Banner, Game } from "./types";
+import type { Banner, Game, Saving } from "./types";
 
 export function Pity({ game, banner: b }: { game: Game; banner: Banner }) {
   return <Line game={game} at={b.since / b.hard} soft={b.soft === undefined ? undefined : b.soft / b.hard} />;
@@ -43,6 +43,7 @@ export function Pulls({ game }: { game: Game }) {
             <div><dt>{word(p, b.most)} at most for {b.featured ?? "one"}</dt><dd>{b.most}</dd><small>{b.mostCost}</small></div>
           </dl>
         </Panel>
+        {p.saving && <Later game={game} b={b} s={p.saving} />}
         {b.last && (
           <Panel title={`Your last ${b.prize}s`} side={b.kept === undefined ? undefined : `${b.kept.toLocaleString("en-GB")} ${word(p, b.kept)} on record`} wide>
             <ul class="last">
@@ -57,6 +58,22 @@ export function Pulls({ game }: { game: Game }) {
         )}
       </div>
     </>
+  );
+}
+
+function Later({ game, b, s }: { game: Game; b: Banner; s: Saving }) {
+  const { act, content } = game;
+  return (
+    <Panel title="Saving until a day" wide>
+      <div class="wallet">
+        <div><label for="until">Until</label><input id="until" type="date" value={s.until} onChange={(e) => act.setSaving({ until: e.currentTarget.value })} /></div>
+        <div><label for="extra">Extra {s.unit} you expect</label><input id="extra" type="number" inputMode="numeric" min="0" max="9999999" placeholder="0" defaultValue={s.extra || ""} onChange={(e) => act.setSaving({ extra: Number(e.currentTarget.value) || 0 })} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} /></div>
+      </div>
+      <div class="income">{s.income.map((i) => <Toggle key={i.id} id={`income-${i.id}`} label={`${i.name}, ${i.note}`} on={i.on} change={(on) => act.setIncome(i.id, on)} />)}</div>
+      {b.later
+        ? <dl class="pairs"><div><dt>{word(content.pulls!, b.later.tries)} in {s.days} {s.days === 1 ? "day" : "days"}</dt><dd>{b.later.tries}</dd></div><div><dt>Chance of {b.featured ?? "one"} by then</dt><dd>{b.later.chance}</dd><Sure>Estimated</Sure></div></dl>
+        : <p class="note">Pick a day to see what you will have by then.</p>}
+    </Panel>
   );
 }
 

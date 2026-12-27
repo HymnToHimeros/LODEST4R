@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "genshin",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "name": "Genshin Impact",
   "shortName": "Genshin",
   "badge": "GI",
@@ -155,6 +155,18 @@
       "name": "Acquaint Fates"
     }
   ],
+  "income": [
+    {
+      "id": "commissions",
+      "name": "Daily commissions",
+      "perDay": 60
+    },
+    {
+      "id": "welkin",
+      "name": "Blessing of the Welkin Moon",
+      "perDay": 90
+    }
+  ],
   "pullWords": [
     "wish",
     "wishes"
@@ -274,7 +286,24 @@
       "Dendro": "#8dbb4c",
       "Cryo": "#8fd0e2",
       "Geo": "#d9ae4f"
-    }
+    },
+    "openDays": [
+      [
+        1,
+        4,
+        0
+      ],
+      [
+        2,
+        5,
+        0
+      ],
+      [
+        3,
+        6,
+        0
+      ]
+    ]
   },
   "connections": [
     {
@@ -306,6 +335,16 @@
       "couldGoWrong": "This isn't an official way in, so it can break or ask you to prove you're human. HoYoverse could object to it. Anyone who stole the cookie could use your HoYoLAB account.",
       "gives": "Your characters with their weapons, talents and artifacts, how far each area is explored, running events, and how far you are in the Abyss, the Theater and Stygian Onslaught. Updated every hour while LODEST4R runs.",
       "instead": "Add your characters on the Characters page and your areas on the Backlog page by hand. Tick off the Abyss and the Theater yourself."
+    },
+    {
+      "id": "hoyolab-plan",
+      "name": "What to farm",
+      "risk": "medium",
+      "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password. The same sign-in as Live Resin.",
+      "sentTo": "Only HoYoLAB and HoYoverse's own servers (hoyolab.com and mihoyo.com).",
+      "couldGoWrong": "This isn't an official way in, so it can break or ask you to prove you're human. HoYoverse could object to it. Anyone who stole the cookie could use your HoYoLAB account. It also switches on HoYoLAB's own setting that lets its calculator read your characters and bag.",
+      "gives": "What your goals on the Planner page still need, counted against what is in your bag, and what you can farm today. Updated every hour and whenever you change a goal.",
+      "instead": "Type the materials you need into the Planner by hand."
     },
     {
       "id": "hoyolab-wishes",

@@ -14,6 +14,19 @@ export function staminaNow(def: StaminaDef, e: StaminaEntry | undefined, now: nu
   return { value, fullAt: e.at + (def.cap - e.value) * step, full: value >= def.cap };
 }
 
+/** The weekday in the game, which only changes at the daily reset. 0 is Sunday. */
+export function gameDay(daily: ResetDef | undefined, utcOffset: number, now: number): number {
+  return new Date(now + (utcOffset - (daily?.hour ?? 0)) * HOUR).getUTCDay();
+}
+
+/** Whole days from now until the start of a day written like 2027-01-31, on this computer's clock. */
+export function daysUntil(day: string, now: number): number {
+  const [y, m, d] = day.split("-").map(Number);
+  if (!y || !m || !d) return 0;
+  const t = new Date(now);
+  return Math.max(0, Math.round((Date.UTC(y, m - 1, d) - Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())) / DAY));
+}
+
 /** The resets on either side of now, on the server's clock. */
 function around(r: ResetDef, serverOffset: number, now: number): [number, number] {
   const shift = (r.utcOffset ?? serverOffset) * HOUR;

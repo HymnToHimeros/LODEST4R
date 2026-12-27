@@ -1,4 +1,4 @@
-import type { About, GamePack, PullRecord } from "./types";
+import type { About, GamePack, Goal, PullRecord } from "./types";
 
 /** A question for a website. The shell adds the login itself, so nothing here ever sees it. */
 export interface Ask {
@@ -46,6 +46,7 @@ export interface Job {
   ask: (a: Ask) => Promise<string>;
   /** Waits a moment, so a website isn't asked too fast. */
   pause: (ms: number) => Promise<unknown>;
+  goals: Goal[];
   /** The newest pull already saved for a banner. */
   newest: (banner: string) => string | undefined;
 }
@@ -59,6 +60,8 @@ export interface Connection {
   everyMinutes: number;
   /** No need to run while this item is ticked. */
   untilDone?: string;
+  /** Also runs as soon as a goal changes. */
+  forGoals?: true;
   run(job: Job): Promise<Reading>;
 }
 

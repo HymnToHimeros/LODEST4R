@@ -61,6 +61,12 @@ function Sheet({ game, p, back }: { game: Game; p: Person; back: () => void }) {
             </ul>
           </Panel>
         )}
+        <Panel title="Goal" side={p.goal ? "On your Planner" : undefined} wide>
+          <Form id="goal" button={p.goal ? "Change" : "Set goal"} fields={[
+            { name: "level", label: "Level", max: r.maxLevel, first: p.goal?.level ?? 90 }, { name: "gear", label: r.gear, max: r.maxLevel, first: p.goal?.gear ?? 90 }, { name: "skills", label: r.skills, max: 10, first: p.goal?.skills ?? 9 },
+          ]} send={(v) => game.act.setGoal(p.id, { level: Number(v.level), gear: Number(v.gear), skills: Number(v.skills) })} />
+          {p.goal && <button type="button" class="quiet drop" onClick={() => game.act.setGoal(p.id, null)}>Remove goal</button>}
+        </Panel>
         {p.typed && <Panel title="Added by hand" wide><button type="button" class="quiet" onClick={() => { back(); game.act.dropPerson(p.id); }}>Remove {p.name}</button></Panel>}
       </div>
     </>

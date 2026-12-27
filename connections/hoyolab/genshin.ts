@@ -33,7 +33,7 @@ export function read(n: Notes, secondsPerPoint: number, now: number): Reading {
 }
 
 /** The account to read, and the server it is on if that isn't the one picked here. */
-async function mine(ask: Job["ask"], server: string) {
+export async function mine(ask: Job["ask"], server: string) {
   const all = (await roles(ask)).filter((r) => r.game_biz === "hk4e_global");
   if (!all.length) throw new NeedsPerson("This HoYoLAB login has no Genshin account. Sign in with the one you play on.", "website");
   // With only one account there is nothing to choose, whatever server was picked here.
