@@ -147,8 +147,10 @@ describe("rules that don't bend", () => {
   });
   it("keeps the parts of the design apart, and apart from the code", () => {
     const root = join(__dirname, "..");
+    // Windows writes folders with a backslash.
+    const place = (p: string) => relative(root, p).replaceAll("\\", "/");
     const imports = (dir: string) => walk(join(root, dir)).filter((f) => /\.tsx?$/.test(f)).flatMap((f) =>
-      [...readFileSync(f, "utf8").matchAll(/(?:from|import|glob[^(]*\()\s*"(\.[^"]+)"/g)].map((m) => ({ from: relative(root, f), to: relative(root, join(dirname(f), m[1]!)) })));
+      [...readFileSync(f, "utf8").matchAll(/(?:from|import|glob[^(]*\()\s*"(\.[^"]+)"/g)].map((m) => ({ from: place(f), to: place(join(dirname(f), m[1]!)) })));
     const wrong = [
       // The design never reaches into the code or the games.
       ...imports("design").filter((i) => !i.to.startsWith("design/")),
