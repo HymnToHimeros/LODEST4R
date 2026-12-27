@@ -1,12 +1,17 @@
 import { useState } from "preact/hooks";
 import type { Store } from "../core/host";
 import { activeAccount } from "../core/state";
-import type { AppState } from "../core/types";
-import { Checklist, Dialog, Pulls, Resets, Stamina } from "../ui/parts";
+import type { AppState, GamePack } from "../core/types";
+import { checks, Checklist, Dialog, Pulls, Resets, Ring, Stamina } from "../ui/parts";
 
-export function Today({ store, state, now, toGames, only }: { store: Store; state: AppState; now: number; toGames?: () => void; only?: string }) {
+export function Today({ store, state, now, toGames, start }: { store: Store; state: AppState; now: number; toGames?: () => void; start?: string }) {
   const [adding, setAdding] = useState<string | null>(null);
-  const packs = Object.values(state.packs).filter((p) => p.enabled && (!only || p.pack.id === only)).map((p) => p.pack);
+  const [chosen, choose] = useState(start);
+  const packs = Object.values(state.packs).filter((p) => p.enabled).map((p) => p.pack);
+  const viewOf = (pack: GamePack) => {
+    const account = activeAccount(state, pack.id);
+    return account && { store, state, pack, account, now };
+  };
   if (!packs.length) {
     return (
       <section class="empty">
@@ -16,18 +21,27 @@ export function Today({ store, state, now, toGames, only }: { store: Store; stat
       </section>
     );
   }
+  const pack = packs.find((p) => p.id === chosen) ?? packs[0]!;
   return (
     <>
-      <h1>Today</h1>
-      {packs.map((pack) => {
-        const account = activeAccount(state, pack.id);
-        if (!account) return null;
-        const view = { store, state, pack, account, now };
+      <h1>{new Date(now).toLocaleDateString("en-GB", { weekday: "long" })}<small>{new Date(now).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}</small></h1>
+      {packs.length > 1 && (
+        <div class="picker" role="group" aria-label="Game">
+          {packs.map((p) => {
+            const v = viewOf(p);
+            return v && <button key={p.id} type="button" aria-pressed={p === pack} onClick={() => choose(p.id)}><Ring view={v} /><span>{p.name}</span></button>;
+          })}
+        </div>
+      )}
+      {(() => {
+        const view = viewOf(pack);
+        if (!view) return null;
+        const { account } = view;
         const has = (f: keyof typeof pack.features) => pack.features[f] !== "absent";
+        const list = has("checklist") ? checks(view) : [];
         return (
-          <section class="game" key={pack.id} aria-label={pack.name}>
+          <section class="game" key={account.id} aria-label={pack.name} style={pack.glow ? { "--game": pack.glow } : undefined}>
             <header>
-              <span class="badge">{pack.badge}</span>
               <h2>{pack.name}</h2>
               <select id={`acc-${pack.id}`} aria-label={`Account for ${pack.name}`} value={account.id}
                 onChange={(e) => {
@@ -43,13 +57,13 @@ export function Today({ store, state, now, toGames, only }: { store: Store; stat
             </header>
             <div class="panels">
               {has("stamina") && <div class="panel lead"><Stamina key={account.id} view={view} edit /></div>}
-              {has("checklist") && <div class="panel"><h3>Checklist</h3><Checklist view={view} /></div>}
+              {has("checklist") && <div class="panel"><h3>Checklist <span>{list.filter((c) => c.done).length} of {list.length}</span></h3><Checklist view={view} /></div>}
               {has("resets") && <div class="panel"><h3>Resets in</h3><Resets view={view} /></div>}
               {has("pulls") && <div class="panel wide"><h3>Pulls</h3><Pulls view={view} edit /></div>}
             </div>
           </section>
         );
-      })}
+      })()}
       {adding && <AddAccount store={store} state={state} packId={adding} close={() => setAdding(null)} />}
     </>
   );

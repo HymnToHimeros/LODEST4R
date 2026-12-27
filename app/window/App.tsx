@@ -31,7 +31,7 @@ export function App({ store, host }: { store: Store; host: Host }) {
         <span class="brand" aria-label="LODEST4R"><Star /><b>LODEST4R</b></span>
         {PAGES.map(([id, label]) => <button key={id} type="button" aria-current={page === id ? "page" : undefined} onClick={() => { if (store.notice) store.say(""); go(id); }}>{label}</button>)}
       </nav>
-      <main>
+      <main key={page}>
         {store.notice && <div class="notice" role="status"><p>{store.notice}</p><button type="button" class="quiet" onClick={() => store.say("")}>Close</button></div>}
         {page === "today" && <Today store={store} state={state} now={now} toGames={() => go("games")} />}
         {page === "games" && <Games store={store} state={state} host={host} />}

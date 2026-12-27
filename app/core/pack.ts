@@ -17,6 +17,7 @@ export function checkPack(raw: unknown): { pack: GamePack } | { problems: string
   if (!isId(raw.id)) bad.push("The piece has no usable id.");
   if (!isText(raw.name)) bad.push("The piece has no name.");
   if (!isText(raw.badge) || raw.badge.length > 2) bad.push("The badge must be one or two letters.");
+  if (raw.glow !== undefined && !(isText(raw.glow) && /^#[0-9a-f]{6}$/i.test(raw.glow))) bad.push("The glow must be a colour like #a4552f.");
   if (!isText(raw.version) || !/^\d+\.\d+\.\d+$/.test(raw.version)) bad.push("The version must look like 1.0.0.");
   if (!Array.isArray(raw.windowTitles) || !raw.windowTitles.every(isText)) bad.push("The window titles are missing.");
 

@@ -1,6 +1,6 @@
 import type { ComponentChildren } from "preact";
-import { useEffect, useRef } from "preact/hooks";
-import { chanceWithin, duration, isChecked, nextReset, staminaNow } from "../core/calc";
+import { useEffect, useRef, useState } from "preact/hooks";
+import { chanceWithin, duration, isChecked, nextReset, resetShare, staminaNow } from "../core/calc";
 import type { Store } from "../core/host";
 import { emptyData } from "../core/state";
 import type { Account, AppState, GamePack } from "../core/types";
@@ -24,20 +24,34 @@ export const Star = () => <svg class="star" viewBox="-12 -12 24 24" aria-hidden=
 
 const TICKS = Array.from({ length: 60 }, (_, i) => i);
 
-/** A fine ring with a star travelling round it. */
+const clamp = (n: number) => Math.min(1, Math.max(0, n));
+
+/** A fine ring with a star travelling round it. The style sheet moves both from --at. */
 export function Dial({ share, children }: { share: number; children?: ComponentChildren }) {
-  const round = 2 * Math.PI * 88;
-  const at = Math.min(1, Math.max(0, share));
+  const at = clamp(share);
   return (
-    <div class="dial">
+    <div class={`dial ${at === 1 ? "is-full" : ""}`} style={{ "--at": at }}>
       <svg viewBox="-104 -104 208 208" aria-hidden="true">
+        <circle class="halo" r="64" />
         <g class="ticks">{TICKS.map((i) => <path key={i} class={i / 60 < at ? "on" : ""} d={`M0-${i % 15 ? 78 : 81}V-${i % 15 ? 74 : 71}`} transform={`rotate(${i * 6})`} />)}</g>
         <circle class="track" r="88" />
-        <circle class="arc" r="88" transform="rotate(-90)" stroke-dasharray={`${round * at} ${round}`} />
-        <path class="mark" transform={`rotate(${at * 360}) translate(0 -88)`} d="M0-14Q1-1 14 0 1 1 0 14-1 1-14 0-1-1 0-14Z" />
+        <circle class="arc" r="88" />
+        <path class="mark" d="M0-17Q1.2-1.2 17 0 1.2 1.2 0 17-1.2 1.2-17 0-1.2-1.2 0-17Z" />
       </svg>
       {children && <div class="dial-text">{children}</div>}
     </div>
+  );
+}
+
+/** A game's letters inside a thin ring that fills with its first stamina. */
+export function Ring({ view }: { view: GameView }) {
+  const first = view.pack.features.stamina === "absent" ? undefined : staminaViews(view)[0];
+  const at = first?.live ? clamp(first.live.value / first.def.cap) : 0;
+  return (
+    <span class="ring" style={{ "--at": at }}>
+      <svg viewBox="-50 -50 100 100" aria-hidden="true"><circle class="track" r="47" /><circle class="arc" r="47" /></svg>
+      {view.pack.badge}
+    </span>
   );
 }
 
@@ -63,8 +77,11 @@ export function staminaViews(v: GameView) {
   return v.pack.stamina.map((def) => ({ def, entry: d.stamina[def.id], pending: d.pending[def.id], live: staminaNow(def, d.stamina[def.id], v.now) }));
 }
 
+const focus = (el: HTMLInputElement | null) => el?.focus();
+
 export function Stamina({ view, edit }: { view: GameView; edit?: boolean }) {
   const { store, account } = view;
+  const [open, setOpen] = useState<string | null>(null);
   return (
     <>
       {staminaViews(view).map(({ def, live, pending }) => (
@@ -86,17 +103,16 @@ export function Stamina({ view, edit }: { view: GameView; edit?: boolean }) {
               <button type="button" class="quiet" onClick={() => store.do({ do: "settlePending", accountId: account.id, staminaId: def.id, take: "mine" })}>Keep mine</button>
             </div>
           )}
-          {edit && (
+          {edit && open !== def.id && <button id={`ch-${account.id}-${def.id}`} type="button" class="quiet" onClick={() => setOpen(def.id)}>{live ? "Change" : "Type it in"}</button>}
+          {edit && open === def.id && (
             <form class="inline" onSubmit={(e) => {
               e.preventDefault();
               const box = e.currentTarget.elements.namedItem("value") as HTMLInputElement;
-              if (box.value === "") return;
-              void store.do({ do: "typeStamina", accountId: account.id, staminaId: def.id, value: Number(box.value) });
-              box.value = "";
-              box.blur();
+              if (box.value !== "") void store.do({ do: "typeStamina", accountId: account.id, staminaId: def.id, value: Number(box.value) });
+              setOpen(null);
             }}>
               <label for={`st-${account.id}-${def.id}`}>What you have now</label>
-              <input id={`st-${account.id}-${def.id}`} name="value" type="number" inputMode="numeric" min="0" max="9999" />
+              <input id={`st-${account.id}-${def.id}`} name="value" type="number" inputMode="numeric" min="0" max="9999" ref={focus} onKeyDown={(e) => e.key === "Escape" && setOpen(null)} />
               <button type="submit">Set</button>
             </form>
           )}
@@ -107,12 +123,27 @@ export function Stamina({ view, edit }: { view: GameView; edit?: boolean }) {
   );
 }
 
+function Line({ at, soft }: { at: number; soft?: number }) {
+  return (
+    <div class="line" aria-hidden="true" style={{ "--at": clamp(at) }}>
+      {soft !== undefined && <i class="soft" style={{ left: `${soft * 100}%` }} />}
+      <i class="gone" />
+      <span><Star /></span>
+    </div>
+  );
+}
+
 export function Resets({ view }: { view: GameView }) {
   return (
     <ul class="rows">
       {view.pack.resets.map((r) => {
         const t = nextReset(r, offset(view), view.now);
-        return <li key={r.id}><span>{r.name}</span><strong title={clock(t)}>{duration(t - view.now)}</strong></li>;
+        return (
+          <li key={r.id}>
+            <span>{r.name}</span><strong title={clock(t)}>{duration(t - view.now)}</strong>
+            <Line at={resetShare(r, offset(view), view.now)} />
+          </li>
+        );
       })}
     </ul>
   );
@@ -160,11 +191,7 @@ export function Pulls({ view, edit }: { view: GameView; edit?: boolean }) {
             return (
               <div class="counter" key={c.id}>
                 <p class="counter-name">{c.name}</p>
-                <div class="line" aria-hidden="true">
-                  {c.softFrom && <i class="soft" style={{ left: `${(c.softFrom / c.hard) * 100}%`, right: 0 }} />}
-                  <i class="gone" style={{ width: `${(since / c.hard) * 100}%` }} />
-                  <span style={{ left: `${(since / c.hard) * 100}%` }}><Star /></span>
-                </div>
+                <Line at={since / c.hard} soft={c.softFrom && c.softFrom / c.hard} />
                 <dl class="figures">
                   <div><dt>Since the last one</dt><dd>{since}</dd></div>
                   <div><dt>Chance in the next 10</dt><dd>{percent(chanceWithin(c, since, 10))}</dd><Certain>{c.certainty === "exact" ? "Exact" : c.certainty === "estimated" ? "Estimated" : "Rule of thumb"}</Certain></div>

@@ -67,6 +67,8 @@ export interface GamePack {
   name: string;
   /** One or two letters for the game's badge. */
   badge: string;
+  /** The game's own colour, used only as a soft light behind its panels. */
+  glow?: string;
   /** Window titles that mean this game is in front. */
   windowTitles: string[];
   servers: { id: string; name: string; utcOffset: number }[];

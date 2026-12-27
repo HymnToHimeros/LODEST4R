@@ -28,6 +28,11 @@ export function nextReset(r: ResetDef, utcOffset: number, now: number): number {
   return t - shift;
 }
 
+/** How far through the current day or week it is, 0 to 1. */
+export function resetShare(r: ResetDef, utcOffset: number, now: number): number {
+  return 1 - (nextReset(r, utcOffset, now) - now) / (r.every === "week" ? 7 * DAY : DAY);
+}
+
 /** A tick counts until the reset after it was made. */
 export function isChecked(r: ResetDef, utcOffset: number, checkedAt: number | undefined, now: number): boolean {
   return checkedAt !== undefined && nextReset(r, utcOffset, checkedAt) > now;

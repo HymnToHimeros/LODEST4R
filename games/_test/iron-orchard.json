@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "name": "Iron Orchard",
   "badge": "IO",
+  "glow": "#3f7a5c",
   "windowTitles": [
     "Iron Orchard (test game)"
   ],

@@ -32,11 +32,15 @@ const store = new Store(host);
 await store.start();
 
 const example = async () => {
-  const [first] = available.filter((p) => p.checklist.length);
-  if (!first) return;
+  const first = available.find((p) => p.checklist.length);
+  const second = available.find((p) => !p.checklist.length);
+  if (!first || !second) return;
   const accountId = `${first.id}-main`;
   await store.do(
     { do: "addPack", pack: first },
+    { do: "addPack", pack: second },
+    { do: "typeStamina", accountId: `${second.id}-main`, staminaId: second.stamina[0]!.id, value: 214 },
+    { do: "typeStamina", accountId: `${second.id}-main`, staminaId: second.stamina[1]!.id, value: 2 },
     { do: "setLeaks", leaks: bundledLeaks },
     { do: "typeStamina", accountId, staminaId: first.stamina[0]!.id, value: 112 },
     { do: "check", accountId, itemId: first.checklist[0]!.id, on: true },
@@ -44,6 +48,13 @@ const example = async () => {
   );
 };
 if (memory === null) await example();
+else {
+  // Someone who opened an earlier preview gets the second game once, so the game rings have something to show.
+  try {
+    if (!localStorage.getItem(`${KEY}-rings`)) for (const pack of available) await store.do({ do: "addPack", pack });
+  } catch { /* Nothing was saved before, so there is nothing to top up. */ }
+}
+try { localStorage.setItem(`${KEY}-rings`, "1"); } catch { /* as above */ }
 
 function Preview() {
   const state = useStore(store);

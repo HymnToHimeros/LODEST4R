@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "name": "My Game",
   "badge": "MG",
+  "glow": "#5a4a8a",
   "windowTitles": [
     "The exact title of the game window"
   ],

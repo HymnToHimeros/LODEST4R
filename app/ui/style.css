@@ -22,6 +22,12 @@
   --metal: #d5e0dc; --metal-a: #ffffff; --metal-b: #93a9a2; --on-metal: #0c211b; --hot: #f0b39a;
 }
 
+/* Lets the browser glide between two shares of a ring or line. */
+@property --at { syntax: "<number>"; inherits: true; initial-value: 0; }
+@keyframes sweep { from { --at: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes twinkle { 50% { opacity: .55; } }
+
 /* ---- Shared pieces ---- */
 .app, .overlay { font: 400 16px/1.55 "Hanken Grotesk", sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
 .app *, .overlay * { box-sizing: border-box; min-width: 0; }
@@ -35,6 +41,10 @@
 :is(.app, .overlay) small { font-size: 13px; color: var(--soft); }
 .star { width: 20px; height: 20px; display: block; fill: var(--metal); }
 .certain { white-space: nowrap; }
+.ring { flex: none; position: relative; display: inline-grid; place-items: center; width: 46px; height: 46px; color: var(--metal); font: 600 18px/1 "Cormorant", serif; }
+.ring svg { position: absolute; inset: 0; }
+.ring circle { fill: none; stroke: var(--hair-2); stroke-width: 2; }
+.ring .arc { stroke: var(--metal); stroke-width: 4; stroke-dasharray: calc(var(--at) * 295.3) 296; transform: rotate(-90deg); }
 .badge { flex: none; display: inline-grid; place-items: center; width: 42px; height: 42px; border: 1px solid var(--hair-2); border-radius: 50%; color: var(--metal); font: 600 18px/1 "Cormorant", serif; }
 
 :is(.app, .overlay) button, .file { font: 500 15px/1.2 "Hanken Grotesk", sans-serif; min-height: 44px; padding: 10px 20px; border: 1px solid transparent; border-radius: 99px; background: linear-gradient(105deg, var(--metal-a), var(--metal) 45%, var(--metal-b)) border-box; color: var(--on-metal); cursor: pointer; transition: opacity .2s, border-color .2s, color .2s; }
@@ -44,7 +54,7 @@
 @media (hover: hover) { :is(.app, .overlay) button:not(:disabled, .switch):hover { opacity: .85; } }
 :is(.app, .overlay) :is(button, input, select, textarea, a):focus-visible, .card:focus-visible, .file:focus-within { outline: 2px solid var(--metal); outline-offset: 3px; }
 :is(.app, .overlay) :is(input:not([type="checkbox"], [type="file"]), select, textarea) { font: 16px/1.3 "Hanken Grotesk", sans-serif; min-height: 44px; width: 100%; padding: 8px 14px; color: var(--ink); background: var(--field); border: 1px solid var(--hair); border-radius: 12px; }
-:is(.app, .overlay) select:not([multiple], [size]) { appearance: none; padding-right: 36px; background: linear-gradient(45deg, #0000 50%, var(--metal) 0) calc(100% - 19px) 55% / 5px 5px no-repeat, linear-gradient(-45deg, #0000 50%, var(--metal) 0) calc(100% - 14px) 55% / 5px 5px no-repeat, var(--field); }
+:is(.app, .overlay) select:not([multiple], [size]) { appearance: none; padding-right: 36px; background: conic-gradient(from 315deg at 50% 100%, var(--metal) 90deg, #0000 0) calc(100% - 15px) 52% / 10px 5px no-repeat, var(--field); }
 :is(.app, .overlay) label { font-size: 15px; }
 :is(.app, .overlay) button.switch { flex: none; width: 50px; min-height: 0; height: 28px; padding: 3px; background: transparent; border: 1px solid var(--hair-2); position: relative; }
 .switch::after { content: ""; position: absolute; inset: -9px; }
@@ -59,10 +69,15 @@
 .dial svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .dial circle { fill: none; }
 .dial .track { stroke: var(--hair); stroke-width: 1; }
-.dial .arc { stroke: var(--metal); stroke-width: 1.8; }
+.dial .arc { stroke: var(--metal); stroke-width: 1.8; stroke-linecap: round; stroke-dasharray: calc(var(--at) * 552.9) 553; transform: rotate(-90deg); }
+.dial .halo { fill: var(--metal); opacity: calc(.03 + var(--at) * .09); filter: blur(22px); }
+.dial, .line, .ring { transition: --at .9s cubic-bezier(.3, .7, .2, 1); }
+.app .dial, .deck .dial { animation: sweep 1.5s cubic-bezier(.3, .7, .2, 1) backwards; }
+:is(.app, .deck) .line { animation: sweep 1.2s .2s cubic-bezier(.3, .7, .2, 1) backwards; }
 .dial .ticks path { stroke: var(--hair-2); stroke-width: 1; opacity: .7; }
 .dial .ticks .on { stroke: var(--metal); opacity: 1; }
-.dial .mark { fill: var(--metal-a); }
+.dial .mark { fill: var(--metal-a); transform: rotate(calc(var(--at) * 360deg)) translateY(-88px) rotate(calc(var(--at) * -360deg)); }
+.app .is-full .mark { animation: twinkle 3s 3 ease-in-out; }
 [data-style="porcelain"] .dial .mark { fill: var(--metal-b); }
 .dial-text { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; text-align: center; }
 :is(.app, .overlay) .dial-text b { font: 400 74px/.86 "Cormorant", serif; font-variant-numeric: lining-nums; letter-spacing: -.02em; }
@@ -74,14 +89,17 @@
 .stamina-text > p { color: var(--soft); }
 .stamina-text > p strong { color: var(--ink); }
 .stamina-text > p .certain { display: block; }
+.stamina-text > button { margin-top: 20px; }
 .inline { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
 :is(.app, .overlay) .inline input { flex: 0 1 78px; width: 0; }
 .inline label { flex: 1 0 100%; color: var(--soft); font-size: 14px !important; }
 .ask { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--hot); display: flex; flex-wrap: wrap; gap: 10px; }
 .ask p { flex: 1 1 100%; }
 
-.rows li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; }
-.rows li + li { border-top: 1px solid var(--hair); }
+.rows li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; }
+.rows .line { flex: 0 0 calc(100% - 8px); margin: 10px 8px 6px 0; }
+.rows .line .star { width: 16px; height: 16px; }
+.rows li:not(:has(.line)) + li { border-top: 1px solid var(--hair); }
 .checks li + li { border-top: 1px solid var(--hair); }
 .checks label { display: flex; align-items: center; gap: 14px; min-height: 50px; font-size: 16px; cursor: pointer; }
 .checks input { flex: none; appearance: none; width: 24px; height: 24px; margin: 0; border: 1px solid var(--hair-2); border-radius: 50%; display: grid; place-items: center; }
@@ -94,9 +112,9 @@
 .counter-name { color: var(--soft); }
 .line { position: relative; height: 1px; margin: 26px 10px 24px 0; background: var(--hair-2); }
 .line i { position: absolute; top: 0; height: 1px; }
-.line .soft { top: -4px; height: 9px; border-inline-start: 1px solid var(--metal); background: linear-gradient(90deg, color-mix(in srgb, var(--metal) 32%, transparent), transparent); }
-.line .gone { left: 0; background: var(--metal); }
-.line span { position: absolute; top: 0; transform: translate(-50%, -50%); }
+.line .soft { right: 0; top: -4px; height: 9px; border-inline-start: 1px solid var(--metal); background: linear-gradient(90deg, color-mix(in srgb, var(--metal) 32%, transparent), transparent); }
+.line .gone { left: 0; width: calc(var(--at) * 100%); background: var(--metal); }
+.line span { position: absolute; top: 0; left: calc(var(--at) * 100%); transform: translate(-50%, -50%); }
 .line .star { width: 26px; height: 26px; }
 .figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .figures > div { display: flex; flex-direction: column; }
@@ -106,7 +124,8 @@
 .tag { font-size: 14px; color: var(--hot); }
 
 /* ---- The app window ---- */
-.app { container: app / inline-size; display: grid; grid-template-columns: 220px minmax(0, 1fr); height: 100%; background: radial-gradient(90% 60% at 78% 0, var(--glow), transparent) var(--bg); }
+.app::before, .deck::before { content: ""; position: absolute; z-index: -1; top: -260px; right: -300px; width: 900px; aspect-ratio: 1; background: var(--metal); mask: url("./chart.svg") center / contain; opacity: .17; pointer-events: none; }
+.app { position: relative; isolation: isolate; overflow: clip; container: app / inline-size; display: grid; grid-template-columns: 220px minmax(0, 1fr); height: 100%; background: radial-gradient(90% 60% at 78% 0, var(--glow), transparent) var(--bg); }
 .app > nav { padding: 30px 18px; display: flex; flex-direction: column; gap: 2px; border-inline-end: 1px solid var(--hair); }
 .brand { display: flex; align-items: center; gap: 10px; padding: 0 12px 34px; }
 :is(.app) .brand b { font: 500 23px/1 "Cormorant", serif; font-variant-numeric: lining-nums; letter-spacing: .05em; }
@@ -115,15 +134,24 @@
 .app > nav button[aria-current] { color: var(--ink); }
 .app > nav button[aria-current]::before { opacity: 1; transform: none; }
 .app > main { overflow-y: auto; padding: 38px clamp(20px, 5cqw, 60px) 70px; }
-.app > main > * { max-width: 980px; }
-.game + .game { margin-top: 56px; }
+.app > main > * { max-width: 980px; animation: rise .6s cubic-bezier(.2, .7, .2, 1) backwards; }
+.app > main > :nth-child(2) { animation-delay: .06s; }
+.app > main > :nth-child(n + 3) { animation-delay: .12s; }
+.app > main > dialog { animation: none; }
+dialog[open] { animation: rise .35s cubic-bezier(.2, .7, .2, 1); }
+h1 small { display: block; margin-top: 6px; font: 400 16px/1.3 "Hanken Grotesk", sans-serif; letter-spacing: 0; }
+.picker { display: flex; gap: 6px; margin: 0 -8px 30px; padding: 4px 8px; overflow-x: auto; scrollbar-width: none; }
+:is(.app, .overlay) .picker button { flex: none; display: flex; align-items: center; gap: 12px; padding: 7px 20px 7px 7px; background: none; border: 1px solid transparent; color: var(--soft); }
+:is(.app, .overlay) .picker button[aria-pressed="true"] { border-color: var(--hair-2); color: var(--ink); background: var(--raise); }
 .game > header, .slot > header { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
-.game > header h2 { flex: 1; }
-:is(.app, .overlay) .game > header select:not([multiple], [size]) { width: auto; max-width: 160px; background-color: transparent; border-color: transparent; }
+.game > header h2 { flex: 1; font-size: 34px !important; }
+:is(.app, .overlay) .game > header select:not([multiple], [size]) { width: auto; field-sizing: content; padding-left: 8px; max-width: 160px; background-color: transparent; border-color: transparent; }
 .panels { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; }
 .panel, .slot { padding: 28px; border: 1px solid var(--hair); border-radius: 22px; background: linear-gradient(160deg, color-mix(in srgb, var(--raise) 92%, var(--metal)), var(--raise) 45%); }
 .panel h3 { margin-bottom: 6px; }
-.panel.lead { grid-row: span 2; display: grid; align-content: center; }
+.panel h3 > span { float: inline-end; font-weight: 400; }
+.panel.lead { background: radial-gradient(110% 90% at 20% 0, color-mix(in srgb, var(--game, var(--metal)) 34%, var(--raise)), var(--raise) 75%); grid-row: span 2; display: grid; align-content: center; }
+.panel.lead:has(.stamina + .stamina) { align-content: start; }
 .panel.wide { grid-column: 1 / -1; }
 .empty { min-height: 70%; display: grid; align-content: center; justify-items: start; gap: 18px; }
 :is(.app, .overlay) .empty h1 { margin: 0; }
@@ -174,9 +202,11 @@ dialog dd + dt { margin-top: 12px !important; }
 .risk.low { color: var(--metal); }
 
 @container app (min-width: 900px) {
-  .panel.lead .dial { width: 232px; }
-  .panel.lead .stamina { gap: 28px; }
-  .panel.lead .dial-text b { font-size: 88px; }
+  .panel.lead .stamina:only-child { flex-direction: column; text-align: center; gap: 22px; }
+  .panel.lead .stamina:only-child .dial { width: 296px; }
+  :is(.app, .overlay) .panel.lead .stamina:only-child .dial-text b { font-size: 112px; }
+  .panel.lead .stamina:only-child .inline { justify-content: center; }
+  .panels:has(.stamina + .stamina) .wide { grid-column: 2; }
 }
 @container app (max-width: 760px) {
   .panels { grid-template-columns: minmax(0, 1fr); }
@@ -186,6 +216,7 @@ dialog dd + dt { margin-top: 12px !important; }
   .panel.lead .ask { justify-content: center; }
 }
 @container app (max-width: 480px) {
+  .panels { gap: 12px; }
   .figures { gap: 10px; }
   .figures dd { font-size: 34px; }
   .styles .look span { font-size: 14px; }
@@ -204,7 +235,7 @@ dialog dd + dt { margin-top: 12px !important; }
 .overlay.moving, .overlay.deck { pointer-events: auto; }
 .bar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 22px; width: fit-content; max-width: calc(100% - 24px); margin: 10px auto 0; padding: 6px 22px; font-size: 14px; background: var(--glass); border: 1px solid var(--hair); border-radius: 22px; color: var(--soft); }
 .bar b { color: var(--ink); }
-.bar .badge { width: auto; height: auto; border: 0; font-size: 17px; }
+.bar .ring { width: 28px; height: 28px; font-size: 12px; margin-inline-start: -8px; }
 .card { position: absolute; width: 232px; max-width: 47%; padding: 16px 18px; font-size: 14px; background: linear-gradient(160deg, color-mix(in srgb, var(--glass) 90%, var(--metal)), var(--glass) 50%); border: 1px solid var(--hair); border-radius: 20px; }
 .card .stamina { gap: 14px; }
 .card .stamina + .stamina { margin-top: 12px; padding-top: 12px; }
@@ -212,11 +243,13 @@ dialog dd + dt { margin-top: 12px !important; }
 .card .dial-text b { font-size: 31px !important; }
 .card .dial-text span, .card .ticks { display: none; }
 .card .dial :is(.track, .arc) { stroke-width: 3; }
+.card .halo, .card .rows .line { display: none; }
 .card .dial .mark { transform-box: fill-box; }
 .card .stamina-text h3 { font-size: 19px !important; margin-bottom: 2px !important; }
 .card .stamina-text > p { line-height: 1.4; }
 .card > h3 { font: 500 19px/1.2 "Cormorant", serif !important; color: var(--ink) !important; margin-bottom: 4px !important; }
 .card .rows li, .card .checks li { padding: 6px 0; }
+.card .rows li + li { border-top: 1px solid var(--hair); }
 .card .rows span { color: var(--soft); }
 .card .checks li { display: flex; align-items: center; gap: 9px; }
 .card .checks li::before { content: ""; flex: none; width: 5px; height: 5px; border: 1px solid var(--metal); border-radius: 50%; margin: 0 3px; }
@@ -235,8 +268,8 @@ dialog dd + dt { margin-top: 12px !important; }
 }
 .moving .card { cursor: grab; touch-action: none; user-select: none; border-color: var(--metal); }
 :is(.app, .overlay) .close { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 2; }
-.overlay.deck { container: app / inline-size; overflow-y: auto; padding: 34px clamp(18px, 6%, 80px) 60px; background: color-mix(in srgb, var(--bg) 93%, transparent); }
-.overlay.deck .close { position: sticky; top: 0; bottom: auto; left: 100%; transform: none; float: inline-end; }
+.overlay.deck { isolation: isolate; container: app / inline-size; overflow-y: auto; padding: 34px clamp(18px, 6%, 80px) 60px; background: color-mix(in srgb, var(--bg) 93%, transparent); }
+.overlay.deck .close { position: sticky; top: 0; bottom: auto; left: auto; transform: none; float: inline-end; }
 .leak-line { margin-top: 24px !important; }
 
-@media (prefers-reduced-motion: reduce) { :is(.app, .overlay) :is(*, *::before, *::after) { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { :is(.app, .overlay) :is(*, *::before, *::after) { transition: none !important; animation: none !important; } }

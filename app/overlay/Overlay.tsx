@@ -4,7 +4,7 @@ import { activeAccount, visibleLeaks } from "../core/state";
 import { duration, nextReset } from "../core/calc";
 import { CARDS, type CardId } from "../core/types";
 import { useNow, useStore } from "../ui/hooks";
-import { Checklist, checks, Pulls, Resets, Stamina, staminaViews, type GameView } from "../ui/parts";
+import { Checklist, checks, Pulls, Resets, Ring, Stamina, staminaViews, type GameView } from "../ui/parts";
 import { Today } from "../window/Today";
 
 const TITLES: Record<CardId, string> = { stamina: "", resets: "Resets in", checklist: "Checklist", pulls: "Pulls" };
@@ -23,7 +23,7 @@ export function Overlay({ store, mode, done }: { store: Store; mode: OverlayMode
     return (
       <div class="overlay deck" data-style={state.settings.style}>
         <button type="button" class="close" onClick={done}>Back to the game</button>
-        <Today store={store} state={state} now={now} />
+        <Today key={slot.pack.id} store={store} state={state} now={now} start={slot.pack.id} />
         {leaks.map((l) => <p class="leak-line" key={l.id}><span class="tag">Leaked, unconfirmed</span> {l.name}. {l.note}</p>)}
       </div>
     );
@@ -45,7 +45,7 @@ function Bar({ view }: { view: GameView }) {
   const reset = pack.features.resets === "absent" ? undefined : pack.resets[0];
   return (
     <div class="bar">
-      <span class="badge">{pack.badge}</span>
+      <Ring view={view} />
       {pack.features.stamina !== "absent" && staminaViews(view).map(({ def, live }) => (
         <span key={def.id}>{def.name} <b>{live ? `${live.value}/${def.cap}` : "–"}</b>{live && !live.full ? ` full in ${duration(live.fullAt - now)}` : ""}</span>
       ))}

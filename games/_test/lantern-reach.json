@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "name": "Lantern Reach",
   "badge": "LR",
+  "glow": "#a4552f",
   "windowTitles": [
     "Lantern Reach (test game)"
   ],

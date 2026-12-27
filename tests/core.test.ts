@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { chanceWithin, chanceOnPull, isChecked, nextReset, staminaNow, duration } from "../app/core/calc";
+import { chanceWithin, chanceOnPull, isChecked, nextReset, resetShare, staminaNow, duration } from "../app/core/calc";
 import { checkPack, isNewer } from "../app/core/pack";
 import { act, backupText, isOn, newState, readState, viewForApp, visibleLeaks, type Action } from "../app/core/state";
 import type { AppState, GamePack, Leak } from "../app/core/types";
@@ -49,7 +49,7 @@ describe("slotting games in", () => {
   });
   it("refuses broken pieces with reasons", () => {
     for (const broken of [null, [], {}, { ...lantern, schema: 2 }, { ...lantern, stamina: [{ id: "x", name: "X", cap: 0, secondsPerPoint: 1 }] },
-      { ...lantern, checklist: [{ id: "a", name: "A", reset: "nope" }] }, { ...lantern, banners: [] }, { ...lantern, id: "../x" }]) {
+      { ...lantern, checklist: [{ id: "a", name: "A", reset: "nope" }] }, { ...lantern, banners: [] }, { ...lantern, glow: "url(x)" }, { ...lantern, id: "../x" }]) {
       const r = checkPack(broken);
       expect("problems" in r && r.problems.length).toBeGreaterThan(0);
     }
@@ -74,6 +74,11 @@ describe("numbers", () => {
     expect(nextReset(week!, 8, T)).toBe(Date.UTC(2026, 11, 27, 20));
     expect(nextReset(week!, -5, T)).toBe(Date.UTC(2026, 11, 28, 9));
     expect(nextReset(week!, -5, Date.UTC(2026, 11, 28, 9))).toBe(Date.UTC(2027, 0, 4, 9));
+  });
+  it("knows how far through the day it is", () => {
+    const day = lantern.resets[0]!;
+    expect(resetShare(day, -5, Date.UTC(2026, 11, 28, 9))).toBe(0);
+    expect(resetShare(day, -5, Date.UTC(2026, 11, 28, 21))).toBe(0.5);
   });
   it("clears a tick at the next reset", () => {
     const day = lantern.resets[0]!;
