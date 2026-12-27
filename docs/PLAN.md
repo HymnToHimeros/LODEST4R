@@ -77,6 +77,16 @@ Leaks are tagged "leaked, unconfirmed" with their source and date. When somethin
 
 Connecting other apps opens once Genshin's everyday things work, so there is something to share.
 
+## Where the game data comes from (proposed)
+
+| Game | Official data | If that fails | Leaks, kept apart |
+|---|---|---|---|
+| Genshin | genshin-db | Dimbreath's Genshin files | Nanoka, test version |
+| Star Rail | Dimbreath's Star Rail files | Nanoka, live version | Nanoka, test version |
+| Zenless | Dimbreath's Zenless files | Nanoka, live version | Nanoka, test version |
+
+The app keeps its own converted copy, so it doesn't stop when one of these sites does. No game data goes into the GitHub page while it is public, because its notice says anyone may do anything with the contents, and that can't be said of other people's work.
+
 ## Later: an optional server, and a safe place for secrets
 
 Himeros wants this later, for things that should work while the PC is off, such as the daily check-in. It is not being built now.
@@ -109,7 +119,7 @@ Himeros wants this later, for things that should work while the PC is off, such 
 - **Endfield pulls:** a tracker can load a history file, but I didn't find how to get that file from the game.
 - **Silver Palace pulls:** one tracker site says it imports them. I haven't seen how. The game only came out on 14 December 2026, so tools are still new.
 - **Star Rail exploration:** only a total chest count, not a percent per area.
-- **Leaks:** Nanoka has sections for these four games, but I haven't confirmed the app can read them.
+- **Leaks:** Nanoka can be read for Genshin, Star Rail and Zenless, and it marks which data is live and which is a test version. It also lists Wuthering Waves. I found no terms of use.
 
 ## How your trickier ideas would work
 
@@ -141,7 +151,7 @@ One folder for each thing, with a short note inside saying what it holds. A fold
 
 ## Still open
 
-1. **Leak sources.** The starting pick is Nanoka (nanoka.cc), which has sections for Genshin, Star Rail, Zenless and Wuthering Waves. Whether the app can read it reliably is not checked yet.
+1. **Leak sources.** The starting pick is Nanoka (nanoka.cc), which has sections for Genshin, Star Rail, Zenless and Wuthering Waves. It can be read, and live and test data are separate there. Himeros hasn't said yet which sources they follow.
 2. **The look.** Himeros found the first three styles cheap and rough and asked for cool, luxurious and refined. The second version has fine lines, elegant lettering and a star dial, in three colourings: Midnight, Porcelain and Emerald. Himeros likes it. Each game now gets its own skin on top.
 
 The socket for other apps is planned for both Himeros's own tools and other people's apps.

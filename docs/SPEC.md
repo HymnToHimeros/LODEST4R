@@ -86,14 +86,14 @@ Order among the three not set. Each needs its own connections.
 - On release, the official record takes over and the person's goals and notes move to it.
 - Team scores that use leaked kits are tagged "based on leaked data".
 - Only already public sources. Sources are replaceable, because these sites close: Hakush.in reportedly shut in February 2026.
-- **Proposed first source:** nanoka.cc. It lists sections for Genshin, Star Rail, Zenless, Wuthering Waves and Neverness to Everness. **Unchecked:** data format, reuse terms, reliability.
+- **Proposed first source:** nanoka.cc. It lists sections for Genshin, Star Rail, Zenless, Wuthering Waves and Neverness to Everness. Checked 27 December 2026: readable data files, one folder per version, and a list that marks the live and test versions. A record counts as leaked when it is in the test version and not in the live one. No terms or licence found, so fetch rarely and keep a copy.
 - Himeros can also type in a leak by hand.
 
 ## 5. Team logic
 - Character kits are data: role, element, energy needs, field time, buffs, reactions, healing or shielding, constellations.
 - Score: 100% is the best team found from the person's own characters for the chosen content. **Proposed.**
 - Each score lists what raised and lowered it. All scores are labelled estimated.
-- Check before release: compare with a set of known strong teams and with gcsim, an existing Genshin combat simulator, where it covers the characters. Any licence must be read before reuse.
+- Check before release: compare with a set of known strong teams and with gcsim, an existing Genshin combat simulator, where it covers the characters. gcsim is AGPL since 19 September 2026, so it is used for comparison only. Genshin Optimizer and Fribbels are MIT.
 - Star Rail and Zenless need their own rules; only the display is shared.
 
 ## 6. Accounts and risky connections
@@ -131,7 +131,7 @@ Order among the three not set. Each needs its own connections.
 - Astral Relay's project page: features, imports, licence, risk notes.
 - Source code of genshin.py, an unofficial HoYoLAB reader: notes for all three games, exploration percentages, event calendars, daily reward claim. Read, not run against a live account.
 - Project pages of hoyolab-auto, Irminsul and hakushin-py.
-- nanoka.cc front page only. Its game pages did not load as readable text.
+- nanoka.cc data files, in the separate data research.
 
 ## 11. Open questions
 1. Which leak sources does Himeros use?
@@ -170,6 +170,12 @@ Order among the three not set. Each needs its own connections.
 
 ## 14c. Team logic core (**to be designed together with the person**)
 Not started on purpose. Game data sources are being researched separately. No scoring code before the person has worked through it.
+
+## 14d. Game data (**Proposed**)
+- Sources per game are in the table in PLAN.md. Official and leaked data go in separate folders, each record with source, version and date.
+- "In the released files" is not "out". A character stays hidden or marked until their banner date.
+- Shared extras: StarDB (achievements), GachaPoint or paimon.moe (banners), HoYoLAB or ennead (events). No list of pulls left in exploration was found.
+- **Blocked:** no third-party game data is committed while the repository is public under the Unlicense.
 
 ## 15. Repository layout (tidy **Decided**, folders **Proposed**)
 ```
