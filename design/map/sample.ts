@@ -41,4 +41,4 @@ for (const p of places) if (!said[p.id] && p.kind !== "plant") {
   if ((p.area === "liyue" && i % 4) || (p.area === "dragonspine" && i % 3 === 0) || (p.area === "chasm" && i % 5 === 0)) said[p.id] = "found";
 }
 
-export const content: MapContent = { kinds, areas, places, said, assume: true, hidden: ["plant"], showDone: true };
+export const content: MapContent = { kinds, areas, places, said, seen: [], auto: { follow: false, collect: false }, assume: true, hidden: ["plant"], showDone: true };

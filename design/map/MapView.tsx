@@ -2,7 +2,7 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { isDone, markOf } from "./marks";
 import { slide, stretch, toMap, toScreen, zoom } from "./sheet";
-import type { Area, Kind, Lay, MapActions, MapContent, Mark, Place, Spot } from "./types";
+import type { Area, Auto, Kind, Lay, MapActions, MapContent, Mark, Place, Spot } from "./types";
 
 type Phase = "ready" | "moving" | "lining" | "placing";
 interface Props {
@@ -19,7 +19,7 @@ interface Props {
   children?: ComponentChildren;
 }
 
-const SAID: Record<Mark, string> = { open: "Not found yet", want: "On your list", found: "Found", assumed: "Counted as found" };
+const SAID: Record<Mark, string> = { open: "Not found yet", want: "On your list", found: "Found", seen: "Marked by the app", assumed: "Counted as found" };
 const Sign = ({ of }: { of?: Kind }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={of?.sign} /></svg>;
 const CROWD = 62;
 
@@ -38,7 +38,7 @@ export function MapView({ content: c, act, lay, setLay, over, letThrough, close,
   const root = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState<Phase>("ready");
   const [picked, pick] = useState<string[]>([]);
-  const [panel, setPanel] = useState<"" | "show" | "areas">("");
+  const [panel, setPanel] = useState<"" | "show" | "areas" | "auto">("");
   const [fresh, setFresh] = useState<Spot | null>(null);
   const [held, setHeld] = useState<string | null>(null);
   const [note, setNote] = useState("");
@@ -134,7 +134,7 @@ export function MapView({ content: c, act, lay, setLay, over, letThrough, close,
   return (
     <div class={`map-view is-${phase} ${over ? "over-game" : "in-app"}`} ref={root} onPointerDown={press} onPointerMove={move} onPointerUp={lift} onPointerCancel={lift}>
       {children}
-      {phase !== "moving" && (
+      {(phase !== "moving" || c.auto.follow) && (
         <div class="map-pins">
           {groups.map((g) => {
             const p = g[0]!;
@@ -170,9 +170,11 @@ export function MapView({ content: c, act, lay, setLay, over, letThrough, close,
           <button type="button" aria-pressed={panel === "show"} onClick={() => (pick([]), setPanel(panel === "show" ? "" : "show"))}>Pins</button>
           <button type="button" aria-pressed={panel === "areas"} onClick={() => (pick([]), setPanel(panel === "areas" ? "" : "areas"))}>Areas</button>
           <button type="button" onClick={() => go("placing")}>Add a pin</button>
+          {over && <button type="button" aria-pressed={panel === "auto"} onClick={() => (pick([]), setPanel(panel === "auto" ? "" : "auto"))}>Automatic</button>}
           {over && <button type="button" class="main" onClick={() => go("moving")}>Move my map</button>}
         </>}
-        {phase === "moving" && <><p>The pins are put away. Drag and zoom your own map.</p><button type="button" class="main" onClick={() => go("lining")}>Line up the pins</button></>}
+        {phase === "moving" && c.auto.follow && <><p>The pins follow your map.</p><button type="button" class="main" onClick={() => go("ready")}>Mark pins</button></>}
+        {phase === "moving" && !c.auto.follow && <><p>The pins are put away. Drag and zoom your own map.</p><button type="button" class="main" onClick={() => go("lining")}>Line up the pins</button></>}
         {phase === "lining" && <>
           <p>{held ? "Does everything fit? If not, pull a second waypoint into place." : "Pull one waypoint onto the same one on your map."}</p>
           <span class="map-size"><button type="button" aria-label="Pins closer together" onClick={() => size(1 / 1.03)}>−</button><button type="button" aria-label="Pins further apart" onClick={() => size(1.03)}>+</button></span>
@@ -197,6 +199,7 @@ export function MapView({ content: c, act, lay, setLay, over, letThrough, close,
           <Tick on={c.showDone} change={act.setShowDone}><span>Keep found ones in sight</span></Tick>
         </section>
       )}
+      {panel === "auto" && <Automatic c={c} act={act} />}
       {panel === "areas" && <Areas c={c} marks={marks} act={act} />}
       {(note || act.undo) && phase === "ready" && !card.length && <p class="map-note" role="status">{note || <>Saved. <button type="button" onClick={act.undo}>Undo</button></>}</p>}
     </div>
@@ -285,6 +288,36 @@ function Areas({ c, marks, act }: { c: MapContent; marks: Map<string, Mark>; act
         })}
       </ul>
       <Tick on={c.assume} change={act.setAssume}><span>At 100%, count everything as found<small>Waypoints, chests, oculi and puzzles. What you mark yourself always wins.</small></span></Tick>
+    </section>
+  );
+}
+
+const EXTRAS: { id: Auto; name: string; gives: string; catch: string }[] = [
+  { id: "follow", name: "Follow my map", gives: "The pins move along when you drag or zoom.", catch: "It compares pictures of your screen with a map while your map is open. That takes some computer power, and it can slip." },
+  { id: "collect", name: "Mark what I open", gives: "Chests get marked while you play.", catch: "It reads the chest's name off your screen and marks the nearest one of that type. It can pick the wrong one, so check now and then. This runs while you play, not only on the map." },
+];
+
+/** The two extras that look at the screen. Each asks before it is switched on. */
+function Automatic({ c, act }: { c: MapContent; act: MapActions }) {
+  const [asking, ask] = useState<Auto | "">("");
+  return (
+    <section class="map-panel" aria-label="Automatic">
+      <h2>Automatic</h2>
+      <ul>
+        {EXTRAS.map((x) => (
+          <li key={x.id}>
+            <Tick on={c.auto[x.id]} change={(on) => (on ? ask(x.id) : (ask(""), act.setAuto(x.id, false)))}><span>{x.name}<small>{x.gives}</small></span></Tick>
+            {asking === x.id && !c.auto[x.id] && (
+              <div class="map-ask">
+                <p>{x.catch}</p>
+                <p>The pictures stay on your PC and are not kept. The game itself is never touched, but its makers haven't approved this, so nobody can promise it is free of risk.</p>
+                <div class="map-choice"><button type="button" class="main" onClick={() => { act.setAuto(x.id, true); ask(""); }}>Switch on</button><button type="button" onClick={() => ask("")}>Leave off</button></div>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+      {c.seen.length > 0 ? <button type="button" onClick={act.forgetSeen}>Take back all {c.seen.length} automatic marks</button> : <p><small>Both are off until you switch them on. What you mark yourself always wins.</small></p>}
     </section>
   );
 }

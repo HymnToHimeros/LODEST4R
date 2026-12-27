@@ -6,6 +6,7 @@ html, body, #root { height: 100%; margin: 0; background: #061114; }
 .try > header button[aria-pressed="true"] { color: #f4f0e3; box-shadow: inset 0 -1px #e6cf9a; }
 .try > header button:focus-visible { outline: 2px solid #e6cf9a; outline-offset: -2px; }
 .try > header p { margin: 0; font-size: 13px; font-weight: 400; color: #a9bdb8; }
+.try > header .pretend { color: #e6cf9a; }
 .stage { position: relative; overflow: hidden; touch-action: none; }
 .stage.theirs-under { background: #7fa3a4; }
 .stage.moving { cursor: grab; }

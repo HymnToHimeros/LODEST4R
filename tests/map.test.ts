@@ -35,6 +35,11 @@ describe("marks", () => {
     const p = place("mondstadt", "chest");
     expect(markOf({ ...clean, said: { [p.id]: "open" } }, p)).toBe("open");
   });
+  it("keeps the app's own marks below the person's word", () => {
+    const p = place("liyue", "chest");
+    expect(markOf({ ...clean, seen: [p.id] }, p)).toBe("seen");
+    expect(markOf({ ...clean, seen: [p.id], said: { [p.id]: "open" } }, p)).toBe("open");
+  });
   it("goes back to open when the area drops below 100% or the switch is off", () => {
     const p = place("mondstadt", "chest");
     expect(markOf({ ...clean, assume: false }, p)).toBe("open");

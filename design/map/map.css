@@ -25,7 +25,7 @@
 .map-pin.many i { width: 36px; height: 36px; font-size: 14px; }
 .map-pin.want { z-index: 1; }
 .map-pin.want i { color: var(--on-metal); background: linear-gradient(135deg, var(--metal-a), var(--metal) 60%, var(--metal-b)); box-shadow: 0 0 0 4px color-mix(in srgb, var(--metal) 40%, transparent), 0 0 18px var(--metal); }
-.map-pin:is(.found, .assumed) i { scale: .7; color: var(--soft); border-color: var(--soft); opacity: .78; box-shadow: none; }
+.map-pin:is(.found, .seen, .assumed) i { scale: .7; color: var(--soft); border-color: var(--soft); opacity: .78; box-shadow: none; }
 .map-pin.assumed i { border-style: dashed; }
 .map-pin[aria-pressed="true"] { z-index: 2; }
 .map-pin[aria-pressed="true"] i { scale: 1.2; opacity: 1; }
@@ -64,6 +64,8 @@
 .map-area i { grid-column: 1 / -1; height: 1px; background: linear-gradient(90deg, var(--metal) calc(var(--at) * 100%), var(--hair-2) 0); }
 .map-area small { grid-column: 1 / -1; font-weight: 400; }
 .map-area form { padding-bottom: 16px; }
+.map-ask { padding: 4px 0 16px; font-size: 14px; color: var(--soft); }
+.map-ask p + p { margin-top: 8px; }
 .map-note { position: absolute; z-index: 3; left: 50%; bottom: 96px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); padding: 10px 18px !important; border-radius: 22px; }
 .map-view .map-note button { min-height: 32px; margin-left: 8px; padding: 4px 12px; }
 
@@ -71,8 +73,8 @@
   .map-bar { bottom: 10px; width: calc(100% - 16px); border-radius: 26px; gap: 6px; }
   .map-bar p { flex: 1 0 100%; text-align: center; padding: 2px 8px; }
   .map-view .map-bar button { padding-inline: 13px; font-size: 14px; }
-  .map-panel { left: 8px; width: calc(100% - 16px); top: auto; bottom: 118px; max-height: calc(100% - 190px); }
-  .map-note { bottom: 124px; }
+  .map-panel { left: 8px; width: calc(100% - 16px); top: auto; bottom: 166px; max-height: calc(100% - 236px); }
+  .map-note { bottom: 172px; }
   .map-view .map-close { top: 10px; right: 10px; }
   .map-size.alone { top: 10px; right: 10px; }
 }

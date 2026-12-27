@@ -25,14 +25,19 @@ export interface Area {
 
 /** What the person said about a place. "open" is said too: it holds against an area that is at 100%. */
 export type Said = "open" | "want" | "found";
-/** "assumed" is worked out from the area, and is never saved. */
-export type Mark = Said | "assumed";
+/** "assumed" is worked out from the area, and is never saved. "seen" was marked by the app while playing. */
+export type Mark = Said | "seen" | "assumed";
+/** Both look at the screen. Off until switched on, each on its own. */
+export type Auto = "follow" | "collect";
 
 export interface MapContent {
   kinds: Kind[];
   areas: Area[];
   places: Place[];
   said: Record<string, Said>;
+  /** What the app marked by itself, kept apart from what the person said. */
+  seen: string[];
+  auto: Record<Auto, boolean>;
   /** Take everything in an area at 100% as found. */
   assume: boolean;
   hidden: string[];
@@ -45,6 +50,8 @@ export interface MapActions {
   undo?: () => void;
   setPercent(area: string, percent: number): void;
   setAssume(on: boolean): void;
+  setAuto(which: Auto, on: boolean): void;
+  forgetSeen(): void;
   hide(kind: string, hidden: boolean): void;
   setShowDone(on: boolean): void;
   add(at: Spot, name: string): void;
