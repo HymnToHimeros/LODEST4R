@@ -28,6 +28,7 @@ export function newState(): AppState {
         resets: { on: true, x: 0.98, y: 0.14 },
         pulls: { on: false, x: 0.98, y: 0.55 },
       },
+      onDesktop: false,
       hotkeys: { deck: "Alt+1", overlay: "Alt+2", move: "Alt+3" },
     },
   };

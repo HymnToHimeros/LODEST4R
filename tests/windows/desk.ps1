@@ -1,5 +1,5 @@
 # Small helpers for the check on a real Windows desktop: look at the screen, list windows, click, press keys.
-param([string]$Do, [string]$A, [string]$B)
+param([string]$Do, [string]$One, [string]$Two)
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms
 Add-Type @"
@@ -35,16 +35,16 @@ switch ($Do) {
   "shot" {
     $s = [Windows.Forms.SystemInformation]::VirtualScreen
     $b = New-Object Drawing.Bitmap $s.Width, $s.Height
-    $g = [Drawing.Graphics]::FromImage($b); $g.CopyFromScreen($s.Location, [Drawing.Point]::Empty, $s.Size); $b.Save($A)
+    $g = [Drawing.Graphics]::FromImage($b); $g.CopyFromScreen($s.Location, [Drawing.Point]::Empty, $s.Size); $b.Save($One)
   }
-  "windows" { [Desk]::List([uint32]$A) }
-  "click" { [void][Desk]::SetCursorPos([int]$A, [int]$B); Start-Sleep -Milliseconds 200; [Desk]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [Desk]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero) }
-  "alt" { $k = [byte][char]$A; [Desk]::keybd_event(18, 0, 0, [UIntPtr]::Zero); [Desk]::keybd_event($k, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60; [Desk]::keybd_event($k, 0, 2, [UIntPtr]::Zero); [Desk]::keybd_event(18, 0, 2, [UIntPtr]::Zero) }
+  "windows" { [Desk]::List([uint32]$One) }
+  "click" { [void][Desk]::SetCursorPos([int]$One, [int]$Two); Start-Sleep -Milliseconds 200; [Desk]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [Desk]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero) }
+  "alt" { $k = [byte][char]$One; [Desk]::keybd_event(18, 0, 0, [UIntPtr]::Zero); [Desk]::keybd_event($k, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60; [Desk]::keybd_event($k, 0, 2, [UIntPtr]::Zero); [Desk]::keybd_event(18, 0, 2, [UIntPtr]::Zero) }
   "game" {
     # A stand-in for a running game: one flat colour over the whole screen, which writes down every click it gets.
     $f = New-Object Windows.Forms.Form
-    $f.Text = $A; $f.FormBorderStyle = "None"; $f.WindowState = "Maximized"; $f.BackColor = [Drawing.Color]::FromArgb(0, 160, 90)
-    $f.Add_MouseDown({ Add-Content $B "$($_.X),$($_.Y)" })
+    $f.Text = $One; $f.FormBorderStyle = "None"; $f.WindowState = "Maximized"; $f.BackColor = [Drawing.Color]::FromArgb(0, 160, 90)
+    $f.Add_MouseDown({ Add-Content $Two "$($_.X),$($_.Y)" })
     $f.Add_Shown({ $f.Activate() })
     [void]$f.ShowDialog()
   }

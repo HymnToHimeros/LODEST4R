@@ -1,7 +1,8 @@
 import { useState } from "preact/hooks";
-import type { Host, Store } from "../core/host";
+import type { Store } from "../core/host";
 import { backupText } from "../core/state";
 import { CARDS, type AppState, type CardId, type StyleId } from "../core/types";
+import { version } from "../../package.json";
 import { plain } from "../../design/skins";
 import { Dialog, Switch } from "../ui/parts";
 
@@ -9,10 +10,9 @@ export const STYLES: [StyleId, string][] = [["own", "Game colours"], ["midnight"
 export const CARD_NAMES: Record<CardId, string> = { stamina: "Stamina", resets: "Resets", checklist: "Checklist", pulls: "Pulls" };
 const KEYS = [["deck", "Full-screen view"], ["overlay", "Show or hide the overlay"], ["move", "Move the cards"]] as const;
 
-export function SettingsPage({ store, state, host }: { store: Store; state: AppState; host: Host }) {
+export function SettingsPage({ store, state }: { store: Store; state: AppState }) {
   const [backup, setBackup] = useState(false);
   const s = state.settings;
-  const title = Object.values(state.packs).find((p) => p.enabled)?.pack.windowTitles[0];
   return (
     <>
       <h1>Settings</h1>
@@ -30,11 +30,9 @@ export function SettingsPage({ store, state, host }: { store: Store; state: AppS
         <h2>Over the game</h2>
         <ul class="rows">
           <li><span>Thin bar</span><Switch id="bar-on" on={s.bar} label="Thin bar" onChange={(bar) => store.do({ do: "settings", change: { bar } })} /></li>
+          <li><span>Show it on the desktop too, without a game</span><Switch id="desktop-on" on={s.onDesktop} label="Show it on the desktop too" onChange={(onDesktop) => store.do({ do: "settings", change: { onDesktop } })} /></li>
           {CARDS.map((c) => <li key={c}><span>{CARD_NAMES[c]} card</span><Switch id={`card-${c}`} on={s.cards[c].on} label={`${CARD_NAMES[c]} card`} onChange={(on) => store.do({ do: "card", card: c, change: { on } })} /></li>)}
         </ul>
-        {host.openTestGame && (
-          <button type="button" disabled={!title} onClick={() => host.openTestGame!(title!).catch((e: Error) => store.say(e.message))}>Open a stand-in game window</button>
-        )}
       </section>
       <section>
         <h2>Shortcuts</h2>
@@ -56,6 +54,7 @@ export function SettingsPage({ store, state, host }: { store: Store; state: AppS
         <h2>Backup</h2>
         <button type="button" onClick={() => setBackup(true)}>Back up or restore</button>
       </section>
+      <p class="source">LODEST4R {version}</p>
       {backup && <Backup store={store} state={state} close={() => setBackup(false)} />}
     </>
   );

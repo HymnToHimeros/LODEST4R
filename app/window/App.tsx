@@ -29,7 +29,8 @@ export function App({ store, host }: { store: Store; host: Host }) {
   }, [connector]);
 
   const titles = Object.values(state.packs).filter((p) => p.enabled).flatMap((p) => p.pack.windowTitles).join("\n");
-  useEffect(() => void host.setTitles(titles ? titles.split("\n") : []), [host, titles]);
+  const { onDesktop } = state.settings;
+  useEffect(() => void host.setTitles(titles ? titles.split("\n") : [], onDesktop && titles !== ""), [host, titles, onDesktop]);
   const keys = JSON.stringify(state.settings.hotkeys);
   useEffect(() => void host.setHotkeys(JSON.parse(keys)).catch((e: Error) => store.say(e.message)), [host, store, keys]);
 
@@ -62,7 +63,7 @@ export function App({ store, host }: { store: Store; host: Host }) {
           </section>
         ))}
         {at === "games" && <Games store={store} state={state} connector={connector} />}
-        {at === "settings" && <SettingsPage store={store} state={state} host={host} />}
+        {at === "settings" && <SettingsPage store={store} state={state} />}
       </main>
     </div>
   );

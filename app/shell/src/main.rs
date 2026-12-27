@@ -2,6 +2,7 @@
 
 mod front;
 mod login;
+mod overlay;
 mod secrets;
 mod store;
 
@@ -15,8 +16,6 @@ use tauri::{
 };
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
-const TEST_WINDOW: &str = "test-game";
-
 #[derive(Default)]
 struct Shell {
     /// Window titles that count as a game, sent by the app from the enabled pieces.
@@ -24,12 +23,15 @@ struct Shell {
     hidden_by_person: bool,
     deck_open: bool,
     moving: bool,
-    front: Option<String>,
+    /// Show the overlay on the empty desktop too, when no game is in front.
+    on_desktop: bool,
+    /// What the overlay lies over: a game's title, or no title for the desktop.
+    front: Option<(String, front::Rect)>,
 }
 
 #[derive(Clone, Serialize)]
 struct OverlayMode {
-    /// Title of the game in front, or nothing when the overlay must not draw.
+    /// Title of the game in front, empty for the desktop, or nothing when the overlay must not draw.
     game: Option<String>,
     deck: bool,
     moving: bool,
@@ -50,17 +52,19 @@ fn from_main(w: &WebviewWindow) -> Result<(), String> {
 }
 
 fn overlay_mode(s: &Shell) -> OverlayMode {
-    let game = if s.hidden_by_person && !s.deck_open { None } else { s.front.clone() };
+    let game = if s.hidden_by_person && !s.deck_open { None } else { s.front.as_ref().map(|(t, _)| t.clone()) };
     OverlayMode { deck: s.deck_open && game.is_some(), moving: s.moving && game.is_some(), game }
 }
 
 /// Shows or hides the overlay and decides whether clicks pass through to the game.
 fn refresh_overlay(app: &AppHandle) {
-    let Some(w) = app.get_webview_window("overlay") else { return };
-    let mode = overlay_mode(&app.state::<Mutex<Shell>>().lock().unwrap());
-    let _ = w.set_ignore_cursor_events(!(mode.deck || mode.moving));
-    let _ = w.emit_to("overlay", "overlay-mode", mode.clone());
-    let _ = if mode.game.is_some() { w.show() } else { w.hide() };
+    let (mode, at) = {
+        let shell = app.state::<Mutex<Shell>>();
+        let s = shell.lock().unwrap();
+        (overlay_mode(&s), s.front.as_ref().map(|(_, r)| *r))
+    };
+    overlay::place(app, at.filter(|_| mode.game.is_some()), mode.deck || mode.moving);
+    let _ = app.emit_to(overlay::LABEL, "overlay-mode", mode);
 }
 
 #[tauri::command]
@@ -97,9 +101,11 @@ fn save_state(app: AppHandle, window: WebviewWindow, text: String, base_rev: u64
 }
 
 #[tauri::command]
-fn set_titles(window: WebviewWindow, shell: Shared, titles: Vec<String>) -> Result<(), String> {
+fn set_titles(window: WebviewWindow, shell: Shared, titles: Vec<String>, on_desktop: bool) -> Result<(), String> {
     from_main(&window)?;
-    shell.lock().unwrap().titles = titles;
+    let mut s = shell.lock().unwrap();
+    s.titles = titles;
+    s.on_desktop = on_desktop;
     Ok(())
 }
 
@@ -146,27 +152,26 @@ fn set_hotkeys(app: AppHandle, window: WebviewWindow, keys: Hotkeys) -> Result<(
     if failed.is_empty() { Ok(()) } else { Err(format!("Couldn't set {}. Another program may be using it.", failed.join(", "))) }
 }
 
-/// Opens a plain stand-in window so the overlay can be tried without a real game.
-#[tauri::command]
-async fn open_test_game(app: AppHandle, window: WebviewWindow, title: String) -> Result<(), String> {
-    from_main(&window)?;
-    if let Some(w) = app.get_webview_window(TEST_WINDOW) {
-        return w.set_focus().map_err(|e| e.to_string());
-    }
-    WebviewWindowBuilder::new(&app, TEST_WINDOW, WebviewUrl::App("testgame.html".into()))
-        .title(title)
-        .inner_size(1280.0, 720.0)
-        .build()
-        .map(|_| ())
-        .map_err(|e| e.to_string())
-}
-
 // Logins can be made, used and forgotten. There is deliberately no command that gives one back.
 #[tauri::command]
-async fn login_open(app: AppHandle, window: WebviewWindow, key: String, page: String, hosts: Vec<String>, cookies: Vec<String>) -> Result<(), String> {
+async fn login_open(app: AppHandle, window: WebviewWindow, key: String, page: String) -> Result<(), String> {
     from_main(&window)?;
     let dir = store::dir(&app)?;
-    login::sign_in(app, &dir, &key, &page, hosts, cookies).await
+    login::open(&app, &dir, &key, &page)
+}
+
+#[tauri::command]
+async fn login_look(app: AppHandle, window: WebviewWindow, key: String, page: String, hosts: Vec<String>, cookies: Vec<Vec<String>>) -> Result<login::Look, String> {
+    from_main(&window)?;
+    let dir = store::dir(&app)?;
+    login::look(&app, &dir, &key, &page, hosts, cookies).await
+}
+
+#[tauri::command]
+async fn login_close(app: AppHandle, window: WebviewWindow) -> Result<(), String> {
+    from_main(&window)?;
+    login::close(&app);
+    Ok(())
 }
 
 #[tauri::command]
@@ -176,9 +181,9 @@ async fn login_ask(app: AppHandle, window: WebviewWindow, key: String, ask: logi
 }
 
 #[tauri::command]
-fn login_forget(app: AppHandle, window: WebviewWindow, key: String) -> Result<(), String> {
+async fn login_forget(app: AppHandle, window: WebviewWindow, key: String) -> Result<(), String> {
     from_main(&window)?;
-    secrets::forget(&store::dir(&app)?, &key)
+    login::forget(&app, &store::dir(&app)?, &key).await
 }
 
 fn show_main(app: &AppHandle) {
@@ -191,22 +196,22 @@ fn show_main(app: &AppHandle) {
 
 /// Looks at which window is in front twice a second. Reads its title and position, nothing else.
 fn watch_front(app: AppHandle) {
-    let mut last: Option<(String, front::Rect)> = None;
+    let mut last = None;
     loop {
         std::thread::sleep(Duration::from_millis(500));
-        let titles = app.state::<Mutex<Shell>>().lock().unwrap().titles.clone();
-        let now = front::in_front().filter(|(t, _)| titles.contains(t));
+        let (titles, on_desktop) = {
+            let shell = app.state::<Mutex<Shell>>();
+            let s = shell.lock().unwrap();
+            (s.titles.clone(), s.on_desktop)
+        };
+        let now = front::in_front().filter(|(t, _)| titles.contains(t)).or_else(|| if on_desktop { desktop(&app) } else { None });
         if now == last {
             continue;
-        }
-        if let (Some((_, r)), Some(w)) = (&now, app.get_webview_window("overlay")) {
-            let _ = w.set_position(tauri::PhysicalPosition::new(r.x, r.y));
-            let _ = w.set_size(tauri::PhysicalSize::new(r.width, r.height));
         }
         {
             let shell = app.state::<Mutex<Shell>>();
             let mut s = shell.lock().unwrap();
-            s.front = now.as_ref().map(|(t, _)| t.clone());
+            s.front = now.clone();
             if s.front.is_none() {
                 s.deck_open = false;
                 s.moving = false;
@@ -217,14 +222,21 @@ fn watch_front(app: AppHandle) {
     }
 }
 
+/// The main screen without the taskbar.
+fn desktop(app: &AppHandle) -> Option<(String, front::Rect)> {
+    let m = app.primary_monitor().ok()??;
+    let a = m.work_area();
+    Some((String::new(), front::Rect { x: a.position.x, y: a.position.y, width: a.size.width, height: a.size.height }))
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show_main(app)))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(Mutex::new(Shell::default()))
         .invoke_handler(tauri::generate_handler![
-            load_state, save_state, set_titles, set_hotkeys, open_test_game, overlay_mode_now, overlay_done,
-            login_open, login_ask, login_forget
+            load_state, save_state, set_titles, set_hotkeys, overlay_mode_now, overlay_done,
+            login_open, login_look, login_close, login_ask, login_forget
         ])
         .on_window_event(|w, e| {
             // Closing the app window keeps the overlay and timers going from the tray.
@@ -236,7 +248,8 @@ fn main() {
             }
         })
         .setup(|app| {
-            WebviewWindowBuilder::new(app, "overlay", WebviewUrl::App("overlay.html".into()))
+            login::sweep(&store::dir(app.handle())?);
+            let over = WebviewWindowBuilder::new(app, overlay::LABEL, WebviewUrl::App("overlay.html".into()))
                 .title("LODEST4R overlay")
                 .transparent(true)
                 .decorations(false)
@@ -247,8 +260,8 @@ fn main() {
                 .focused(false)
                 .focusable(false)
                 .visible(false)
-                .build()?
-                .set_ignore_cursor_events(true)?;
+                .build()?;
+            overlay::prepare(&over);
 
             let open = MenuItem::with_id(app, "open", "Open LODEST4R", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;

@@ -52,12 +52,15 @@ export function Games({ store, state, connector }: { store: Store; state: AppSta
                 <h3>Connections</h3>
                 {state.accounts.filter((a) => a.packId === pack.id).flatMap((a) => pack.connections.map((c) => {
                   const on = isOn(state, a.id, c.id);
+                  const wrong = on ? connector.trouble.get(`${a.id}/${c.id}`) : undefined;
+                  const site = connector.loginName(c.id);
                   return (
                     <div class="connection" key={a.id + c.id}>
-                      <div><strong>{c.name}</strong> for {a.name}<p>{on ? "On. " : "Off. "}{c.gives}</p></div>
+                      <div><strong>{c.name}</strong> for {a.name}<p>{on ? "On. " : "Off. "}{c.gives}</p>{wrong && <p class="wrong" role="alert">{wrong.text}</p>}</div>
                       {on ? (
                         <div class="buttons">
-                          <button type="button" onClick={() => read(pack, a, c)}>Update now</button>
+                          {wrong?.signIn ? null : <button type="button" onClick={() => read(pack, a, c)}>Update now</button>}
+                          {site && <button type="button" class={wrong?.signIn ? "" : "quiet"} onClick={() => trying(`${site} didn't open.`, connector.openSite(pack, a, c.id))}>{wrong?.signIn ? "Sign in again" : `Open ${site}`}</button>}
                           <button type="button" class="quiet" onClick={() => trying(`${c.name} is still on.`, connector.turnOff(pack, a, c.id))}>Turn off</button>
                         </div>
                       ) : <button type="button" onClick={() => setWarning({ pack, account: a, def: c })}>Turn on…</button>}

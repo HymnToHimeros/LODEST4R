@@ -8,6 +8,6 @@ export default defineConfig({
     outDir: "../dist",
     emptyOutDir: true,
     target: "es2022",
-    rollupOptions: { input: ["app/index.html", "app/overlay.html", "app/testgame.html"] },
+    rollupOptions: { input: ["app/index.html", "app/overlay.html"] },
   },
 });

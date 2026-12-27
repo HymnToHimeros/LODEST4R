@@ -1,7 +1,7 @@
 // Runs the real program on a real Windows desktop, looks at it, and saves pictures of what a person would see.
 // Used by the build on GitHub. By hand: node tests/windows/check.mjs <path to lodest4r.exe>
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { chromium } from "playwright-core";
 
@@ -24,6 +24,8 @@ async function connect(folder) {
     if (!existsSync(f)) continue;
     try { return await chromium.connectOverCDP(`http://127.0.0.1:${readFileSync(f, "utf8").split("\n")[0]}`); } catch { /* not up yet */ }
   }
+  log(execFileSync("powershell", ["-NoProfile", "-Command", "Get-CimInstance Win32_Process -Filter \"name='msedgewebview2.exe' or name='lodest4r.exe'\" | % { $_.CommandLine.Substring(0, [Math]::Min(700, $_.CommandLine.Length)) }"], { encoding: "utf8" }));
+  log(existsSync(folder) ? readdirSync(folder, { recursive: true }).slice(0, 40) : "no folder");
   throw new Error(`nothing to connect to in ${folder}`);
 }
 const windows = () => JSON.parse(desk("windows", String(app.pid)));
@@ -62,23 +64,53 @@ try {
   shot("6-game-closed");
   check("the overlay goes away with the game", !windows().find((w) => w.title === "LODEST4R overlay")?.visible);
 
+  await main.click("text=Settings");
+  await main.click("#desktop-on");
+  await main.evaluate(() => 0);
+  await wait(2500);
+  shot("7-on-the-desktop");
+  check("the overlay shows on the desktop when asked", windows().find((w) => w.title === "LODEST4R overlay")?.visible);
+  await main.click("#desktop-on");
+
+  await main.click("text=My games");
   await main.locator(".connection", { hasText: "Live Resin" }).getByText("Turn on…").click();
   await main.click("text=I understand, turn it on");
-  await wait(12000);
-  shot("7-sign-in");
-  log(windows().filter((w) => w.visible), await main.locator(".notice").allTextContents());
-  const site = pages().find((p) => p.url().includes("hoyolab"));
-  log("sign-in page:", site?.url());
-  if (site) {
-    await site.context().addCookies(["ltoken_v2", "ltuid_v2", "ltmid_v2"].map((name) => ({ name, value: "1", domain: ".hoyolab.com", path: "/", secure: true, httpOnly: true })));
-    await wait(8000);
-    shot("8-after-sign-in");
-    log(await main.locator(".notice").allTextContents(), windows().filter((w) => w.visible));
+  const site = await connect(join(home, "logins", "genshin-main_hoyolab"));
+  const sites = () => site.contexts().flatMap((c) => c.pages());
+  await wait(9000);
+  shot("8-sign-in");
+  log(sites().map((p) => p.url().slice(0, 90)), await main.locator(".notice").allTextContents());
+  check("the sign-in window opens", sites().some((p) => p.url().includes("hoyolab.com")));
+  const form = sites()[0].frames().find((f) => f.url().includes("login-platform"));
+  check("it asks to sign in straight away", form);
+  if (form) {
+    // The first of the round buttons is Google.
+    const icons = form.locator("img, svg, [class*=icon]");
+    log(await form.evaluate(() => [...document.querySelectorAll("*")].filter((e) => /third|icon|google/i.test(e.className?.baseVal ?? e.className)).map((e) => `${e.tagName}.${e.className?.baseVal ?? e.className}`).slice(0, 40)), await icons.count());
+    await form.locator("[class*=third] [class*=google], [class*=google], [class*=third-party] >> nth=0").first().click({ timeout: 5000 }).catch((e) => log("no Google button:", e.message.split("\n")[0]));
+    await wait(5000);
+    shot("9-google");
+    check("a Google sign-in window opens", sites().some((p) => p.url().includes("google.com")), sites().map((p) => p.url().slice(0, 80)).join(" "));
   }
+  // A made-up login. HoYoLAB must be asked with it, and it must not count as signed in.
+  await sites()[0].context().addCookies(["ltoken_v2", "ltuid_v2", "ltmid_v2"].map((name) => ({ name, value: "1", domain: ".hoyolab.com", path: "/", secure: true, httpOnly: true })));
+  await wait(6000);
+  const asked = await main.evaluate(() => window.__TAURI_INTERNALS__.invoke("login_ask", { key: "genshin-main_hoyolab", ask: { method: "GET", url: "https://api-os-takumi.mihoyo.com/binding/api/getUserGameRolesByCookie", headers: {} } }).catch((e) => `refused: ${e}`));
+  check("the login is picked up by itself and HoYoLAB answers", asked.includes("-100"), asked);
+  const elsewhere = await main.evaluate(() => window.__TAURI_INTERNALS__.invoke("login_ask", { key: "genshin-main_hoyolab", ask: { method: "GET", url: "https://example.com/", headers: {} } }).catch((e) => `refused: ${e}`));
+  check("the login goes nowhere else", elsewhere.startsWith("refused"), elsewhere);
+  check("a login that doesn't work keeps the window open", windows().some((w) => w.title.includes("sign-in") && w.visible));
+  await main.evaluate(() => window.__TAURI_INTERNALS__.invoke("login_close"));
+  await wait(3500);
+  shot("10-closed");
+  const said = (await main.locator(".notice").allTextContents()).join(" ");
+  check("it says why nothing was switched on", said.includes("closed before"), said);
+  await main.evaluate(() => window.__TAURI_INTERNALS__.invoke("login_forget", { key: "genshin-main_hoyolab" }));
+  check("the login and its browser are erased", !existsSync(join(home, "logins", "genshin-main_hoyolab")) && !existsSync(join(home, "logins", "genshin-main_hoyolab.bin")));
 } catch (e) {
   log(e);
   problems.push("the check itself broke");
-  shot("9-broken");
+  try { shot("broken"); } catch { /* the error above says more */ };
 } finally {
   game?.kill();
   app.kill();

@@ -178,6 +178,8 @@ export interface Settings {
   bar: boolean;
   /** Position as a share of the game window, 0 to 1. */
   cards: Record<CardId, { on: boolean; x: number; y: number }>;
+  /** Show the overlay on the desktop too, when no game is in front. */
+  onDesktop: boolean;
   hotkeys: { deck: string; overlay: string; move: string };
 }
 

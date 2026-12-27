@@ -3,6 +3,7 @@ import type { Ask, LoginPlan } from "./connection";
 import type { AppState, Settings } from "./types";
 
 export interface OverlayMode {
+  /** The title of the game in front, empty for the desktop, null when nothing may be drawn. */
   game: string | null;
   deck: boolean;
   moving: boolean;
@@ -14,11 +15,14 @@ export interface Host {
   /** False means something else saved first and the caller must reload. */
   save(text: string, baseRev: number): Promise<boolean>;
   onOtherSave(cb: () => void): void;
-  setTitles(titles: string[]): Promise<void>;
+  /** The window titles to lie over, and whether to show on the empty desktop too. */
+  setTitles(titles: string[], onDesktop: boolean): Promise<void>;
   setHotkeys(keys: Settings["hotkeys"]): Promise<void>;
-  openTestGame?(title: string): Promise<void>;
-  /** Opens the company's own sign-in page and locks the login away. */
-  signIn(key: string, plan: LoginPlan): Promise<void>;
+  /** Opens the website in this login's own browser window. */
+  openLogin(key: string, plan: LoginPlan): Promise<void>;
+  /** Is someone signed in there by now? Locks a new login away. */
+  lookLogin(key: string, plan: LoginPlan): Promise<"closed" | "waiting" | "same" | "new">;
+  closeLogin(): Promise<void>;
   /** Asks a website with the stored login. Gives back only the answer. */
   ask(key: string, a: Ask): Promise<string>;
   forgetLogin(key: string): Promise<void>;
@@ -50,6 +54,11 @@ export class Store {
 
   say(text: string) {
     this.notice = text;
+    this.tell();
+  }
+
+  /** Something outside the saved state changed, so draw again. */
+  refresh() {
     this.tell();
   }
 

@@ -7,11 +7,11 @@ import { CARDS, type AppState, type CardId } from "../core/types";
 import { dress, openGames } from "../ui/games";
 import { useNow, useStore } from "../ui/hooks";
 
-/** Draws nothing at all unless a slotted-in game is in front. */
+/** Draws nothing at all unless a slotted-in game is in front, or the person wants it on the desktop too. */
 export function Overlay({ store, mode, done }: { store: Store; mode: OverlayMode; done: () => void }) {
   const state = useStore(store);
   const now = useNow(mode.game !== null);
-  const game = mode.game === null ? undefined : openGames(store, state, now).find((g) => g.pack.windowTitles.includes(mode.game!));
+  const game = mode.game === null ? undefined : openGames(store, state, now).find((g) => mode.game === "" || g.pack.windowTitles.includes(mode.game!));
   if (!game) return null;
   const look = dress(state, game);
 
@@ -19,7 +19,7 @@ export function Overlay({ store, mode, done }: { store: Store; mode: OverlayMode
     return (
       <div class="overlay deck">
         <div class={`app solo ${look.class}`} data-style={look["data-style"]}>
-          <button type="button" class="close" onClick={done}>Back to the game</button>
+          <button type="button" class="close" onClick={done}>{mode.game ? "Back to the game" : "Close"}</button>
           <main><GamePage key={game.account.id} game={game} /></main>
         </div>
       </div>

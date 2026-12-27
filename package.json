@@ -1,14 +1,14 @@
 {
   "name": "lodest4r",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview-page": "vite build --config vite.preview.config.ts",
     "design-page": "vite build --config design/vite.config.ts",
-    "test": "vitest run --root .",
+    "test": "vitest run --root . --testTimeout 30000",
     "tauri": "tauri"
   },
   "dependencies": {

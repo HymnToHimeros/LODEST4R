@@ -25,7 +25,9 @@ const host: Host = {
   onOtherSave: () => {},
   setTitles: async () => {},
   setHotkeys: async () => {},
-  signIn: async () => { throw new Error("Signing in only works in the Windows app."); },
+  lookLogin: async () => "closed" as const,
+  closeLogin: async () => {},
+  openLogin: async () => { throw new Error("Signing in only works in the Windows app."); },
   ask: async () => { throw new Error("This only works in the Windows app."); },
   forgetLogin: async () => {},
 };

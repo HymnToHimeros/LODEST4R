@@ -1,5 +1,5 @@
-import type { Connection, Reading } from "../../app/core/connection";
-import { get, login, stamped, trouble } from "./site";
+import { NeedsPerson, type Connection, type Reading } from "../../app/core/connection";
+import { get, login, NOTES_OFF, roles, stamped, switchNotesOn, trouble } from "./site";
 
 // What HoYoLAB knows about Genshin Impact, turned into the names used in games/genshin.
 
@@ -36,13 +36,21 @@ const notes: Connection = {
   login,
   everyMinutes: 10,
   async run(pack, server, ask) {
-    const region = REGIONS[server];
-    const roles = await get<{ list: { game_uid: string; region: string }[] }>(ask, { method: "GET", url: "https://api-os-takumi.mihoyo.com/binding/api/getUserGameRolesByCookie?game_biz=hk4e_global", headers: stamped() });
-    const role = roles.data?.list?.find((r) => r.region === region);
-    if (!role) throw new Error("This HoYoLAB login has no Genshin account on the server you picked. Check the server under the game's name.");
-    const answer = await get<Notes>(ask, { method: "GET", url: `https://sg-public-api.hoyolab.com/event/game_record/genshin/api/dailyNote?role_id=${encodeURIComponent(role.game_uid)}&server=${region}`, headers: stamped() });
+    const mine = (await roles(ask)).filter((r) => r.game_biz === "hk4e_global");
+    if (!mine.length) throw new NeedsPerson("This HoYoLAB login has no Genshin account. Sign in with the one you play on.", "website");
+    // With only one account there is nothing to choose, whatever server was picked here.
+    const role = mine.find((r) => r.region === REGIONS[server]) ?? (mine.length === 1 ? mine[0] : undefined);
+    if (!role) throw new Error("You have Genshin accounts on several servers. Pick the right server under the game's name.");
+    const there = Object.keys(REGIONS).find((id) => REGIONS[id] === role.region);
+    const look = () => get<Notes>(ask, { method: "GET", url: `https://sg-public-api.hoyolab.com/event/game_record/genshin/api/dailyNote?role_id=${encodeURIComponent(role.game_uid)}&server=${role.region}`, headers: stamped() }, [0, NOTES_OFF]);
+    let answer = await look();
+    if (answer.retcode === NOTES_OFF) {
+      await switchNotesOn(ask, 2);
+      answer = await look();
+      if (answer.retcode === NOTES_OFF) throw trouble(NOTES_OFF);
+    }
     if (!answer.data || typeof answer.data.current_resin !== "number") throw new Error("HoYoLAB sent no Resin number.");
-    return read(answer.data, pack.stamina.find((s) => s.id === "resin")?.secondsPerPoint ?? 480, Date.now());
+    return { ...read(answer.data, pack.stamina.find((s) => s.id === "resin")?.secondsPerPoint ?? 480, Date.now()), ...(there && there !== server ? { server: there } : {}) };
   },
 };
 

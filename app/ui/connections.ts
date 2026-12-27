@@ -1,6 +1,6 @@
 import type { Host, Store } from "../core/host";
 import { comesBack } from "../core/calc";
-import { NeedsPerson, type Connection } from "../core/connection";
+import { NeedsPerson, type Connection, type LoginPlan } from "../core/connection";
 import { isOn } from "../core/state";
 import type { Account, AppState, GamePack } from "../core/types";
 import { connectionModule } from "./catalog";
@@ -13,11 +13,14 @@ export class Connector {
   /** When each one may run by itself again. */
   private next = new Map<string, number>();
   private busy = new Set<string>();
+  /** What is wrong right now, by account and connection, so the screen can keep showing it. */
+  readonly trouble = new Map<string, { text: string; signIn: boolean }>();
+  private signingIn = false;
   private store: Store;
   private host: Host;
   private find: Find;
 
-  constructor(store: Store, host: Host, find: Find = connectionModule) {
+  constructor(store: Store, host: Host, find: Find = connectionModule, private pause = () => new Promise<unknown>((r) => setTimeout(r, 1500))) {
     this.store = store;
     this.host = host;
     this.find = find;
@@ -29,18 +32,71 @@ export class Connector {
     return pack.connections.some((c) => c.id !== id && isOn(state, account.id, c.id) && login !== undefined && this.find(c.id)?.login?.id === login);
   }
 
+  private mine(pack: GamePack, account: Account, loginId: string) {
+    return pack.connections.filter((c) => isOn(this.store.state, account.id, c.id) && this.find(c.id)?.login?.id === loginId);
+  }
+
+  private wrong(account: Account, id: string, what: { text: string; signIn: boolean } | null) {
+    if (what) this.trouble.set(`${account.id}/${id}`, what);
+    else this.trouble.delete(`${account.id}/${id}`);
+    this.store.refresh();
+  }
+
+  loginName = (id: string) => this.find(id)?.login?.name;
+
   async turnOn(pack: GamePack, account: Account, id: string) {
     const c = this.find(id);
     if (!c) throw new Error("This version of LODEST4R doesn't include it.");
-    if (c.login && !this.sharing(this.store.state, pack, account, id)) await this.host.signIn(loginKey(account, c.login.id), c.login);
+    const broken = c.login && this.mine(pack, account, c.login.id).some((x) => this.trouble.get(`${account.id}/${x.id}`)?.signIn);
+    if (c.login && (broken || !this.sharing(this.store.state, pack, account, id)) && !(await this.window(account, c.login, false))) throw new Error("The window was closed before you were signed in.");
     await this.store.do({ do: "connect", accountId: account.id, connectionId: id, warningAccepted: true });
+    this.wrong(account, id, null);
     this.next.delete(`${account.id}/${id}`);
+  }
+
+  /** Opens the website again, to sign in anew or to change something there. Then everything that uses the login runs again. */
+  async openSite(pack: GamePack, account: Account, id: string) {
+    const login = this.find(id)?.login;
+    if (!login) return;
+    const signIn = this.trouble.get(`${account.id}/${id}`)?.signIn ?? false;
+    if (!(await this.window(account, login, !signIn))) return;
+    for (const c of this.mine(pack, account, login.id)) await this.run(pack, account, c.id).catch((e: Error) => this.store.say(`${c.name}: ${e.message}`));
+  }
+
+  /** Waits at the website's window until a login works. With `stay` the person closes the window. */
+  private async window(account: Account, login: LoginPlan, stay: boolean): Promise<boolean> {
+    if (this.signingIn) throw new Error("A sign-in window is already open. Close it first.");
+    this.signingIn = true;
+    const key = loginKey(account, login.id);
+    try {
+      await this.host.openLogin(key, login);
+      let good = false;
+      // A saved login that no longer works must not count as signed in, so each one is tried on the website once.
+      let tried = false;
+      for (;;) {
+        await this.pause();
+        const now = await this.host.lookLogin(key, login);
+        if (now === "closed") return good;
+        if (now === "waiting" || (now === "same" && tried)) continue;
+        try {
+          good = await login.works((a) => this.host.ask(key, a));
+          tried = true;
+        } catch { tried = false; /* No answer. Try again in a moment. */ }
+        if (good && !stay) {
+          await this.host.closeLogin();
+          return true;
+        }
+      }
+    } finally {
+      this.signingIn = false;
+    }
   }
 
   async turnOff(pack: GamePack, account: Account, id: string) {
     const login = this.find(id)?.login;
     if (login && !this.sharing(this.store.state, pack, account, id)) await this.host.forgetLogin(loginKey(account, login.id));
     await this.store.do({ do: "disconnect", accountId: account.id, connectionId: id });
+    this.wrong(account, id, null);
   }
 
   /** Erases every login of a game that is being taken out. */
@@ -62,11 +118,18 @@ export class Connector {
       });
       // Switched off while it was asking: the answer no longer counts.
       if (!isOn(this.store.state, account.id, id)) return;
+      if (got.server) {
+        const name = pack.servers.find((x) => x.id === got.server)?.name ?? got.server;
+        await this.store.do({ do: "editAccount", accountId: account.id, name: account.name, server: got.server });
+        this.store.say(`Your account is on ${name}, so the server was changed to that.`);
+      }
       await this.store.do(
         ...(got.stamina ?? []).map((r) => ({ do: "importStamina" as const, accountId: account.id, ...r })),
         ...(got.done ?? []).map((r) => ({ do: "importDone" as const, accountId: account.id, ...r })),
       );
+      this.wrong(account, id, null);
     } catch (e) {
+      this.wrong(account, id, { text: (e as Error).message, signIn: e instanceof NeedsPerson && e.where === "sign in" });
       // Wait an hour after a hiccup. If only the person can fix it, stop asking until they do.
       this.next.set(key, e instanceof NeedsPerson ? Infinity : Date.now() + 3_600_000);
       throw e;

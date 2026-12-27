@@ -8,6 +8,11 @@ fn file(dir: &Path, key: &str) -> Result<PathBuf, String> {
     if ok { Ok(dir.join("logins").join(format!("{key}.bin"))) } else { Err("That login has an invalid name.".into()) }
 }
 
+/// Refuses names that could point outside the folder.
+pub fn check(key: &str) -> Result<(), String> {
+    file(Path::new(""), key).map(|_| ())
+}
+
 pub fn save(dir: &Path, key: &str, value: &str) -> Result<(), String> {
     let f = file(dir, key)?;
     let locked = protect(value.as_bytes())?;
@@ -17,8 +22,8 @@ pub fn save(dir: &Path, key: &str, value: &str) -> Result<(), String> {
 
 /// Only for sending a login to its own website. No window can call this.
 pub fn open(dir: &Path, key: &str) -> Result<String, String> {
-    let locked = fs::read(file(dir, key)?).map_err(|_| "There is no saved login. Turn this off and on again to sign in.".to_string())?;
-    String::from_utf8(unprotect(&locked)?).map_err(|_| "The saved login is damaged. Turn this off and on again to sign in.".into())
+    let locked = fs::read(file(dir, key)?).map_err(|_| "There is no saved login. Sign in again.".to_string())?;
+    String::from_utf8(unprotect(&locked)?).map_err(|_| "The saved login is damaged. Sign in again.".into())
 }
 
 #[cfg(all(windows, test))]
