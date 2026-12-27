@@ -235,7 +235,9 @@ describe("rules that don't bend", () => {
       ...imports("design/screens").filter((i) => !i.to.startsWith("design/screens/")),
       ...imports("design/skins").filter((i) => i.from !== "design/skins/index.ts" && i.to !== "design/screens/types" && !i.to.startsWith(dirname(i.from) + "/")),
       // The app may wear the design, but never its samples.
-      ...imports("app").filter((i) => /^design\/(samples|preview)/.test(i.to)),
+      ...imports("app").filter((i) => /^design\/(samples|preview|map\/(sample|preview))/.test(i.to)),
+      // The map screens stand alone, and so do their sums.
+      ...imports("design/map").filter((i) => !i.from.startsWith("design/map/preview/") && !i.to.startsWith("design/map/")),
       // The base's rules know nothing about how anything looks.
       ...imports("app/core").filter((i) => !i.to.startsWith("app/core/")),
     ];

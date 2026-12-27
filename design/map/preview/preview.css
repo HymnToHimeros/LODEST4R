@@ -1,0 +1,36 @@
+/* Only the frame around the map, and the pretend map itself. Not part of the app. */
+html, body, #root { height: 100%; margin: 0; background: #061114; }
+.try { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); color: #f4f0e3; font: 500 15px/1.3 "Hanken Grotesk", sans-serif; }
+.try > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; padding: 4px 14px; }
+.try > header button { font: inherit; min-height: 44px; padding: 8px 10px; border: 0; background: none; color: #a9bdb8; cursor: pointer; }
+.try > header button[aria-pressed="true"] { color: #f4f0e3; box-shadow: inset 0 -1px #e6cf9a; }
+.try > header button:focus-visible { outline: 2px solid #e6cf9a; outline-offset: -2px; }
+.try > header p { margin: 0; font-size: 13px; font-weight: 400; color: #a9bdb8; }
+.stage { position: relative; overflow: hidden; touch-action: none; }
+.stage.theirs-under { background: #7fa3a4; }
+.stage.moving { cursor: grab; }
+.ground { position: absolute; top: 0; left: 0; transform-origin: 0 0; overflow: visible; pointer-events: none; }
+.ground path { fill: none; stroke-linejoin: round; }
+.ground text { font: 500 34px/1 "Cormorant", serif; text-anchor: middle; }
+
+.theirs .depth path { stroke: #a9c5bd; stroke-opacity: .28; }
+.theirs .isles path { fill: #c9c394; stroke: #6f7650; }
+.theirs .a .body { fill: #aebd83; } .theirs .b .body { fill: #dfe5e2; } .theirs .c .body { fill: #d3bd84; } .theirs .d .body { fill: #a98f6d; }
+.theirs .hill { fill: #5d5a3a; fill-opacity: .09; stroke: #5d5a3a; stroke-opacity: .25; }
+.theirs .edge { stroke: #5f6546; stroke-width: 2; }
+.theirs .river { stroke: #7fa3a4; stroke-width: 7; stroke-linecap: round; }
+.theirs text { fill: #40452f; stroke: #f1ead0; stroke-opacity: .55; stroke-width: 5; paint-order: stroke; }
+
+.stage.ours-under { background: radial-gradient(80% 70% at 60% 40%, #123439, #08171b); }
+.ours .depth path { stroke: #e6cf9a; stroke-opacity: .035; }
+.ours .isles path, .ours .body { fill: #14343a; stroke: #e6cf9a88; }
+.ours .b .body { fill: #1c4247; } .ours .d .body { fill: #0f2a2f; }
+.ours .hill { stroke: #e6cf9a; stroke-opacity: .26; stroke-width: .8; }
+.ours .edge { stroke: #e6cf9a; stroke-width: 1.3; }
+.ours .river { stroke: #5f9a9a; stroke-width: 1.6; }
+.ours text { fill: #fdf3d6; stroke: none; }
+
+/* The landmarks the pretend game shows by itself. */
+.game-points { position: absolute; inset: 0; pointer-events: none; }
+.game-points svg { position: absolute; top: -13px; left: -13px; width: 26px; height: 26px; fill: #fff; stroke: #2f6d80; stroke-width: 1.6; filter: drop-shadow(0 1px 1px #0006); }
+.start { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); font: 500 16px/1.2 "Hanken Grotesk", sans-serif; min-height: 48px; padding: 10px 24px; border: 0; border-radius: 99px; color: #17241f; background: linear-gradient(105deg, #fdf3d6, #e6cf9a 45%, #b8965a); cursor: pointer; }

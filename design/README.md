@@ -6,6 +6,7 @@ How LODEST4R looks. Nothing here does any work: there are no timers, no saving a
 - **screens:** the shape of each page (all games, today, pulls, team, backlog, leaks, over the game), the same for every game
 - **skins:** one folder per game with its colours, lettering, dial, mark and scene
 - **samples:** made-up numbers to look at while designing
+- **map:** the exploration map, with its own sample and preview
 - **preview:** the frame that puts it all on one page for a phone
 
 Where to look when something is wrong:
