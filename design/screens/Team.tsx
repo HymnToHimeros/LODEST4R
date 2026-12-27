@@ -3,6 +3,7 @@ import type { Game } from "./types";
 
 export function Team({ game }: { game: Game }) {
   const { skin: { Mark, Dial }, content: { team: t } } = game;
+  if (!t) return null;
   return (
     <div class="panels">
       <section class="panel wide squad">

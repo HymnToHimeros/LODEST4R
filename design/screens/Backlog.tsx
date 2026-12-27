@@ -3,6 +3,7 @@ import type { Game } from "./types";
 
 export function Backlog({ game }: { game: Game }) {
   const { backlog: b, pulls: p } = game.content;
+  if (!b || !p) return null;
   return (
     <div class="panels">
       <section class="panel wide pity">

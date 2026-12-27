@@ -66,12 +66,26 @@
       "reset": "weekly"
     }
   ],
+  "currencies": [
+    {
+      "id": "embers",
+      "name": "Embers"
+    }
+  ],
+  "pullWords": [
+    "pull",
+    "pulls"
+  ],
   "banners": [
     {
       "id": "signal",
       "name": "Signal Fire",
-      "currency": "Embers",
-      "costPerPull": 150,
+      "pays": [
+        {
+          "currency": "embers",
+          "perPull": 150
+        }
+      ],
       "counters": [
         {
           "id": "top",

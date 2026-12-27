@@ -22,4 +22,4 @@ function Dial({ share, children }: { share: number; children?: ComponentChildren
   );
 }
 
-export const skin: Skin = { id: "zenless", name: "Zenless Zone Zero", order: 3, scene, focus: 88, Dial, Mark };
+export const skin: Skin = { id: "zenless", order: 3, scene, focus: 88, Dial, Mark };

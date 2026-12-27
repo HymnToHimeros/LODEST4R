@@ -1,7 +1,7 @@
 /* The shape of every screen. Colours come from the look or from a skin, never from here. */
-.app, .over-stage { --display-weight: 400; --display-size: 1; --stretch: 100%; --r: 22px; --r-small: 99px; --trim: none; }
-.app :is(h1, h2, h3, p, ul, ol, dl, dt, dd), .over-stage :is(h2, p, ul) { margin: 0; padding: 0; list-style: none; }
-.app .game-page :is(h1, h2, h3), .app .poster-name, .app :is(.big, .huge), .over-stage h2, :is(.app, .over-stage) .dial-text b, .sum dd, .pairs dd { font-family: var(--display); font-weight: var(--display-weight); font-stretch: var(--stretch); font-variant-numeric: lining-nums; line-height: 1.05; }
+.app, .overlay, .over-stage { --display-weight: 400; --display-size: 1; --stretch: 100%; --r: 22px; --r-small: 99px; --trim: none; }
+.app :is(h1, h2, h3, p, ul, ol, dl, dt, dd), .over-stage :is(h2, p, ul), .overlay :is(h2, p, ul) { margin: 0; padding: 0; list-style: none; }
+.app .game-page :is(h1, h2, h3), .app .poster-name, .app :is(.big, .huge), .float h2, :is(.app, .overlay, .over-stage) .dial-text b, .sum dd, .pairs dd { font-family: var(--display); font-weight: var(--display-weight); font-stretch: var(--stretch); font-variant-numeric: lining-nums; line-height: 1.05; }
 .pin { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; color: var(--metal); }
 .pin svg { width: 100%; height: 100%; display: block; fill: currentColor; overflow: visible; }
 .scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -21,6 +21,12 @@
 .sample { margin-top: auto !important; padding: 0 12px !important; color: var(--soft); font-size: 13px; }
 
 .sample.small { display: none; margin-top: 28px !important; padding: 0 !important; }
+
+.app > nav .low { margin-top: auto; }
+.slot-pin::before { content: ""; width: 14px; height: 18px; border: 1px solid; border-radius: 4px; box-shadow: 5px -3px 0 -1px var(--bg), 5px -3px 0 0; }
+.set-pin::before { content: ""; width: 18px; height: 9px; border: solid; border-width: 1px 0; background: linear-gradient(currentColor, currentColor) 70% 50% / 1px 100% no-repeat; }
+.app .hero select.account { width: auto; field-sizing: content; max-width: 100%; min-height: 40px; padding: 4px 30px 4px 0; background-color: transparent; border-color: transparent; color: var(--soft); text-overflow: ellipsis; }
+.app .hero dialog { text-shadow: none; }
 
 /* All games */
 .posters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
@@ -56,13 +62,14 @@
 .page { animation: rise .45s cubic-bezier(.2, .7, .2, 1); }
 .app .panel { border-radius: var(--r); box-shadow: var(--trim); padding: 26px; }
 .app .panel.lead { background: radial-gradient(110% 90% at 20% 0, color-mix(in srgb, var(--glow) 70%, var(--raise)), var(--raise) 78%); }
-.app .buttons button, .app .chips button { border-radius: var(--r-small); }
+.app .page .buttons button, .app .chips button { border-radius: var(--r-small); }
 .app .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; margin-bottom: 10px; }
 .panel-head p { flex: none; color: var(--soft); font-size: 14px; white-space: nowrap; }
 .app .panel h2 { font-size: calc(26px * var(--display-size)); }
+.energy + .energy { margin-top: 30px; padding-top: 30px; border-top: 1px solid var(--hair); }
 .energy { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 22px; }
 .energy .dial { width: min(100%, 290px); }
-:is(.app, .over-stage) .dial-text b { font-size: calc(104px * var(--display-size)); line-height: .9; letter-spacing: -.03em; }
+.overlay .dial-text b, :is(.app, .over-stage) .dial-text b { font-size: calc(104px * var(--display-size)); line-height: .9; letter-spacing: -.03em; }
 .energy-text { width: 100%; }
 .app .energy-text h2 { font-size: calc(30px * var(--display-size)); margin-bottom: 8px; }
 .energy-text p { color: var(--soft); } .energy-text strong { color: var(--ink); }
@@ -72,9 +79,12 @@
 .dial .track { fill: none; }
 .line .pin { width: 20px; height: 20px; }
 .line .pin svg { filter: drop-shadow(0 0 4px var(--raise)) drop-shadow(0 0 4px var(--raise)); }
+.wide .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 0 34px; }
+.wide .checks li:nth-child(2) { border-top: 0; }
 .tick { display: flex; align-items: center; gap: 14px; }
 .app button.tick, .over-stage button.tick { width: 100%; min-height: 50px; padding: 8px 0; background: none; border: 0; border-radius: 6px; color: var(--ink); font: 400 16px/1.35 "Hanken Grotesk", sans-serif; text-align: start; }
 .tick span { flex: 1; }
+.tick span small { display: block; }
 .tick i { flex: none; position: relative; width: 24px; height: 24px; border-radius: min(var(--r-small), 50px); border: 1px solid var(--hair-2); overflow: hidden; background: linear-gradient(0deg, color-mix(in srgb, var(--metal) 60%, transparent) calc(var(--at) * 100%), #0000 0); transition: --at .4s; }
 .tick[aria-pressed="true"] i { border-color: var(--metal); background: var(--metal); }
 .tick[aria-pressed="true"] i::after { content: ""; position: absolute; left: 8px; top: 4px; width: 5px; height: 10px; border: solid var(--on-metal); border-width: 0 2px 2px 0; transform: rotate(42deg); }
@@ -101,8 +111,6 @@
 .pity .line { margin: 38px 10px 16px 0; }
 .pity .certain { display: block; margin-top: 18px; }
 .app .scale { font-size: 14px; color: var(--soft); text-align: end; }
-.app .fate { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--hair); }
-.fate.yes { color: var(--metal); }
 .pairs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .pairs > div { display: flex; flex-direction: column; }
 .pairs dd { order: -1; font-size: calc(40px * var(--display-size)); }
@@ -111,6 +119,20 @@
 .last li + li { border-top: 1px solid var(--hair); }
 .last strong { text-align: end; }
 :is(.last, .rows) small { display: block; }
+
+.app .toggle { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.pity .toggle { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--hair); }
+.page > .toggle { padding-bottom: 20px; margin-bottom: 24px; border-bottom: 1px solid var(--hair); }
+.app .note { margin-top: 12px; font-size: 14px; color: var(--soft); max-width: 62ch; }
+.wallet { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 14px; }
+.wallet > div { flex: 1 1 130px; }
+.app .wallet label { display: block; margin-bottom: 6px; font-size: 14px; color: var(--soft); }
+.inline label::first-letter, .pairs dt::first-letter { text-transform: uppercase; }
+.app .steps button, .app .energy .buttons button { padding-inline: 15px; }
+.app .steps button, .app .inline button, .app .inline input { border-radius: var(--r-small); }
+.app .inline input { flex: 0 1 96px; }
+.energy .inline { justify-content: center; }
+.energy .ask { justify-content: center; }
 
 /* Team */
 .squad { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 30px; align-items: center; }
@@ -132,7 +154,6 @@
 .sum { display: flex; flex-wrap: wrap; gap: 14px 40px; margin-top: 26px !important; padding-top: 22px !important; border-top: 1px solid var(--hair); }
 .sum dd { font-size: calc(36px * var(--display-size)); }
 .sum dt { color: var(--soft); font-size: 14px; }
-.app .big-switch { border-top: 0; padding: 0 0 20px; }
 .coming > li { position: relative; padding: 0 0 34px 38px; }
 .coming > li::before { content: ""; position: absolute; left: 10px; top: 30px; bottom: -4px; border-inline-start: 1px solid var(--hair-2); }
 .coming > li:last-child::before { bottom: 34px; }
@@ -155,16 +176,44 @@
 .strip .pin { width: 18px; height: 18px; }
 .cards { position: absolute; top: 74px; right: 18px; width: 262px; display: grid; gap: 10px; }
 .float { padding: 16px 18px; background: var(--glass); border: 1px solid var(--hair); border-radius: var(--r); }
-.over-stage .float h2 { font-size: calc(21px * var(--display-size)); }
+.float h2 { font-size: calc(21px * var(--display-size)); }
 .float .energy { flex-direction: row; text-align: start; gap: 14px; }
 .float .dial { flex: none; width: 84px; }
-.over-stage .float .dial-text b { font-size: calc(32px * var(--display-size)); }
+.float .energy .dial-text b { font-size: calc(32px * var(--display-size)); }
 .float .dial-text span, .float .astrolabe .inner, .float .orbit .paths { display: none; }
-.over-stage button.tick { min-height: 44px; font-size: 15px; }
+.float .energy + .energy { margin-top: 12px; padding-top: 12px; }
+.float .across { display: block; }
+.float .rows li { padding: 6px 0; }
+.float .rows .line { display: none; }
+.todo { margin-top: 8px !important; display: grid; gap: 7px; }
+.todo li { display: flex; justify-content: space-between; gap: 10px; }
+.todo .rest { color: var(--soft); }
 .float .line { margin-block: 20px 12px; }
 .over-stage > footer { position: absolute; inset: auto 0 0; display: flex; justify-content: center; gap: 6px; padding: 10px; }
 .over-stage > footer button { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; justify-content: center; padding: 8px 12px; font: 500 15px/1.2 "Hanken Grotesk", sans-serif; color: var(--ink); background: var(--glass); border: 1px solid var(--hair); border-radius: 99px; cursor: pointer; }
 .over-stage > footer button[aria-pressed="true"] { border-color: var(--metal); }
+/* The same pieces in the real overlay, where each card has its own place */
+.overlay .card.float { width: 250px; font-size: 14px; }
+.overlay .todo li { padding: 0; }
+.overlay .todo li::before { content: none; }
+.overlay.deck { padding: 0; container: none; background: none; }
+.overlay.deck::before { content: none; }
+@container overlay (max-width: 600px) {
+  .strip { gap: 0 12px; }
+  .strip .more { display: none; }
+  .overlay .card.float { padding: 11px 12px; font-size: 13px; }
+  .float .dial { width: 50px; }
+  .float .energy { gap: 10px; }
+  .float .energy .dial-text b { font-size: calc(21px * var(--display-size)); }
+  .float .rows li { flex-wrap: nowrap; gap: 8px; }
+  .float .rows strong { white-space: nowrap; }
+  :is(.float .rows span, .todo li) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .overlay .todo li { display: block; }
+  .todo b { margin-left: 6px; }
+}
+.app.solo { grid-template: minmax(0, 1fr) / minmax(0, 1fr); background: radial-gradient(90% 60% at 78% 0, var(--glow), transparent) color-mix(in srgb, var(--bg) 95%, transparent); }
+.app.solo > main > * { margin-inline: auto; }
+.app.solo > .close { position: absolute; top: 14px; right: 18px; bottom: auto; left: auto; transform: none; background: var(--glass); color: var(--ink); border-color: var(--hair-2); }
 .over-stage button:focus-visible { outline: 2px solid var(--metal); outline-offset: 2px; }
 
 @container app (max-width: 820px) {
@@ -181,6 +230,8 @@
   .app .panel { padding: 22px 20px; }
   .app .energy .dial { width: 240px; }
   .app .energy .dial-text b { font-size: calc(88px * var(--display-size)); }
+  .wide .checks { grid-template-columns: minmax(0, 1fr); }
+  .app .wide .checks li:nth-child(2) { border-top: 1px solid var(--hair); }
   .trials { grid-template-columns: minmax(0, 1fr); gap: 22px; }
   .squad { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: 20px; }
   .slots { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; text-align: start; }
@@ -195,9 +246,11 @@
   .cards { right: 10px; top: 66px; width: 232px; }
 }
 @media (max-width: 700px) {
+  .app > nav { overflow-x: auto; scrollbar-width: none; }
+  .app > nav .low { margin: 0; }
   .app > main { padding-top: 24px; }
   .hero { margin-top: -24px; margin-inline: -18px; padding-inline: 18px; }
-  .app > nav button { flex: 1 1 0; }
+  .app > nav button { flex: 1 0 auto; white-space: nowrap; padding-inline: 8px; }
   .sample { display: none; }
   .sample.small { display: block; }
 }

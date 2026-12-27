@@ -1,17 +1,18 @@
+import "../../design/look/style.css";
+import "../../design/screens/screens.css";
 import { render } from "preact";
 import { useState } from "preact/hooks";
 import { Store, type Host, type OverlayMode } from "../core/host";
 import { Overlay } from "../overlay/Overlay";
-import { available, bundledLeaks } from "../ui/catalog";
+import { available, homeServer } from "../ui/catalog";
 import { useStore } from "../ui/hooks";
-import "../../design/look/style.css";
-import scene from "../../design/look/scene.svg?url&inline";
+import { skinFor } from "../../design/skins";
 import { App } from "../window/App";
 import { STYLES } from "../window/Settings";
 import "./preview.css";
 
 // The same screens as the Windows app. Only saving is different: it stays in this browser.
-const KEY = "lodest4r-preview";
+const KEY = "lodest4r-app";
 let memory: string | null = null;
 try { memory = localStorage.getItem(KEY); } catch { /* The page still works, it just forgets. */ }
 const host: Host = {
@@ -31,30 +32,8 @@ const host: Host = {
 const store = new Store(host);
 await store.start();
 
-const example = async () => {
-  const first = available.find((p) => p.checklist.length);
-  const second = available.find((p) => !p.checklist.length);
-  if (!first || !second) return;
-  const accountId = `${first.id}-main`;
-  await store.do(
-    { do: "addPack", pack: first },
-    { do: "addPack", pack: second },
-    { do: "typeStamina", accountId: `${second.id}-main`, staminaId: second.stamina[0]!.id, value: 214 },
-    { do: "typeStamina", accountId: `${second.id}-main`, staminaId: second.stamina[1]!.id, value: 2 },
-    { do: "setLeaks", leaks: bundledLeaks },
-    { do: "typeStamina", accountId, staminaId: first.stamina[0]!.id, value: 112 },
-    { do: "check", accountId, itemId: first.checklist[0]!.id, on: true },
-    { do: "setCounter", accountId, key: `${first.banners[0]!.id}/${first.banners[0]!.counters[0]!.id}`, pulls: 61 },
-  );
-};
-if (memory === null) await example();
-else {
-  // Someone who opened an earlier preview gets the second game once, so the game rings have something to show.
-  try {
-    if (!localStorage.getItem(`${KEY}-rings`)) for (const pack of available) await store.do({ do: "addPack", pack });
-  } catch { /* Nothing was saved before, so there is nothing to top up. */ }
-}
-try { localStorage.setItem(`${KEY}-rings`, "1"); } catch { /* as above */ }
+// Every real game is slotted in at the start, with nothing typed in yet.
+if (memory === null) for (const pack of available.filter((p) => !p.madeUp)) await store.do({ do: "addPack", pack, server: homeServer(pack) });
 
 function Preview() {
   const state = useStore(store);
@@ -80,7 +59,7 @@ function Preview() {
       {side === "app" ? <App store={store} host={host} /> : (
         <div class="play">
           <div class="stage">
-            <img src={scene} alt="A made-up harbour at night, standing in for a game" />
+            <img src={skinFor(current?.id ?? "").scene} alt="A drawn scene, standing in for the running game" />
             {current ? <Overlay store={store} mode={overlay} done={() => setMode("play")} /> : <p class="none">No game is switched on, so the overlay draws nothing. Add one in My games.</p>}
           </div>
           <footer>

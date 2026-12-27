@@ -3,7 +3,7 @@ import type { Host, Store } from "../core/host";
 import { checkPack } from "../core/pack";
 import { isOn } from "../core/state";
 import type { Account, AppState, ConnectionDef, FeatureId, GamePack } from "../core/types";
-import { available, connectionModule, updateFor } from "../ui/catalog";
+import { available, connectionModule, homeServer, updateFor } from "../ui/catalog";
 import { Dialog, Switch } from "../ui/parts";
 
 const NAMES: Record<FeatureId, string> = { stamina: "Stamina", checklist: "Checklist", resets: "Reset timers", pulls: "Pull counter" };
@@ -34,7 +34,7 @@ export function Games({ store, state, host }: { store: Store; state: AppState; h
     try {
       const got = await connectionModule(def.id)!.fetch(pack);
       await store.do(...got.map((r) => ({ do: "importStamina" as const, accountId: account.id, ...r })));
-      store.say("Updated. Have a look at Today.");
+      store.say("Updated. Have a look at the game's page.");
     } catch (e) {
       store.say(`${def.name} couldn't update. ${e instanceof Error ? e.message : String(e)}`);
     }
@@ -90,11 +90,11 @@ export function Games({ store, state, host }: { store: Store; state: AppState; h
 
       <section class="shelf">
         <h2>{rest.length ? "Ready to slot in" : "Everything is slotted in"}</h2>
-        {rest.map((p) => (
+        {[...rest].sort((a, b) => Number(a.madeUp ?? false) - Number(b.madeUp ?? false)).map((p) => (
           <div class="connection" key={p.id}>
             <span class="badge">{p.badge}</span>
-            <div><strong>{p.name}</strong><p>A made-up game for testing.</p></div>
-            <button type="button" onClick={() => store.do({ do: "addPack", pack: p })}>Add</button>
+            <div><strong>{p.name}</strong><p>{p.madeUp ? "A made-up game for testing." : `Version ${p.version}`}</p></div>
+            <button type="button" onClick={() => store.do({ do: "addPack", pack: p, server: homeServer(p) })}>Add</button>
           </div>
         ))}
         <label class="file" for="pack-file">Add a game from a file
@@ -108,7 +108,7 @@ export function Games({ store, state, host }: { store: Store; state: AppState; h
             box.value = "";
             if ("problems" in r) store.say(`That game wasn't added. ${r.problems.join(" ")}`);
             else if (store.state.packs[r.pack.id]) await store.do({ do: "updatePack", pack: r.pack });
-            else await store.do({ do: "addPack", pack: r.pack });
+            else await store.do({ do: "addPack", pack: r.pack, server: homeServer(r.pack) });
           }} />
         </label>
       </section>

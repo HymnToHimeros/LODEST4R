@@ -1,10 +1,10 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
-import { chanceWithin, chanceOnPull, isChecked, nextReset, resetShare, staminaNow, duration } from "../app/core/calc";
+import { affordable, chanceFeatured, chanceWithin, chanceOnPull, comesBack, mostPulls, nextReset, resetShare, staminaNow, duration } from "../app/core/calc";
 import { checkPack, isNewer } from "../app/core/pack";
 import { act, backupText, isOn, newState, readState, viewForApp, visibleLeaks, type Action } from "../app/core/state";
-import type { AppState, GamePack, Leak } from "../app/core/types";
+import type { AppState, CounterDef, GamePack, Leak } from "../app/core/types";
 
 const load = (f: string) => JSON.parse(readFileSync(join(__dirname, "..", "games", f), "utf8"));
 const pack = (f: string): GamePack => {
@@ -20,6 +20,7 @@ const walk = (d: string): string[] => readdirSync(d).flatMap((f) => {
   if (["target", "gen", "icons"].includes(f)) return [];
   return statSync(p).isDirectory() ? walk(p) : [p];
 });
+const genshin = pack("genshin/game.json");
 const T = Date.UTC(2026, 11, 27, 18, 0);
 const run = (s: AppState, ...a: Action[]) => a.reduce((x, y) => act(x, y, T), s);
 const acc = "lantern-reach-main";
@@ -85,10 +86,30 @@ describe("numbers", () => {
     expect(resetShare(day, -5, Date.UTC(2026, 11, 28, 9))).toBe(0);
     expect(resetShare(day, -5, Date.UTC(2026, 11, 28, 21))).toBe(0.5);
   });
-  it("clears a tick at the next reset", () => {
-    const day = lantern.resets[0]!;
-    expect(isChecked(day, -5, T, T + 3_600_000)).toBe(true);
-    expect(isChecked(day, -5, T, Date.UTC(2026, 11, 28, 9))).toBe(false);
+  it("brings a tick back at the next reset, or after its own wait", () => {
+    const at = (c: string) => comesBack(genshin.checklist.find((x) => x.id === c)!, genshin.resets, 1, T);
+    expect(at("commissions")).toBe(Date.UTC(2026, 11, 28, 3));
+    expect(at("abyss")).toBe(Date.UTC(2027, 0, 16, 3));
+    expect(at("theater")).toBe(Date.UTC(2027, 0, 1, 3));
+    // The check-in runs on its own clock, whatever the server.
+    expect(at("check-in")).toBe(Date.UTC(2026, 11, 28, 16));
+    expect(at("expeditions")).toBe(T + 20 * 3_600_000);
+  });
+  it("crosses a monthly reset cleanly", () => {
+    const abyss = genshin.resets.find((r) => r.id === "abyss")!;
+    const t = Date.UTC(2027, 0, 16, 3);
+    expect(nextReset(abyss, 1, t - 1)).toBe(t);
+    expect(nextReset(abyss, 1, t)).toBe(Date.UTC(2027, 1, 16, 3));
+    expect(resetShare(abyss, 1, t)).toBe(0);
+  });
+  it("spends stamina without losing the part already ticked", () => {
+    let s = act(newState(), { do: "addPack", pack: genshin }, T);
+    const a = "genshin-main";
+    s = act(s, { do: "typeStamina", accountId: a, staminaId: "resin", value: 100 }, T);
+    s = act(s, { do: "spendStamina", accountId: a, staminaId: "resin", amount: 40 }, T + 12 * 60_000);
+    expect(staminaNow(genshin.stamina[0]!, s.data[a]!.stamina.resin, T + 12 * 60_000)!.value).toBe(61);
+    expect(staminaNow(genshin.stamina[0]!, s.data[a]!.stamina.resin, T + 16 * 60_000)!.value).toBe(62);
+    expect(act(s, { do: "spendStamina", accountId: a, staminaId: "resin", amount: 160 }, T + 16 * 60_000)).toBe(s);
   });
   it("works out pull chances", () => {
     const c = lantern.banners[0]!.counters[0]!;
@@ -98,6 +119,53 @@ describe("numbers", () => {
     expect(chanceWithin(c, 79, 1)).toBe(1);
     expect(chanceWithin(c, 0, 80)).toBe(1);
     expect(chanceWithin(c, 0, 0)).toBe(0);
+  });
+  it("matches Genshin's published averages", () => {
+    // Published: 1.6% for 5-star characters and 1.85% for weapons, counting the guarantee.
+    const average = (c: CounterDef) => {
+      let left = 1, pulls = 0;
+      for (let i = 1; i <= c.hard; i++) { pulls += left; left *= 1 - chanceOnPull(c, i); }
+      return 1 / pulls;
+    };
+    const [character, weapon] = genshin.banners.map((b) => b.counters[0]!);
+    expect(average(character!)).toBeCloseTo(0.016, 3);
+    expect(average(weapon!)).toBeCloseTo(0.0185, 3);
+  });
+  it("allows for losing the featured one first", () => {
+    const c = genshin.banners[0]!.counters[0]!;
+    expect(chanceFeatured(c, 0, false, 1)).toBeCloseTo(0.006 * 0.55);
+    expect(chanceFeatured(c, 0, false, 2)).toBeCloseTo(0.0033 + 0.994 * 0.0033 + 0.006 * 0.45 * 0.006, 8);
+    expect(chanceFeatured(c, 89, true, 1)).toBe(1);
+    expect(chanceFeatured(c, 89, false, 1)).toBeCloseTo(0.55);
+    expect(chanceFeatured(c, 0, false, 179)).toBeLessThan(1);
+    expect(chanceFeatured(c, 0, false, 180)).toBeCloseTo(1, 10);
+    expect(mostPulls(c, 41, false)).toBe(139);
+    expect(mostPulls(c, 41, true)).toBe(49);
+    expect(affordable(genshin.banners[0]!, { primogems: 1700, intertwined: 5, acquaint: 9 })).toBe(15);
+  });
+  it("agrees with playing the banner out many times", () => {
+    const c = genshin.banners[0]!.counters[0]!;
+    let seed = 7;
+    const roll = () => ((seed = (seed * 48271) % 2147483647) / 2147483647);
+    let wins = 0;
+    const runs = 40_000;
+    for (let r = 0; r < runs; r++) {
+      let since = 41, sure = false;
+      for (let i = 0; i < 70; i++) {
+        if (roll() >= chanceOnPull(c, ++since)) continue;
+        if (sure || roll() < 0.55) { wins++; break; }
+        sure = true;
+        since = 0;
+      }
+    }
+    expect(wins / runs).toBeCloseTo(chanceFeatured(c, 41, false, 70), 1.9);
+  });
+  it("remembers a lost featured one", () => {
+    const key = "character/five";
+    let s = run(newState(), { do: "addPack", pack: genshin }, { do: "setCounter", accountId: "genshin-main", key, pulls: 70 }, { do: "hit", accountId: "genshin-main", key, featured: false });
+    expect(s.data["genshin-main"]).toMatchObject({ counters: { [key]: 0 }, guaranteed: { [key]: true } });
+    s = run(s, { do: "hit", accountId: "genshin-main", key, featured: true });
+    expect(s.data["genshin-main"]!.guaranteed[key]).toBe(false);
   });
   it("writes times plainly", () => {
     expect(duration(90 * 60_000)).toBe("1h 30m");
@@ -138,8 +206,17 @@ describe("rules that don't bend", () => {
     const v = viewForApp(s, "g")!;
     expect(v.games.map((g) => g.id)).toEqual(["lantern-reach"]);
     expect(v.leaks).toHaveLength(0);
-    expect(JSON.stringify(v)).not.toMatch(/practice-login|connections|checklist/);
+    expect(JSON.stringify(v)).not.toMatch(/practice-login|connections|checklist|savings/);
     expect(viewForApp(run(s, { do: "revoke", grantId: "g" }), "g")).toBeNull();
+  });
+  it("takes out a piece from an older version but keeps what was typed", () => {
+    const s = run(base, { do: "typeStamina", accountId: acc, staminaId: "oil", value: 9 });
+    const old = JSON.parse(JSON.stringify(s));
+    delete old.packs["lantern-reach"].pack.pullWords;
+    delete old.data[acc].wallet;
+    const back = readState(JSON.stringify(old))!;
+    expect(back.packs).toEqual({});
+    expect(back.data[acc]).toMatchObject({ stamina: { oil: { value: 9 } }, wallet: {} });
   });
   it("refuses a damaged save", () => {
     expect(readState("{")).toBeNull();
@@ -157,6 +234,8 @@ describe("rules that don't bend", () => {
       // Screens don't know any skin or sample. A skin knows only the shape it has to fill.
       ...imports("design/screens").filter((i) => !i.to.startsWith("design/screens/")),
       ...imports("design/skins").filter((i) => i.from !== "design/skins/index.ts" && i.to !== "design/screens/types" && !i.to.startsWith(dirname(i.from) + "/")),
+      // The app may wear the design, but never its samples.
+      ...imports("app").filter((i) => /^design\/(samples|preview)/.test(i.to)),
       // The base's rules know nothing about how anything looks.
       ...imports("app/core").filter((i) => !i.to.startsWith("app/core/")),
     ];

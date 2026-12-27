@@ -1,10 +1,11 @@
-import { isNewer } from "./pack";
+import { staminaNow } from "./calc";
+import { checkPack, isNewer } from "./pack";
 import { STYLE_IDS } from "./types";
 import type {
   Account, AccountData, AppState, CardId, GamePack, Leak, LinkGrant, Settings, StaminaEntry,
 } from "./types";
 
-export const emptyData = (): AccountData => ({ stamina: {}, checks: {}, counters: {}, pending: {} });
+export const emptyData = (): AccountData => ({ stamina: {}, checks: {}, counts: {}, counters: {}, guaranteed: {}, wallet: {}, pending: {} });
 
 export function newState(): AppState {
   return {
@@ -18,7 +19,7 @@ export function newState(): AppState {
     leaks: [],
     grants: [],
     settings: {
-      style: "midnight",
+      style: "own",
       showLeaks: false,
       bar: true,
       cards: {
@@ -33,7 +34,7 @@ export function newState(): AppState {
 }
 
 export type Action =
-  | { do: "addPack"; pack: GamePack }
+  | { do: "addPack"; pack: GamePack; server?: string }
   | { do: "updatePack"; pack: GamePack }
   | { do: "togglePack"; packId: string; on: boolean }
   | { do: "removePack"; packId: string; data: "keep" | "delete" }
@@ -42,10 +43,14 @@ export type Action =
   | { do: "editAccount"; accountId: string; name: string; server: string }
   | { do: "removeAccount"; accountId: string }
   | { do: "typeStamina"; accountId: string; staminaId: string; value: number }
+  | { do: "spendStamina"; accountId: string; staminaId: string; amount: number }
   | { do: "importStamina"; accountId: string; staminaId: string; value: number; at: number }
   | { do: "settlePending"; accountId: string; staminaId: string; take: "mine" | "import" }
-  | { do: "check"; accountId: string; itemId: string; on: boolean }
+  | { do: "check"; accountId: string; itemId: string; count: number }
   | { do: "setCounter"; accountId: string; key: string; pulls: number }
+  | { do: "setGuarantee"; accountId: string; key: string; on: boolean }
+  | { do: "hit"; accountId: string; key: string; featured: boolean }
+  | { do: "setWallet"; accountId: string; currency: string; amount: number }
   | { do: "connect"; accountId: string; connectionId: string; warningAccepted: boolean }
   | { do: "disconnect"; accountId: string; connectionId: string }
   | { do: "setLeaks"; leaks: Leak[] }
@@ -81,7 +86,7 @@ export function act(old: AppState, a: Action, now: number): AppState {
       // Data kept from an earlier removal comes straight back.
       if (!s.accounts.some((x) => x.packId === a.pack.id)) {
         const id = `${a.pack.id}-main`;
-        s.accounts.push({ id, packId: a.pack.id, name: "Main", server: a.pack.servers[0]!.id });
+        s.accounts.push({ id, packId: a.pack.id, name: "Main", server: a.server ?? a.pack.servers[0]!.id });
         s.active[a.pack.id] = id;
       }
       break;
@@ -133,6 +138,19 @@ export function act(old: AppState, a: Action, now: number): AppState {
       delete d.pending[a.staminaId];
       break;
     }
+    case "spendStamina": {
+      const d = data(a.accountId);
+      const def = packOf(a.accountId)?.stamina.find((x) => x.id === a.staminaId);
+      const e = d.stamina[a.staminaId];
+      const live = def && staminaNow(def, e, now);
+      if (!def || !e || !live || live.value < a.amount) return old;
+      // Keeps the part of the next point that has already ticked by.
+      const step = def.secondsPerPoint * 1000;
+      const at = live.full ? now : now - ((now - e.at) % step);
+      d.stamina[a.staminaId] = { value: live.value - a.amount, at, source: "typed" };
+      delete d.pending[a.staminaId];
+      break;
+    }
     case "importStamina": {
       const d = data(a.accountId);
       const entry: StaminaEntry = { value: a.value, at: a.at, source: "imported" };
@@ -150,12 +168,29 @@ export function act(old: AppState, a: Action, now: number): AppState {
     }
     case "check": {
       const d = data(a.accountId);
-      if (a.on) d.checks[a.itemId] = now;
-      else delete d.checks[a.itemId];
+      if (a.count > 0) {
+        d.checks[a.itemId] = now;
+        d.counts[a.itemId] = a.count;
+      } else {
+        delete d.checks[a.itemId];
+        delete d.counts[a.itemId];
+      }
       break;
     }
     case "setCounter":
       data(a.accountId).counters[a.key] = Math.max(0, Math.round(a.pulls));
+      break;
+    case "setGuarantee":
+      data(a.accountId).guaranteed[a.key] = a.on;
+      break;
+    case "hit": {
+      const d = data(a.accountId);
+      d.counters[a.key] = 0;
+      d.guaranteed[a.key] = !a.featured;
+      break;
+    }
+    case "setWallet":
+      data(a.accountId).wallet[a.currency] = Math.max(0, Math.round(a.amount));
       break;
     case "connect": {
       const known = packOf(a.accountId)?.connections.some((c) => c.id === a.connectionId);
@@ -217,8 +252,8 @@ export function viewForApp(s: AppState, grantId: string) {
           name: a.name,
           server: a.server,
           ...(g.scopes.includes("stamina") && { stamina: d.stamina }),
-          ...(g.scopes.includes("checklist") && { checklist: d.checks }),
-          ...(g.scopes.includes("pulls") && { counters: d.counters }),
+          ...(g.scopes.includes("checklist") && { checklist: d.checks, counts: d.counts }),
+          ...(g.scopes.includes("pulls") && { counters: d.counters, guaranteed: d.guaranteed, savings: d.wallet }),
         };
       });
       return { id, name: pack.name, ...(g.scopes.includes("resets") && { resets: pack.resets }), accounts };
@@ -233,9 +268,12 @@ export function readState(text: string): AppState | null {
     const v = JSON.parse(text) as AppState;
     if (v?.schema !== 1 || !Array.isArray(v.accounts) || typeof v.packs !== "object" || !v.settings?.cards) return null;
     const fresh = newState();
+    // A game piece from an older version that no longer fits is taken out. What was typed for it stays.
+    const packs = Object.fromEntries(Object.entries(v.packs).filter(([, p]) => "pack" in checkPack(p?.pack)));
+    const data = Object.fromEntries(Object.entries(v.data ?? {}).map(([id, d]) => [id, { ...emptyData(), ...d }]));
     // A look that no longer exists falls back to the standard one.
     const style = STYLE_IDS.includes(v.settings.style) ? v.settings.style : fresh.settings.style;
-    return { ...fresh, ...v, settings: { ...fresh.settings, ...v.settings, style, cards: { ...fresh.settings.cards, ...v.settings.cards } } };
+    return { ...fresh, ...v, packs, data, settings: { ...fresh.settings, ...v.settings, style, cards: { ...fresh.settings.cards, ...v.settings.cards } } };
   } catch {
     return null;
   }

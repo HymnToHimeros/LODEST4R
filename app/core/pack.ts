@@ -37,19 +37,26 @@ export function checkPack(raw: unknown): { pack: GamePack } | { problems: string
 
   const servers = list("servers", "server", (s) => isNum(s.utcOffset) && Math.abs(s.utcOffset) <= 14);
   if (servers.length === 0) bad.push("At least one server is needed.");
-  const stamina = list("stamina", "stamina", (s) => isNum(s.cap) && s.cap > 0 && isNum(s.secondsPerPoint) && s.secondsPerPoint > 0);
+  const stamina = list("stamina", "stamina", (s) => isNum(s.cap) && s.cap > 0 && isNum(s.secondsPerPoint) && s.secondsPerPoint > 0 &&
+    (s.spends === undefined || (Array.isArray(s.spends) && s.spends.every((n) => isNum(n) && n > 0))));
   const resets = list("resets", "reset", (r) => {
     const hourOk = isNum(r.hour) && r.hour >= 0 && r.hour < 24;
-    const dayOk = r.every === "day" || (r.every === "week" && isNum(r.weekday) && r.weekday >= 0 && r.weekday <= 6);
+    const dayOk = r.every === "day" || (r.every === "month" && isNum(r.day) && Number.isInteger(r.day) && r.day >= 1 && r.day <= 28) || (r.every === "week" && isNum(r.weekday) && r.weekday >= 0 && r.weekday <= 6);
     return hourOk && dayOk;
   });
-  const checklist = list("checklist", "checklist", (c) => resets.some((r) => r.id === c.reset));
+  const checklist = list("checklist", "checklist", (c) =>
+    (isNum(c.cooldownHours) ? c.cooldownHours > 0 && c.reset === undefined : resets.some((r) => r.id === c.reset)) &&
+    (c.times === undefined || (isNum(c.times) && Number.isInteger(c.times) && c.times >= 1 && c.times <= 20)));
+  const currencies = list("currencies", "currency", () => true);
+  if (!Array.isArray(raw.pullWords) || raw.pullWords.length !== 2 || !raw.pullWords.every(isText)) bad.push("The words for a pull are missing.");
   const banners = list("banners", "banner", (b) =>
-    isText(b.currency) && isNum(b.costPerPull) && b.costPerPull > 0 &&
+    Array.isArray(b.pays) && b.pays.length > 0 &&
+    b.pays.every((p) => isBag(p) && currencies.some((c) => c.id === p.currency) && isNum(p.perPull) && p.perPull > 0) &&
     Array.isArray(b.counters) && b.counters.length > 0 &&
     b.counters.every((c) => isBag(c) && isId(c.id) && isText(c.name) && isNum(c.base) && c.base >= 0 && c.base <= 1 &&
       isNum(c.hard) && Number.isInteger(c.hard) && c.hard >= 1 && c.hard <= 1000 &&
       (c.softFrom === undefined || (isNum(c.softFrom) && isNum(c.softStep))) &&
+      (c.featured === undefined || (isBag(c.featured) && isText(c.featured.name) && isNum(c.featured.share) && c.featured.share > 0 && c.featured.share <= 1)) &&
       ["exact", "estimated", "rule of thumb"].includes(c.certainty as string)));
   list("connections", "connection", (c) =>
     ["low", "medium", "high"].includes(c.risk as string) &&

@@ -2,7 +2,7 @@
 
 A companion app and overlay for games. It shows stamina, reset timers, checklists and pull odds, either in a normal window or as a thin bar and small cards over the game.
 
-**Where it stands:** the skeleton is built, with two made-up games to try things with. The design for the first three games is being drawn with sample numbers. No real game works yet; game code comes last. Genshin Impact comes first, then Honkai: Star Rail, Zenless Zone Zero, Wuthering Waves, Arknights: Endfield and Silver Palace.
+**Where it stands:** the skeleton is built, with two made-up games to try things with. The first three games are designed. Genshin Impact works with everything typed in by hand; live numbers come next. Genshin Impact comes first, then Honkai: Star Rail, Zenless Zone Zero, Wuthering Waves, Arknights: Endfield and Silver Palace.
 
 ## What is where
 

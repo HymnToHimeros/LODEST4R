@@ -1,25 +1,21 @@
-import { useKept } from "./parts";
+import { Toggle } from "./parts";
 import type { Game } from "./types";
 
 export function Leaks({ game }: { game: Game }) {
-  const [on, set] = useKept("leaks", true);
-  const { Mark } = game.skin;
+  const { skin: { Mark }, content: { leaksOn: on, leaks }, act } = game;
   return (
     <>
-      <div class="big-switch">
-        <label for="leaks">Show leaks</label>
-        <button id="leaks" type="button" role="switch" aria-checked={on} aria-label="Show leaks" class="switch" onClick={() => set(!on)}><i /></button>
-      </div>
-      {on ? (
+      <Toggle id="leaks" label="Show leaks" on={on} change={act.showLeaks} />
+      {!on ? <p class="quiet-line">Leaks are hidden everywhere, the overlay included.</p> : !leaks.length ? <p class="quiet-line">No leaks here yet.</p> : (
         <ol class="coming">
-          {game.content.leaks.map((v) => (
+          {leaks.map((v) => (
             <li key={v.version}>
-              <header><span class="pin"><Mark /></span><h2>{v.version}</h2><p>{v.when}</p></header>
-              <ul>{v.items.map((i) => <li key={i.name} class="panel"><small>{i.kind}</small><h3>{i.name}</h3><p>{i.note}</p><span class="tag">Leaked, unconfirmed</span></li>)}</ul>
+              <header><span class="pin"><Mark /></span><h2>{v.version}</h2>{v.when && <p>{v.when}</p>}</header>
+              <ul>{v.items.map((i) => <li key={i.name} class="panel"><small>{i.kind}</small><h3>{i.name}</h3><p>{i.note}</p>{i.source && <small>{i.source}</small>}<span class="tag">Leaked, unconfirmed</span></li>)}</ul>
             </li>
           ))}
         </ol>
-      ) : <p class="quiet-line">Leaks are hidden everywhere, the overlay included.</p>}
+      )}
     </>
   );
 }

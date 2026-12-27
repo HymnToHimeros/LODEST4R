@@ -1,40 +1,89 @@
-import { Line, Panel, Sure, useKept } from "./parts";
-import type { Game } from "./types";
+import { useState } from "preact/hooks";
+import { Line, Panel, Sure, Toggle, TypeIn, useKept } from "./parts";
+import type { Banner, Game } from "./types";
+
+export function Pity({ game, banner: b }: { game: Game; banner: Banner }) {
+  return <Line game={game} at={b.since / b.hard} soft={b.soft === undefined ? undefined : b.soft / b.hard} />;
+}
 
 export function Pulls({ game }: { game: Game }) {
-  const { skin, content: { pulls: p } } = game;
-  const [name, choose] = useKept(`${skin.id}/banner`, p.banners[0]!.name);
-  const b = p.banners.find((x) => x.name === name)!;
+  const { name, pulls: p } = game.content;
+  const [id, choose] = useKept(`${name}/banner`, "");
+  const b = p?.banners.find((x) => x.id === id) ?? p?.banners[0];
+  if (!p || !b) return null;
   return (
     <>
-      <div class="chips" role="group" aria-label="Banner">
-        {p.banners.map((x) => <button key={x.name} type="button" aria-pressed={x === b} onClick={() => choose(x.name)}>{x.name}</button>)}
-      </div>
-      <div class="panels" key={b.name}>
-        <section class="panel wide pity">
-          <p class="huge">{b.since}<span>{p.many.toLowerCase()} since the last {b.prize}</span></p>
-          <Line game={game} at={b.since / b.hard} soft={b.soft / b.hard} />
-          <p class="scale">Better odds from about {b.soft}, certain at {b.hard}</p>
-          {b.sure !== null && <p class={`fate ${b.sure ? "yes" : ""}`}>{b.sure ? `The next ${b.prize} is guaranteed to be the featured one.` : `The next ${b.prize} might not be the featured one.`}</p>}
-        </section>
+      {p.banners.length > 1 && (
+        <div class="chips" role="group" aria-label="Banner">
+          {p.banners.map((x) => <button key={x.id} type="button" aria-pressed={x === b} onClick={() => choose(x.id)}>{x.name}</button>)}
+        </div>
+      )}
+      <div class="panels" key={b.id}>
+        <Counter game={game} b={b} />
         <Panel title="What you've saved">
-          <p class="huge small">{p.savedPulls}<span>{p.many.toLowerCase()}, from {p.saved.toLocaleString("en-GB")} {p.currency}</span></p>
+          <div class="wallet">
+            {b.pays.map((c) => (
+              <div key={c.id}>
+                <label for={`save-${c.id}`}>{c.name}</label>
+                <input id={`save-${c.id}`} type="number" inputMode="numeric" min="0" max="9999999" placeholder="0" defaultValue={c.have || ""}
+                  onChange={(e) => game.act.save(c.id, Number(e.currentTarget.value) || 0)} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
+              </div>
+            ))}
+          </div>
+          <p class="huge small">{b.saved}<span>{word(p, b.saved)} you can pay for</span></p>
+        </Panel>
+        <Panel title="Your odds">
           <dl class="pairs">
-            <div><dt>Chance with all of them</dt><dd>{b.chance}</dd><Sure>Estimated</Sure></div>
-            <div><dt>{p.many} at most</dt><dd>{b.most}</dd><Sure>Exact</Sure></div>
+            <div><dt>Chance of {b.featured ?? "one"} {b.saved ? "with all you've saved" : `in the next ${b.tries}`}</dt><dd>{b.chance}</dd><Sure>{b.chanceSure}</Sure></div>
+            <div><dt>{word(p, b.most)} at most for {b.featured ?? "one"}</dt><dd>{b.most}</dd><small>{b.mostCost}</small></div>
           </dl>
         </Panel>
-        <Panel title={`Your last ${b.prize}s`}>
-          <ul class="last">
-            {b.last.map((l) => (
-              <li key={l.name}>
-                <span>{l.name}{l.won === false && <small>not the featured one</small>}</span>
-                <span class="track" style={{ "--at": l.pulls / b.hard }} /><strong>{l.pulls}</strong>
-              </li>
-            ))}
-          </ul>
-        </Panel>
+        {b.last && (
+          <Panel title={`Your last ${b.prize}s`} wide>
+            <ul class="last">
+              {b.last.map((l) => (
+                <li key={l.name + l.pulls}>
+                  <span>{l.name}{l.won === false && <small>not the featured one</small>}</span>
+                  <span class="track" style={{ "--at": l.pulls / b.hard }} /><strong>{l.pulls}</strong>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        )}
       </div>
     </>
+  );
+}
+
+const word = (p: { one: string; many: string }, n: number) => (n === 1 ? p.one : p.many).toLowerCase();
+
+function Counter({ game, b }: { game: Game; b: Banner }) {
+  const { act, content } = game;
+  const [asking, ask] = useState<"" | "type" | "which">("");
+  const got = (featured: boolean) => { ask(""); act.gotOne(b.id, featured); };
+  return (
+    <section class="panel wide pity">
+      <p class="huge">{b.since}<span>{word(content.pulls!, b.since)} since the last {b.prize}</span></p>
+      <Pity game={game} banner={b} />
+      <p class="scale">{b.soft !== undefined && `Better odds from about ${b.soft}, `}certain at {b.hard}</p>
+      {asking === "" && (
+        <div class="steps">
+          <button type="button" onClick={() => act.setPity(b.id, b.since + 1)}>+1</button>
+          <button type="button" onClick={() => act.setPity(b.id, b.since + 10)}>+10</button>
+          <button type="button" onClick={() => ask("type")}>Change</button>
+          <button type="button" onClick={() => (b.featured && !b.sure ? ask("which") : got(true))}>Got one</button>
+        </div>
+      )}
+      {asking === "which" && (
+        <div class="steps">
+          <button type="button" onClick={() => got(true)}>It was {b.featured}</button>
+          <button type="button" onClick={() => got(false)}>It was another one</button>
+          <button type="button" onClick={() => ask("")}>Cancel</button>
+        </div>
+      )}
+      {asking === "type" && <TypeIn label={`${content.pulls!.many} since the last one`} max={b.hard - 1} set={(n) => act.setPity(b.id, n)} close={() => ask("")} />}
+      {b.sure !== undefined && <Toggle id={`sure-${b.id}`} label={`The next one is guaranteed to be ${b.featured}`} on={b.sure} change={(on) => act.setSure(b.id, on)} />}
+      {b.note && <p class="note">{b.note}</p>}
+    </section>
   );
 }

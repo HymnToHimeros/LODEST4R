@@ -5,6 +5,7 @@
   "name": "Iron Orchard",
   "badge": "IO",
   "glow": "#3f7a5c",
+  "madeUp": true,
   "windowTitles": [
     "Iron Orchard (test game)"
   ],
@@ -44,12 +45,26 @@
     }
   ],
   "checklist": [],
+  "currencies": [
+    {
+      "id": "cogs",
+      "name": "Cogs"
+    }
+  ],
+  "pullWords": [
+    "pull",
+    "pulls"
+  ],
   "banners": [
     {
       "id": "graft",
       "name": "Rare Graft",
-      "currency": "Cogs",
-      "costPerPull": 120,
+      "pays": [
+        {
+          "currency": "cogs",
+          "perPull": 120
+        }
+      ],
       "counters": [
         {
           "id": "any",

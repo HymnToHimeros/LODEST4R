@@ -1,0 +1,22 @@
+import { skinFor } from "../../design/skins";
+import type { Game } from "../../design/screens/types";
+import type { Store } from "../core/host";
+import { activeAccount } from "../core/state";
+import type { Account, AppState, GamePack } from "../core/types";
+import { actionsFor, contentOf } from "./content";
+
+export interface OpenGame extends Game { pack: GamePack; account: Account }
+
+/** Every game that is switched on, dressed in its skin and ready for a screen. */
+export function openGames(store: Store, state: AppState, now: number): OpenGame[] {
+  return Object.values(state.packs).filter((p) => p.enabled).flatMap(({ pack }) => {
+    const account = activeAccount(state, pack.id);
+    return account ? [{ pack, account, skin: skinFor(pack.id), content: contentOf(state, pack, account, now), act: actionsFor(store, pack, account.id) }] : [];
+  }).sort((a, b) => a.skin.order - b.skin.order);
+}
+
+/** The colours to wear: the chosen look, or each game's own on top of Midnight. */
+export const dress = (state: AppState, game?: Game) => ({
+  "data-style": state.settings.style === "own" ? "midnight" : state.settings.style,
+  class: `${state.settings.style === "own" ? "own" : ""} ${game ? `skin-${game.skin.id}` : ""}`,
+});

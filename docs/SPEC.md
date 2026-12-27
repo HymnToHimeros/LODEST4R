@@ -33,10 +33,10 @@ Order of work for every part: skeleton, design, games, with game code last. No g
 - `design/screens` draws from two plain shapes in `types.ts`: `Skin` (how a game looks) and `GameContent` (what a page shows). It imports nothing else.
 - `design/skins/<game>` holds one game's colours, lettering, dial, mark and scene. Skins never import each other.
 - `design/samples` stands in for real content. In the app, one adapter turns saved data and a game pack into `GameContent`. That adapter is the only place code and design meet.
+- The meeting point is `app/ui/content.ts`: `contentOf` turns saved data into `GameContent`, `actionsFor` turns taps into saved changes. The app never imports `design/samples` or `design/preview`.
 - `app/core` never imports from `design`. A test enforces all of these walls.
 - Game names may appear in `design/skins`, `design/samples` and `games`, never in `app`.
 - Sample numbers, task names and challenge names in `design/samples` are not checked facts and must not be copied into a game pack without a source.
-- Genshin code begun before this rule is parked, unmerged, as a patch in the project's shared files (`parked/genshin-part-1.patch`).
 
 ### Step 3: Genshin
 **2a, everyday**
@@ -160,6 +160,16 @@ Order among the three not set. Each needs its own connections.
 - Never shared: login tokens, wish-record links, logs.
 - The link has its own version number, so app updates don't break connected apps without notice.
 - File export and import work without the link.
+
+## 14b. Optional server (wanted **later**, nothing decided or built)
+- Purpose: work that must happen while the PC is off, first the daily check-in. Reset times stay computed in the app from each region's fixed offset (`servers[].utcOffset`), so they need no server.
+- Its own top folder and its own releases. `app` must build, run and pass its tests without it. It would sit behind the same `Connection` boundary as every other source.
+- Off by default, separate consent, and a warning that says a login leaves the computer.
+- Secrets live only in the hosting service's secret store or in the Windows-encrypted store. Never in the repository, logs, backups or chat.
+- This changes the fixed rule "no server of my own". The rule's wording is waiting for the person's yes.
+
+## 14c. Team logic core (**to be designed together with the person**)
+Not started on purpose. Game data sources are being researched separately. No scoring code before the person has worked through it.
 
 ## 15. Repository layout (tidy **Decided**, folders **Proposed**)
 ```

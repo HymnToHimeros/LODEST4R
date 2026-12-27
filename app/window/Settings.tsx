@@ -2,9 +2,10 @@ import { useState } from "preact/hooks";
 import type { Host, Store } from "../core/host";
 import { backupText } from "../core/state";
 import { CARDS, type AppState, type CardId, type StyleId } from "../core/types";
-import { Dial, Dialog, Switch } from "../ui/parts";
+import { plain } from "../../design/skins";
+import { Dialog, Switch } from "../ui/parts";
 
-export const STYLES: [StyleId, string][] = [["midnight", "Midnight"], ["porcelain", "Porcelain"], ["emerald", "Emerald"]];
+export const STYLES: [StyleId, string][] = [["own", "Game colours"], ["midnight", "Midnight"], ["porcelain", "Porcelain"], ["emerald", "Emerald"]];
 export const CARD_NAMES: Record<CardId, string> = { stamina: "Stamina", resets: "Resets", checklist: "Checklist", pulls: "Pulls" };
 const KEYS = [["deck", "Full-screen view"], ["overlay", "Show or hide the overlay"], ["move", "Move the cards"]] as const;
 
@@ -18,8 +19,12 @@ export function SettingsPage({ store, state, host }: { store: Store; state: AppS
       <section>
         <h2>Look</h2>
         <div class="styles" role="radiogroup" aria-label="Look">
-          {STYLES.map(([id, name]) => <button type="button" role="radio" aria-checked={s.style === id} key={id} class="look" data-style={id} onClick={() => store.do({ do: "settings", change: { style: id } })}><Dial share={0.62} /><span>{name}</span></button>)}
+          {STYLES.map(([id, name]) => <button type="button" role="radio" aria-checked={s.style === id} key={id} class="look" data-style={id === "own" ? "midnight" : id} onClick={() => store.do({ do: "settings", change: { style: id } })}><plain.Dial share={0.62} /><span>{name}</span></button>)}
         </div>
+      </section>
+      <section>
+        <h2>Leaks</h2>
+        <ul class="rows"><li><span>Show leaks everywhere</span><Switch id="leaks-on" on={s.showLeaks} label="Show leaks" onChange={(showLeaks) => store.do({ do: "settings", change: { showLeaks } })} /></li></ul>
       </section>
       <section>
         <h2>Over the game</h2>

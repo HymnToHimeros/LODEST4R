@@ -24,4 +24,4 @@ function Dial({ share, children }: { share: number; children?: ComponentChildren
   );
 }
 
-export const skin: Skin = { id: "star-rail", name: "Honkai: Star Rail", order: 2, scene, focus: 78, Dial, Mark };
+export const skin: Skin = { id: "star-rail", order: 2, scene, focus: 78, Dial, Mark };

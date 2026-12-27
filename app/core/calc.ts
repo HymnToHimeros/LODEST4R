@@ -1,4 +1,4 @@
-import type { CounterDef, ResetDef, StaminaDef, StaminaEntry } from "./types";
+import type { BannerDef, ChecklistDef, CounterDef, ResetDef, StaminaDef, StaminaEntry } from "./types";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -14,28 +14,32 @@ export function staminaNow(def: StaminaDef, e: StaminaEntry | undefined, now: nu
   return { value, fullAt: e.at + (def.cap - e.value) * step, full: value >= def.cap };
 }
 
-/** The next time a reset happens, on the server's clock. */
-export function nextReset(r: ResetDef, utcOffset: number, now: number): number {
-  const shift = utcOffset * HOUR;
+/** The resets on either side of now, on the server's clock. */
+function around(r: ResetDef, serverOffset: number, now: number): [number, number] {
+  const shift = (r.utcOffset ?? serverOffset) * HOUR;
   const local = now + shift;
-  let t = Math.floor(local / DAY) * DAY + r.hour * HOUR;
-  if (r.every === "week") {
-    const today = new Date(local).getUTCDay();
-    t += (((r.weekday ?? 0) - today + 7) % 7) * DAY;
-  }
-  const length = r.every === "week" ? 7 * DAY : DAY;
-  if (t <= local) t += length;
-  return t - shift;
+  const d = new Date(local);
+  const at = (n: number) => {
+    if (r.every === "month") return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + n, r.day ?? 1) + r.hour * HOUR;
+    const back = r.every === "week" ? (d.getUTCDay() - (r.weekday ?? 0) + 7) % 7 : 0;
+    return Math.floor(local / DAY) * DAY + r.hour * HOUR + (n * (r.every === "week" ? 7 : 1) - back) * DAY;
+  };
+  const [from, to] = at(0) <= local ? [at(0), at(1)] : [at(-1), at(0)];
+  return [from - shift, to - shift];
 }
 
-/** How far through the current day or week it is, 0 to 1. */
+export const nextReset = (r: ResetDef, utcOffset: number, now: number) => around(r, utcOffset, now)[1];
+
+/** How far through the current day, week or month it is, 0 to 1. */
 export function resetShare(r: ResetDef, utcOffset: number, now: number): number {
-  return 1 - (nextReset(r, utcOffset, now) - now) / (r.every === "week" ? 7 * DAY : DAY);
+  const [from, to] = around(r, utcOffset, now);
+  return (now - from) / (to - from);
 }
 
-/** A tick counts until the reset after it was made. */
-export function isChecked(r: ResetDef, utcOffset: number, checkedAt: number | undefined, now: number): boolean {
-  return checkedAt !== undefined && nextReset(r, utcOffset, checkedAt) > now;
+/** When something ticked at `checkedAt` comes back. */
+export function comesBack(c: ChecklistDef, resets: ResetDef[], utcOffset: number, checkedAt: number): number {
+  if (c.cooldownHours) return checkedAt + c.cooldownHours * HOUR;
+  return nextReset(resets.find((r) => r.id === c.reset)!, utcOffset, checkedAt);
 }
 
 /** Chance on one particular pull, counting from 1. */
@@ -50,6 +54,38 @@ export function chanceWithin(c: CounterDef, since: number, pulls: number): numbe
   let miss = 1;
   for (let i = 1; i <= pulls && miss > 0; i++) miss *= 1 - chanceOnPull(c, since + i);
   return 1 - miss;
+}
+
+/** Chance of getting the featured one in the next `pulls` pulls, allowing for losing it once first. */
+export function chanceFeatured(c: CounterDef, since: number, guaranteed: boolean, pulls: number): number {
+  if (!c.featured || guaranteed) return chanceWithin(c, since, pulls);
+  let first = 1;
+  let won = 0;
+  // Chance of being in the guaranteed stretch, by pulls made in it so far.
+  let second: number[] = [];
+  for (let i = 1; i <= pulls; i++) {
+    const after = [0];
+    second.forEach((p, n) => {
+      const hit = p * chanceOnPull(c, n + 1);
+      won += hit;
+      after[n + 1] = p - hit;
+    });
+    const hit = first * chanceOnPull(c, since + i);
+    won += hit * c.featured.share;
+    after[0] = hit * (1 - c.featured.share);
+    first -= hit;
+    second = after;
+  }
+  return Math.min(1, won);
+}
+
+/** The most pulls it can take. */
+export function mostPulls(c: CounterDef, since: number, guaranteed: boolean): number {
+  return Math.max(1, c.hard - since) + (c.featured && !guaranteed ? c.hard : 0);
+}
+
+export function affordable(b: BannerDef, wallet: Record<string, number>): number {
+  return b.pays.reduce((n, p) => n + Math.floor((wallet[p.currency] ?? 0) / p.perPull), 0);
 }
 
 export function duration(ms: number): string {

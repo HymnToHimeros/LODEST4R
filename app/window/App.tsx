@@ -1,20 +1,20 @@
 import { useEffect, useState } from "preact/hooks";
+import { GamePage } from "../../design/screens/GamePage";
+import { Home } from "../../design/screens/Home";
 import type { Host, Store } from "../core/host";
 import { bundledLeaks } from "../ui/catalog";
+import { dress, openGames } from "../ui/games";
 import { useNow, useStore } from "../ui/hooks";
-import { Star } from "../ui/parts";
+import { Accounts } from "./Accounts";
 import { Games } from "./Games";
-import { Leaks } from "./Leaks";
 import { SettingsPage } from "./Settings";
-import { Today } from "./Today";
-
-const PAGES = [["today", "Today"], ["games", "My games"], ["leaks", "Leaks"], ["settings", "Settings"]] as const;
-export type Page = (typeof PAGES)[number][0];
 
 export function App({ store, host }: { store: Store; host: Host }) {
   const state = useStore(store);
   const now = useNow(true);
-  const [page, go] = useState<Page>("today");
+  /** "home", "games", "settings", or "game:" and the game's id. */
+  const [page, setPage] = useState("home");
+  const go = (to: string) => { if (store.notice) store.say(""); setPage(to); };
 
   useEffect(() => {
     if (JSON.stringify(store.state.leaks) !== JSON.stringify(bundledLeaks)) void store.do({ do: "setLeaks", leaks: bundledLeaks });
@@ -25,18 +25,36 @@ export function App({ store, host }: { store: Store; host: Host }) {
   const keys = JSON.stringify(state.settings.hotkeys);
   useEffect(() => void host.setHotkeys(JSON.parse(keys)).catch((e: Error) => store.say(e.message)), [host, store, keys]);
 
+  const games = openGames(store, state, now);
+  const game = games.find((g) => page === `game:${g.pack.id}`);
+  const at = game ? page : page.startsWith("game:") ? "home" : page;
+  const look = dress(state, game);
+  const today = new Date(now);
   return (
-    <div class="app" data-style={state.settings.style}>
+    <div class={`app ${look.class}`} data-style={look["data-style"]}>
       <nav aria-label="Pages">
-        <span class="brand" aria-label="LODEST4R"><Star /><b>LODEST4R</b></span>
-        {PAGES.map(([id, label]) => <button key={id} type="button" aria-current={page === id ? "page" : undefined} onClick={() => { if (store.notice) store.say(""); go(id); }}>{label}</button>)}
+        <span class="brand" aria-label="LODEST4R"><b>LODEST4R</b></span>
+        <button type="button" aria-current={at === "home" ? "page" : undefined} onClick={() => go("home")}><span class="pin all"><i /><i /><i /></span><span>All games</span></button>
+        {games.map(({ pack, skin, content }) => (
+          <button key={pack.id} type="button" class={`skin-${skin.id}`} aria-current={game?.pack === pack ? "page" : undefined} onClick={() => go(`game:${pack.id}`)}><span class="pin"><skin.Mark /></span><span>{content.short}</span></button>
+        ))}
+        <button type="button" class="low" aria-current={at === "games" ? "page" : undefined} onClick={() => go("games")}><span class="pin slot-pin" /><span>My games</span></button>
+        <button type="button" aria-current={at === "settings" ? "page" : undefined} onClick={() => go("settings")}><span class="pin set-pin" /><span>Settings</span></button>
       </nav>
-      <main key={page}>
+      <main key={at}>
         {store.notice && <div class="notice" role="status"><p>{store.notice}</p><button type="button" class="quiet" onClick={() => store.say("")}>Close</button></div>}
-        {page === "today" && <Today store={store} state={state} now={now} toGames={() => go("games")} />}
-        {page === "games" && <Games store={store} state={state} host={host} />}
-        {page === "leaks" && <Leaks store={store} state={state} />}
-        {page === "settings" && <SettingsPage store={store} state={state} host={host} />}
+        {game && <GamePage key={game.account.id} game={game}><Accounts store={store} state={state} pack={game.pack} account={game.account} /></GamePage>}
+        {at === "home" && (games.length ? (
+          <Home games={games} day={today.toLocaleDateString("en-GB", { weekday: "long" })} date={today.toLocaleDateString("en-GB", { day: "numeric", month: "long" })} open={(id) => go(`game:${id}`)} />
+        ) : (
+          <section class="empty">
+            <h1>No game slotted in</h1>
+            <p>LODEST4R is empty until you add a game.</p>
+            <button type="button" onClick={() => go("games")}>Add a game</button>
+          </section>
+        ))}
+        {at === "games" && <Games store={store} state={state} host={host} />}
+        {at === "settings" && <SettingsPage store={store} state={state} host={host} />}
       </main>
     </div>
   );

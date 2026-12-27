@@ -30,4 +30,4 @@ function Dial({ share, children }: { share: number; children?: ComponentChildren
   );
 }
 
-export const skin: Skin = { id: "genshin", name: "Genshin Impact", order: 1, scene, focus: 72, Dial, Mark };
+export const skin: Skin = { id: "genshin", order: 1, scene, focus: 72, Dial, Mark };

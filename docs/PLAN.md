@@ -1,6 +1,6 @@
 # LODEST4R: the plan
 
-Agreed 27 December 2026. The skeleton (step 1) is built. The design (step 2) is being drawn. No game code has been added.
+Agreed 27 December 2026. The skeleton (step 1) is built. The design (step 2) is agreed as the starting point and keeps getting better. Genshin (step 3) has begun with everything typed in by hand.
 
 ## What it is
 
@@ -61,7 +61,8 @@ This covers HoYoLAB (live stamina, daily sign-in), SKPORT for Endfield, Wutherin
 - Changes until Himeros is happy with it. Only then does game code start.
 
 **Step 3: Genshin**
-- First the everyday things: live resin with the game closed, daily sign-in, timers, checklist, wish history, pity and odds
+- Done first, typed in by hand: Resin, timers, checklist, wishes, pity and odds
+- Then the everyday connections: live resin with the game closed, daily sign-in, timers, checklist, wish history, pity and odds
 - Then leaks and planning: upcoming characters and banners, saving pulls for them, your collection, what to farm, and the backlog
 - Then the clever parts: team scores, the artifact checker and automatic import
 
@@ -75,6 +76,15 @@ Leaks are tagged "leaked, unconfirmed" with their source and date. When somethin
 - Each has a different company behind it and needs its own connections.
 
 Connecting other apps opens once Genshin's everyday things work, so there is something to share.
+
+## Later: an optional server, and a safe place for secrets
+
+Himeros wants this later, for things that should work while the PC is off, such as the daily check-in. It is not being built now.
+
+- It will be its own separate piece in its own folder. The app keeps working fully without it.
+- It is off until switched on, with the same kind of warning as the risky connections, because a login would then be kept somewhere other than your own computer.
+- Secrets such as logins and keys never go into the GitHub page, a chat, a log or a backup. On the PC they stay encrypted. For the server they go into the secret storage of whichever service runs it.
+- Reset times don't need a server. Each region runs on a fixed clock, so the app works them out by itself.
 
 ## What works for which game
 

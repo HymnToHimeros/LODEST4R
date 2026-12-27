@@ -20,6 +20,12 @@ for (const [path, raw] of Object.entries(files)) {
 /** One of each game, oldest bundled version first, so an update can be tried out. */
 export const available = packs.filter((p) => !packs.some((q) => q.id === p.id && isNewer(p.version, q.version)));
 
+/** The server whose clock is closest to this computer's. Only a first guess, easy to change. */
+export function homeServer(p: GamePack): string {
+  const here = -new Date().getTimezoneOffset() / 60;
+  return [...p.servers].sort((a, b) => Math.abs(a.utcOffset - here) - Math.abs(b.utcOffset - here))[0]!.id;
+}
+
 export const updateFor = (p: GamePack) =>
   packs.filter((q) => q.id === p.id && isNewer(q.version, p.version)).sort((a, b) => (isNewer(a.version, b.version) ? -1 : 1))[0];
 

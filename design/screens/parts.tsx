@@ -1,9 +1,9 @@
 import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
-import type { Game } from "./types";
+import type { Game, Item } from "./types";
 
 const kept = new Map<string, unknown>();
-/** Remembers a tap while the preview is open, so changing tabs loses nothing. */
+/** Remembers which page or tab was open. Never used for anything typed in. */
 export function useKept<T>(key: string, first: T): [T, (v: T) => void] {
   const [value, set] = useState<T>(() => (kept.has(key) ? (kept.get(key) as T) : first));
   return [value, (v) => { kept.set(key, v); set(v); }];
@@ -32,16 +32,47 @@ export function Panel({ title, side, wide, children }: { title: string; side?: s
   );
 }
 
-export function Tick({ id, name, times = 1, done = 0 }: { id: string; name: string; times?: number; done?: number }) {
-  const [n, set] = useKept(id, done);
+export function Ticks({ game, items }: { game: Game; items: Item[] }) {
   return (
-    <li>
-      <button type="button" class="tick" aria-pressed={n === times} onClick={() => set(n === times ? 0 : n + 1)}>
-        <i style={{ "--at": n / times }} />
-        <span>{name}</span>
-        {times > 1 && <small>{n} of {times}</small>}
-      </button>
-    </li>
+    <ul class="checks">
+      {items.map(({ id, name, times = 1, done = 0, note }) => (
+        <li key={id}>
+          <button type="button" class="tick" aria-pressed={done === times} onClick={() => game.act.tick(id, done === times ? 0 : done + 1)}>
+            <i style={{ "--at": done / times }} />
+            <span>{name}{note && <small>{note}</small>}</span>
+            {times > 1 && <small>{done} of {times}</small>}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const focus = (el: HTMLInputElement | null) => el?.focus();
+
+/** One number typed in by hand. Escape or an empty box changes nothing. */
+export function TypeIn({ label, max, set, close }: { label: string; max: number; set: (n: number) => void; close: () => void }) {
+  return (
+    <form class="inline" onSubmit={(e) => {
+      e.preventDefault();
+      const { value } = e.currentTarget.elements.namedItem("n") as HTMLInputElement;
+      if (value !== "") set(Number(value));
+      close();
+    }}>
+      <label for="type-in">{label}</label>
+      <input id="type-in" name="n" type="number" inputMode="numeric" min="0" max={max} ref={focus} onKeyDown={(e) => e.key === "Escape" && close()} />
+      <button type="submit">Set</button>
+      <button type="button" class="quiet" onClick={close}>Cancel</button>
+    </form>
+  );
+}
+
+export function Toggle({ id, label, on, change }: { id: string; label: string; on: boolean; change: (on: boolean) => void }) {
+  return (
+    <div class="toggle">
+      <label for={id}>{label}</label>
+      <button id={id} type="button" role="switch" aria-checked={on} aria-label={label} class="switch" onClick={() => change(!on)}><i /></button>
+    </div>
   );
 }
 

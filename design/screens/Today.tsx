@@ -1,22 +1,32 @@
-import { Line, Panel, Sure, Tick, useKept } from "./parts";
-import type { Game } from "./types";
+import { useState } from "preact/hooks";
+import { Line, Panel, Sure, Ticks, TypeIn } from "./parts";
+import type { Energy as EnergyData, Game } from "./types";
 
-export function Energy({ game, small }: { game: Game; small?: boolean }) {
-  const { skin, content: { energy: e } } = game;
-  const [now, set] = useKept(`${skin.id}/energy`, e.now);
+export function Energy({ game, energy: e, small }: { game: Game; energy: EnergyData; small?: boolean }) {
+  const { skin, act } = game;
+  const [typing, type] = useState(false);
+  const { now } = e;
   return (
     <div class="energy">
-      <skin.Dial share={now / e.cap}><b>{now}</b><span>of {e.cap}</span></skin.Dial>
+      <skin.Dial share={(now ?? 0) / e.cap}><b>{now ?? "–"}</b><span>of {e.cap}</span></skin.Dial>
       <div class="energy-text">
-        <h2>{e.name}</h2>
-        {now === e.now ? <p>Full in <strong>{e.full}</strong>{!small && <>, {e.at}</>}</p> : <p>You spent <strong>{e.now - now}</strong></p>}
-        {!small && <Sure>Estimated</Sure>}
-        {!small && (
-          <div class="buttons">
-            {e.spends.map((n) => <button key={n} type="button" class="quiet" disabled={now < n} aria-label={`Spend ${n}`} onClick={() => set(now - n)}>−{n}</button>)}
-            {now !== e.now && <button type="button" class="quiet" onClick={() => set(e.now)}>Undo</button>}
+        <h2>{small ? e.short : e.name}</h2>
+        {now === null ? <p>Not known yet</p> : e.full ? <p>Full in <strong>{e.full}</strong>{!small && <>, {e.at}</>}</p> : <p><strong>Full</strong></p>}
+        {!small && now !== null && <Sure>{e.sure}</Sure>}
+        {!small && e.other !== undefined && (
+          <div class="ask">
+            <p>The connection says <strong>{e.other}</strong>. You typed something else, so nothing was replaced.</p>
+            <button type="button" onClick={() => act.settle(e.id, "import")}>Use {e.other}</button>
+            <button type="button" class="quiet" onClick={() => act.settle(e.id, "mine")}>Keep mine</button>
           </div>
         )}
+        {!small && !typing && (
+          <div class="buttons">
+            {now !== null && e.spends.map((n) => <button key={n} type="button" class="quiet" disabled={now < n} aria-label={`Spend ${n}`} onClick={() => act.spend(e.id, n)}>−{n}</button>)}
+            <button type="button" class="quiet" onClick={() => type(true)}>{now === null ? "Type it in" : "Change"}</button>
+          </div>
+        )}
+        {!small && typing && <TypeIn label="What you have now" max={9999} set={(n) => act.setEnergy(e.id, n)} close={() => type(false)} />}
         {!small && e.extra && (
           <div class="extra">
             <p>{e.extra.name} <strong>{e.extra.now.toLocaleString("en-GB")}</strong> of {e.extra.cap.toLocaleString("en-GB")}</p>
@@ -29,31 +39,35 @@ export function Energy({ game, small }: { game: Game; small?: boolean }) {
   );
 }
 
+export function Timers({ game }: { game: Game }) {
+  return <ul class="rows across">{game.content.timers.map((t) => <li key={t.name}><span>{t.name}</span><strong>{t.left}</strong><Line game={game} at={t.share} /></li>)}</ul>;
+}
+
 export function Today({ game }: { game: Game }) {
-  const { skin, content: c } = game;
+  const { content: c } = game;
+  const [first, second, ...rest] = c.lists;
+  const list = (l: (typeof c.lists)[number], wide?: boolean) => <Panel key={l.name} title={l.name} side={l.ends} wide={wide}><Ticks game={game} items={l.items} /></Panel>;
   return (
     <div class="panels">
-      <section class="panel lead"><Energy game={game} /></section>
-      {c.lists.map((l) => (
-        <Panel key={l.name} title={l.name} side={l.ends}>
-          <ul class="checks">{l.items.map((i) => <Tick key={i.name} id={`${skin.id}/${l.name}/${i.name}`} {...i} />)}</ul>
+      {c.energies.length > 0 && <section class="panel lead">{c.energies.map((e) => <Energy key={e.id} game={game} energy={e} />)}</section>}
+      {first && list(first)}
+      {second && list(second)}
+      {c.timers.length > 0 && <Panel title="On a timer" wide><Timers game={game} /></Panel>}
+      {rest.map((l) => list(l, true))}
+      {c.trials && (
+        <Panel title="Challenges" wide>
+          <ul class="trials">
+            {c.trials.map((t) => (
+              <li key={t.name}>
+                <p class="big">{t.done}<span>/{t.of}</span></p>
+                <div class="pips" aria-hidden="true">{Array.from({ length: Math.min(12, t.of) }, (_, i) => <i key={i} class={i < Math.round((t.done / t.of) * Math.min(12, t.of)) ? "on" : ""} />)}</div>
+                <h3>{t.name}</h3>
+                <small>{t.unit}, ends in {t.ends}</small>
+              </li>
+            ))}
+          </ul>
         </Panel>
-      ))}
-      <Panel title="On a timer" wide>
-        <ul class="rows across">{c.timers.map((t) => <li key={t.name}><span>{t.name}</span><strong>{t.left}</strong><Line game={game} at={t.share} /></li>)}</ul>
-      </Panel>
-      <Panel title="Challenges" wide>
-        <ul class="trials">
-          {c.trials.map((t) => (
-            <li key={t.name}>
-              <p class="big">{t.done}<span>/{t.of}</span></p>
-              <div class="pips" aria-hidden="true">{Array.from({ length: Math.min(12, t.of) }, (_, i) => <i key={i} class={i < Math.round((t.done / t.of) * Math.min(12, t.of)) ? "on" : ""} />)}</div>
-              <h3>{t.name}</h3>
-              <small>{t.unit}, ends in {t.ends}</small>
-            </li>
-          ))}
-        </ul>
-      </Panel>
+      )}
     </div>
   );
 }

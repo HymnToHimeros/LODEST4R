@@ -1,38 +1,40 @@
 import { Scene } from "./parts";
+import type { ComponentChildren } from "preact";
 import type { Game } from "./types";
 
 /** Every game at a glance, then the next day in order. */
-export function Home({ games, day, date, open }: { games: Game[]; day: string; date: string; open: (id: string) => void }) {
+export function Home({ games, day, date, open, children }: { games: Game[]; day: string; date: string; open: (id: string) => void; children?: ComponentChildren }) {
   const next = games.flatMap((game) => game.content.next.map((n) => ({ ...n, game }))).sort((a, b) => a.hours - b.hours);
   return (
     <>
       <h1>{day}<small>{date}</small></h1>
       <div class="posters">
         {games.map((g) => {
-          const { skin, content: { energy, headline } } = g;
+          const { skin, content: { id, name, energies: [energy], headline } } = g;
           return (
-            <button key={skin.id} type="button" class={`poster skin-${skin.id}`} onClick={() => open(skin.id)}>
+            <button key={id} type="button" class={`poster skin-${skin.id}`} onClick={() => open(id)}>
               <Scene game={g} />
-              <span class="poster-dial"><skin.Dial share={energy.now / energy.cap}><b>{energy.now}</b></skin.Dial></span>
+              {energy && <span class="poster-dial"><skin.Dial share={(energy.now ?? 0) / energy.cap}><b>{energy.now ?? "–"}</b></skin.Dial></span>}
               <span class="poster-text">
-                <span class="poster-name">{skin.name}</span>
-                <span>{energy.short} full in <strong>{energy.full}</strong></span>
-                <span>{headline}</span>
+                <span class="poster-name">{name}</span>
+                {energy && (energy.now === null ? <span>{energy.short} not typed in yet</span> : energy.full ? <span>{energy.short} full in <strong>{energy.full}</strong></span> : <span><strong>{energy.short} is full</strong></span>)}
+                {headline && <span>{headline}</span>}
               </span>
             </button>
           );
         })}
       </div>
-      <section class="ahead">
+      {children}
+      {next.length > 0 && <section class="ahead">
         <h2>The next day</h2>
         <ol>
           {next.map((n) => (
-            <li key={n.game.skin.id + n.what} class={`skin-${n.game.skin.id}`}>
-              <time>{n.time}</time><span class="pin"><n.game.skin.Mark /></span><p>{n.what}<small>{n.game.skin.name}</small></p>
+            <li key={n.game.content.id + n.what} class={`skin-${n.game.skin.id}`}>
+              <time>{n.time}</time><span class="pin"><n.game.skin.Mark /></span><p>{n.what}<small>{n.game.content.name}</small></p>
             </li>
           ))}
         </ol>
-      </section>
+      </section>}
     </>
   );
 }

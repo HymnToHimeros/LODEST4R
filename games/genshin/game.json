@@ -1,0 +1,250 @@
+{
+  "schema": 1,
+  "id": "genshin",
+  "version": "1.0.0",
+  "name": "Genshin Impact",
+  "shortName": "Genshin",
+  "badge": "GI",
+  "windowTitles": [
+    "Genshin Impact",
+    "原神"
+  ],
+  "servers": [
+    {
+      "id": "europe",
+      "name": "Europe",
+      "utcOffset": 1
+    },
+    {
+      "id": "america",
+      "name": "America",
+      "utcOffset": -5
+    },
+    {
+      "id": "asia",
+      "name": "Asia",
+      "utcOffset": 8
+    },
+    {
+      "id": "tw-hk-mo",
+      "name": "TW, HK, MO",
+      "utcOffset": 8
+    }
+  ],
+  "features": {
+    "stamina": "manual",
+    "checklist": "manual",
+    "resets": "supported",
+    "pulls": "manual"
+  },
+  "stamina": [
+    {
+      "id": "resin",
+      "name": "Original Resin",
+      "shortName": "Resin",
+      "cap": 200,
+      "secondsPerPoint": 480,
+      "spends": [
+        20,
+        40,
+        60
+      ]
+    }
+  ],
+  "resets": [
+    {
+      "id": "daily",
+      "name": "Daily reset",
+      "every": "day",
+      "hour": 4
+    },
+    {
+      "id": "weekly",
+      "name": "Weekly reset",
+      "every": "week",
+      "hour": 4,
+      "weekday": 1
+    },
+    {
+      "id": "abyss",
+      "name": "Spiral Abyss",
+      "every": "month",
+      "hour": 4,
+      "day": 16
+    },
+    {
+      "id": "theater",
+      "name": "Imaginarium Theater",
+      "every": "month",
+      "hour": 4,
+      "day": 1
+    },
+    {
+      "id": "hoyolab",
+      "name": "HoYoLAB",
+      "every": "day",
+      "hour": 0,
+      "utcOffset": 8,
+      "listed": false
+    }
+  ],
+  "checklist": [
+    {
+      "id": "commissions",
+      "name": "Commissions and Katheryne's reward",
+      "reset": "daily"
+    },
+    {
+      "id": "bosses",
+      "name": "Weekly bosses at half Resin",
+      "reset": "weekly",
+      "times": 3
+    },
+    {
+      "id": "reputation",
+      "name": "Reputation bounties and requests",
+      "reset": "weekly"
+    },
+    {
+      "id": "battle-pass",
+      "name": "Battle Pass weekly missions",
+      "reset": "weekly"
+    },
+    {
+      "id": "abyss",
+      "name": "Clear the Spiral Abyss",
+      "reset": "abyss"
+    },
+    {
+      "id": "theater",
+      "name": "Clear the Imaginarium Theater",
+      "reset": "theater"
+    },
+    {
+      "id": "starglitter",
+      "name": "Buy the fates in Paimon's Bargains",
+      "reset": "theater"
+    },
+    {
+      "id": "check-in",
+      "name": "HoYoLAB check-in",
+      "reset": "hoyolab"
+    },
+    {
+      "id": "expeditions",
+      "name": "Expeditions",
+      "cooldownHours": 20
+    },
+    {
+      "id": "transformer",
+      "name": "Parametric Transformer",
+      "cooldownHours": 166
+    }
+  ],
+  "currencies": [
+    {
+      "id": "primogems",
+      "name": "Primogems"
+    },
+    {
+      "id": "intertwined",
+      "name": "Intertwined Fates"
+    },
+    {
+      "id": "acquaint",
+      "name": "Acquaint Fates"
+    }
+  ],
+  "pullWords": [
+    "wish",
+    "wishes"
+  ],
+  "banners": [
+    {
+      "id": "character",
+      "name": "Character",
+      "pays": [
+        {
+          "currency": "primogems",
+          "perPull": 160
+        },
+        {
+          "currency": "intertwined",
+          "perPull": 1
+        }
+      ],
+      "counters": [
+        {
+          "id": "five",
+          "name": "5-star character",
+          "base": 0.006,
+          "softFrom": 74,
+          "softStep": 0.06,
+          "hard": 90,
+          "certainty": "estimated",
+          "featured": {
+            "name": "the featured one",
+            "share": 0.55
+          },
+          "note": "Capturing Radiance is counted as its average, 55%. If you've lost three times in a row, the next one is guaranteed too, so switch that on."
+        }
+      ]
+    },
+    {
+      "id": "weapon",
+      "name": "Weapon",
+      "pays": [
+        {
+          "currency": "primogems",
+          "perPull": 160
+        },
+        {
+          "currency": "intertwined",
+          "perPull": 1
+        }
+      ],
+      "counters": [
+        {
+          "id": "five",
+          "name": "5-star weapon",
+          "base": 0.007,
+          "softFrom": 63,
+          "softStep": 0.07,
+          "hard": 80,
+          "certainty": "estimated",
+          "featured": {
+            "name": "your charted weapon",
+            "share": 0.375
+          },
+          "note": "The guarantee from Epitomized Path is lost when the banner ends or you chart a different weapon."
+        }
+      ]
+    },
+    {
+      "id": "standard",
+      "name": "Standard",
+      "pays": [
+        {
+          "currency": "primogems",
+          "perPull": 160
+        },
+        {
+          "currency": "acquaint",
+          "perPull": 1
+        }
+      ],
+      "counters": [
+        {
+          "id": "five",
+          "name": "5-star",
+          "base": 0.006,
+          "softFrom": 74,
+          "softStep": 0.06,
+          "hard": 90,
+          "certainty": "estimated"
+        }
+      ]
+    }
+  ],
+  "connections": []
+}
