@@ -1,5 +1,5 @@
 // Runs the real program on a real Windows desktop, looks at it, and saves pictures of what a person would see.
-// Used by the build on GitHub. By hand: node tests/windows/check.mjs <path to lodest4r.exe>
+// Used by the build on GitHub, through run.ps1.
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -16,7 +16,7 @@ const log = (...a) => console.log(...a);
 const problems = [];
 const check = (name, ok, more = "") => { log(ok ? "ok  " : "FAIL", name, more); if (!ok) problems.push(name); };
 
-const app = spawn(exe, [], { env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-port=0" }, stdio: "inherit" });
+const app = spawn(exe, [], { stdio: "inherit" });
 const home = join(process.env.LOCALAPPDATA, "io.github.hymntohimeros.lodest4r");
 async function connect(folder) {
   for (let i = 0; i < 60; i++, await wait(500)) {

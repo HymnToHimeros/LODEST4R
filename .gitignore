@@ -5,3 +5,5 @@ app/shell/target/
 app/shell/gen/
 dist-design
 windows-pictures
+tests/windows/node_modules
+tests/windows/package*.json
