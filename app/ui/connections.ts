@@ -114,7 +114,10 @@ export class Connector {
     try {
       const got = await c.run(pack, account.server, (a) => {
         if (!c.login) throw new Error("This connection has no login to ask with.");
-        return this.host.ask(loginKey(account, c.login.id), a);
+        return this.host.ask(loginKey(account, c.login.id), a).catch((e: Error) => {
+          // This is how the Windows side ends its message when the saved login is missing or damaged.
+          throw e.message.endsWith("Sign in again.") ? new NeedsPerson(e.message, "sign in") : e;
+        });
       });
       // Switched off while it was asking: the answer no longer counts.
       if (!isOn(this.store.state, account.id, id)) return;

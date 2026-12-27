@@ -86,7 +86,8 @@ Order among the three not set. Each needs its own connections.
 - On release, the official record takes over and the person's goals and notes move to it.
 - Team scores that use leaked kits are tagged "based on leaked data".
 - Only already public sources. Sources are replaceable, because these sites close: Hakush.in reportedly shut in February 2026.
-- **Proposed first source:** nanoka.cc. It lists sections for Genshin, Star Rail, Zenless, Wuthering Waves and Neverness to Everness. Checked 27 December 2026: readable data files, one folder per version, and a list that marks the live and test versions. A record counts as leaked when it is in the test version and not in the live one. No terms or licence found, so fetch rarely and keep a copy.
+- **Where they come from (decided):** the server (14b) gathers leaks and the app reads them from it. No leak is stored in the repository or shipped with the program. First source: the public Telegram channel https://t.me/Seele_Leaks, forwards included, with the original channel kept as the source name. Its public page (`t.me/s/Seele_Leaks`) was readable without an account on 27 December 2026 and marks forwarded posts.
+- **Possible second source, for numbers:** nanoka.cc. It lists sections for Genshin, Star Rail, Zenless, Wuthering Waves and Neverness to Everness. Checked 27 December 2026: readable data files, one folder per version, and a list that marks the live and test versions. A record counts as leaked when it is in the test version and not in the live one. No terms or licence found, so fetch rarely and keep a copy.
 - Himeros can also type in a leak by hand.
 
 ## 5. Team logic
@@ -134,7 +135,7 @@ Order among the three not set. Each needs its own connections.
 - nanoka.cc data files, in the separate data research.
 
 ## 11. Open questions
-1. Which leak sources does Himeros use?
+1. Where the server runs, and what it costs. To be decided together.
 2. Approval of the added sentence in section 2.
 3. Whether the second look (Midnight, Porcelain, Emerald) is right.
 
@@ -152,7 +153,8 @@ Order among the three not set. Each needs its own connections.
 - HoYoLAB, wish-record link, traffic import and each leak source are separate modules. Several packs can share one, as Genshin, Star Rail and Zenless do with HoYoLAB.
 - Each can be switched off alone. Removing the last game that uses one also stops it.
 
-- **Login handling (built):** the shell opens the company's page in a private window, takes only the named cookies, and encrypts them together with the list of websites they may be sent to. `login_ask` adds the login to a request, refuses other websites, plain http and redirects, and returns only the answer. No command returns a login.
+- **Login handling (built):** each account and login has its own browser folder (`logins/<key>`), apart from the person's browser and from every other login, so signing out elsewhere can't end it. `login_open` opens the company's page there, any time. `login_look` takes only the named cookies and encrypts them together with the list of websites they may be sent to. The connection then asks the website whether the login works before it counts. `login_ask` adds the login to a request, refuses other websites, plain http and redirects, and returns only the answer. No command returns a login. Turning the last connection off erases the login and its folder.
+- **Overlay window (built):** `overlay.rs` keeps the title bar, frame and taskbar place away whatever Windows or the toolkit asks for, shows without taking focus, and lets clicks through unless cards are being moved or the full view is open. An option shows it on the desktop without a game.
 - **Running (built):** `app/ui/connections.ts` runs due connections while the app is open. After a hiccup it waits an hour. When a sign-in or a human check is needed it stops and tells the person. It never tries to get past such a check.
 - **HoYoLAB (built, not tried with a real account):** request rules follow genshin.py 1.7.32 (MIT). Notes every 10 minutes, check-in once a day after asking whether it was already done. Imports only add ticks and never replace typed Resin without asking.
 
@@ -165,10 +167,11 @@ Order among the three not set. Each needs its own connections.
 - The link has its own version number, so app updates don't break connected apps without notice.
 - File export and import work without the link.
 
-## 14b. Optional server (wanted **later**, nothing decided or built)
-- Purpose: work that must happen while the PC is off, first the daily check-in. Reset times stay computed in the app from each region's fixed offset (`servers[].utcOffset`), so they need no server.
+## 14b. Optional server (wanted **later**, to be set up with the person, nothing built)
+- Purpose one: gather leaks and other live content (section 4) and hand them to the app. Read-only for the app, no login needed.
+- Purpose two: work that must happen while the PC is off, first the daily check-in. Reset times stay computed in the app from each region's fixed offset (`servers[].utcOffset`), so they need no server.
 - Its own top folder and its own releases. `app` must build, run and pass its tests without it. It would sit behind the same `Connection` boundary as every other source.
-- Off by default, separate consent, and a warning that says a login leaves the computer.
+- Anything that needs a login: off by default, separate consent, and a warning that says a login leaves the computer.
 - Secrets live only in the hosting service's secret store or in the Windows-encrypted store. Never in the repository, logs, backups or chat.
 - This changes the fixed rule "no server of my own". The rule's wording is waiting for the person's yes.
 

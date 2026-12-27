@@ -90,10 +90,15 @@ The app keeps its own converted copy, so it doesn't stop when one of these sites
 
 ## Later: an optional server, and a safe place for secrets
 
-Himeros wants this later, for things that should work while the PC is off, such as the daily check-in. It is not being built now.
+Himeros wants this later, set up together. It is not being built now. It has two jobs:
+
+- **Leaks and other live content.** The server gathers them and the app reads them from there. The GitHub page holds only the program. It starts with one public Telegram channel, [Seele Leaks](https://t.me/Seele_Leaks), including posts it forwards from other channels. Each forwarded post keeps the name of the channel it came from. The channel's public web page opened without an account on 27 December 2026.
+- **Things that should work while the PC is off,** such as the daily check-in.
+
+How it will be:
 
 - It will be its own separate piece in its own folder. The app keeps working fully without it.
-- It is off until switched on, with the same kind of warning as the risky connections, because a login would then be kept somewhere other than your own computer.
+- Reading leaks from it needs no login. The daily check-in through it is off until switched on, with the same kind of warning as the risky connections, because a login would then be kept somewhere other than your own computer.
 - Secrets such as logins and keys never go into the GitHub page, a chat, a log or a backup. On the PC they stay encrypted. For the server they go into the secret storage of whichever service runs it.
 - Reset times don't need a server. Each region runs on a fixed clock, so the app works them out by itself.
 
@@ -128,7 +133,7 @@ Himeros wants this later, for things that should work while the PC is off, such 
 
 **Backlog.** HoYoLAB can report how much of each area you have explored, but not which chests are missing. So pulls left from exploration are an estimate. Past events count only if they can still be played.
 
-**Online status.** I found no source that says whether an account is online. The app can show "probably playing" when resin suddenly drops. That is a guess and would be labelled as one.
+**Online status.** I found no source or project that shows whether an account is online, and looked again on 27 December 2026. The app can show "probably playing" when resin suddenly drops. That is a guess and would be labelled as one.
 
 ## How the GitHub page will be sorted
 
@@ -152,7 +157,7 @@ One folder for each thing, with a short note inside saying what it holds. A fold
 
 ## Still open
 
-1. **Leak sources.** The starting pick is Nanoka (nanoka.cc), which has sections for Genshin, Star Rail, Zenless and Wuthering Waves. It can be read, and live and test data are separate there. Himeros hasn't said yet which sources they follow.
+1. **How the server is set up,** and when. Leak source decided: Seele Leaks on Telegram. Nanoka can still fill in numbers for test versions.
 2. **The look.** Himeros found the first three styles cheap and rough and asked for cool, luxurious and refined. The second version has fine lines, elegant lettering and a star dial, in three colourings: Midnight, Porcelain and Emerald. Himeros likes it. Each game now gets its own skin on top.
 
 The socket for other apps is planned for both Himeros's own tools and other people's apps.
