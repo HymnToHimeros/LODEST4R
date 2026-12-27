@@ -2,7 +2,7 @@ import { render } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { Store, type OverlayMode } from "../core/host";
 import { overlayMode, shellHost } from "../ui/shell";
-import "../ui/style.css";
+import "../../design/look/style.css";
 import { Overlay } from "./Overlay";
 
 const store = new Store(shellHost);

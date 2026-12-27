@@ -1,6 +1,6 @@
 # LODEST4R: the plan
 
-Agreed 27 December 2026. The skeleton (step 1) is being built.
+Agreed 27 December 2026. The skeleton (step 1) is built. The design (step 2) is being drawn. No game code has been added.
 
 ## What it is
 
@@ -23,6 +23,17 @@ Think of a console and its cartridges.
 
 That is why the skeleton comes first, with no real game in it.
 
+## The structure rule
+
+Himeros set this on 27 December 2026. It applies to every part and every thread.
+
+1. **The skeleton comes first:** the base, with no real game in it.
+2. **The design is the flesh:** every screen is drawn and agreed with sample numbers before any code stands behind it.
+3. **The games are the skin:** each game gets its own look on top of the same screens.
+4. **Game code comes last of all.**
+
+Nothing is intertwined. Skeleton, screens, skins, game data and connections each live in their own folder and can be changed or removed without touching the others. When something breaks, the folder tells you where to look. An automatic check fails if the design parts start reaching into each other or into the code.
+
 ## Riskier connections
 
 Some features need a login cookie (a saved proof that you're signed in) or even your game password. These are allowed, with the same rules every time:
@@ -44,17 +55,23 @@ This covers HoYoLAB (live stamina, daily sign-in), SKPORT for Endfield, Wutherin
 - The leaks switch, the switches and warnings for riskier connections, and the place where other apps will plug in
 - A tiny made-up game, to prove a game can be slotted in, changed and taken out
 
-**Step 2: Genshin**
+**Step 2: the design**
+- Every screen for Genshin, Star Rail and Zenless, with sample numbers: all games, today, pulls, team, backlog, leaks and the overlay
+- One skin per game: its own colours, lettering, dial and scene
+- Changes until Himeros is happy with it. Only then does game code start.
+
+**Step 3: Genshin**
 - First the everyday things: live resin with the game closed, daily sign-in, timers, checklist, wish history, pity and odds
 - Then leaks and planning: upcoming characters and banners, saving pulls for them, your collection, what to farm, and the backlog
 - Then the clever parts: team scores, the artifact checker and automatic import
 
 Leaks are tagged "leaked, unconfirmed" with their source and date. When something officially releases, the real data replaces the leak.
 
-**Step 3: Star Rail, then Zenless**
+**Step 4: Star Rail, then Zenless**
 - They share the HoYoLAB login with Genshin, but each gets its own rules, teams and gear.
 
-**Step 4: Wuthering Waves, Endfield and Silver Palace**
+**Step 5: Wuthering Waves, Endfield and Silver Palace**
+- Design first here too, then the code
 - Each has a different company behind it and needs its own connections.
 
 Connecting other apps opens once Genshin's everyday things work, so there is something to share.
@@ -97,6 +114,7 @@ Connecting other apps opens once Genshin's everyday things work, so there is som
 One folder for each thing, with a short note inside saying what it holds. A folder appears once there is something to put in it:
 
 - **app:** the base
+- **design:** the look, the screens, one skin per game, and sample numbers
 - **games:** one folder per game, plus a blank one to copy and two made-up test games
 - **connections:** HoYoLAB, wish history, leak sources and automatic import
 - **link:** the socket for other apps, with instructions for using it
@@ -114,6 +132,6 @@ One folder for each thing, with a short note inside saying what it holds. A fold
 ## Still open
 
 1. **Leak sources.** The starting pick is Nanoka (nanoka.cc), which has sections for Genshin, Star Rail, Zenless and Wuthering Waves. Whether the app can read it reliably is not checked yet.
-2. **The look.** Himeros found the first three styles cheap and rough and asked for cool, luxurious and refined. The second version has fine lines, elegant lettering and a star dial, in three colourings: Midnight, Porcelain and Emerald.
+2. **The look.** Himeros found the first three styles cheap and rough and asked for cool, luxurious and refined. The second version has fine lines, elegant lettering and a star dial, in three colourings: Midnight, Porcelain and Emerald. Himeros likes it. Each game now gets its own skin on top.
 
 The socket for other apps is planned for both Himeros's own tools and other people's apps.

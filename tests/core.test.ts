@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { chanceWithin, chanceOnPull, isChecked, nextReset, resetShare, staminaNow, duration } from "../app/core/calc";
 import { checkPack, isNewer } from "../app/core/pack";
@@ -15,6 +15,11 @@ const pack = (f: string): GamePack => {
 const lantern = pack("_test/lantern-reach.json");
 const lantern2 = pack("_test/lantern-reach.update.json");
 const orchard = pack("_test/iron-orchard.json");
+const walk = (d: string): string[] => readdirSync(d).flatMap((f) => {
+  const p = join(d, f);
+  if (["target", "gen", "icons"].includes(f)) return [];
+  return statSync(p).isDirectory() ? walk(p) : [p];
+});
 const T = Date.UTC(2026, 11, 27, 18, 0);
 const run = (s: AppState, ...a: Action[]) => a.reduce((x, y) => act(x, y, T), s);
 const acc = "lantern-reach-main";
@@ -140,13 +145,23 @@ describe("rules that don't bend", () => {
     expect(readState("{")).toBeNull();
     expect(readState("{}")).toBeNull();
   });
+  it("keeps the parts of the design apart, and apart from the code", () => {
+    const root = join(__dirname, "..");
+    const imports = (dir: string) => walk(join(root, dir)).filter((f) => /\.tsx?$/.test(f)).flatMap((f) =>
+      [...readFileSync(f, "utf8").matchAll(/(?:from|import|glob[^(]*\()\s*"(\.[^"]+)"/g)].map((m) => ({ from: relative(root, f), to: relative(root, join(dirname(f), m[1]!)) })));
+    const wrong = [
+      // The design never reaches into the code or the games.
+      ...imports("design").filter((i) => !i.to.startsWith("design/")),
+      // Screens don't know any skin or sample. A skin knows only the shape it has to fill.
+      ...imports("design/screens").filter((i) => !i.to.startsWith("design/screens/")),
+      ...imports("design/skins").filter((i) => i.from !== "design/skins/index.ts" && i.to !== "design/screens/types" && !i.to.startsWith(dirname(i.from) + "/")),
+      // The base's rules know nothing about how anything looks.
+      ...imports("app/core").filter((i) => !i.to.startsWith("app/core/")),
+    ];
+    expect(wrong).toEqual([]);
+  });
   it("keeps every game's name out of the base", () => {
     const names = /genshin|star ?rail|zenless|wuthering|endfield|silver palace|hoyo|lantern reach|iron orchard|\bresin\b/i;
-    const walk = (d: string): string[] => readdirSync(d).flatMap((f) => {
-      const p = join(d, f);
-      if (["target", "gen", "icons"].includes(f)) return [];
-      return statSync(p).isDirectory() ? walk(p) : [p];
-    });
     const root = join(__dirname, "..", "app");
     const hits = walk(root).filter((f) => /\.(tsx?|rs|html|css)$/.test(f) && names.test(readFileSync(f, "utf8")));
     expect(hits).toEqual([]);

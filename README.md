@@ -2,13 +2,14 @@
 
 A companion app and overlay for games. It shows stamina, reset timers, checklists and pull odds, either in a normal window or as a thin bar and small cards over the game.
 
-**Where it stands:** the skeleton. It has two made-up games to try things with and no real game yet. Genshin Impact comes first, then Honkai: Star Rail, Zenless Zone Zero, Wuthering Waves, Arknights: Endfield and Silver Palace.
+**Where it stands:** the skeleton is built, with two made-up games to try things with. The design for the first three games is being drawn with sample numbers. No real game works yet; game code comes last. Genshin Impact comes first, then Honkai: Star Rail, Zenless Zone Zero, Wuthering Waves, Arknights: Endfield and Silver Palace.
 
 ## What is where
 
 | Folder | What it holds |
 |---|---|
 | [app](app) | The base: the window, the overlay and everything shared. It knows no game by name. |
+| [design](design) | How it looks: the screens, and one skin per game. No working code. |
 | [games](games) | One folder per game. Each one slots in and can be taken out. |
 | [connections](connections) | Ways to fetch numbers automatically. All off until switched on. |
 | [docs](docs) | The [plan](docs/PLAN.md), the [detailed specification](docs/SPEC.md) and the [checks to do on a PC](docs/PC-CHECKS.md). |
@@ -27,7 +28,7 @@ Each change is built into an installer automatically. Open the [builds page](../
 
 ## For developers
 
-Needs Node 22 and Rust. `npm ci`, then `npm test`, `npm run tauri dev`, or `npm run preview-page` for the web preview. Tauri's config is in `app/shell`.
+Needs Node 22 and Rust. `npm ci`, then `npm test`, `npm run tauri dev`, or `npm run preview-page` for the skeleton as a web page and `npm run design-page` for the design. Tauri's config is in `app/shell`.
 
 ## Credits
 

@@ -3,3 +3,4 @@ dist/
 dist-preview/
 app/shell/target/
 app/shell/gen/
+dist-design

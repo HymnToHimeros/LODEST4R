@@ -29,10 +29,11 @@
 @keyframes twinkle { 50% { opacity: .55; } }
 
 /* ---- Shared pieces ---- */
+[data-style] { --display: "Cormorant", serif; }
 .app, .overlay { font: 400 16px/1.55 "Hanken Grotesk", sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
 .app *, .overlay * { box-sizing: border-box; min-width: 0; }
 :is(.app, .overlay) :is(h1, h2, h3, h4, p, ul, dl, dt, dd) { margin: 0; padding: 0; }
-:is(.app, .overlay) :is(h1, h2, h4) { font: 500 27px/1.1 "Cormorant", serif; font-variant-numeric: lining-nums; }
+:is(.app, .overlay) :is(h1, h2, h4) { font: 500 27px/1.1 var(--display); font-variant-numeric: lining-nums; }
 :is(.app, .overlay) h1 { font-size: 46px; font-weight: 400; margin-bottom: 26px; letter-spacing: -.01em; }
 :is(.app, .overlay) h3 { font: 500 15px/1.3 "Hanken Grotesk", sans-serif; color: var(--soft); }
 :is(.app, .overlay) h4 { font-size: 24px; }
@@ -41,11 +42,11 @@
 :is(.app, .overlay) small { font-size: 13px; color: var(--soft); }
 .star { width: 20px; height: 20px; display: block; fill: var(--metal); }
 .certain { white-space: nowrap; }
-.ring { flex: none; position: relative; display: inline-grid; place-items: center; width: 46px; height: 46px; color: var(--metal); font: 600 18px/1 "Cormorant", serif; }
+.ring { flex: none; position: relative; display: inline-grid; place-items: center; width: 46px; height: 46px; color: var(--metal); font: 600 18px/1 var(--display); }
 .ring svg { position: absolute; inset: 0; }
 .ring circle { fill: none; stroke: var(--hair-2); stroke-width: 2; }
 .ring .arc { stroke: var(--metal); stroke-width: 4; stroke-dasharray: calc(var(--at) * 295.3) 296; transform: rotate(-90deg); }
-.badge { flex: none; display: inline-grid; place-items: center; width: 42px; height: 42px; border: 1px solid var(--hair-2); border-radius: 50%; color: var(--metal); font: 600 18px/1 "Cormorant", serif; }
+.badge { flex: none; display: inline-grid; place-items: center; width: 42px; height: 42px; border: 1px solid var(--hair-2); border-radius: 50%; color: var(--metal); font: 600 18px/1 var(--display); }
 
 :is(.app, .overlay) button, .file { font: 500 15px/1.2 "Hanken Grotesk", sans-serif; min-height: 44px; padding: 10px 20px; border: 1px solid transparent; border-radius: 99px; background: linear-gradient(105deg, var(--metal-a), var(--metal) 45%, var(--metal-b)) border-box; color: var(--on-metal); cursor: pointer; transition: opacity .2s, border-color .2s, color .2s; }
 :is(.app, .overlay) :is(button.quiet, .steps button, .inline button), .file { background: transparent; color: var(--ink); border-color: var(--hair-2); }
@@ -80,12 +81,12 @@
 .app .is-full .mark { animation: twinkle 3s 3 ease-in-out; }
 [data-style="porcelain"] .dial .mark { fill: var(--metal-b); }
 .dial-text { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; text-align: center; }
-:is(.app, .overlay) .dial-text b { font: 400 74px/.86 "Cormorant", serif; font-variant-numeric: lining-nums; letter-spacing: -.02em; }
+:is(.app, .overlay) .dial-text b { font: 400 74px/.86 var(--display); font-variant-numeric: lining-nums; letter-spacing: -.02em; }
 .dial-text span { font-size: 14px; color: var(--soft); margin-top: 6px; }
 .stamina { display: flex; align-items: center; gap: 34px; }
 .stamina + .stamina { margin-top: 30px; padding-top: 30px; border-top: 1px solid var(--hair); }
 .stamina-text { flex: 1; }
-.stamina-text h3 { font: 500 27px/1.1 "Cormorant", serif !important; color: var(--ink) !important; margin-bottom: 8px !important; }
+.stamina-text h3 { font: 500 27px/1.1 var(--display) !important; color: var(--ink) !important; margin-bottom: 8px !important; }
 .stamina-text > p { color: var(--soft); }
 .stamina-text > p strong { color: var(--ink); }
 .stamina-text > p .certain { display: block; }
@@ -119,7 +120,7 @@
 .figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .figures > div { display: flex; flex-direction: column; }
 .figures dt { font-size: 14px; line-height: 1.3; color: var(--soft); }
-.figures dd { font: 400 42px/1.1 "Cormorant", serif; font-variant-numeric: lining-nums; order: -1; }
+.figures dd { font: 400 42px/1.1 var(--display); font-variant-numeric: lining-nums; order: -1; }
 .steps { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
 .tag { font-size: 14px; color: var(--hot); }
 
@@ -128,7 +129,7 @@
 .app { position: relative; isolation: isolate; overflow: clip; container: app / inline-size; display: grid; grid-template-columns: 220px minmax(0, 1fr); height: 100%; background: radial-gradient(90% 60% at 78% 0, var(--glow), transparent) var(--bg); }
 .app > nav { padding: 30px 18px; display: flex; flex-direction: column; gap: 2px; border-inline-end: 1px solid var(--hair); }
 .brand { display: flex; align-items: center; gap: 10px; padding: 0 12px 34px; }
-:is(.app) .brand b { font: 500 23px/1 "Cormorant", serif; font-variant-numeric: lining-nums; letter-spacing: .05em; }
+:is(.app) .brand b { font: 500 23px/1 var(--display); font-variant-numeric: lining-nums; letter-spacing: .05em; }
 .app > nav button { display: flex; align-items: center; gap: 12px; text-align: start; padding-inline: 12px; background: none; color: var(--soft); font-size: 16px; }
 .app > nav button::before { content: ""; width: 14px; height: 14px; background: var(--metal); clip-path: path("M7 0Q7.7 6.3 14 7 7.7 7.7 7 14 6.3 7.7 0 7 6.3 6.3 7 0Z"); opacity: 0; transform: scale(.2); transition: opacity .3s, transform .3s; }
 .app > nav button[aria-current] { color: var(--ink); }
@@ -247,7 +248,7 @@ dialog dd + dt { margin-top: 12px !important; }
 .card .dial .mark { transform-box: fill-box; }
 .card .stamina-text h3 { font-size: 19px !important; margin-bottom: 2px !important; }
 .card .stamina-text > p { line-height: 1.4; }
-.card > h3 { font: 500 19px/1.2 "Cormorant", serif !important; color: var(--ink) !important; margin-bottom: 4px !important; }
+.card > h3 { font: 500 19px/1.2 var(--display) !important; color: var(--ink) !important; margin-bottom: 4px !important; }
 .card .rows li, .card .checks li { padding: 6px 0; }
 .card .rows li + li { border-top: 1px solid var(--hair); }
 .card .rows span { color: var(--soft); }

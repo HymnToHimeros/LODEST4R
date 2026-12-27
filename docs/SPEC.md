@@ -27,7 +27,18 @@ Agreed 27 December 2026. PLAN.md is the plain summary. Items are marked **Decide
 - Pack loading and the "My games" page; feature declarations (3.6); manual entry; the leaks switch and separate leak layer; connection switches, warnings and encrypted login storage; permission model for the app link, with the link itself closed.
 - **Done when:** the made-up test pack can be added, disabled, updated and removed without changing the core; a second test pack with different features and different stamina and pull rules shows only its own features; nothing takes focus; hidden means not drawing.
 
-### Step 2: Genshin
+### Step 2: design (**Decided** 27 December 2026)
+Order of work for every part: skeleton, design, games, with game code last. No game code is merged until the person has agreed the design for that game.
+
+- `design/screens` draws from two plain shapes in `types.ts`: `Skin` (how a game looks) and `GameContent` (what a page shows). It imports nothing else.
+- `design/skins/<game>` holds one game's colours, lettering, dial, mark and scene. Skins never import each other.
+- `design/samples` stands in for real content. In the app, one adapter turns saved data and a game pack into `GameContent`. That adapter is the only place code and design meet.
+- `app/core` never imports from `design`. A test enforces all of these walls.
+- Game names may appear in `design/skins`, `design/samples` and `games`, never in `app`.
+- Sample numbers, task names and challenge names in `design/samples` are not checked facts and must not be copied into a game pack without a source.
+- Genshin code begun before this rule is parked, unmerged, as a patch in the project's shared files (`parked/genshin-part-1.patch`).
+
+### Step 3: Genshin
 **2a, everyday**
 | Feature | Source | Fallback |
 |---|---|---|
@@ -44,10 +55,10 @@ The app link opens for use after 2a.
 
 **2c, scoring and import:** team builder, artifact checker, passive traffic import. Irminsul shows the import works for Genshin; it needs administrator permission and must start before the game connects.
 
-### Step 3: Star Rail, then Zenless
+### Step 4: Star Rail, then Zenless
 Reuse the HoYoLAB connection. Own rules, team logic and gear logic.
 
-### Step 4: Wuthering Waves, Endfield, Silver Palace
+### Step 5: Wuthering Waves, Endfield, Silver Palace
 Order among the three not set. Each needs its own connections.
 
 ### 3.6 Feature declarations
@@ -160,6 +171,7 @@ app/             the base
   overlay/       bar, cards, full-screen view
   shell/         the Windows side: windows, shortcuts, encrypted logins
   preview/       the same screens as a web page, for trying on a phone
+design/          look, screens, skins, samples and their preview (see design/README.md)
 games/           one folder per game pack
   _template/     blank pack to copy for a new game
   _test/         made-up games used for checks
