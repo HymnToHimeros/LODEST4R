@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "preact/hooks";
 import { GamePage } from "../../design/screens/GamePage";
 import { Home } from "../../design/screens/Home";
 import type { Host, Store } from "../core/host";
-import { bundledLeaks } from "../ui/catalog";
+import { bundledLeaks, updateFor } from "../ui/catalog";
 import { Connector } from "../ui/connections";
 import { dress, openGames } from "../ui/games";
 import { useNow, useStore } from "../ui/hooks";
@@ -19,6 +19,11 @@ export function App({ store, host }: { store: Store; host: Host }) {
 
   useEffect(() => {
     if (JSON.stringify(store.state.leaks) !== JSON.stringify(bundledLeaks)) void store.do({ do: "setLeaks", leaks: bundledLeaks });
+    // A new version of LODEST4R brings its newer game pieces along. Nothing the person saved changes.
+    for (const { pack } of Object.values(store.state.packs)) {
+      const update = updateFor(pack);
+      if (update) void store.do({ do: "updatePack", pack: update });
+    }
   }, [store]);
 
   const connector = useMemo(() => new Connector(store, host), [store, host]);

@@ -3,7 +3,7 @@ import type { Store } from "../core/host";
 import { checkPack } from "../core/pack";
 import { isOn } from "../core/state";
 import type { Account, AppState, ConnectionDef, FeatureId, GamePack } from "../core/types";
-import { available, homeServer, updateFor } from "../ui/catalog";
+import { available, homeServer } from "../ui/catalog";
 import type { Connector } from "../ui/connections";
 import { Dialog, Switch } from "../ui/parts";
 
@@ -36,7 +36,6 @@ export function Games({ store, state, connector }: { store: Store; state: AppSta
     <>
       <h1>My games</h1>
       {slots.map(({ pack, enabled }) => {
-        const update = updateFor(pack);
         return (
           <section class={`slot ${enabled ? "" : "off"}`} key={pack.id} aria-label={pack.name}>
             <header>
@@ -70,7 +69,6 @@ export function Games({ store, state, connector }: { store: Store; state: AppSta
               </div>
             )}
             <div class="buttons">
-              {update && <button type="button" onClick={() => store.do({ do: "updatePack", pack: update })}>Update to {update.version}</button>}
               <button type="button" class="quiet" onClick={() => setRemoving(pack)}>Remove</button>
             </div>
           </section>
