@@ -45,7 +45,6 @@ try {
   game = spawn("powershell", args("game", "Genshin Impact", clicks), { stdio: "inherit" });
   await wait(7000);
   shot("2-overlay");
-  log(windows());
   const o = windows().find((w) => w.title === "LODEST4R overlay");
   check("the overlay shows", o?.visible);
   check("the game stays in front", !windows().some((w) => w.front));
@@ -84,13 +83,11 @@ try {
   const form = sites()[0].frames().find((f) => f.url().includes("login-platform"));
   check("it asks to sign in straight away", form);
   if (form) {
-    // The first of the round buttons is Google.
-    const icons = form.locator("img, svg, [class*=icon]");
-    log(await form.evaluate(() => [...document.querySelectorAll("*")].filter((e) => /third|icon|google/i.test(e.className?.baseVal ?? e.className)).map((e) => `${e.tagName}.${e.className?.baseVal ?? e.className}`).slice(0, 40)), await icons.count());
-    await form.locator("[class*=third] [class*=google], [class*=google], [class*=third-party] >> nth=0").first().click({ timeout: 5000 }).catch((e) => log("no Google button:", e.message.split("\n")[0]));
+    await form.click(".hyv-third-party-button.google");
     await wait(5000);
     shot("9-google");
     check("a Google sign-in window opens", sites().some((p) => p.url().includes("google.com")), sites().map((p) => p.url().slice(0, 80)).join(" "));
+    for (const p of sites().filter((x) => x.url().includes("google.com"))) { log(await p.title(), (await p.innerText("body")).slice(0, 300)); await p.close(); }
   }
   // A made-up login. HoYoLAB must be asked with it, and it must not count as signed in.
   await sites()[0].context().addCookies(["ltoken_v2", "ltuid_v2", "ltmid_v2"].map((name) => ({ name, value: "1", domain: ".hoyolab.com", path: "/", secure: true, httpOnly: true })));
