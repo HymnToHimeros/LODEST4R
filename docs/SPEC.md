@@ -1,0 +1,175 @@
+# LODEST4R: detailed specification
+
+Agreed 27 December 2026. PLAN.md is the plain summary. Items are marked **Decided** (by Himeros), **Proposed**, or **Unchecked**.
+
+## 1. Scope
+- **Decided:** one program, normal app plus overlay. Order: Genshin Impact, Honkai: Star Rail, Zenless Zone Zero, then Wuthering Waves / Arknights: Endfield / Silver Palace.
+- **Decided:** Astral Relay's feature list is the base. Manual entry always works. Leaks are built in with a show/hide switch.
+- **Decided:** riskier connections (login cookies, game passwords) are allowed if each is off by default and optional, with a warning. See section 6.
+- **Decided:** build order is skeleton first, then the HoYoverse games starting with Genshin, then the others. Features differ per game.
+- **Decided:** games are slot-in pieces, not built into the base, and can be changed or removed. Other apps can work with LODEST4R. The repository is kept in a tidy, sorted layout.
+- **Proposed:** Windows only. Original code. Astral Relay is CC BY-NC-SA 4.0, so no code or art is copied from it.
+
+## 2. Fixed rules (from the project instructions)
+- No memory reading, injection, hooks, simulated input, opening the game process, or changing its files.
+- No stealing focus, no drawing while hidden, no meaningful performance cost.
+- No telemetry, analytics, remote crash reports or own server. Logs stay local.
+- Imports never silently overwrite typed values.
+- Every number is labelled exact, estimated or rule of thumb.
+- No game or publisher name in the product, repository or domain name.
+
+**Wording to settle:** the instructions allow only the window's position and title as contact with the game. Two features go past that wording without touching the process: reading the wish-record link the game leaves in its own files, and listening to network traffic. Proposed added sentence: "With my opt-in, a tool may also read the wish-record link the game saves and passively listen to its network traffic; it never changes either."
+
+## 3. Features by step
+
+### Step 1: skeleton (no real game)
+- App window, overlay (thin bar, movable cards, full-screen view), configurable shortcuts, multiple accounts, settings, local storage with export and backup.
+- Pack loading and the "My games" page; feature declarations (3.6); manual entry; the leaks switch and separate leak layer; connection switches, warnings and encrypted login storage; permission model for the app link, with the link itself closed.
+- **Done when:** the made-up test pack can be added, disabled, updated and removed without changing the core; a second test pack with different features and different stamina and pull rules shows only its own features; nothing takes focus; hidden means not drawing.
+
+### Step 2: Genshin
+**2a, everyday**
+| Feature | Source | Fallback |
+|---|---|---|
+| Resin and full time | HoYoLAB notes, off by default | Typed value, counted forward |
+| Commissions, expeditions, realm currency, transformer, weekly boss discounts | HoYoLAB notes | Manual checklist |
+| Daily sign-in | HoYoLAB, off by default | Reminder with link |
+| Reset timers | Local clock and server region | None needed |
+| Wish history and pity | Wish-record link | Typed or file import |
+| Pull odds | Calculated locally | Same |
+
+The app link opens for use after 2a.
+
+**2b, leaks and planning:** leaks, collection, goals, materials, daily farming plan, event calendar, backlog. Backlog entry: name, type, still obtainable (yes/no/unknown), pulls remaining, number label, source. HoYoLAB gives exploration percentages, not individual chests, so remaining pulls are estimated.
+
+**2c, scoring and import:** team builder, artifact checker, passive traffic import. Irminsul shows the import works for Genshin; it needs administrator permission and must start before the game connects.
+
+### Step 3: Star Rail, then Zenless
+Reuse the HoYoLAB connection. Own rules, team logic and gear logic.
+
+### Step 4: Wuthering Waves, Endfield, Silver Palace
+Order among the three not set. Each needs its own connections.
+
+### 3.6 Feature declarations
+- A pack lists each feature as supported, manual only, or absent. The app shows only supported and manual ones.
+- The core must not assume HoYoLAB, one stamina type, a fixed refill rate, one daily reset, a 50/50 rule, one pity counter or one pull currency. Packs define all of these, including several counters at once: Endfield is reported to have separate counts at 80 and 120.
+
+### 3.7 Evidence per game (looked up 27 December 2026, nothing run by us)
+| Feature | Finding |
+|---|---|
+| Notes and stamina: Genshin, Star Rail, Zenless | Present in genshin.py source |
+| Daily reward and pull history: same three | Present in genshin.py source |
+| Exploration | Genshin: percent per area. Star Rail: total chest count seen. Zenless: none seen in the parts read |
+| Traffic import | Genshin: Irminsul. Star Rail: Astral Relay, using Reliquary Archiver. Others not checked |
+| Wuthering Waves pulls | Several open trackers use the in-game history link; one reports six months of history |
+| Wuthering Waves stamina | One project (Valdi1111/WebsiteValdi) reads it through the launcher login with email and password. Data comes from the last server save, so it can lag. Optional risky connection under section 6; manual entry stays |
+| Endfield sign-in | Several open tools through SKPORT, its companion site |
+| Endfield stamina ("sanity") | Community code for SKPORT reads it; one project reports the format did not match its code |
+| Endfield pulls | A tracker accepts a file; how to get the file is not found |
+| Silver Palace | Released 14 December 2026. pitytracker.fun says it imports pull history; method not seen. Stamina and sign-in sources not checked |
+
+## 4. Leaks
+- One global switch covers app and overlay. Hidden means absent from search, planner, calendar and team results.
+- Every record carries: status (leaked or official), source name, source link, date fetched, game version, last changed.
+- Leaked and official records are stored separately. Leaked values never overwrite official ones.
+- On release, the official record takes over and the person's goals and notes move to it.
+- Team scores that use leaked kits are tagged "based on leaked data".
+- Only already public sources. Sources are replaceable, because these sites close: Hakush.in reportedly shut in February 2026.
+- **Proposed first source:** nanoka.cc. It lists sections for Genshin, Star Rail, Zenless, Wuthering Waves and Neverness to Everness. **Unchecked:** data format, reuse terms, reliability.
+- Himeros can also type in a leak by hand.
+
+## 5. Team logic
+- Character kits are data: role, element, energy needs, field time, buffs, reactions, healing or shielding, constellations.
+- Score: 100% is the best team found from the person's own characters for the chosen content. **Proposed.**
+- Each score lists what raised and lowered it. All scores are labelled estimated.
+- Check before release: compare with a set of known strong teams and with gcsim, an existing Genshin combat simulator, where it covers the characters. Any licence must be read before reuse.
+- Star Rail and Zenless need their own rules; only the display is shared.
+
+## 6. Accounts and risky connections
+**Decided:** every connection that uses a login cookie, password or other unofficial access is off by default, is optional, and shows a warning before it is switched on. **Proposed** details:
+- One switch and one warning per connection and per account. No "turn everything on" button. An update never switches one on.
+- The warning names: what it uses, where it is sent, what could go wrong (account action, login theft, breakage), what it gives, and the manual alternative.
+- Risk levels shown: login cookie (HoYoLAB, SKPORT), game password (Wuthering Waves launcher login, highest), passive traffic import, pull-history link.
+- Use the least powerful method available: a cookie or token before a password. Where the company has its own sign-in page, use that page so the app never sees the password.
+- Where a password is unavoidable, use it to get a token and then drop it. Keep the password only if the connection can't work otherwise, and say so in the warning. **Unchecked** for Wuthering Waves.
+- Logins are encrypted with the Windows account's own protection, sent only to that game company's servers, and never appear in logs, exports, backups, the app link or another connection.
+- "Forget this login" deletes it from the app and stops the connection. It also explains how to end the session on the company's side.
+- A human check is shown to the person. The app does not use solving services.
+- Online status: "probably playing" from a stamina drop only, labelled a guess.
+
+## 7. Build approach (Proposed)
+- Tauri: a small desktop shell with a Rust core and a web-style interface. Astral Relay uses the same, which shows it suits this job.
+- One shared core plus game packs, connections and an app link. See sections 12 to 14.
+- Overlay is a separate click-through window that never takes focus. Works in windowed and borderless modes.
+- The skeleton saves to one file on the computer, keeps the previous copy beside it, and can export a backup. Move to a local database when pull history and collections arrive.
+
+## 8. Numbers to confirm before coding
+| Number | Value | State |
+|---|---|---|
+| Resin cap | 200 | Reported 2024, recheck |
+| Resin refill | 1 per 8 minutes | Reported 2024, recheck |
+| Character wish guarantee | by wish 90 | Reported, recheck |
+| Capturing Radiance chance | Sources disagree | Unresolved; use the in-game wish details |
+
+## 9. Repository
+- github.com/HymnToHimeros/LODEST4R holds a title and a licence, nothing else.
+- It is currently **public**, under the Unlicense, which lets anyone do anything with the contents, including sell them.
+- **Proposed:** make it private, and choose a licence only if it is ever released. Other people's code can't be added under the Unlicense without checking its own licence.
+
+## 10. What was checked, 27 December 2026
+- Astral Relay's project page: features, imports, licence, risk notes.
+- Source code of genshin.py, an unofficial HoYoLAB reader: notes for all three games, exploration percentages, event calendars, daily reward claim. Read, not run against a live account.
+- Project pages of hoyolab-auto, Irminsul and hakushin-py.
+- nanoka.cc front page only. Its game pages did not load as readable text.
+
+## 11. Open questions
+1. Which leak sources does Himeros use?
+2. Approval of the added sentence in section 2.
+3. Which of the three styles to keep.
+
+## 12. Game packs (slot-in **Decided**, details **Proposed**)
+- The core contains no game names, rules or special cases. Anything game-specific found in the core is a bug.
+- A pack holds: identity and version, the core version it needs, vocabulary, stamina rules, resets, currencies, banner odds, checklist, characters and kits, team rules, images, and the connections it can use.
+- Packs are data wherever possible. Team rules that data can't express run in a sandbox: no files, no network, no access to other packs or logins.
+- A pack declares which features it supports. The app hides the rest, so a game without live stamina shows manual entry instead of an empty card.
+- Actions: add, disable, update, remove. Removing asks whether to keep or delete saved data; keeping is the default. Personal data is stored apart from the pack, so updating or replacing a pack never touches it.
+- A broken pack is switched off with a plain message. The app and other games keep running.
+- Leaked records are a separate layer on top of a pack, so they can be hidden or removed alone.
+- Packs from other people: shown as unofficial and confirmed before install. Not before the six games are done.
+
+## 13. Connections
+- HoYoLAB, wish-record link, traffic import and each leak source are separate modules. Several packs can share one, as Genshin, Star Rail and Zenless do with HoYoLAB.
+- Each can be switched off alone. Removing the last game that uses one also stops it.
+
+## 14. App link (connecting **Decided**, details **Proposed**)
+- Serves Himeros's own later tools and other people's apps alike. Runs only on this computer and is unreachable from the internet or home network. Off until switched on.
+- An app asks to connect; the person approves it by name and picks which games and which kinds of data it sees. Access can be withdrawn any time.
+- Read-only at first: stamina, timers, checklist, collection, pulls, plans. Leaked data is a separate permission and keeps its label.
+- Writing comes later, as its own permission, and follows the import rule: never silently overwrite typed values.
+- Never shared: login tokens, wish-record links, logs.
+- The link has its own version number, so app updates don't break connected apps without notice.
+- File export and import work without the link.
+
+## 15. Repository layout (tidy **Decided**, folders **Proposed**)
+```
+README.md        what it is, how to install, credits
+app/             the base
+  core/          rules, timers, saving, pack checks
+  ui/            styles and pieces shared by both sides
+  window/        the normal app
+  overlay/       bar, cards, full-screen view
+  shell/         the Windows side: windows, shortcuts, encrypted logins
+  preview/       the same screens as a web page, for trying on a phone
+games/           one folder per game pack
+  _template/     blank pack to copy for a new game
+  _test/         made-up games used for checks
+  genshin/
+connections/     hoyolab, skport, kuro-login, pull-history, traffic-import, leaks
+link/            app link, its guide and a small example
+docs/            PLAN.md, SPEC.md, guides
+art/             icons and artwork
+tests/           checks across the whole app
+```
+- Each top folder has a short plain-language note. Folders are created when they get real content, so there are no empty ones.
+- Folder names for games are internal labels. The rule against game names covers the product, repository and domain names.
+- Work happens on side branches and joins the main version only when it works.

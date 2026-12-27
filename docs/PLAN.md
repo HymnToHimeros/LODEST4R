@@ -1,0 +1,119 @@
+# LODEST4R: the plan
+
+Agreed 27 December 2026. The skeleton (step 1) is being built.
+
+## What it is
+
+One Windows program with two sides:
+
+- **The app:** a normal window you can open any time, with or without a game running.
+- **The overlay:** a thin bar and small cards on top of the game while you play, plus a full-screen view on a shortcut key.
+
+Both show the same information, so you only set things up once. Genshin comes first, then Star Rail, then Zenless, then Wuthering Waves, Endfield and Silver Palace.
+
+Astral Relay is the inspiration. We write our own program and borrow ideas only.
+
+## How it fits together
+
+Think of a console and its cartridges.
+
+- **The base** is LODEST4R itself: windows, overlay, accounts, timers, shortcuts and the leaks switch. It knows nothing about any particular game.
+- **Each game is a slot-in piece.** You add, switch off, update or remove it from a "My games" page. Someone who only plays Genshin sees only Genshin. Removing a game asks whether to keep or delete what you saved for it. Each piece tells the base what it can do, and the app shows only that. No empty cards for things a game doesn't have.
+- **Other apps can plug in.** LODEST4R has a socket on your own computer that other apps can connect to, such as a small tool you make later. Each app has to ask first, you choose what it can see, and you can cut it off any time. It never gets your login.
+
+That is why the skeleton comes first, with no real game in it.
+
+## Riskier connections
+
+Some features need a login cookie (a saved proof that you're signed in) or even your game password. These are allowed, with the same rules every time:
+
+- **Off by default.** Nothing connects until you switch it on.
+- **One switch and one plain warning each.** The warning says what it uses, what could go wrong, and what you get for it.
+- **Your login stays with you.** It is stored encrypted on your computer and sent only to that game company's own servers. It is never written into logs or given to connected apps.
+- **A "Forget this login" button** wipes it from the app.
+- **Typing things in always works instead.**
+
+This covers HoYoLAB (live stamina, daily sign-in), SKPORT for Endfield, Wuthering Waves live stamina, pull history and automatic import.
+
+## What gets built, in order
+
+**Step 1: the skeleton**
+- The app window, the overlay, accounts, settings and shortcuts
+- The "My games" page and the slots
+- Saving your data, and typing things in by hand
+- The leaks switch, the switches and warnings for riskier connections, and the place where other apps will plug in
+- A tiny made-up game, to prove a game can be slotted in, changed and taken out
+
+**Step 2: Genshin**
+- First the everyday things: live resin with the game closed, daily sign-in, timers, checklist, wish history, pity and odds
+- Then leaks and planning: upcoming characters and banners, saving pulls for them, your collection, what to farm, and the backlog
+- Then the clever parts: team scores, the artifact checker and automatic import
+
+Leaks are tagged "leaked, unconfirmed" with their source and date. When something officially releases, the real data replaces the leak.
+
+**Step 3: Star Rail, then Zenless**
+- They share the HoYoLAB login with Genshin, but each gets its own rules, teams and gear.
+
+**Step 4: Wuthering Waves, Endfield and Silver Palace**
+- Each has a different company behind it and needs its own connections.
+
+Connecting other apps opens once Genshin's everyday things work, so there is something to share.
+
+## What works for which game
+
+- **Yes:** I found a working tool or code that does it. We still have to test it ourselves.
+- **Partly:** possible, with a catch explained below.
+- **Not found:** I found no way yet. You type it in.
+- **Not checked:** I haven't looked into it yet.
+
+| | Genshin | Star Rail | Zenless | Wuthering Waves | Endfield | Silver Palace |
+|---|---|---|---|---|---|---|
+| Timers, checklist, typing in | We build it | We build it | We build it | We build it | We build it | We build it |
+| Live stamina, game closed | Yes | Yes | Yes | Partly | Yes | Not checked |
+| Automatic daily sign-in | Yes | Yes | Yes | Not checked | Yes | Not checked |
+| Pull history import | Yes | Yes | Yes | Yes | Partly | Partly |
+| Exploration progress | Yes, in percent | Partly | Not found | Not checked | Not checked | Not checked |
+| Automatic collection import | Yes | Yes | Not checked | Not checked | Not checked | Not checked |
+| Leaks | Partly | Partly | Partly | Partly | Not checked | Not checked |
+| Team scores | We build it | We build it | We build it | We build it | We build it | We build it |
+
+**The catches**
+- **Wuthering Waves stamina:** the one tool I found needs your game email and password, which is riskier than a cookie. It's an option you can switch on after a warning. The number can also lag a bit while you play.
+- **Endfield pulls:** a tracker can load a history file, but I didn't find how to get that file from the game.
+- **Silver Palace pulls:** one tracker site says it imports them. I haven't seen how. The game only came out on 14 December 2026, so tools are still new.
+- **Star Rail exploration:** only a total chest count, not a percent per area.
+- **Leaks:** Nanoka has sections for these four games, but I haven't confirmed the app can read them.
+
+## How your trickier ideas would work
+
+**Team scores.** 100% is the strongest team the app can find from the characters you own. Every score shows its reasons, such as "strong reactions, weak healing". Scores are estimates. We test them against teams already known to be good before you rely on them. Your game data feeds this part.
+
+**Backlog.** HoYoLAB can report how much of each area you have explored, but not which chests are missing. So pulls left from exploration are an estimate. Past events count only if they can still be played.
+
+**Online status.** I found no source that says whether an account is online. The app can show "probably playing" when resin suddenly drops. That is a guess and would be labelled as one.
+
+## How the GitHub page will be sorted
+
+One folder for each thing, with a short note inside saying what it holds. A folder appears once there is something to put in it:
+
+- **app:** the base
+- **games:** one folder per game, plus a blank one to copy and two made-up test games
+- **connections:** HoYoLAB, wish history, leak sources and automatic import
+- **link:** the socket for other apps, with instructions for using it
+- **docs:** this plan, the detailed version and guides
+- **art:** icons and pictures
+- **tests:** checks that everything still works
+
+## Good to know
+
+- Live resin and daily sign-in work only while your computer is on and LODEST4R is running, because there is no server behind it.
+- The connections to HoYoLAB and to SKPORT, Endfield's companion site, are unofficial. They can break after an update, and sign-in can sometimes ask for a "prove you're human" check that you do yourself.
+- The overlay needs the game in windowed or borderless mode. It can't draw over exclusive full screen.
+- Automatic import isn't approved by HoYoverse. Astral Relay says it knew of no bans as of November 2026, and that this is no guarantee.
+
+## Still open
+
+1. **Leak sources.** The starting pick is Nanoka (nanoka.cc), which has sections for Genshin, Star Rail, Zenless and Wuthering Waves. Whether the app can read it reliably is not checked yet.
+2. **The look.** Three styles are in the skeleton to choose from.
+
+The socket for other apps is planned for both Himeros's own tools and other people's apps.
