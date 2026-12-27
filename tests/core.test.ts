@@ -1,0 +1,149 @@
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { chanceWithin, chanceOnPull, isChecked, nextReset, staminaNow, duration } from "../app/core/calc";
+import { checkPack, isNewer } from "../app/core/pack";
+import { act, backupText, isOn, newState, readState, viewForApp, visibleLeaks, type Action } from "../app/core/state";
+import type { AppState, GamePack, Leak } from "../app/core/types";
+
+const load = (f: string) => JSON.parse(readFileSync(join(__dirname, "..", "games", f), "utf8"));
+const pack = (f: string): GamePack => {
+  const r = checkPack(load(f));
+  if ("problems" in r) throw new Error(r.problems.join(" "));
+  return r.pack;
+};
+const lantern = pack("_test/lantern-reach.json");
+const lantern2 = pack("_test/lantern-reach.update.json");
+const orchard = pack("_test/iron-orchard.json");
+const T = Date.UTC(2026, 11, 27, 18, 0);
+const run = (s: AppState, ...a: Action[]) => a.reduce((x, y) => act(x, y, T), s);
+const acc = "lantern-reach-main";
+
+describe("slotting games in", () => {
+  it("accepts every bundled piece, including the template", () => {
+    expect(() => pack("_template/game.json")).not.toThrow();
+  });
+  it("adds, switches off, updates and removes", () => {
+    let s = run(newState(), { do: "addPack", pack: lantern }, { do: "addPack", pack: orchard });
+    expect(Object.keys(s.packs)).toHaveLength(2);
+    s = run(s, { do: "togglePack", packId: "lantern-reach", on: false });
+    expect(s.packs["lantern-reach"]!.enabled).toBe(false);
+    s = run(s, { do: "typeStamina", accountId: acc, staminaId: "oil", value: 50 }, { do: "updatePack", pack: lantern2 });
+    expect(s.packs["lantern-reach"]!.pack.version).toBe("1.1.0");
+    expect(s.data[acc]!.stamina.oil!.value).toBe(50);
+    s = run(s, { do: "removePack", packId: "lantern-reach", data: "delete" });
+    expect(s.packs["lantern-reach"]).toBeUndefined();
+    expect(s.data[acc]).toBeUndefined();
+    expect(s.packs["iron-orchard"]).toBeDefined();
+  });
+  it("brings kept data back when a game returns", () => {
+    const s = run(newState(), { do: "addPack", pack: lantern }, { do: "typeStamina", accountId: acc, staminaId: "oil", value: 77 },
+      { do: "removePack", packId: "lantern-reach", data: "keep" }, { do: "addPack", pack: lantern });
+    expect(s.data[acc]!.stamina.oil!.value).toBe(77);
+    expect(s.accounts).toHaveLength(1);
+  });
+  it("won't go back to an older version", () => {
+    const s = run(newState(), { do: "addPack", pack: lantern2 });
+    expect(act(s, { do: "updatePack", pack: lantern }, T)).toBe(s);
+    expect(isNewer("1.10.0", "1.9.9")).toBe(true);
+  });
+  it("refuses broken pieces with reasons", () => {
+    for (const broken of [null, [], {}, { ...lantern, schema: 2 }, { ...lantern, stamina: [{ id: "x", name: "X", cap: 0, secondsPerPoint: 1 }] },
+      { ...lantern, checklist: [{ id: "a", name: "A", reset: "nope" }] }, { ...lantern, banners: [] }, { ...lantern, id: "../x" }]) {
+      const r = checkPack(broken);
+      expect("problems" in r && r.problems.length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe("numbers", () => {
+  const oil = lantern.stamina[0]!;
+  it("counts stamina forward and stops at the cap", () => {
+    const e = { value: 100, at: T, source: "typed" as const };
+    expect(staminaNow(oil, e, T + 419_000)!.value).toBe(100);
+    expect(staminaNow(oil, e, T + 420_000)!.value).toBe(101);
+    expect(staminaNow(oil, e, T + 1e9)!.value).toBe(180);
+    expect(staminaNow(oil, { ...e, value: 250 }, T + 1e9)!.value).toBe(250);
+    expect(staminaNow(oil, undefined, T)).toBeNull();
+  });
+  it("finds resets on the server's clock", () => {
+    const [day, week] = lantern.resets;
+    // 18:00 UTC is 13:00 in the West and already 02:00 on Monday in the East.
+    expect(nextReset(day!, -5, T)).toBe(Date.UTC(2026, 11, 28, 9));
+    expect(nextReset(day!, 8, T)).toBe(Date.UTC(2026, 11, 27, 20));
+    expect(nextReset(week!, 8, T)).toBe(Date.UTC(2026, 11, 27, 20));
+    expect(nextReset(week!, -5, T)).toBe(Date.UTC(2026, 11, 28, 9));
+    expect(nextReset(week!, -5, Date.UTC(2026, 11, 28, 9))).toBe(Date.UTC(2027, 0, 4, 9));
+  });
+  it("clears a tick at the next reset", () => {
+    const day = lantern.resets[0]!;
+    expect(isChecked(day, -5, T, T + 3_600_000)).toBe(true);
+    expect(isChecked(day, -5, T, Date.UTC(2026, 11, 28, 9))).toBe(false);
+  });
+  it("works out pull chances", () => {
+    const c = lantern.banners[0]!.counters[0]!;
+    expect(chanceWithin(c, 0, 1)).toBeCloseTo(0.008);
+    expect(chanceWithin(c, 0, 2)).toBeCloseTo(1 - 0.992 ** 2);
+    expect(chanceOnPull(c, 66)).toBeCloseTo(0.068);
+    expect(chanceWithin(c, 79, 1)).toBe(1);
+    expect(chanceWithin(c, 0, 80)).toBe(1);
+    expect(chanceWithin(c, 0, 0)).toBe(0);
+  });
+  it("writes times plainly", () => {
+    expect(duration(90 * 60_000)).toBe("1h 30m");
+    expect(duration(-5)).toBe("0m");
+  });
+});
+
+describe("rules that don't bend", () => {
+  const on: Action = { do: "connect", accountId: acc, connectionId: "practice-login", warningAccepted: true };
+  const base = run(newState(), { do: "addPack", pack: lantern });
+  it("keeps connections off until their own warning is accepted", () => {
+    expect(isOn(base, acc, "practice-login")).toBe(false);
+    expect(isOn(run(base, { ...on, warningAccepted: false }), acc, "practice-login")).toBe(false);
+    expect(isOn(run(base, on), acc, "practice-login")).toBe(true);
+  });
+  it("never turns one on by updating, restoring or re-adding", () => {
+    expect(isOn(run(base, { do: "updatePack", pack: lantern2 }), acc, "practice-login")).toBe(false);
+    expect(isOn(readState(backupText(run(base, on)))!, acc, "practice-login")).toBe(false);
+    expect(isOn(run(base, on, { do: "removePack", packId: "lantern-reach", data: "keep" }, { do: "addPack", pack: lantern }), acc, "practice-login")).toBe(false);
+  });
+  it("asks before an import replaces something typed", () => {
+    const imp: Action = { do: "importStamina", accountId: acc, staminaId: "oil", value: 120, at: T };
+    const s = run(base, { do: "typeStamina", accountId: acc, staminaId: "oil", value: 60 }, imp);
+    expect(s.data[acc]!.stamina.oil!.value).toBe(60);
+    expect(run(s, { do: "settlePending", accountId: acc, staminaId: "oil", take: "import" }).data[acc]!.stamina.oil!.value).toBe(120);
+    expect(run(s, { do: "settlePending", accountId: acc, staminaId: "oil", take: "mine" }).data[acc]!.stamina.oil!.value).toBe(60);
+  });
+  it("hides leaks everywhere unless switched on", () => {
+    const leaks = load("_test/leaks.json") as Leak[];
+    const s = run(base, { do: "setLeaks", leaks });
+    expect(visibleLeaks(s)).toHaveLength(0);
+    expect(visibleLeaks(run(s, { do: "settings", change: { showLeaks: true } }))).toHaveLength(2);
+  });
+  it("shows a connected app only what it was granted", () => {
+    const s = run(base, on, { do: "addPack", pack: orchard }, { do: "typeStamina", accountId: acc, staminaId: "oil", value: 5 },
+      { do: "setLeaks", leaks: load("_test/leaks.json") }, { do: "settings", change: { showLeaks: true } },
+      { do: "grant", grant: { id: "g", appName: "Tool", packIds: ["lantern-reach"], scopes: ["stamina"] } });
+    const v = viewForApp(s, "g")!;
+    expect(v.games.map((g) => g.id)).toEqual(["lantern-reach"]);
+    expect(v.leaks).toHaveLength(0);
+    expect(JSON.stringify(v)).not.toMatch(/practice-login|connections|checklist/);
+    expect(viewForApp(run(s, { do: "revoke", grantId: "g" }), "g")).toBeNull();
+  });
+  it("refuses a damaged save", () => {
+    expect(readState("{")).toBeNull();
+    expect(readState("{}")).toBeNull();
+  });
+  it("keeps every game's name out of the base", () => {
+    const names = /genshin|star ?rail|zenless|wuthering|endfield|silver palace|hoyo|lantern reach|iron orchard|\bresin\b/i;
+    const walk = (d: string): string[] => readdirSync(d).flatMap((f) => {
+      const p = join(d, f);
+      if (["target", "gen", "icons"].includes(f)) return [];
+      return statSync(p).isDirectory() ? walk(p) : [p];
+    });
+    const root = join(__dirname, "..", "app");
+    const hits = walk(root).filter((f) => /\.(tsx?|rs|html|css)$/.test(f) && names.test(readFileSync(f, "utf8")));
+    expect(hits).toEqual([]);
+  });
+});

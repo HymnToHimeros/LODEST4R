@@ -1,0 +1,99 @@
+{
+  "schema": 1,
+  "id": "lantern-reach",
+  "version": "1.0.0",
+  "name": "Lantern Reach",
+  "badge": "LR",
+  "windowTitles": [
+    "Lantern Reach (test game)"
+  ],
+  "servers": [
+    {
+      "id": "west",
+      "name": "West",
+      "utcOffset": -5
+    },
+    {
+      "id": "east",
+      "name": "East",
+      "utcOffset": 8
+    }
+  ],
+  "features": {
+    "stamina": "supported",
+    "checklist": "manual",
+    "resets": "supported",
+    "pulls": "manual"
+  },
+  "stamina": [
+    {
+      "id": "oil",
+      "name": "Lamp oil",
+      "cap": 180,
+      "secondsPerPoint": 420
+    }
+  ],
+  "resets": [
+    {
+      "id": "daily",
+      "name": "New day",
+      "every": "day",
+      "hour": 4
+    },
+    {
+      "id": "weekly",
+      "name": "New week",
+      "every": "week",
+      "hour": 4,
+      "weekday": 1
+    }
+  ],
+  "checklist": [
+    {
+      "id": "rounds",
+      "name": "Light the four lamps",
+      "reset": "daily"
+    },
+    {
+      "id": "letters",
+      "name": "Deliver the letters",
+      "reset": "daily"
+    },
+    {
+      "id": "keeper",
+      "name": "Beat the Keeper",
+      "reset": "weekly"
+    }
+  ],
+  "banners": [
+    {
+      "id": "signal",
+      "name": "Signal Fire",
+      "currency": "Embers",
+      "costPerPull": 150,
+      "counters": [
+        {
+          "id": "top",
+          "name": "Top rarity",
+          "base": 0.008,
+          "softFrom": 66,
+          "softStep": 0.06,
+          "hard": 80,
+          "certainty": "exact"
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "practice-login",
+      "name": "Practice login",
+      "risk": "medium",
+      "uses": "A pretend saved login. No real account is involved.",
+      "sentTo": "Nowhere. This one is only for practice.",
+      "couldGoWrong": "A real one could stop working after a game update, or put the account at risk if someone stole the login.",
+      "gives": "Lamp oil that updates by itself.",
+      "instead": "Type your lamp oil in whenever you like."
+    }
+  ]
+}

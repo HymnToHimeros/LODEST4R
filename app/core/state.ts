@@ -1,0 +1,242 @@
+import { isNewer } from "./pack";
+import type {
+  Account, AccountData, AppState, CardId, GamePack, Leak, LinkGrant, Settings, StaminaEntry,
+} from "./types";
+
+export const emptyData = (): AccountData => ({ stamina: {}, checks: {}, counters: {}, pending: {} });
+
+export function newState(): AppState {
+  return {
+    schema: 1,
+    rev: 0,
+    packs: {},
+    accounts: [],
+    active: {},
+    data: {},
+    connections: {},
+    leaks: [],
+    grants: [],
+    settings: {
+      style: "sharp",
+      showLeaks: false,
+      bar: true,
+      cards: {
+        stamina: { on: true, x: 0.02, y: 0.14 },
+        checklist: { on: true, x: 0.02, y: 0.48 },
+        resets: { on: true, x: 0.98, y: 0.14 },
+        pulls: { on: false, x: 0.98, y: 0.55 },
+      },
+      hotkeys: { deck: "Alt+1", overlay: "Alt+2", move: "Alt+3" },
+    },
+  };
+}
+
+export type Action =
+  | { do: "addPack"; pack: GamePack }
+  | { do: "updatePack"; pack: GamePack }
+  | { do: "togglePack"; packId: string; on: boolean }
+  | { do: "removePack"; packId: string; data: "keep" | "delete" }
+  | { do: "addAccount"; account: Account }
+  | { do: "useAccount"; packId: string; accountId: string }
+  | { do: "editAccount"; accountId: string; name: string; server: string }
+  | { do: "removeAccount"; accountId: string }
+  | { do: "typeStamina"; accountId: string; staminaId: string; value: number }
+  | { do: "importStamina"; accountId: string; staminaId: string; value: number; at: number }
+  | { do: "settlePending"; accountId: string; staminaId: string; take: "mine" | "import" }
+  | { do: "check"; accountId: string; itemId: string; on: boolean }
+  | { do: "setCounter"; accountId: string; key: string; pulls: number }
+  | { do: "connect"; accountId: string; connectionId: string; warningAccepted: boolean }
+  | { do: "disconnect"; accountId: string; connectionId: string }
+  | { do: "setLeaks"; leaks: Leak[] }
+  | { do: "settings"; change: Partial<Settings> }
+  | { do: "card"; card: CardId; change: Partial<Settings["cards"][CardId]> }
+  | { do: "grant"; grant: LinkGrant }
+  | { do: "revoke"; grantId: string };
+
+/** Every change to saved data goes through here. The old state is never altered. */
+export function act(old: AppState, a: Action, now: number): AppState {
+  const s = structuredClone(old);
+  const data = (id: string): AccountData => (s.data[id] ??= emptyData());
+  const packOf = (accountId: string) => {
+    const acc = s.accounts.find((x) => x.id === accountId);
+    return acc && s.packs[acc.packId]?.pack;
+  };
+  const dropAccount = (id: string) => {
+    s.accounts = s.accounts.filter((x) => x.id !== id);
+    delete s.data[id];
+    for (const k of Object.keys(s.connections)) if (k.startsWith(`${id}/`)) delete s.connections[k];
+    for (const [p, active] of Object.entries(s.active)) {
+      if (active !== id) continue;
+      const next = s.accounts.find((x) => x.packId === p);
+      if (next) s.active[p] = next.id;
+      else delete s.active[p];
+    }
+  };
+
+  switch (a.do) {
+    case "addPack": {
+      if (s.packs[a.pack.id]) return old;
+      s.packs[a.pack.id] = { pack: a.pack, enabled: true };
+      // Data kept from an earlier removal comes straight back.
+      if (!s.accounts.some((x) => x.packId === a.pack.id)) {
+        const id = `${a.pack.id}-main`;
+        s.accounts.push({ id, packId: a.pack.id, name: "Main", server: a.pack.servers[0]!.id });
+        s.active[a.pack.id] = id;
+      }
+      break;
+    }
+    case "updatePack": {
+      const slot = s.packs[a.pack.id];
+      if (!slot || !isNewer(a.pack.version, slot.pack.version)) return old;
+      slot.pack = a.pack;
+      break;
+    }
+    case "togglePack": {
+      const slot = s.packs[a.packId];
+      if (!slot) return old;
+      slot.enabled = a.on;
+      break;
+    }
+    case "removePack": {
+      delete s.packs[a.packId];
+      for (const acc of s.accounts.filter((x) => x.packId === a.packId)) {
+        if (a.data === "delete") dropAccount(acc.id);
+        // Kept data stays, but no connection survives its game being removed.
+        else for (const k of Object.keys(s.connections)) if (k.startsWith(`${acc.id}/`)) delete s.connections[k];
+      }
+      for (const g of s.grants) g.packIds = g.packIds.filter((p) => p !== a.packId);
+      break;
+    }
+    case "addAccount":
+      if (s.accounts.some((x) => x.id === a.account.id)) return old;
+      s.accounts.push(a.account);
+      s.active[a.account.packId] = a.account.id;
+      break;
+    case "useAccount":
+      if (!s.accounts.some((x) => x.id === a.accountId && x.packId === a.packId)) return old;
+      s.active[a.packId] = a.accountId;
+      break;
+    case "editAccount": {
+      const acc = s.accounts.find((x) => x.id === a.accountId);
+      if (!acc) return old;
+      acc.name = a.name;
+      acc.server = a.server;
+      break;
+    }
+    case "removeAccount":
+      dropAccount(a.accountId);
+      break;
+    case "typeStamina": {
+      const d = data(a.accountId);
+      d.stamina[a.staminaId] = { value: Math.max(0, Math.round(a.value)), at: now, source: "typed" };
+      delete d.pending[a.staminaId];
+      break;
+    }
+    case "importStamina": {
+      const d = data(a.accountId);
+      const entry: StaminaEntry = { value: a.value, at: a.at, source: "imported" };
+      // Something typed by hand is never replaced without asking.
+      if (d.stamina[a.staminaId]?.source === "typed") d.pending[a.staminaId] = entry;
+      else d.stamina[a.staminaId] = entry;
+      break;
+    }
+    case "settlePending": {
+      const d = data(a.accountId);
+      const entry = d.pending[a.staminaId];
+      if (entry && a.take === "import") d.stamina[a.staminaId] = entry;
+      delete d.pending[a.staminaId];
+      break;
+    }
+    case "check": {
+      const d = data(a.accountId);
+      if (a.on) d.checks[a.itemId] = now;
+      else delete d.checks[a.itemId];
+      break;
+    }
+    case "setCounter":
+      data(a.accountId).counters[a.key] = Math.max(0, Math.round(a.pulls));
+      break;
+    case "connect": {
+      const known = packOf(a.accountId)?.connections.some((c) => c.id === a.connectionId);
+      // Off by default, and only ever on after its own warning was accepted.
+      if (!known || !a.warningAccepted) return old;
+      s.connections[`${a.accountId}/${a.connectionId}`] = { on: true, warningAcceptedAt: now };
+      break;
+    }
+    case "disconnect":
+      delete s.connections[`${a.accountId}/${a.connectionId}`];
+      break;
+    case "setLeaks":
+      s.leaks = a.leaks;
+      break;
+    case "settings":
+      s.settings = { ...s.settings, ...a.change };
+      break;
+    case "card":
+      s.settings.cards[a.card] = { ...s.settings.cards[a.card], ...a.change };
+      break;
+    case "grant":
+      s.grants = [...s.grants.filter((g) => g.id !== a.grant.id), a.grant];
+      break;
+    case "revoke":
+      s.grants = s.grants.filter((g) => g.id !== a.grantId);
+      break;
+  }
+  s.rev = old.rev + 1;
+  return s;
+}
+
+export const isOn = (s: AppState, accountId: string, connectionId: string) =>
+  s.connections[`${accountId}/${connectionId}`]?.on === true;
+
+/** Leaks that may be shown. Empty when the switch is off, everywhere in the app. */
+export function visibleLeaks(s: AppState): Leak[] {
+  if (!s.settings.showLeaks) return [];
+  return s.leaks.filter((l) => s.packs[l.packId]?.enabled);
+}
+
+export function activeAccount(s: AppState, packId: string): Account | undefined {
+  return s.accounts.find((a) => a.id === s.active[packId]) ?? s.accounts.find((a) => a.packId === packId);
+}
+
+/**
+ * What a connected app may read. Built from nothing, adding only what was granted,
+ * so logins and switches can never slip through.
+ */
+export function viewForApp(s: AppState, grantId: string) {
+  const g = s.grants.find((x) => x.id === grantId);
+  if (!g) return null;
+  const games = g.packIds
+    .filter((id) => s.packs[id]?.enabled)
+    .map((id) => {
+      const { pack } = s.packs[id]!;
+      const accounts = s.accounts.filter((a) => a.packId === id).map((a) => {
+        const d = s.data[a.id] ?? emptyData();
+        return {
+          name: a.name,
+          server: a.server,
+          ...(g.scopes.includes("stamina") && { stamina: d.stamina }),
+          ...(g.scopes.includes("checklist") && { checklist: d.checks }),
+          ...(g.scopes.includes("pulls") && { counters: d.counters }),
+        };
+      });
+      return { id, name: pack.name, ...(g.scopes.includes("resets") && { resets: pack.resets }), accounts };
+    });
+  const leaks = g.scopes.includes("leaks") ? visibleLeaks(s).filter((l) => g.packIds.includes(l.packId)) : [];
+  return { games, leaks: leaks.map((l) => ({ ...l, status: "leaked, unconfirmed" })) };
+}
+
+/** Reads a saved file or backup. Refuses anything it doesn't understand. */
+export function readState(text: string): AppState | null {
+  try {
+    const v = JSON.parse(text) as AppState;
+    if (v?.schema !== 1 || !Array.isArray(v.accounts) || typeof v.packs !== "object" || !v.settings?.cards) return null;
+    const fresh = newState();
+    return { ...fresh, ...v, settings: { ...fresh.settings, ...v.settings, cards: { ...fresh.settings.cards, ...v.settings.cards } } };
+  } catch {
+    return null;
+  }
+}
+
+/** A backup never carries connection switches, so restoring one can't turn anything on. */
+export const backupText = (s: AppState) => JSON.stringify({ ...s, connections: {}, grants: [] }, null, 2);

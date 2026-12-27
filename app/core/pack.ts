@@ -1,0 +1,77 @@
+import { FEATURES, type GamePack } from "./types";
+
+type Bag = Record<string, unknown>;
+const isBag = (v: unknown): v is Bag => typeof v === "object" && v !== null && !Array.isArray(v);
+const isText = (v: unknown): v is string => typeof v === "string" && v.trim() !== "";
+const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+const isId = (v: unknown): v is string => typeof v === "string" && /^[a-z0-9][a-z0-9-]{0,40}$/.test(v);
+
+/**
+ * Checks a game piece before it is slotted in. Returns plain-language problems,
+ * so a broken piece is refused with a reason and nothing else is affected.
+ */
+export function checkPack(raw: unknown): { pack: GamePack } | { problems: string[] } {
+  const bad: string[] = [];
+  if (!isBag(raw)) return { problems: ["This file isn't a game piece."] };
+  if (raw.schema !== 1) return { problems: ["This piece was made for a different version of LODEST4R."] };
+  if (!isId(raw.id)) bad.push("The piece has no usable id.");
+  if (!isText(raw.name)) bad.push("The piece has no name.");
+  if (!isText(raw.badge) || raw.badge.length > 2) bad.push("The badge must be one or two letters.");
+  if (!isText(raw.version) || !/^\d+\.\d+\.\d+$/.test(raw.version)) bad.push("The version must look like 1.0.0.");
+  if (!Array.isArray(raw.windowTitles) || !raw.windowTitles.every(isText)) bad.push("The window titles are missing.");
+
+  const list = (key: string, what: string, ok: (x: Bag) => boolean): Bag[] => {
+    const v = raw[key];
+    if (!Array.isArray(v)) {
+      bad.push(`The ${what} list is missing.`);
+      return [];
+    }
+    const items = v.filter(isBag);
+    if (items.length !== v.length || !items.every((x) => isId(x.id) && isText(x.name) && ok(x))) {
+      bad.push(`Something in the ${what} list is incomplete.`);
+    }
+    if (new Set(items.map((x) => x.id)).size !== items.length) bad.push(`The ${what} list uses an id twice.`);
+    return items;
+  };
+
+  const servers = list("servers", "server", (s) => isNum(s.utcOffset) && Math.abs(s.utcOffset) <= 14);
+  if (servers.length === 0) bad.push("At least one server is needed.");
+  const stamina = list("stamina", "stamina", (s) => isNum(s.cap) && s.cap > 0 && isNum(s.secondsPerPoint) && s.secondsPerPoint > 0);
+  const resets = list("resets", "reset", (r) => {
+    const hourOk = isNum(r.hour) && r.hour >= 0 && r.hour < 24;
+    const dayOk = r.every === "day" || (r.every === "week" && isNum(r.weekday) && r.weekday >= 0 && r.weekday <= 6);
+    return hourOk && dayOk;
+  });
+  const checklist = list("checklist", "checklist", (c) => resets.some((r) => r.id === c.reset));
+  const banners = list("banners", "banner", (b) =>
+    isText(b.currency) && isNum(b.costPerPull) && b.costPerPull > 0 &&
+    Array.isArray(b.counters) && b.counters.length > 0 &&
+    b.counters.every((c) => isBag(c) && isId(c.id) && isText(c.name) && isNum(c.base) && c.base >= 0 && c.base <= 1 &&
+      isNum(c.hard) && Number.isInteger(c.hard) && c.hard >= 1 && c.hard <= 1000 &&
+      (c.softFrom === undefined || (isNum(c.softFrom) && isNum(c.softStep))) &&
+      ["exact", "estimated", "rule of thumb"].includes(c.certainty as string)));
+  list("connections", "connection", (c) =>
+    ["low", "medium", "high"].includes(c.risk as string) &&
+    ["uses", "sentTo", "couldGoWrong", "gives", "instead"].every((k) => isText(c[k])));
+
+  const f = raw.features;
+  if (!isBag(f) || !FEATURES.every((k) => ["supported", "manual", "absent"].includes(f[k] as string))) {
+    bad.push("The piece doesn't say which features it supports.");
+  } else {
+    const content = { stamina, resets, checklist, pulls: banners };
+    for (const k of FEATURES) {
+      if (f[k] !== "absent" && content[k].length === 0) bad.push(`It claims to support ${k} but has none.`);
+    }
+  }
+  return bad.length ? { problems: bad } : { pack: raw as unknown as GamePack };
+}
+
+export function isNewer(a: string, b: string): boolean {
+  const x = a.split(".").map(Number);
+  const y = b.split(".").map(Number);
+  for (let i = 0; i < 3; i++) {
+    const d = (x[i] ?? 0) - (y[i] ?? 0);
+    if (d !== 0) return d > 0;
+  }
+  return false;
+}

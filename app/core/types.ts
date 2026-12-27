@@ -1,0 +1,157 @@
+// The shapes every game piece and every saved file must follow.
+// Nothing in app/ may name a real game or assume how one works.
+
+export type Support = "supported" | "manual" | "absent";
+export type FeatureId = "stamina" | "checklist" | "resets" | "pulls";
+export const FEATURES: FeatureId[] = ["stamina", "checklist", "resets", "pulls"];
+
+/** How far a number can be trusted. Shown wherever the number is shown. */
+export type Certainty = "exact" | "estimated" | "rule of thumb";
+
+export interface StaminaDef {
+  id: string;
+  name: string;
+  cap: number;
+  secondsPerPoint: number;
+}
+
+export interface ResetDef {
+  id: string;
+  name: string;
+  every: "day" | "week";
+  /** Hour on the game server's own clock. */
+  hour: number;
+  /** 0 is Sunday. Only for weekly resets. */
+  weekday?: number;
+}
+
+export interface CounterDef {
+  id: string;
+  name: string;
+  /** Chance per pull, 0 to 1. */
+  base: number;
+  /** First pull on which the chance starts to rise. */
+  softFrom?: number;
+  softStep?: number;
+  /** Pull on which it is guaranteed. */
+  hard: number;
+  certainty: Certainty;
+}
+
+export interface BannerDef {
+  id: string;
+  name: string;
+  currency: string;
+  costPerPull: number;
+  /** A game may count several things at once, each with its own guarantee. */
+  counters: CounterDef[];
+}
+
+export type Risk = "low" | "medium" | "high";
+
+export interface ConnectionDef {
+  id: string;
+  name: string;
+  risk: Risk;
+  uses: string;
+  sentTo: string;
+  couldGoWrong: string;
+  gives: string;
+  instead: string;
+}
+
+export interface GamePack {
+  schema: 1;
+  id: string;
+  version: string;
+  name: string;
+  /** One or two letters for the game's badge. */
+  badge: string;
+  /** Window titles that mean this game is in front. */
+  windowTitles: string[];
+  servers: { id: string; name: string; utcOffset: number }[];
+  features: Record<FeatureId, Support>;
+  stamina: StaminaDef[];
+  resets: ResetDef[];
+  checklist: { id: string; name: string; reset: string }[];
+  banners: BannerDef[];
+  connections: ConnectionDef[];
+}
+
+/** Leaks live beside a game piece, never inside it. */
+export interface Leak {
+  id: string;
+  packId: string;
+  kind: string;
+  name: string;
+  note: string;
+  source: string;
+  url?: string;
+  fetched: string;
+  version: string;
+}
+
+export interface Account {
+  id: string;
+  packId: string;
+  name: string;
+  server: string;
+}
+
+export interface StaminaEntry {
+  value: number;
+  /** When the value was true, in milliseconds. */
+  at: number;
+  source: "typed" | "imported";
+}
+
+export interface AccountData {
+  stamina: Record<string, StaminaEntry>;
+  /** Checklist item to the moment it was ticked. */
+  checks: Record<string, number>;
+  /** "banner/counter" to pulls since the last hit. */
+  counters: Record<string, number>;
+  /** Imports waiting for the person to choose, because they typed something else. */
+  pending: Record<string, StaminaEntry>;
+}
+
+export interface ConnectionState {
+  on: boolean;
+  warningAcceptedAt?: number;
+}
+
+export type LinkScope = "stamina" | "resets" | "checklist" | "pulls" | "leaks";
+export interface LinkGrant {
+  id: string;
+  appName: string;
+  packIds: string[];
+  scopes: LinkScope[];
+}
+
+export type StyleId = "sharp" | "bold" | "rosy";
+export type CardId = "stamina" | "resets" | "checklist" | "pulls";
+export const CARDS: CardId[] = ["stamina", "resets", "checklist", "pulls"];
+
+export interface Settings {
+  style: StyleId;
+  showLeaks: boolean;
+  bar: boolean;
+  /** Position as a share of the game window, 0 to 1. */
+  cards: Record<CardId, { on: boolean; x: number; y: number }>;
+  hotkeys: { deck: string; overlay: string; move: string };
+}
+
+export interface AppState {
+  schema: 1;
+  rev: number;
+  packs: Record<string, { pack: GamePack; enabled: boolean }>;
+  accounts: Account[];
+  /** Which account is showing for each game. */
+  active: Record<string, string>;
+  data: Record<string, AccountData>;
+  /** "account/connection" to its switch. Missing means off. */
+  connections: Record<string, ConnectionState>;
+  leaks: Leak[];
+  grants: LinkGrant[];
+  settings: Settings;
+}

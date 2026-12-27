@@ -1,0 +1,6 @@
+{
+  "identifier": "default",
+  "description": "The app window and the overlay may only talk to LODEST4R's own shell.",
+  "windows": ["main", "overlay"],
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
+}

@@ -1,0 +1,5 @@
+node_modules/
+dist/
+dist-preview/
+app/shell/target/
+app/shell/gen/

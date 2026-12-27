@@ -1,0 +1,22 @@
+[
+  {
+    "id": "lr-odile",
+    "packId": "lantern-reach",
+    "kind": "Character",
+    "name": "Odile, the Unlit",
+    "note": "Said to turn lamp oil into shields.",
+    "source": "Made-up source",
+    "fetched": "2026-12-27",
+    "version": "1.2"
+  },
+  {
+    "id": "lr-banner",
+    "packId": "lantern-reach",
+    "kind": "Banner",
+    "name": "Signal Fire: Odile",
+    "note": "Said to open in the first half.",
+    "source": "Made-up source",
+    "fetched": "2026-12-27",
+    "version": "1.2"
+  }
+]

@@ -1,0 +1,98 @@
+import { act, newState, readState, type Action } from "./state";
+import type { AppState, Settings } from "./types";
+
+export interface OverlayMode {
+  game: string | null;
+  deck: boolean;
+  moving: boolean;
+}
+
+/** What the screens need from whatever they run in: the Windows shell or a plain web page. */
+export interface Host {
+  load(): Promise<{ text: string | null; previous: string | null }>;
+  /** False means something else saved first and the caller must reload. */
+  save(text: string, baseRev: number): Promise<boolean>;
+  onOtherSave(cb: () => void): void;
+  setTitles(titles: string[]): Promise<void>;
+  setHotkeys(keys: Settings["hotkeys"]): Promise<void>;
+  openTestGame?(title: string): Promise<void>;
+  keepLogin(key: string, value: string): Promise<void>;
+  forgetLogin(key: string): Promise<void>;
+}
+
+/** Holds the current state, saves every change, and copes with two windows changing it at once. */
+export class Store {
+  state: AppState = newState();
+  notice = "";
+  private listeners = new Set<() => void>();
+  private queue: Promise<unknown> = Promise.resolve();
+  private host: Host;
+
+  constructor(host: Host) {
+    this.host = host;
+  }
+
+  async start() {
+    await this.reload();
+    this.host.onOtherSave(() => {
+      this.queue = this.queue.then(() => this.reload());
+    });
+  }
+
+  subscribe(cb: () => void) {
+    this.listeners.add(cb);
+    return () => void this.listeners.delete(cb);
+  }
+
+  say(text: string) {
+    this.notice = text;
+    this.tell();
+  }
+
+  do(...actions: Action[]) {
+    return this.change((s) => actions.reduce((x, a) => act(x, a, Date.now()), s));
+  }
+
+  restore(text: string): boolean {
+    const next = readState(text);
+    if (!next) return false;
+    void this.change((s) => ({ ...next, connections: {}, grants: [], rev: s.rev + 1 }));
+    return true;
+  }
+
+  private change(fn: (s: AppState) => AppState): Promise<void> {
+    const job = this.queue.then(async () => {
+      for (let tries = 0; tries < 5; tries++) {
+        const base = this.state;
+        const next = fn(base);
+        if (next === base) return;
+        if (await this.host.save(JSON.stringify(next), base.rev)) {
+          this.state = next;
+          this.tell();
+          return;
+        }
+        await this.reload();
+      }
+      throw new Error("Another window kept changing things.");
+    }).catch((e) => this.say(`That wasn't saved. ${e instanceof Error ? e.message : String(e)}`));
+    this.queue = job;
+    return job;
+  }
+
+  private async reload() {
+    const { text, previous } = await this.host.load();
+    const main = text === null ? null : readState(text);
+    if (main) this.state = main;
+    else if (text !== null) {
+      const old = previous === null ? null : readState(previous);
+      // Keep the damaged file's number so the next save can replace it.
+      this.state = old ?? newState();
+      this.notice = old ? "Your saved file was damaged, so the copy before it was opened." : "Your saved file was damaged and couldn't be opened.";
+    }
+    this.tell();
+  }
+
+  private tell() {
+    for (const l of this.listeners) l();
+  }
+}

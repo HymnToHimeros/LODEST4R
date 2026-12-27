@@ -1,0 +1,24 @@
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import type { Host, OverlayMode } from "../core/host";
+
+const fail = (e: unknown) => {
+  throw e instanceof Error ? e : new Error(String(e));
+};
+
+export const shellHost: Host = {
+  load: () => invoke("load_state"),
+  save: (text, baseRev) => invoke<boolean>("save_state", { text, baseRev }).catch(fail),
+  onOtherSave: (cb) => void listen("state-changed", cb),
+  setTitles: (titles) => invoke("set_titles", { titles }),
+  setHotkeys: (keys) => invoke<void>("set_hotkeys", { keys }).catch(fail),
+  openTestGame: (title) => invoke<void>("open_test_game", { title }).catch(fail),
+  keepLogin: (key, value) => invoke<void>("secret_save", { key, value }).catch(fail),
+  forgetLogin: (key) => invoke<void>("secret_forget", { key }).catch(fail),
+};
+
+export const overlayMode = {
+  now: () => invoke<OverlayMode>("overlay_mode_now"),
+  onChange: (cb: (m: OverlayMode) => void) => void listen<OverlayMode>("overlay-mode", (e) => cb(e.payload)),
+  done: () => invoke<void>("overlay_done"),
+};

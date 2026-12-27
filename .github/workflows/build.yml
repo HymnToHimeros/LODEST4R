@@ -1,0 +1,38 @@
+name: Build
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            app/shell/target
+          key: windows-${{ hashFiles('app/shell/Cargo.lock') }}
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: cargo test --locked
+        working-directory: app/shell
+      - run: npm run tauri -- build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LODEST4R-installer
+          path: app/shell/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
