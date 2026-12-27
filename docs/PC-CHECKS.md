@@ -2,6 +2,8 @@
 
 The build on GitHub runs the program on a real Windows desktop and checks numbers 2, 3, 4 and part of 9 by itself (`tests/windows`). The rest needs you.
 
+**27 December 2026, version 0.2.0:** Himeros says what they wanted fixed now works (the overlay and the HoYoLAB sign-in with Resin). They didn't report on each number below. Number 5, 6 and 10 are next, with the real game open.
+
 1. **It installs and opens.** Windows warns that it is unsigned. That is expected.
 2. **The overlay is a real overlay.** In Settings, switch on "Show it on the desktop too". The bar and cards should float over whatever is open, with no window frame around them and nothing in the taskbar.
 3. **Clicks pass through.** With the overlay showing, clicking a card should click whatever is underneath.
@@ -13,7 +15,7 @@ The build on GitHub runs the program on a real Windows desktop and checks number
 
 ## Live Resin and daily check-in
 
-These need a PC and your own HoYoLAB account. Until they are done, this part is untested for real.
+These need a PC and your own HoYoLAB account.
 
 9. **Signing in.** In My games, press "Turn on" next to Live Resin, read the warning and accept. A window opens with HoYoLAB's sign-in form already showing. Sign in any way you like. The window closes by itself and Resin appears. There is nothing to copy.
 10. **The number is right.** Compare Resin with the game. Commissions and weekly bosses should be ticked if you did them.
