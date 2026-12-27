@@ -10,12 +10,15 @@ use tauri::{webview::NewWindowResponse, AppHandle, Manager, Url, WebviewUrl, Web
 use crate::secrets;
 
 const WINDOW: &str = "sign-in";
-const LARGEST_ANSWER: usize = 2_000_000;
+const LARGEST_ANSWER: usize = 16_000_000;
 
 /// The list of websites is locked away together with the login, so it can't be widened later.
 #[derive(Serialize, Deserialize)]
 struct Login {
     hosts: Vec<String>,
+    /// Websites that may be asked too, but never get the login.
+    #[serde(default)]
+    open: Vec<String>,
     cookie: String,
 }
 
@@ -130,14 +133,17 @@ async fn cookies(w: &WebviewWindow, url: Url) -> Option<Vec<(String, String)>> {
 }
 
 /// Checks whether the person is signed in by now, and saves the login if it is a new one.
-pub async fn look(app: &AppHandle, dir: &Path, key: &str, page: &str, hosts: Vec<String>, sets: Vec<Vec<String>>) -> Result<Look, String> {
+pub async fn look(app: &AppHandle, dir: &Path, (browser, key): (&str, &str), page: &str, (hosts, open): (Vec<String>, Vec<String>), sets: Vec<Vec<String>>) -> Result<Look, String> {
+    if !key.starts_with(browser) {
+        return Err("That login doesn't belong to this window.".into());
+    }
     let url = Url::parse(page).map_err(|_| "The sign-in page has a wrong address.".to_string())?;
     let Some(w) = app.get_webview_window(WINDOW) else { return Ok(Look::Closed) };
     let Some(have) = cookies(&w, url).await else {
         return Ok(if app.get_webview_window(WINDOW).is_some() { Look::Waiting } else { Look::Closed });
     };
     let Some(cookie) = pick(&have, &sets) else { return Ok(Look::Waiting) };
-    let text = serde_json::to_string(&Login { hosts, cookie }).map_err(|e| e.to_string())?;
+    let text = serde_json::to_string(&Login { hosts, open, cookie }).map_err(|e| e.to_string())?;
     if secrets::open(dir, key).is_ok_and(|old| old == text) {
         return Ok(Look::Same);
     }
@@ -154,7 +160,6 @@ pub fn close(app: &AppHandle) {
 pub async fn forget(app: &AppHandle, dir: &Path, key: &str) -> Result<(), String> {
     secrets::check(key)?;
     close(app);
-    secrets::forget(dir, key)?;
     let f = folder(dir, key);
     // The browser needs a moment to let go of its files.
     for _ in 0..20 {
@@ -166,22 +171,26 @@ pub async fn forget(app: &AppHandle, dir: &Path, key: &str) -> Result<(), String
     Err("Some of its files are still in use. They are erased the next time LODEST4R starts.".into())
 }
 
-/// Erases browser folders that no saved login belongs to any more.
+/// Erases browser folders that no saved login belongs to any more. A login's name starts with its folder's name.
 pub fn sweep(dir: &Path) {
     let Ok(all) = std::fs::read_dir(dir.join("logins")) else { return };
-    for f in all.flatten().map(|f| f.path()).filter(|f| f.is_dir() && !f.with_extension("bin").exists()) {
+    let (folders, files): (Vec<_>, Vec<_>) = all.flatten().map(|f| f.path()).partition(|f| f.is_dir());
+    let name = |f: &Path| f.file_name().unwrap_or_default().to_string_lossy().into_owned();
+    for f in folders.iter().filter(|f| !files.iter().any(|x| name(x).starts_with(&name(f)))) {
         let _ = std::fs::remove_dir_all(f);
     }
 }
 
 pub async fn ask(dir: &Path, key: &str, a: Ask) -> Result<String, String> {
     let login: Login = serde_json::from_str(&secrets::open(dir, key)?).map_err(|_| "The saved login is damaged. Sign in again.".to_string())?;
-    let url = allowed(&a.url, &login.hosts)?;
+    let with_login = allowed(&a.url, &login.hosts);
+    let cookie = with_login.is_ok().then_some(login.cookie);
+    let url = with_login.or_else(|_| allowed(&a.url, &login.open))?;
     let client = reqwest::Client::builder()
         .user_agent(concat!("LODEST4R/", env!("CARGO_PKG_VERSION")))
         // Following a redirect could carry the login to another website.
         .redirect(reqwest::redirect::Policy::none())
-        .timeout(Duration::from_secs(20))
+        .timeout(Duration::from_secs(40))
         .build()
         .map_err(|_| "The connection couldn't be started.".to_string())?;
     let mut r = match a.method.as_str() {
@@ -196,7 +205,10 @@ pub async fn ask(dir: &Path, key: &str, a: Ask) -> Result<String, String> {
         r = r.body(body);
     }
     // The errors are written here by hand, so an address or a login can never end up in one.
-    let mut answer = r.header("cookie", login.cookie).send().await.map_err(|e| {
+    if let Some(cookie) = cookie {
+        r = r.header("cookie", cookie);
+    }
+    let mut answer = r.send().await.map_err(|e| {
         if e.is_timeout() { "It took too long to answer." } else { "It couldn't be reached. Are you online?" }.to_string()
     })?;
     if !answer.status().is_success() {
@@ -249,12 +261,13 @@ mod tests {
     #[test]
     fn sweeps_only_folders_without_a_login() {
         let d = std::env::temp_dir().join(format!("lodest4r-sweep-{}", std::process::id()));
-        for f in ["keep", "gone"] {
+        for f in ["keep", "more", "gone"] {
             std::fs::create_dir_all(folder(&d, f)).unwrap();
         }
         std::fs::write(d.join("logins").join("keep.bin"), "x").unwrap();
+        std::fs::write(d.join("logins").join("more-account.bin"), "x").unwrap();
         sweep(&d);
-        assert!(folder(&d, "keep").exists() && !folder(&d, "gone").exists());
+        assert!(folder(&d, "keep").exists() && folder(&d, "more").exists() && !folder(&d, "gone").exists());
         std::fs::remove_dir_all(d).unwrap();
     }
 }

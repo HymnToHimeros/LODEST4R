@@ -18,6 +18,11 @@ export function Pulls({ game }: { game: Game }) {
           {p.banners.map((x) => <button key={x.id} type="button" aria-pressed={x === b} onClick={() => choose(x.id)}>{x.name}</button>)}
         </div>
       )}
+      {p.running && p.running.length > 0 && (
+        <Panel title="Running now" wide>
+          <ul class="rows">{p.running.map((r) => <li key={r.name + r.prizes.join()}><span>{r.prizes.join(", ") || r.name}<small>{r.name}</small></span><strong>{r.ends}</strong></li>)}</ul>
+        </Panel>
+      )}
       <div class="panels" key={b.id}>
         <Counter game={game} b={b} />
         <Panel title="What you've saved">
@@ -39,12 +44,12 @@ export function Pulls({ game }: { game: Game }) {
           </dl>
         </Panel>
         {b.last && (
-          <Panel title={`Your last ${b.prize}s`} wide>
+          <Panel title={`Your last ${b.prize}s`} side={b.kept === undefined ? undefined : `${b.kept.toLocaleString("en-GB")} ${word(p, b.kept)} on record`} wide>
             <ul class="last">
-              {b.last.map((l) => (
-                <li key={l.name + l.pulls}>
+              {b.last.map((l, i) => (
+                <li key={i}>
                   <span>{l.name}{l.won === false && <small>not the featured one</small>}</span>
-                  <span class="track" style={{ "--at": l.pulls / b.hard }} /><strong>{l.pulls}</strong>
+                  <span class="track" style={{ "--at": l.pulls / b.hard }} /><strong>{l.pulls}{l.least && "+"}</strong>
                 </li>
               ))}
             </ul>
@@ -66,6 +71,13 @@ function Counter({ game, b }: { game: Game; b: Banner }) {
       <p class="huge">{b.since}<span>{word(content.pulls!, b.since)} since the last {b.prize}</span></p>
       <Pity game={game} banner={b} />
       <p class="scale">{b.soft !== undefined && `Better odds from about ${b.soft}, `}certain at {b.hard}</p>
+      {b.other && (
+        <div class="ask">
+          <p>Your history says <strong>{b.other.since}</strong>{b.other.sure !== undefined && `, and the next one ${b.other.sure ? "is" : "isn't"} guaranteed`}. You typed something else, so nothing was replaced.</p>
+          <button type="button" onClick={() => act.settlePity(b.id, "import")}>Use the history</button>
+          <button type="button" class="quiet" onClick={() => act.settlePity(b.id, "mine")}>Keep mine</button>
+        </div>
+      )}
       {asking === "" && (
         <div class="steps">
           <button type="button" onClick={() => act.setPity(b.id, b.since + 1)}>+1</button>

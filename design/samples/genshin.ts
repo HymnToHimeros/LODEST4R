@@ -30,6 +30,16 @@ export const content: GameContent = {
     areas: [{ name: "Natlan", share: 0.42, pulls: 21 }, { name: "Fontaine", share: 0.71, pulls: 14 }, { name: "Sumeru", share: 0.86, pulls: 9 }, { name: "Inazuma", share: 0.95, pulls: 3 }],
     events: [{ name: "Main version event", ends: "9 days left", pulls: 6 }, { name: "Combat event", ends: "4 days left", pulls: 3 }, { name: "Web event", ends: "2 days left", pulls: 2 }],
   },
+  roster: {
+    one: "Character", many: "Characters", gear: "Weapon", pieces: "Artifacts", skills: "Talents", maxLevel: 100, maxRank: 6,
+    people: [
+      { id: "a", name: "Main damage", rarity: 5, level: 90, rank: "C1", kind: "Pyro, Polearm", tone: "#e0714f", gear: { name: "Sample spear", note: "Level 90, R1, 5 stars" }, skills: [{ name: "Normal attack", level: 10 }, { name: "Skill", level: 10 }, { name: "Burst", level: 8 }], sets: ["4 of Sample Set"],
+        pieces: ["Flower", "Plume", "Sands", "Goblet", "Circlet"].map((slot, i) => ({ slot, name: `Sample ${slot}`, level: 20, main: ["HP 4,780", "ATK 311", "HP 46.6%", "Pyro DMG 46.6%", "CRIT Rate 31.1%"][i]!, subs: ["CRIT DMG 21.0%", "ATK 5.8%", "Energy Recharge 11.0%", "DEF 23"] })) },
+      { id: "b", name: "Off-field damage", rarity: 4, level: 80, rank: "C6", kind: "Hydro, Sword", tone: "#4aa6dc", skills: [], sets: [], pieces: [] },
+      { id: "c", name: "Support", rarity: 4, level: 80, rank: "C4", kind: "Anemo, Catalyst", tone: "#5fc9ab", skills: [], sets: [], pieces: [] },
+      { id: "d", name: "Shield", rarity: 5, level: 70, rank: "C0", kind: "Geo, Polearm", tone: "#d9ae4f", skills: [], sets: [], pieces: [] },
+    ],
+  },
   leaksOn: true,
   leaks: [
     { version: "Next version", when: "in about 5 weeks", items: [{ name: "New 5-star character", kind: "Cryo, sword", note: "Fights off the field, sample text." }, { name: "Returning 5-star", kind: "Second half", note: "Rerun with their own weapon, sample text." }] },

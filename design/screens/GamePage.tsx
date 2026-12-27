@@ -3,11 +3,12 @@ import { Backlog } from "./Backlog";
 import { Leaks } from "./Leaks";
 import { Scene, useKept } from "./parts";
 import { Pulls } from "./Pulls";
+import { Roster } from "./Roster";
 import { Team } from "./Team";
 import { Today } from "./Today";
 import type { Game } from "./types";
 
-const PAGES = { today: Today, pulls: Pulls, team: Team, backlog: Backlog, leaks: Leaks };
+const PAGES = { today: Today, pulls: Pulls, roster: Roster, team: Team, backlog: Backlog, leaks: Leaks };
 type PageId = keyof typeof PAGES;
 
 /** The frame every game shares: its scene, its name and the pages it has. */
@@ -16,6 +17,7 @@ export function GamePage({ game, children }: { game: Game; children?: ComponentC
   const names: Partial<Record<PageId, string>> = {
     today: "Today",
     ...(c.pulls && { pulls: c.pulls.many }),
+    ...(c.roster && { roster: c.roster.many }),
     ...(c.team && { team: "Team" }),
     ...(c.backlog && { backlog: "Backlog" }),
     leaks: "Leaks",

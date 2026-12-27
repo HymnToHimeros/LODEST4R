@@ -19,13 +19,15 @@ export interface Host {
   setTitles(titles: string[], onDesktop: boolean): Promise<void>;
   setHotkeys(keys: Settings["hotkeys"]): Promise<void>;
   /** Opens the website in this login's own browser window. */
-  openLogin(key: string, plan: LoginPlan): Promise<void>;
+  openLogin(browser: string, plan: LoginPlan): Promise<void>;
   /** Is someone signed in there by now? Locks a new login away. */
-  lookLogin(key: string, plan: LoginPlan): Promise<"closed" | "waiting" | "same" | "new">;
+  lookLogin(browser: string, key: string, plan: LoginPlan): Promise<"closed" | "waiting" | "same" | "new">;
   closeLogin(): Promise<void>;
   /** Asks a website with the stored login. Gives back only the answer. */
   ask(key: string, a: Ask): Promise<string>;
   forgetLogin(key: string): Promise<void>;
+  /** Erases everything the login's own browser remembers. */
+  forgetBrowser(browser: string): Promise<void>;
 }
 
 /** Holds the current state, saves every change, and copes with two windows changing it at once. */

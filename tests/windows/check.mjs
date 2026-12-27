@@ -102,8 +102,28 @@ try {
   shot("10-closed");
   const said = (await main.locator(".notice").allTextContents()).join(" ");
   check("it says why nothing was switched on", said.includes("closed before"), said);
-  await main.evaluate(() => window.__TAURI_INTERNALS__.invoke("login_forget", { key: "genshin-main_hoyolab" }));
-  check("the login and its browser are erased", !existsSync(join(home, "logins", "genshin-main_hoyolab")) && !existsSync(join(home, "logins", "genshin-main_hoyolab.bin")));
+
+  // The wish history needs more cookies and saves them apart. Its own website must be asked without them.
+  await main.locator(".connection", { hasText: "Wish history" }).getByText("Turn on…").click();
+  await main.click("text=I understand, turn it on");
+  const again = await connect(join(home, "logins", "genshin-main_hoyolab"));
+  await wait(6000);
+  await again.contexts()[0].addCookies(["cookie_token_v2", "account_mid_v2", "account_id_v2", "ltoken_v2", "ltuid_v2", "ltmid_v2"].map((name) => ({ name, value: "1", domain: ".hoyolab.com", path: "/", secure: true, httpOnly: true })));
+  await wait(6000);
+  const history = (ask) => main.evaluate((ask) => window.__TAURI_INTERNALS__.invoke("login_ask", { key: "genshin-main_hoyolab-account", ask }).catch((e) => `refused: ${e}`), ask);
+  const key = await history({ method: "POST", url: "https://api-account-os.hoyoverse.com/binding/api/genAuthKeyByCookieToken", headers: { "content-type": "application/json" }, body: JSON.stringify({ game_uid: "700000001", region: "os_euro", game_biz: "hk4e_global", auth_appid: "webview_gacha" }) });
+  check("a made-up login gets no key to a wish history", key.includes("-100"), key);
+  const list = await history({ method: "GET", url: "https://public-operation-hk4e-sg.hoyoverse.com/gacha_info/api/getGachaLog?authkey_ver=1&authkey=x&lang=en&game_biz=hk4e_global&gacha_type=301&size=20&end_id=0", headers: {} });
+  check("the wish history website can be asked", list.includes("authkey"), list);
+  await main.evaluate(() => window.__TAURI_INTERNALS__.invoke("login_close"));
+  await wait(3500);
+
+  await main.evaluate(async () => {
+    const { invoke } = window.__TAURI_INTERNALS__;
+    for (const key of ["genshin-main_hoyolab", "genshin-main_hoyolab-account"]) await invoke("login_forget", { key });
+    await invoke("browser_forget", { browser: "genshin-main_hoyolab" });
+  });
+  check("the login and its browser are erased", !existsSync(join(home, "logins", "genshin-main_hoyolab")) && ["genshin-main_hoyolab.bin", "genshin-main_hoyolab-account.bin"].every((f) => !existsSync(join(home, "logins", f))));
 } catch (e) {
   log(e);
   problems.push("the check itself broke");

@@ -7,6 +7,7 @@ import { connectionModule } from "./catalog";
 
 type Find = (id: string) => Connection | undefined;
 const loginKey = (account: Account, loginId: string) => `${account.id}_${loginId}`;
+const wait = (ms: number) => new Promise<unknown>((r) => setTimeout(r, ms));
 
 /** Runs the connections a person switched on. It knows no game and no website by name. */
 export class Connector {
@@ -20,20 +21,20 @@ export class Connector {
   private host: Host;
   private find: Find;
 
-  constructor(store: Store, host: Host, find: Find = connectionModule, private pause = () => new Promise<unknown>((r) => setTimeout(r, 1500))) {
+  constructor(store: Store, host: Host, find: Find = connectionModule, private pause = wait) {
     this.store = store;
     this.host = host;
     this.find = find;
   }
 
-  /** Another connection of this account that already uses the same login. */
-  private sharing(state: AppState, pack: GamePack, account: Account, id: string) {
-    const login = this.find(id)?.login?.id;
-    return pack.connections.some((c) => c.id !== id && isOn(state, account.id, c.id) && login !== undefined && this.find(c.id)?.login?.id === login);
+  /** Another connection of this account that already uses the same saved login, or at least the same browser. */
+  private sharing(state: AppState, pack: GamePack, account: Account, id: string, what: "part" | "id") {
+    const login = this.find(id)?.login?.[what];
+    return pack.connections.some((c) => c.id !== id && isOn(state, account.id, c.id) && login !== undefined && this.find(c.id)?.login?.[what] === login);
   }
 
-  private mine(pack: GamePack, account: Account, loginId: string) {
-    return pack.connections.filter((c) => isOn(this.store.state, account.id, c.id) && this.find(c.id)?.login?.id === loginId);
+  private mine(pack: GamePack, account: Account, part: string) {
+    return pack.connections.filter((c) => isOn(this.store.state, account.id, c.id) && this.find(c.id)?.login?.part === part);
   }
 
   private wrong(account: Account, id: string, what: { text: string; signIn: boolean } | null) {
@@ -47,8 +48,8 @@ export class Connector {
   async turnOn(pack: GamePack, account: Account, id: string) {
     const c = this.find(id);
     if (!c) throw new Error("This version of LODEST4R doesn't include it.");
-    const broken = c.login && this.mine(pack, account, c.login.id).some((x) => this.trouble.get(`${account.id}/${x.id}`)?.signIn);
-    if (c.login && (broken || !this.sharing(this.store.state, pack, account, id)) && !(await this.window(account, c.login, false))) throw new Error("The window was closed before you were signed in.");
+    const broken = c.login && this.mine(pack, account, c.login.part).some((x) => this.trouble.get(`${account.id}/${x.id}`)?.signIn);
+    if (c.login && (broken || !this.sharing(this.store.state, pack, account, id, "part")) && !(await this.window(account, c.login, false))) throw new Error("The window was closed before you were signed in.");
     await this.store.do({ do: "connect", accountId: account.id, connectionId: id, warningAccepted: true });
     this.wrong(account, id, null);
     this.next.delete(`${account.id}/${id}`);
@@ -60,23 +61,27 @@ export class Connector {
     if (!login) return;
     const signIn = this.trouble.get(`${account.id}/${id}`)?.signIn ?? false;
     if (!(await this.window(account, login, !signIn))) return;
-    for (const c of this.mine(pack, account, login.id)) await this.run(pack, account, c.id).catch((e: Error) => this.store.say(`${c.name}: ${e.message}`));
+    for (const c of this.mine(pack, account, login.part)) await this.run(pack, account, c.id).catch((e: Error) => this.store.say(`${c.name}: ${e.message}`));
   }
 
   /** Waits at the website's window until a login works. With `stay` the person closes the window. */
   private async window(account: Account, login: LoginPlan, stay: boolean): Promise<boolean> {
     if (this.signingIn) throw new Error("A sign-in window is already open. Close it first.");
     this.signingIn = true;
-    const key = loginKey(account, login.id);
+    const key = loginKey(account, login.part);
+    const browser = loginKey(account, login.id);
     try {
-      await this.host.openLogin(key, login);
+      await this.host.openLogin(browser, login);
       let good = false;
       // A saved login that no longer works must not count as signed in, so each one is tried on the website once.
       let tried = false;
+      let looks = 0;
       for (;;) {
-        await this.pause();
-        const now = await this.host.lookLogin(key, login);
+        await this.pause(1500);
+        const now = await this.host.lookLogin(browser, key, login);
         if (now === "closed") return good;
+        // Signed in from before, but the website no longer holds everything this needs.
+        if (now === "waiting" && ++looks === 20) this.store.say(`Still waiting for the ${login.name} sign-in. If you are already signed in there, log out in that window and sign in again.`);
         if (now === "waiting" || (now === "same" && tried)) continue;
         try {
           good = await login.works((a) => this.host.ask(key, a));
@@ -94,14 +99,20 @@ export class Connector {
 
   async turnOff(pack: GamePack, account: Account, id: string) {
     const login = this.find(id)?.login;
-    if (login && !this.sharing(this.store.state, pack, account, id)) await this.host.forgetLogin(loginKey(account, login.id));
+    const { state } = this.store;
+    if (login && !this.sharing(state, pack, account, id, "part")) await this.host.forgetLogin(loginKey(account, login.part));
+    if (login && !this.sharing(state, pack, account, id, "id")) await this.host.forgetBrowser(loginKey(account, login.id));
     await this.store.do({ do: "disconnect", accountId: account.id, connectionId: id });
     this.wrong(account, id, null);
   }
 
   /** Erases every login of a game that is being taken out. */
   async forgetAll(pack: GamePack, accounts: Account[]) {
-    for (const a of accounts) for (const id of new Set(pack.connections.flatMap((c) => this.find(c.id)?.login?.id ?? []))) await this.host.forgetLogin(loginKey(a, id));
+    const logins = pack.connections.flatMap((c) => this.find(c.id)?.login ?? []);
+    for (const a of accounts) {
+      for (const part of new Set(logins.map((l) => l.part))) await this.host.forgetLogin(loginKey(a, part));
+      for (const id of new Set(logins.map((l) => l.id))) await this.host.forgetBrowser(loginKey(a, id));
+    }
   }
 
   async run(pack: GamePack, account: Account, id: string) {
@@ -112,13 +123,14 @@ export class Connector {
     this.busy.add(key);
     this.next.set(key, Date.now() + c.everyMinutes * 60_000);
     try {
-      const got = await c.run(pack, account.server, (a) => {
+      const { pulls } = this.store.state.data[account.id] ?? {};
+      const got = await c.run({ pack, server: account.server, pause: this.pause, newest: (b) => pulls?.[b]?.at(-1)?.[0], ask: (a) => {
         if (!c.login) throw new Error("This connection has no login to ask with.");
-        return this.host.ask(loginKey(account, c.login.id), a).catch((e: Error) => {
+        return this.host.ask(loginKey(account, c.login.part), a).catch((e: Error) => {
           // This is how the Windows side ends its message when the saved login is missing or damaged.
           throw e.message.endsWith("Sign in again.") ? new NeedsPerson(e.message, "sign in") : e;
         });
-      });
+      } });
       // Switched off while it was asking: the answer no longer counts.
       if (!isOn(this.store.state, account.id, id)) return;
       if (got.server) {
@@ -128,6 +140,8 @@ export class Connector {
       }
       await this.store.do(
         ...(got.stamina ?? []).map((r) => ({ do: "importStamina" as const, accountId: account.id, ...r })),
+        ...Object.entries(got.pulls ?? {}).map(([banner, records]) => ({ do: "importPulls" as const, accountId: account.id, banner, records })),
+        ...(got.about ? [{ do: "importAbout" as const, accountId: account.id, about: got.about }] : []),
         ...(got.done ?? []).map((r) => ({ do: "importDone" as const, accountId: account.id, ...r })),
       );
       this.wrong(account, id, null);

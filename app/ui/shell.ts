@@ -12,11 +12,12 @@ export const shellHost: Host = {
   onOtherSave: (cb) => void listen("state-changed", cb),
   setTitles: (titles, onDesktop) => invoke("set_titles", { titles, onDesktop }),
   setHotkeys: (keys) => invoke<void>("set_hotkeys", { keys }).catch(fail),
-  openLogin: (key, plan) => invoke<void>("login_open", { key, page: plan.page }).catch(fail),
-  lookLogin: (key, plan) => invoke<"closed" | "waiting" | "same" | "new">("login_look", { key, page: plan.page, hosts: plan.hosts, cookies: plan.cookies }).catch(fail),
+  openLogin: (browser, plan) => invoke<void>("login_open", { browser, page: plan.page }).catch(fail),
+  lookLogin: (browser, key, plan) => invoke<"closed" | "waiting" | "same" | "new">("login_look", { browser, key, page: plan.page, hosts: plan.hosts, open: plan.open ?? [], cookies: plan.cookies }).catch(fail),
   closeLogin: () => invoke<void>("login_close").catch(fail),
   ask: (key, a) => invoke<string>("login_ask", { key, ask: a }).catch(fail),
   forgetLogin: (key) => invoke<void>("login_forget", { key }).catch(fail),
+  forgetBrowser: (browser) => invoke<void>("browser_forget", { browser }).catch(fail),
 };
 
 export const overlayMode = {

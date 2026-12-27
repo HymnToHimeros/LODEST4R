@@ -1,4 +1,4 @@
-import type { GamePack } from "./types";
+import type { About, GamePack, PullRecord } from "./types";
 
 /** A question for a website. The shell adds the login itself, so nothing here ever sees it. */
 export interface Ask {
@@ -10,14 +10,18 @@ export interface Ask {
 
 /** How a person signs in, and where that login may be sent. Fixed when the login is stored. */
 export interface LoginPlan {
-  /** Connections with the same id share one login. */
+  /** Connections with the same id share one browser window, so signing in once is enough. */
   id: string;
+  /** Names what is saved from it. Connections that need more of the login than others save it apart, under a name of their own. */
+  part: string;
   /** The website's name, for buttons and messages. */
   name: string;
   /** The company's own page. It asks people to sign in, and shows the settings that matter once they are. */
   page: string;
   /** The only websites this login is ever sent to. */
   hosts: string[];
+  /** Websites that may be asked without the login. */
+  open?: string[];
   /** Sets of cookies. Any one complete set proves someone is signed in. */
   cookies: string[][];
   /** Asks the website whether the login really works. */
@@ -29,8 +33,21 @@ export interface Reading {
   stamina?: { staminaId: string; value: number; at: number }[];
   /** Things already done, to be ticked. Never unticks anything. */
   done?: { itemId: string; count: number }[];
+  /** New pulls by banner. */
+  pulls?: Record<string, PullRecord[]>;
+  about?: About;
   /** The server the account turned out to be on, if it isn't the one that was picked. */
   server?: string;
+}
+
+export interface Job {
+  pack: GamePack;
+  server: string;
+  ask: (a: Ask) => Promise<string>;
+  /** Waits a moment, so a website isn't asked too fast. */
+  pause: (ms: number) => Promise<unknown>;
+  /** The newest pull already saved for a banner. */
+  newest: (banner: string) => string | undefined;
 }
 
 export interface Connection {
@@ -42,7 +59,7 @@ export interface Connection {
   everyMinutes: number;
   /** No need to run while this item is ticked. */
   untilDone?: string;
-  run(pack: GamePack, server: string, ask: (a: Ask) => Promise<string>): Promise<Reading>;
+  run(job: Job): Promise<Reading>;
 }
 
 /** Only the person can fix this. Trying again by itself would not help. */

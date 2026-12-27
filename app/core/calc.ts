@@ -1,4 +1,4 @@
-import type { BannerDef, ChecklistDef, CounterDef, ResetDef, StaminaDef, StaminaEntry } from "./types";
+import type { BannerDef, ChecklistDef, CounterDef, ResetDef, StaminaDef, StaminaEntry, PullRecord } from "./types";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -95,4 +95,33 @@ export function duration(ms: number): string {
   if (d) return `${d}d ${h}h`;
   if (h) return `${h}h ${m % 60}m`;
   return `${m}m`;
+}
+
+/** Pull numbers are too long for ordinary numbers, but a longer one is always later. */
+const later = (a: PullRecord, b: PullRecord) => a[0].length - b[0].length || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+
+/** Adds new pulls to the old ones without counting any twice, oldest first. */
+export function mergePulls(old: PullRecord[], more: PullRecord[]): PullRecord[] {
+  return [...new Map([...old, ...more].map((r) => [r[0], r])).values()].sort(later);
+}
+
+/** Every prize of the counted kind, with how many pulls it took and whether it was the one people were after. */
+export function prizes(c: CounterDef, all: PullRecord[]): { name: string; at: number; pulls: number; won?: boolean }[] {
+  const out: ReturnType<typeof prizes> = [];
+  let since = 0;
+  for (const [, at, name, rarity] of all) {
+    since++;
+    if (rarity !== (c.rarity ?? 5)) continue;
+    out.push({ name, at, pulls: since, ...(c.featured?.standard && { won: !c.featured.standard.includes(name) }) });
+    since = 0;
+  }
+  return out;
+}
+
+/** Where a counter stands according to the pull history. */
+export function countOf(c: CounterDef, all: PullRecord[]): { since: number; sure?: boolean } {
+  const got = prizes(c, all);
+  const last = got.at(-1);
+  const since = Math.min(c.hard - 1, all.length - got.reduce((n, p) => n + p.pulls, 0));
+  return { since, ...(last?.won !== undefined && { sure: !last.won }) };
 }
