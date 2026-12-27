@@ -1,11 +1,11 @@
-import { comesBack, staminaNow } from "./calc";
+import { comesBack, countOf, mergePulls, staminaNow } from "./calc";
 import { checkPack, isNewer } from "./pack";
 import { STYLE_IDS } from "./types";
 import type {
-  Account, AccountData, AppState, CardId, GamePack, Leak, LinkGrant, Settings, StaminaEntry,
+  About, Account, AccountData, AppState, CardId, GamePack, Leak, LinkGrant, Owned, PullRecord, Settings, StaminaEntry,
 } from "./types";
 
-export const emptyData = (): AccountData => ({ stamina: {}, checks: {}, counts: {}, counters: {}, guaranteed: {}, wallet: {}, pending: {} });
+export const emptyData = (): AccountData => ({ stamina: {}, checks: {}, counts: {}, counters: {}, guaranteed: {}, wallet: {}, pending: {}, pulls: {}, about: {}, aboutAt: {}, counted: {}, countPending: {} });
 
 export function newState(): AppState {
   return {
@@ -47,6 +47,13 @@ export type Action =
   | { do: "spendStamina"; accountId: string; staminaId: string; amount: number }
   | { do: "importStamina"; accountId: string; staminaId: string; value: number; at: number }
   | { do: "importDone"; accountId: string; itemId: string; count: number }
+  | { do: "importPulls"; accountId: string; banner: string; records: PullRecord[] }
+  | { do: "settleCounter"; accountId: string; key: string; take: "mine" | "import" }
+  | { do: "importAbout"; accountId: string; about: About }
+  | { do: "addOwned"; accountId: string; owned: Omit<Owned, "typed"> }
+  | { do: "removeOwned"; accountId: string; id: string }
+  | { do: "setArea"; accountId: string; name: string; share: number }
+  | { do: "removeArea"; accountId: string; id: string }
   | { do: "settlePending"; accountId: string; staminaId: string; take: "mine" | "import" }
   | { do: "check"; accountId: string; itemId: string; count: number }
   | { do: "setCounter"; accountId: string; key: string; pulls: number }
@@ -198,16 +205,78 @@ export function act(old: AppState, a: Action, now: number): AppState {
       }
       break;
     }
-    case "setCounter":
-      data(a.accountId).counters[a.key] = Math.max(0, Math.round(a.pulls));
+    case "importPulls": {
+      const d = data(a.accountId);
+      const banner = packOf(a.accountId)?.banners.find((b) => b.id === a.banner);
+      if (!banner) return old;
+      const all = (d.pulls[a.banner] = mergePulls(d.pulls[a.banner] ?? [], a.records));
+      if (!all.length) break;
+      for (const c of banner.counters) {
+        const key = `${banner.id}/${c.id}`;
+        const found = countOf(c, all);
+        const typed = d.counters[key] !== undefined && !d.counted[key];
+        const same = d.counters[key] === found.since && (found.sure === undefined || found.sure === (d.guaranteed[key] ?? false));
+        if (typed && !same) d.countPending[key] = found;
+        else useCount(d, key, found);
+      }
       break;
-    case "setGuarantee":
-      data(a.accountId).guaranteed[a.key] = a.on;
+    }
+    case "settleCounter": {
+      const d = data(a.accountId);
+      const found = d.countPending[a.key];
+      if (found && a.take === "import") useCount(d, a.key, found);
+      delete d.countPending[a.key];
       break;
+    }
+    case "importAbout": {
+      const d = data(a.accountId);
+      for (const k of Object.keys(a.about) as (keyof About)[]) d.aboutAt[k] = now;
+      // Whatever was typed in by hand stays, and wins over the same one from outside.
+      const { owned, areas } = d.about;
+      d.about = { ...d.about, ...a.about };
+      if (a.about.owned) d.about.owned = keepTyped(owned, a.about.owned);
+      if (a.about.areas) d.about.areas = keepTyped(areas, a.about.areas);
+      break;
+    }
+    case "addOwned": {
+      const d = data(a.accountId);
+      d.about.owned = keepTyped([{ ...a.owned, typed: true }], d.about.owned ?? []);
+      break;
+    }
+    case "setArea": {
+      const d = data(a.accountId);
+      const old = d.about.areas?.find((x) => sameName(x, a));
+      d.about.areas = keepTyped([{ id: `typed-${a.name.toLowerCase()}`, ...old, name: a.name, share: Math.min(1, Math.max(0, a.share)), typed: true }], d.about.areas ?? []);
+      break;
+    }
+    case "removeArea": {
+      const d = data(a.accountId);
+      d.about.areas = (d.about.areas ?? []).filter((o) => o.id !== a.id || !o.typed);
+      break;
+    }
+    case "removeOwned": {
+      const d = data(a.accountId);
+      d.about.owned = (d.about.owned ?? []).filter((o) => o.id !== a.id || !o.typed);
+      break;
+    }
+    case "setCounter": {
+      const d = data(a.accountId);
+      d.counters[a.key] = Math.max(0, Math.round(a.pulls));
+      typedCount(d, a.key);
+      break;
+    }
+    case "setGuarantee": {
+      const d = data(a.accountId);
+      d.guaranteed[a.key] = a.on;
+      d.counters[a.key] ??= 0;
+      typedCount(d, a.key);
+      break;
+    }
     case "hit": {
       const d = data(a.accountId);
       d.counters[a.key] = 0;
       d.guaranteed[a.key] = !a.featured;
+      typedCount(d, a.key);
       break;
     }
     case "setWallet":
@@ -241,6 +310,27 @@ export function act(old: AppState, a: Action, now: number): AppState {
   }
   s.rev = old.rev + 1;
   return s;
+}
+
+const sameName = (a: { name: string }, b: { name: string }) => a.name.toLowerCase() === b.name.toLowerCase();
+
+/** The typed ones from `old`, then everything from `fresh` that wasn't typed. */
+function keepTyped<T extends { name: string; typed?: true }>(old: T[] = [], fresh: T[]): T[] {
+  const mine = old.filter((o) => o.typed);
+  return [...mine, ...fresh.filter((f) => !mine.some((m) => sameName(m, f)))];
+}
+
+function useCount(d: AccountData, key: string, found: { since: number; sure?: boolean }) {
+  d.counters[key] = found.since;
+  if (found.sure !== undefined) d.guaranteed[key] = found.sure;
+  d.counted[key] = true;
+  delete d.countPending[key];
+}
+
+/** From here on this counter is the person's own. */
+function typedCount(d: AccountData, key: string) {
+  delete d.counted[key];
+  delete d.countPending[key];
 }
 
 export const isOn = (s: AppState, accountId: string, connectionId: string) =>

@@ -4,7 +4,7 @@ import type { Connection } from "../../app/core/connection";
 const practice: Connection = {
   id: "practice-login",
   everyMinutes: 10,
-  async run(pack) {
+  async run({ pack }) {
     return {
       stamina: pack.stamina.slice(0, 1).map((s) => ({ staminaId: s.id, value: Math.floor(s.cap * (0.2 + Math.random() * 0.6)), at: Date.now() })),
     };

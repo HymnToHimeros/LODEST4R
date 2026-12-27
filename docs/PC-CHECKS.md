@@ -22,4 +22,6 @@ These need a PC and your own HoYoLAB account.
 11. **Your own number wins.** Type a different Resin number and press "Update now". The app should ask which one to keep.
 12. **HoYoLAB any time.** "Open HoYoLAB" next to Live Resin opens the same window again, on the page with the Real-Time Notes switch.
 13. **Check-in.** Turn on Daily check-in. It should not ask you to sign in again. HoYoLAB's website should then show today as collected.
-14. **It forgets.** Turn both off, then turn one on again. It should ask you to sign in.
+14. **Wish history.** Turn it on. The window may open for a moment and close by itself. The Wishes page should list your last 5-stars, and the counter should match the game's own history. If the window stays open and nothing happens, sign out of HoYoLAB in it and sign in again.
+15. **Characters, exploration and events.** Turn it on and compare a character, an area's percent and an event with the game.
+16. **It forgets.** Turn everything off, then turn one on again. It should ask you to sign in.

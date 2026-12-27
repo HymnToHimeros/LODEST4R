@@ -52,7 +52,29 @@ export interface Banner {
   mostCost: string;
   pays: { id: string; name: string; have: number }[];
   note?: string;
-  last?: { name: string; pulls: number; won?: boolean }[];
+  /** `least` marks one whose count began before the history does. */
+  last?: { name: string; pulls: number; won?: boolean; least?: boolean }[];
+  /** How many pulls the history holds. */
+  kept?: number;
+  /** The history says something else than what was typed. */
+  other?: { since: number; sure?: boolean };
+}
+
+export interface Person {
+  id: string;
+  name: string;
+  rarity: number;
+  level: number;
+  /** Such as "C2". */
+  rank: string;
+  kind: string;
+  tone?: string;
+  gear?: { name: string; note: string };
+  skills: { name: string; level: number }[];
+  /** Such as "4 of Some Set". */
+  sets: string[];
+  pieces: { slot: string; name: string; level: number; main: string; subs: string[] }[];
+  typed?: boolean;
 }
 
 /** What the screens show. A part that is missing simply isn't drawn. */
@@ -68,7 +90,7 @@ export interface GameContent {
   lists: { name: string; ends: string; items: Item[] }[];
   timers: { name: string; left: string; share: number }[];
   trials?: { name: string; ends: string; done: number; of: number; unit: string }[];
-  pulls?: { one: string; many: string; banners: Banner[] };
+  pulls?: { one: string; many: string; banners: Banner[]; running?: { name: string; ends: string; prizes: string[] }[] };
   team?: {
     score: number;
     name: string;
@@ -78,7 +100,17 @@ export interface GameContent {
     helper?: string;
     others: { name: string; score: number }[];
   };
-  backlog?: { pulls: number; parts: { name: string; pulls: number }[]; areas: { name: string; share: number; pulls: number }[]; events: { name: string; ends: string; pulls: number }[] };
+  backlog?: {
+    /** Null when nothing is known yet. */
+    pulls: number | null;
+    /** What `pulls` counts. */
+    what?: string;
+    parts: { name: string; pulls: number }[];
+    areas: { id?: string; name: string; share: number; note?: string; pulls?: number; typed?: boolean }[];
+    events: { name: string; ends: string; pulls?: number; worth?: string }[];
+    read?: string;
+  };
+  roster?: { one: string; many: string; gear: string; pieces: string; skills: string; maxLevel: number; maxRank: number; people: Person[]; read?: string };
   leaksOn: boolean;
   leaks: { version: string; when?: string; items: { name: string; kind: string; note: string; source?: string }[] }[];
   next: { hours: number; time: string; what: string }[];
@@ -94,6 +126,11 @@ export interface Actions {
   gotOne(banner: string, featured: boolean): void;
   setSure(banner: string, on: boolean): void;
   save(currency: string, amount: number): void;
+  settlePity(banner: string, take: "import" | "mine"): void;
+  addPerson(p: { name: string; rarity: number; level: number; rank: number }): void;
+  dropPerson(id: string): void;
+  setArea(name: string, percent: number): void;
+  dropArea(id: string): void;
   showLeaks(on: boolean): void;
 }
 

@@ -30,6 +30,7 @@ const host: Host = {
   openLogin: async () => { throw new Error("Signing in only works in the Windows app."); },
   ask: async () => { throw new Error("This only works in the Windows app."); },
   forgetLogin: async () => {},
+  forgetBrowser: async () => {},
 };
 
 const store = new Store(host);

@@ -134,6 +134,34 @@
 .energy .inline { justify-content: center; }
 .energy .ask { justify-content: center; }
 
+/* Forms with a few boxes */
+.boxes { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-top: 18px; }
+.boxes > div { flex: 1 1 84px; min-width: 0; }
+.boxes > .long { flex: 3 1 190px; }
+.app .boxes label { display: block; margin-bottom: 6px; font-size: 14px; color: var(--soft); }
+.app .boxes input, .app .find { width: 100%; }
+
+.page > .panel + .panels { margin-top: 16px; }
+
+/* Characters */
+.roster { display: grid; gap: 16px; }
+.people { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 12px; }
+.app button.person { display: grid; width: 100%; height: 100%; min-height: 150px; padding: 18px; grid-template-rows: auto auto 1fr; text-align: start; border-radius: calc(var(--r) * .7); border: 1px solid color-mix(in srgb, var(--tone, var(--hair-2)) 34%, var(--hair)); background: radial-gradient(130% 90% at 100% 100%, color-mix(in srgb, var(--tone, var(--metal)) 30%, var(--raise)), var(--raise) 72%); color: var(--ink); }
+.person strong { font: 550 17px/1.25 "Hanken Grotesk", sans-serif; overflow-wrap: anywhere; }
+.person small { color: var(--soft); }
+.person span { display: flex; align-items: flex-end; justify-content: space-between; }
+.person b { font: 400 calc(38px * var(--display-size))/.9 var(--display); font-variant-numeric: lining-nums; }
+.person i { font-style: normal; color: var(--soft); }
+.app .panel.person-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 0 24px; background: radial-gradient(90% 150% at 100% 100%, color-mix(in srgb, var(--tone, var(--metal)) 34%, var(--raise)), var(--raise) 78%); }
+.app .person-head h2 { font-size: calc(46px * var(--display-size)); }
+.app .back { margin-bottom: 16px; }
+.app .gear { font-size: 19px; }
+.gear small { display: block; margin-top: 4px; font-size: 14px; color: var(--soft); }
+.pieces { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 22px; margin-top: 14px; }
+.pieces small, .pieces ul { color: var(--soft); font-size: 14px; }
+.pieces strong { display: block; margin: 4px 0 8px; font-weight: 550; }
+.panels > .note.wide { grid-column: 1 / -1; }
+
 /* Team */
 .squad { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 30px; align-items: center; }
 .squad .dial { width: 100%; max-width: 230px; }

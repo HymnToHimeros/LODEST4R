@@ -8,10 +8,11 @@ import { Store, type Host } from "../app/core/host";
 import { act, newState } from "../app/core/state";
 import type { GamePack } from "../app/core/types";
 import { Connector } from "../app/ui/connections";
+import { contentOf } from "../app/ui/content";
 import modules from "../connections/hoyolab";
 import { read } from "../connections/hoyolab/genshin";
 import { md5 } from "../connections/hoyolab/md5";
-import { login, stamp } from "../connections/hoyolab/site";
+import { stamp } from "../connections/hoyolab/site";
 
 const pack = JSON.parse(readFileSync(join(__dirname, "../games/genshin/game.json"), "utf8")) as GamePack;
 const id = "genshin-main";
@@ -19,6 +20,17 @@ const notes = {
   current_resin: 124, max_resin: 200, resin_recovery_time: String(76 * 480 - 180), finished_task_num: 4, total_task_num: 4,
   is_extra_task_reward_received: true, remain_resin_discount_num: 1, resin_discount_num_limit: 3,
 };
+
+/** 45 character wishes, newest first like the real list. The 5-stars are wish 10 and wish 30. */
+let made = 45;
+function wishes(url: string) {
+  const q = new URL(url).searchParams;
+  const all = q.get("gacha_type") === "301" ? Array.from({ length: made }, (_, i) => made - i) : [];
+  const from = q.get("end_id") === "0" ? 0 : all.indexOf(Number(q.get("end_id")) - 1000) + 1;
+  return { retcode: 0, data: { list: all.slice(from, from + 20).map((n) => ({
+    id: String(1000 + n), time: "2026-12-20 12:00:00", name: n === 10 ? "New Star" : n === 30 ? "Qiqi" : "Filler", rank_type: n === 10 || n === 30 ? "5" : "3",
+  })) } };
+}
 
 /** A pretend Windows side and a pretend HoYoLAB. Every answer here is made up. */
 async function setup(answers: Record<string, unknown | unknown[]> = {}, looks: ("closed" | "waiting" | "same" | "new")[] = []) {
@@ -33,15 +45,36 @@ async function setup(answers: Record<string, unknown | unknown[]> = {}, looks: (
     lookLogin: async () => looks.shift() ?? "new",
     closeLogin: async () => void log.push("close"),
     forgetLogin: async (key) => void log.push(`forget ${key}`),
+    forgetBrowser: async (key) => void log.push(`erase ${key}`),
     ask: async (_key, a) => {
       asked.push(a);
-      const name = ["changeDataSwitch", "getUserGameRolesByCookie", "dailyNote", "/info", "/sign"].find((n) => a.url.includes(n))!;
+      const name = ["changeDataSwitch", "getUserGameRolesByCookie", "dailyNote", "/info", "/sign", "genAuthKey", "getGachaLog", "/index", "act_calendar", "character/list", "character/detail"].find((n) => a.url.includes(n))!;
       const fine: Record<string, unknown> = {
         getUserGameRolesByCookie: { retcode: 0, data: { list: [{ game_uid: "1", region: "prod_official_eur", game_biz: "hkrpg_global" }, { game_uid: "800000001", region: "os_asia", game_biz: "hk4e_global" }, { game_uid: "700000001", region: "os_euro", game_biz: "hk4e_global" }] } },
         changeDataSwitch: { retcode: 0 },
         dailyNote: { retcode: 0, data: notes },
         "/info": { retcode: 0, data: { is_sign: false } },
         "/sign": { retcode: 0, data: {} },
+        genAuthKey: { retcode: 0, data: { authkey: "made%2Bup" } },
+        getGachaLog: wishes(a.url),
+        "/index": { retcode: 0, data: { world_explorations: [
+          { id: 2, parent_id: 0, name: "Big place", exploration_percentage: 905 }, { id: 3, parent_id: 2, name: "Small place", exploration_percentage: 400 }, { id: 4, parent_id: 0, name: "Done place", exploration_percentage: 1000 },
+        ] } },
+        act_calendar: { retcode: 0, data: {
+          avatar_card_pool_list: [{ pool_name: "Some Wish", countdown_seconds: 86400, pool_status: 2, avatars: [{ name: "New Star", rarity: 5 }, { name: "Helper", rarity: 4 }] }],
+          act_list: [{ name: "Fair", countdown_seconds: 3600, is_finished: false, reward_list: [{ item_id: 201, num: 420 }, { item_id: 202, num: 9 }] }, { name: "Old fair", countdown_seconds: 3600, is_finished: true, reward_list: [{ item_id: 201, num: 420 }] }],
+          fixed_act_list: [{ name: "Abyss", countdown_seconds: 7200, is_finished: false, tower_detail: { max_star: 36, total_star: 33 } }],
+        } },
+        "character/list": { retcode: 0, data: { list: [{ id: 10 }] } },
+        "character/detail": { retcode: 0, data: {
+          property_map: { 1: { name: "CRIT Rate" }, 2: { name: "ATK" } },
+          list: [{
+            base: { id: 10, name: "New Star", element: "Pyro", rarity: 5, level: 90, actived_constellation_num: 2, weapon_type: 13 },
+            weapon: { name: "Long Spear", rarity: 5, level: 90, affix_level: 1 },
+            relics: ["Flower", "Plume"].map((pos_name, i) => ({ pos: i + 1, pos_name, name: pos_name, rarity: 5, level: 20, set: { name: "Fine Set" }, main_property: { property_type: 2, value: "311" }, sub_property_list: [{ property_type: 1, value: "10.5%", times: 2 }] })),
+            skills: [{ skill_type: 1, name: "Poke", level: 9 }, { skill_type: 2, name: "Passive", level: 1 }],
+          }],
+        } },
       };
       const mine = answers[name];
       return JSON.stringify((Array.isArray(mine) ? mine.shift() : mine) ?? fine[name]);
@@ -144,7 +177,7 @@ describe("HoYoLAB", () => {
     await connector.turnOff(pack, account, "hoyolab-notes");
     expect(log).toEqual([`open ${id}_hoyolab`, "close"]);
     await connector.turnOff(pack, account, "hoyolab-check-in");
-    expect(log).toEqual([`open ${id}_hoyolab`, "close", `forget ${id}_hoyolab`]);
+    expect(log).toEqual([`open ${id}_hoyolab`, "close", `forget ${id}_hoyolab`, `erase ${id}_hoyolab`]);
   });
   it("doesn't take a dead login for a sign-in", async () => {
     const dead = { retcode: -100 };
@@ -188,8 +221,71 @@ describe("HoYoLAB", () => {
       await connector.turnOn(pack, account, c.id);
       await connector.run(pack, account, c.id);
     }
-    for (const a of asked) expect(login.hosts).toContain(new URL(a.url).host);
+    const allowed = modules.flatMap((m) => [...m.login!.hosts, ...(m.login!.open ?? [])]);
+    for (const a of asked) expect(allowed).toContain(new URL(a.url).host);
+    // The pull history needs no login, so it must never be sent one.
+    for (const m of modules) for (const h of m.login!.open ?? []) expect(m.login!.hosts).not.toContain(h);
     expect(pack.connections.every((c) => modules.some((m) => m.id === c.id))).toBe(true);
+  });
+  it("reads the whole wish history once, and only what is new after that", async () => {
+    made = 45;
+    const { connector, account, asked, data, store } = await setup();
+    await connector.turnOn(pack, account, "hoyolab-wishes");
+    await connector.run(pack, account, "hoyolab-wishes");
+    const log = () => asked.filter((a) => a.url.includes("getGachaLog"));
+    expect(new URL(log()[0]!.url).searchParams.get("authkey")).toBe("made+up");
+    expect(log()).toHaveLength(5); // Three pages, and one empty look at each of the other two banners.
+    expect(data().pulls.character).toHaveLength(45);
+    expect(data().pulls.character![0]).toEqual(["1001", Date.UTC(2026, 11, 20, 11), "Filler", 3]);
+    expect(data().counters["character/five"]).toBe(15);
+    expect(data().guaranteed["character/five"]).toBe(true);
+    expect(data().counters["weapon/five"]).toBeUndefined();
+    const banner = () => contentOf(store.state, pack, store.state.accounts[0]!, Date.now()).pulls!.banners[0]!;
+    expect(banner()).toMatchObject({ since: 15, sure: true, kept: 45, last: [{ name: "Qiqi", pulls: 20, won: false }, { name: "New Star", pulls: 10, won: true, least: true }] });
+    made = 48;
+    asked.length = 0;
+    await connector.run(pack, account, "hoyolab-wishes");
+    expect(log()).toHaveLength(3);
+    expect(data().pulls.character).toHaveLength(48);
+    expect(data().counters["character/five"]).toBe(18);
+  });
+  it("asks before the wish history replaces a typed counter", async () => {
+    made = 45;
+    const { connector, account, data, store } = await setup();
+    const key = "character/five";
+    await store.do({ do: "setCounter", accountId: id, key, pulls: 40 });
+    await connector.turnOn(pack, account, "hoyolab-wishes");
+    await connector.run(pack, account, "hoyolab-wishes");
+    expect([data().counters[key], data().countPending[key]]).toEqual([40, { since: 15, sure: true }]);
+    await store.do({ do: "settleCounter", accountId: id, key, take: "import" });
+    expect([data().counters[key], data().guaranteed[key], data().countPending]).toEqual([15, true, {}]);
+    // It came from the history, so the next import may move it.
+    made = 46;
+    await connector.run(pack, account, "hoyolab-wishes");
+    expect(data().counters[key]).toBe(16);
+  });
+  it("keeps the stronger login apart, but the window shared", async () => {
+    const { connector, account, log } = await setup();
+    await connector.turnOn(pack, account, "hoyolab-notes");
+    await connector.turnOn(pack, account, "hoyolab-wishes");
+    log.length = 0;
+    await connector.turnOff(pack, account, "hoyolab-wishes");
+    expect(log).toEqual([`forget ${id}_hoyolab-account`]);
+  });
+  it("fills in characters, areas, events and challenges", async () => {
+    const { connector, account, store } = await setup();
+    await store.do({ do: "addOwned", accountId: id, owned: { id: "t", name: "By Hand", rarity: 4, level: 20, rank: 0 } }, { do: "setArea", accountId: id, name: "done place", share: 0.5 });
+    await connector.turnOn(pack, account, "hoyolab-account");
+    await connector.run(pack, account, "hoyolab-account");
+    const c = contentOf(store.state, pack, store.state.accounts[0]!, Date.now());
+    expect(c.roster!.people.map((p) => p.name)).toEqual(["New Star", "By Hand"]);
+    expect(c.roster!.people[0]).toMatchObject({ rank: "C2", kind: "Pyro, Polearm", sets: ["2 of Fine Set"], skills: [{ name: "Poke", level: 9 }], gear: { name: "Long Spear" } });
+    expect(c.roster!.people[0]!.pieces[0]).toMatchObject({ main: "ATK 311", subs: ["CRIT Rate 10.5%"] });
+    // A typed area stays as typed.
+    expect(c.backlog!.areas).toMatchObject([{ name: "Big place", share: 0.905, note: "Least explored: Small place, 40%" }, { name: "done place", share: 0.5, typed: true }]);
+    expect(c.backlog).toMatchObject({ pulls: 2, events: [{ name: "Fair", worth: "420 Primogems" }] });
+    expect(c.trials).toMatchObject([{ name: "Abyss", done: 33, of: 36 }]);
+    expect(c.pulls!.running).toMatchObject([{ prizes: ["New Star"] }]);
   });
   it("starts switched off", () => {
     expect(act(newState(), { do: "addPack", pack }, 0).connections).toEqual({});

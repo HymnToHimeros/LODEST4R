@@ -56,11 +56,16 @@ export function checkPack(raw: unknown): { pack: GamePack } | { problems: string
     b.counters.every((c) => isBag(c) && isId(c.id) && isText(c.name) && isNum(c.base) && c.base >= 0 && c.base <= 1 &&
       isNum(c.hard) && Number.isInteger(c.hard) && c.hard >= 1 && c.hard <= 1000 &&
       (c.softFrom === undefined || (isNum(c.softFrom) && isNum(c.softStep))) &&
-      (c.featured === undefined || (isBag(c.featured) && isText(c.featured.name) && isNum(c.featured.share) && c.featured.share > 0 && c.featured.share <= 1)) &&
+      (c.featured === undefined || (isBag(c.featured) && isText(c.featured.name) && isNum(c.featured.share) && c.featured.share > 0 && c.featured.share <= 1 && (c.featured.standard === undefined || (Array.isArray(c.featured.standard) && c.featured.standard.every(isText))))) &&
+      (c.rarity === undefined || isNum(c.rarity)) &&
       ["exact", "estimated", "rule of thumb"].includes(c.certainty as string)));
   list("connections", "connection", (c) =>
     ["low", "medium", "high"].includes(c.risk as string) &&
     ["uses", "sentTo", "couldGoWrong", "gives", "instead"].every((k) => isText(c[k])));
+
+  const col = raw.collection;
+  if (col !== undefined && !(isBag(col) && ["one", "many", "rank", "gear", "gearRank", "pieces", "skills"].every((k) => isText(col[k])) && isNum(col.maxLevel) && isNum(col.maxRank) &&
+    isBag(col.tones) && Object.values(col.tones).every((t) => isText(t) && /^#[0-9a-f]{6}$/i.test(t)))) bad.push("The part about characters is incomplete.");
 
   const f = raw.features;
   if (!isBag(f) || !FEATURES.every((k) => ["supported", "manual", "absent"].includes(f[k] as string))) {

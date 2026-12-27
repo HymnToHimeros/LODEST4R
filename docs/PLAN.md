@@ -63,6 +63,7 @@ This covers HoYoLAB (live stamina, daily sign-in), SKPORT for Endfield, Wutherin
 **Step 3: Genshin**
 - Done first, typed in by hand: Resin, timers, checklist, wishes, pity and odds
 - Live Resin through HoYoLAB and the overlay: Himeros tried version 0.2.0 on their PC on 27 December 2026 and says the fixes work. The daily check-in is built too. Next is a test over the real game
+- Version 0.3.0 adds wish history, your characters with weapons and artifacts, exploration, events and the endgame, all through the HoYoLAB sign-in. Not yet tried with a real account
 - Then the rest of the everyday things: live resin with the game closed, daily sign-in, timers, checklist, wish history, pity and odds
 - Then leaks and planning: upcoming characters and banners, saving pulls for them, your collection, what to farm, and the backlog
 - Then the clever parts: team scores, the artifact checker and automatic import

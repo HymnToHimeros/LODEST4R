@@ -48,6 +48,8 @@ export interface ChecklistDef {
 export interface CounterDef {
   id: string;
   name: string;
+  /** How rare the counted prize is, as the game numbers it. Five if missing. */
+  rarity?: number;
   /** Chance per pull, 0 to 1. */
   base: number;
   /** First pull on which the chance starts to rise. */
@@ -56,8 +58,8 @@ export interface CounterDef {
   /** Pull on which it is guaranteed. */
   hard: number;
   certainty: Certainty;
-  /** The one people are after. If another one drops instead, the next is guaranteed to be it. */
-  featured?: { name: string; share: number };
+  /** The one people are after. `standard` lists the prizes that count as a lost chance. If another one drops instead, the next is guaranteed to be it. */
+  featured?: { name: string; share: number; standard?: string[] };
   /** Anything the numbers leave out, in plain words. */
   note?: string;
 }
@@ -69,6 +71,21 @@ export interface BannerDef {
   pays: { currency: string; perPull: number }[];
   /** A game may count several things at once, each with its own guarantee. */
   counters: CounterDef[];
+}
+
+export interface CollectionDef {
+  one: string;
+  many: string;
+  /** A short sign put before the number of copies, such as the C in C6. */
+  rank: string;
+  maxRank: number;
+  maxLevel: number;
+  gear: string;
+  gearRank: string;
+  pieces: string;
+  skills: string;
+  /** A colour for each element. */
+  tones: Record<string, string>;
 }
 
 export type Risk = "low" | "medium" | "high";
@@ -108,6 +125,8 @@ export interface GamePack {
   /** What the game calls a pull, for one and for many. */
   pullWords: [string, string];
   banners: BannerDef[];
+  /** What the game calls the characters people collect, and what belongs to them. Missing if there is nothing to collect. */
+  collection?: CollectionDef;
   connections: ConnectionDef[];
 }
 
@@ -138,7 +157,50 @@ export interface StaminaEntry {
   source: "typed" | "imported";
 }
 
+/** One pull: its number, when it was, what came out and how rare that is. Kept short because there are thousands. */
+export type PullRecord = [id: string, at: number, name: string, rarity: number];
+
+export interface Piece { slot: string; name: string; set: string; rarity: number; level: number; main: [string, string]; subs: [name: string, value: string, rolls: number][] }
+
+export interface Owned {
+  id: string;
+  name: string;
+  rarity: number;
+  level: number;
+  /** How many copies on top of the first. */
+  rank: number;
+  element?: string;
+  kind?: string;
+  skills?: { name: string; level: number }[];
+  gear?: { name: string; rarity: number; level: number; rank: number };
+  pieces?: Piece[];
+  /** Typed in by hand, so no import touches it. */
+  typed?: true;
+}
+
+export interface Area { id: string; name: string; /** 0 to 1. */ share: number; /** The bigger area it belongs to. */ parent?: string; typed?: true }
+
+/** What a connection found out about an account. Each part stands alone and may be missing. */
+export interface About {
+  owned?: Owned[];
+  areas?: Area[];
+  /** Things to do that end. `pays` is what is left to earn, in one of the game's currencies. */
+  events?: { name: string; ends: number; done: boolean; pays?: { currency: string; amount: number } }[];
+  trials?: { name: string; ends: number; done: number; of: number; unit: string }[];
+  /** What can be pulled for right now. */
+  running?: { name: string; ends: number; prizes: string[] }[];
+}
+
 export interface AccountData {
+  /** Pulls by banner, oldest first. */
+  pulls: Record<string, PullRecord[]>;
+  about: About;
+  /** When each part of `about` was last read. */
+  aboutAt: Partial<Record<keyof About, number>>;
+  /** Counters that came from the pull history, not from the person. */
+  counted: Record<string, true>;
+  /** What the history says, where the person typed something else. */
+  countPending: Record<string, { since: number; sure?: boolean }>;
   stamina: Record<string, StaminaEntry>;
   /** Checklist item to the moment it was ticked. */
   checks: Record<string, number>;

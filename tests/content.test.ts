@@ -21,7 +21,9 @@ describe("what the screens are given", () => {
     expect(c.pulls!.banners.map((b) => b.since)).toEqual([0, 0, 0]);
     expect(c.next).toEqual([]);
     // Parts that don't exist yet are left out, not shown empty.
-    expect([c.team, c.backlog, c.trials]).toEqual([undefined, undefined, undefined]);
+    expect([c.team, c.trials]).toEqual([undefined, undefined]);
+    expect(c.backlog).toMatchObject({ pulls: null, areas: [], events: [] });
+    expect(c.roster!.people).toEqual([]);
   });
   it("counts resin up and puts the moment it is full on the list", () => {
     const s = run(fresh, { do: "typeStamina", accountId: id, staminaId: "resin", value: 124 });

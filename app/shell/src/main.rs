@@ -154,17 +154,20 @@ fn set_hotkeys(app: AppHandle, window: WebviewWindow, keys: Hotkeys) -> Result<(
 
 // Logins can be made, used and forgotten. There is deliberately no command that gives one back.
 #[tauri::command]
-async fn login_open(app: AppHandle, window: WebviewWindow, key: String, page: String) -> Result<(), String> {
+async fn login_open(app: AppHandle, window: WebviewWindow, browser: String, page: String) -> Result<(), String> {
     from_main(&window)?;
     let dir = store::dir(&app)?;
-    login::open(&app, &dir, &key, &page)
+    login::open(&app, &dir, &browser, &page)
 }
 
+#[allow(clippy::too_many_arguments)]
 #[tauri::command]
-async fn login_look(app: AppHandle, window: WebviewWindow, key: String, page: String, hosts: Vec<String>, cookies: Vec<Vec<String>>) -> Result<login::Look, String> {
+async fn login_look(
+    app: AppHandle, window: WebviewWindow, browser: String, key: String, page: String, hosts: Vec<String>, open: Vec<String>, cookies: Vec<Vec<String>>,
+) -> Result<login::Look, String> {
     from_main(&window)?;
     let dir = store::dir(&app)?;
-    login::look(&app, &dir, &key, &page, hosts, cookies).await
+    login::look(&app, &dir, (&browser, &key), &page, (hosts, open), cookies).await
 }
 
 #[tauri::command]
@@ -181,9 +184,15 @@ async fn login_ask(app: AppHandle, window: WebviewWindow, key: String, ask: logi
 }
 
 #[tauri::command]
-async fn login_forget(app: AppHandle, window: WebviewWindow, key: String) -> Result<(), String> {
+fn login_forget(app: AppHandle, window: WebviewWindow, key: String) -> Result<(), String> {
     from_main(&window)?;
-    login::forget(&app, &store::dir(&app)?, &key).await
+    secrets::forget(&store::dir(&app)?, &key)
+}
+
+#[tauri::command]
+async fn browser_forget(app: AppHandle, window: WebviewWindow, browser: String) -> Result<(), String> {
+    from_main(&window)?;
+    login::forget(&app, &store::dir(&app)?, &browser).await
 }
 
 fn show_main(app: &AppHandle) {
@@ -236,7 +245,7 @@ fn main() {
         .manage(Mutex::new(Shell::default()))
         .invoke_handler(tauri::generate_handler![
             load_state, save_state, set_titles, set_hotkeys, overlay_mode_now, overlay_done,
-            login_open, login_look, login_close, login_ask, login_forget
+            login_open, login_look, login_close, login_ask, login_forget, browser_forget
         ])
         .on_window_event(|w, e| {
             // Closing the app window keeps the overlay and timers going from the tray.
