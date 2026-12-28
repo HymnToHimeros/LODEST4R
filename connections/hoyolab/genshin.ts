@@ -33,7 +33,7 @@ export function read(n: Notes, secondsPerPoint: number, now: number): Reading {
 }
 
 /** The account to read, and the server it is on if that isn't the one picked here. */
-async function mine(ask: Job["ask"], server: string) {
+export async function mine(ask: Job["ask"], server: string) {
   const all = (await roles(ask)).filter((r) => r.game_biz === "hk4e_global");
   if (!all.length) throw new NeedsPerson("This HoYoLAB login has no Genshin account. Sign in with the one you play on.", "website");
   // With only one account there is nothing to choose, whatever server was picked here.
@@ -119,6 +119,8 @@ const wishes: Connection = {
 
 const WEAPONS: Record<number, string> = { 1: "Sword", 10: "Catalyst", 11: "Claymore", 12: "Bow", 13: "Polearm" };
 const PRIMOGEM = 201;
+/** One name per stat, whatever HoYoLAB calls it. Its own name is used for the rest. */
+const STATS: Record<number, string> = { 2: "HP", 3: "HP", 5: "ATK", 6: "ATK", 8: "DEF", 9: "DEF", 20: "CRIT Rate", 22: "CRIT DMG", 23: "Energy Recharge", 26: "Healing Bonus", 28: "Elemental Mastery" };
 interface Prop { property_type: number; value: string; times?: number }
 interface Detail {
   property_map: Record<string, { name: string }>;
@@ -141,7 +143,7 @@ interface Pool { pool_name: string; countdown_seconds: number; pool_status: numb
 interface Calendar { avatar_card_pool_list?: Pool[]; weapon_card_pool_list?: Pool[]; mixed_card_pool_list?: Pool[]; act_list?: Act[]; fixed_act_list?: Act[] }
 
 export function readDetail(d: Detail): Owned[] {
-  const name = (p: Prop) => d.property_map[p.property_type]?.name ?? "Unknown";
+  const name = (p: Prop) => STATS[p.property_type] ?? d.property_map[p.property_type]?.name ?? "Unknown";
   return d.list.map(({ base: b, weapon: w, relics, skills }) => ({
     id: String(b.id), name: b.name, rarity: b.rarity > 5 ? 5 : b.rarity, level: b.level, rank: b.actived_constellation_num, element: b.element, kind: WEAPONS[b.weapon_type],
     skills: skills.filter((s) => s.skill_type === 1).map((s) => ({ name: s.name, level: s.level })),

@@ -32,7 +32,7 @@ function useGame(skin: (typeof skins)[number]): Game {
         const pays = b.pays.map((p) => (p.id === id ? { ...p, have } : p));
         return { pays, saved: Math.floor(pays[0]!.have / 160) + (pays[1]?.have ?? 0) };
       }),
-      settlePity: () => {}, addPerson: () => {}, dropPerson: () => {}, setArea: () => {}, dropArea: () => {},
+      settlePity: () => {}, addPerson: () => {}, dropPerson: () => {}, setArea: () => {}, setGoal: () => {}, want: () => {}, addNeed: () => {}, gotNeed: () => {}, setSaving: () => {}, setIncome: () => {}, useAccount: () => {}, dropArea: () => {},
       showLeaks: (leaksOn) => set((c) => ({ ...c, leaksOn })),
     };
   }, []);

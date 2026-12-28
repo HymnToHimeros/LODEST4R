@@ -1,14 +1,16 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod front;
+mod helper;
 mod kept;
+mod link;
 mod login;
 mod look;
 mod overlay;
 mod secrets;
 mod store;
 
-use std::{str::FromStr, sync::Mutex, time::Duration};
+use std::{collections::HashMap, str::FromStr, sync::Mutex, time::Duration};
 
 use serde::{Deserialize, Serialize};
 use tauri::{
@@ -224,6 +226,38 @@ async fn browser_forget(app: AppHandle, window: WebviewWindow, browser: String) 
     login::forget(&app, &store::dir(&app)?, &browser).await
 }
 
+/// Asks a website that needs no login. No saved login is ever read for this.
+#[tauri::command]
+async fn open_ask(window: WebviewWindow, hosts: Vec<String>, ask: login::Ask) -> Result<String, String> {
+    from_main(&window)?;
+    login::ask_open(&hosts, ask).await
+}
+
+#[tauri::command]
+fn helper_start(app: AppHandle, window: WebviewWindow, helper: State<helper::Shared>, name: String) -> Result<(), String> {
+    from_main(&window)?;
+    helper::start(&helper, &store::dir(&app)?, &name)
+}
+
+#[tauri::command]
+fn helper_look(window: WebviewWindow, helper: State<helper::Shared>) -> Result<helper::Said, String> {
+    from_main(&window)?;
+    Ok(helper::look(&helper))
+}
+
+#[tauri::command]
+fn helper_stop(window: WebviewWindow, helper: State<helper::Shared>) -> Result<(), String> {
+    from_main(&window)?;
+    helper::stop(&helper);
+    Ok(())
+}
+
+#[tauri::command]
+fn link_set(window: WebviewWindow, link: State<Mutex<link::Link>>, on: bool, views: HashMap<String, String>) -> Result<(), String> {
+    from_main(&window)?;
+    link.lock().unwrap().set(on, views)
+}
+
 fn show_main(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.unminimize();
@@ -275,10 +309,13 @@ fn main() {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(Mutex::new(Shell::default()))
         .manage(look::Looking::default())
+        .manage(helper::Shared::default())
+        .manage(Mutex::new(link::Link::default()))
         .invoke_handler(tauri::generate_handler![
             load_state, save_state, set_titles, set_hotkeys, overlay_mode_now, overlay_done, overlay_pass, kept,
             look::look_map, look::look_follow, look::look_collect,
-            login_open, login_look, login_close, login_ask, login_forget, browser_forget
+            login_open, login_look, login_close, login_ask, login_forget, browser_forget,
+            open_ask, helper_start, helper_look, helper_stop, link_set
         ])
         .on_window_event(|w, e| {
             // Closing the app window keeps the overlay and timers going from the tray.

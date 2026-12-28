@@ -8,3 +8,5 @@ dist-map
 windows-pictures
 tests/windows/node_modules
 tests/windows/package*.json
+connections/*/listener/target/
+app/shell/binaries/

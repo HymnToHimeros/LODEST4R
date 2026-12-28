@@ -1,6 +1,6 @@
 import type { Host, Store } from "../core/host";
 import { comesBack } from "../core/calc";
-import { NeedsPerson, type Connection, type LoginPlan } from "../core/connection";
+import { NeedsPerson, type Connection, type LoginPlan, type Reading } from "../core/connection";
 import { isOn } from "../core/state";
 import type { Account, AppState, GamePack } from "../core/types";
 import { connectionModule } from "./catalog";
@@ -16,8 +16,12 @@ export class Connector {
   private busy = new Set<string>();
   /** What is wrong right now, by account and connection, so the screen can keep showing it. */
   readonly trouble = new Map<string, { text: string; signIn: boolean }>();
+  /** The connection whose helper is running. */
+  listening = "";
   private signingIn = false;
   private store: Store;
+  /** The goals each connection last worked with. */
+  private goals = new Map<string, string>();
   private host: Host;
   private find: Find;
 
@@ -43,7 +47,6 @@ export class Connector {
     this.store.refresh();
   }
 
-  loginName = (id: string) => this.find(id)?.login?.name;
 
   async turnOn(pack: GamePack, account: Account, id: string) {
     const c = this.find(id);
@@ -98,6 +101,7 @@ export class Connector {
   }
 
   async turnOff(pack: GamePack, account: Account, id: string) {
+    if (this.listening === `${account.id}/${id}`) await this.host.stopHelper();
     const login = this.find(id)?.login;
     const { state } = this.store;
     if (login && !this.sharing(state, pack, account, id, "part")) await this.host.forgetLogin(loginKey(account, login.part));
@@ -115,35 +119,77 @@ export class Connector {
     }
   }
 
+  /** Saves what a connection found. */
+  private async keep(pack: GamePack, account: Account, id: string, got: Reading) {
+    // Switched off while it was asking: the answer no longer counts.
+    if (!isOn(this.store.state, account.id, id)) return;
+    if (got.server) {
+      const name = pack.servers.find((x) => x.id === got.server)?.name ?? got.server;
+      await this.store.do({ do: "editAccount", accountId: account.id, name: account.name, server: got.server });
+      this.store.say(`Your account is on ${name}, so the server was changed to that.`);
+    }
+    await this.store.do(
+      ...(got.stamina ?? []).map((r) => ({ do: "importStamina" as const, accountId: account.id, ...r })),
+      ...Object.entries(got.pulls ?? {}).map(([banner, records]) => ({ do: "importPulls" as const, accountId: account.id, banner, records })),
+      ...(got.about ? [{ do: "importAbout" as const, accountId: account.id, about: got.about, some: got.some }] : []),
+      ...(got.done ?? []).map((r) => ({ do: "importDone" as const, accountId: account.id, ...r })),
+    );
+  }
+
+  /** What the app needs to know to draw a connection's buttons. */
+  kind(id: string) {
+    const c = this.find(id);
+    return { site: c?.login?.name, file: Boolean(c?.readFile && !c.helper), helper: Boolean(c?.helper), asks: Boolean(c?.run), needsUid: Boolean(c?.needsUid) };
+  }
+
+  async readFile(pack: GamePack, account: Account, id: string, text: string) {
+    const c = this.find(id);
+    if (!c?.readFile || !isOn(this.store.state, account.id, id)) throw new Error("It is switched off.");
+    await this.keep(pack, account, id, c.readFile(text));
+  }
+
+  /** Starts a connection's helper and waits until it has everything, or the person stops it. `tell` says how it is going. */
+  async listen(pack: GamePack, account: Account, id: string, tell: (text: string) => void) {
+    const c = this.find(id);
+    if (!c?.helper || !c.readFile || !isOn(this.store.state, account.id, id)) throw new Error("It is switched off.");
+    await this.host.startHelper(c.helper);
+    this.listening = `${account.id}/${id}`;
+    try {
+      for (;;) {
+        const { state, text, data } = await this.host.lookHelper();
+        if (state === "off") return false;
+        if (state === "failed") throw new Error(text);
+        if (state === "done") {
+          await this.keep(pack, account, id, c.readFile(JSON.stringify(data)));
+          return true;
+        }
+        tell({ preparing: "Getting ready. This can take a minute the first time.", asking: "Windows asks for your permission. Say yes to go on." }[state]
+          ?? (data ? "It found part of your account. The rest comes in a moment." : `Listening. Start ${pack.name} now and enter the game. If it is already running, close it and start it again.`));
+        await this.pause(1000);
+      }
+    } finally {
+      this.listening = "";
+      await this.host.stopHelper();
+    }
+  }
+
   async run(pack: GamePack, account: Account, id: string) {
     const key = `${account.id}/${id}`;
     const c = this.find(id);
-    if (!c) throw new Error("This version of LODEST4R doesn't include it.");
+    if (!c?.run) throw new Error("This version of LODEST4R doesn't include it.");
     if (this.busy.has(key)) return;
     this.busy.add(key);
     this.next.set(key, Date.now() + c.everyMinutes * 60_000);
     try {
-      const { pulls } = this.store.state.data[account.id] ?? {};
-      const got = await c.run({ pack, server: account.server, pause: this.pause, newest: (b) => pulls?.[b]?.at(-1)?.[0], ask: (a) => {
-        if (!c.login) throw new Error("This connection has no login to ask with.");
+      const { pulls, goals = [] } = this.store.state.data[account.id] ?? {};
+      const got = await c.run({ pack, server: account.server, pause: this.pause, goals, uid: account.uid, newest: (b) => pulls?.[b]?.at(-1)?.[0], ask: (a) => {
+        if (!c.login) return this.host.askOpen(c.open ?? [], a);
         return this.host.ask(loginKey(account, c.login.part), a).catch((e: Error) => {
           // This is how the Windows side ends its message when the saved login is missing or damaged.
           throw e.message.endsWith("Sign in again.") ? new NeedsPerson(e.message, "sign in") : e;
         });
       } });
-      // Switched off while it was asking: the answer no longer counts.
-      if (!isOn(this.store.state, account.id, id)) return;
-      if (got.server) {
-        const name = pack.servers.find((x) => x.id === got.server)?.name ?? got.server;
-        await this.store.do({ do: "editAccount", accountId: account.id, name: account.name, server: got.server });
-        this.store.say(`Your account is on ${name}, so the server was changed to that.`);
-      }
-      await this.store.do(
-        ...(got.stamina ?? []).map((r) => ({ do: "importStamina" as const, accountId: account.id, ...r })),
-        ...Object.entries(got.pulls ?? {}).map(([banner, records]) => ({ do: "importPulls" as const, accountId: account.id, banner, records })),
-        ...(got.about ? [{ do: "importAbout" as const, accountId: account.id, about: got.about }] : []),
-        ...(got.done ?? []).map((r) => ({ do: "importDone" as const, accountId: account.id, ...r })),
-      );
+      await this.keep(pack, account, id, got);
       this.wrong(account, id, null);
     } catch (e) {
       this.wrong(account, id, { text: (e as Error).message, signIn: e instanceof NeedsPerson && e.where === "sign in" });
@@ -163,7 +209,12 @@ export class Connector {
       for (const account of state.accounts.filter((a) => a.packId === pack.id)) {
         for (const def of pack.connections) {
           const c = this.find(def.id);
-          if (!c || !isOn(state, account.id, def.id) || (this.next.get(`${account.id}/${def.id}`) ?? 0) > now) continue;
+          const key = `${account.id}/${def.id}`;
+          if (!c?.run || !isOn(state, account.id, def.id)) continue;
+          const goals = c.forGoals && JSON.stringify(state.data[account.id]?.goals ?? []);
+          const changed = goals && this.goals.get(key) !== goals && !this.trouble.get(key)?.signIn;
+          if (goals) this.goals.set(key, goals);
+          if (!changed && (this.next.get(key) ?? 0) > now) continue;
           const item = pack.checklist.find((x) => x.id === c.untilDone);
           const at = item && state.data[account.id]?.checks[item.id];
           const offset = (pack.servers.find((s) => s.id === account.server) ?? pack.servers[0]!).utcOffset;

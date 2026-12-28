@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
 import { Line, Panel, Sure, Ticks, TypeIn } from "./parts";
+import { Needs } from "./Planner";
 import type { Energy as EnergyData, Game } from "./types";
 
 export function Energy({ game, energy: e, small }: { game: Game; energy: EnergyData; small?: boolean }) {
@@ -13,6 +14,7 @@ export function Energy({ game, energy: e, small }: { game: Game; energy: EnergyD
         <h2>{small ? e.short : e.name}</h2>
         {now === null ? <p>Not known yet</p> : e.full ? <p>Full in <strong>{e.full}</strong>{!small && <>, {e.at}</>}</p> : <p><strong>Full</strong></p>}
         {!small && now !== null && <Sure>{e.sure}</Sure>}
+        {!small && game.content.energies[0] === e && game.content.playing && <p class="playing">{game.content.playing}<small>A guess from {e.short} being spent</small></p>}
         {!small && e.other !== undefined && (
           <div class="ask">
             <p>The connection says <strong>{e.other}</strong>. You typed something else, so nothing was replaced.</p>
@@ -52,6 +54,12 @@ export function Today({ game }: { game: Game }) {
       {c.energies.length > 0 && <section class="panel lead">{c.energies.map((e) => <Energy key={e.id} game={game} energy={e} />)}</section>}
       {first && list(first)}
       {second && list(second)}
+      {c.planner?.groups.filter((g) => g.today).map((g) => <Panel key={g.name} title="Farm today" side="Still needed" wide><Needs game={game} group={g} /></Panel>)}
+      {c.others && (
+        <Panel title="Your other accounts" wide>
+          <ul class="rows">{c.others.map((o) => <li key={o.id}><span>{o.name}<small>{[o.energy, o.playing].filter(Boolean).join(". ")}</small></span><button type="button" class="quiet small" onClick={() => game.act.useAccount(o.id)}>Open</button></li>)}</ul>
+        </Panel>
+      )}
       {c.timers.length > 0 && <Panel title="On a timer" wide><Timers game={game} /></Panel>}
       {rest.map((l) => list(l, true))}
       {c.trials && (

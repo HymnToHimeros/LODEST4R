@@ -64,8 +64,13 @@ export function checkPack(raw: unknown): { pack: GamePack } | { problems: string
     ["uses", "sentTo", "couldGoWrong", "gives", "instead"].every((k) => isText(c[k])));
 
   const col = raw.collection;
-  if (col !== undefined && !(isBag(col) && ["one", "many", "rank", "gear", "gearRank", "pieces", "skills"].every((k) => isText(col[k])) && isNum(col.maxLevel) && isNum(col.maxRank) &&
+  if (col !== undefined && !(isBag(col) && ["one", "many", "rank", "gear", "gearRank", "pieces", "skills", "bag"].every((k) => isText(col[k])) && isNum(col.maxLevel) && isNum(col.maxRank) &&
+    isBag(col.stats) && Object.values(col.stats).every((n) => isNum(n) && n > 0) && Array.isArray(col.firstStats) && col.firstStats.every((n) => isText(n) && n in (col.stats as Bag)) &&
+    Array.isArray(col.openDays) && col.openDays.every((g) => Array.isArray(g) && g.every((n) => isNum(n) && n >= 0 && n <= 6)) &&
     isBag(col.tones) && Object.values(col.tones).every((t) => isText(t) && /^#[0-9a-f]{6}$/i.test(t)))) bad.push("The part about characters is incomplete.");
+
+  const inc = raw.income;
+  if (inc !== undefined && !(Array.isArray(inc) && inc.every((i) => isBag(i) && isId(i.id) && isText(i.name) && isNum(i.perDay) && i.perDay > 0))) bad.push("Something in the income list is incomplete.");
 
   const f = raw.features;
   if (!isBag(f) || !FEATURES.every((k) => ["supported", "manual", "absent"].includes(f[k] as string))) {

@@ -3,10 +3,10 @@ import { changeMap, withoutAuto, type MapChange } from "./map";
 import { checkPack, isNewer } from "./pack";
 import { STYLE_IDS } from "./types";
 import type {
-  About, Account, AccountData, AppState, CardId, GamePack, Leak, LinkGrant, Owned, PullRecord, Settings, StaminaEntry,
+  About, Account, AccountData, AppState, CardId, GamePack, Goal, Leak, LinkGrant, Need, Owned, PullRecord, Settings, StaminaEntry,
 } from "./types";
 
-export const emptyData = (): AccountData => ({ stamina: {}, checks: {}, counts: {}, counters: {}, guaranteed: {}, wallet: {}, pending: {}, pulls: {}, about: {}, aboutAt: {}, counted: {}, countPending: {} });
+export const emptyData = (): AccountData => ({ stamina: {}, checks: {}, counts: {}, counters: {}, guaranteed: {}, wallet: {}, pending: {}, pulls: {}, about: {}, aboutAt: {}, counted: {}, countPending: {}, goals: [], wants: {}, plan: { until: "", from: [], extra: 0 } });
 
 export function newState(): AppState {
   return {
@@ -21,7 +21,7 @@ export function newState(): AppState {
     grants: [],
     settings: {
       style: "own",
-      showLeaks: false,
+      link: false, showLeaks: false,
       bar: true,
       cards: {
         stamina: { on: true, x: 0.02, y: 0.14 },
@@ -42,7 +42,7 @@ export type Action =
   | { do: "removePack"; packId: string; data: "keep" | "delete" }
   | { do: "addAccount"; account: Account }
   | { do: "useAccount"; packId: string; accountId: string }
-  | { do: "editAccount"; accountId: string; name: string; server: string }
+  | { do: "editAccount"; accountId: string; name: string; server: string; uid?: string }
   | { do: "removeAccount"; accountId: string }
   | { do: "typeStamina"; accountId: string; staminaId: string; value: number }
   | { do: "spendStamina"; accountId: string; staminaId: string; amount: number }
@@ -50,11 +50,17 @@ export type Action =
   | { do: "importDone"; accountId: string; itemId: string; count: number }
   | { do: "importPulls"; accountId: string; banner: string; records: PullRecord[] }
   | { do: "settleCounter"; accountId: string; key: string; take: "mine" | "import" }
-  | { do: "importAbout"; accountId: string; about: About }
+  | { do: "importAbout"; accountId: string; about: About; /** Only some of what the account owns, so nothing missing is taken away. */ some?: boolean }
+  | { do: "want"; accountId: string; who: string; stats: string[] }
   | { do: "addOwned"; accountId: string; owned: Omit<Owned, "typed"> }
   | { do: "removeOwned"; accountId: string; id: string }
   | { do: "setArea"; accountId: string; name: string; share: number }
   | { do: "removeArea"; accountId: string; id: string }
+  | { do: "setGoal"; accountId: string; goal: Goal }
+  | { do: "removeGoal"; accountId: string; id: string }
+  | { do: "addNeed"; accountId: string; need: Omit<Need, "typed" | "id"> }
+  | { do: "gotNeed"; accountId: string; id: string; count: number }
+  | { do: "setPlan"; accountId: string; change: Partial<AccountData["plan"]> }
   | { do: "settlePending"; accountId: string; staminaId: string; take: "mine" | "import" }
   | { do: "check"; accountId: string; itemId: string; count: number }
   | { do: "setCounter"; accountId: string; key: string; pulls: number }
@@ -138,6 +144,7 @@ export function act(old: AppState, a: Action, now: number): AppState {
       if (!acc) return old;
       acc.name = a.name;
       acc.server = a.server;
+      if (a.uid !== undefined) acc.uid = a.uid;
       break;
     }
     case "removeAccount":
@@ -170,6 +177,9 @@ export function act(old: AppState, a: Action, now: number): AppState {
       if (!def) return old;
       const mine = d.stamina[a.staminaId];
       const same = staminaNow(def, mine, now)?.value === staminaNow(def, entry, now)?.value;
+      // Less than it should have grown to: some was spent since the last reading. One point can be a matter of rounding.
+      const expected = mine?.source === "imported" && staminaNow(def, mine, a.at)?.value;
+      if (expected && expected - a.value > 1) d.playedAt = a.at;
       if (same) delete d.pending[a.staminaId];
       if (mine?.source === "typed" && !same) d.pending[a.staminaId] = entry;
       else d.stamina[a.staminaId] = entry;
@@ -234,21 +244,51 @@ export function act(old: AppState, a: Action, now: number): AppState {
       const d = data(a.accountId);
       for (const k of Object.keys(a.about) as (keyof About)[]) d.aboutAt[k] = now;
       // Whatever was typed in by hand stays, and wins over the same one from outside.
-      const { owned, areas } = d.about;
+      const { owned, areas, needs } = d.about;
       d.about = { ...d.about, ...a.about };
-      if (a.about.owned) d.about.owned = keepTyped(owned, a.about.owned);
+      if (a.about.owned) d.about.owned = joinOwned(owned, a.about.owned, a.some);
+      if (a.about.needs) d.about.needs = keepTyped(needs, a.about.needs);
       if (a.about.areas) d.about.areas = keepTyped(areas, a.about.areas);
       break;
     }
     case "addOwned": {
       const d = data(a.accountId);
-      d.about.owned = keepTyped([{ ...a.owned, typed: true }], d.about.owned ?? []);
+      d.about.owned = keepTyped([...(d.about.owned ?? []).filter((o) => o.typed && !sameName(o, a.owned)), { ...a.owned, typed: true }], (d.about.owned ?? []).filter((o) => !o.typed));
+      break;
+    }
+    case "want":
+      data(a.accountId).wants[a.who] = a.stats;
+      break;
+    case "setGoal": {
+      const d = data(a.accountId);
+      d.goals = [...d.goals.filter((g) => g.id !== a.goal.id), a.goal];
+      break;
+    }
+    case "removeGoal": {
+      const d = data(a.accountId);
+      d.goals = d.goals.filter((g) => g.id !== a.id);
+      break;
+    }
+    case "addNeed": {
+      const d = data(a.accountId);
+      d.about.needs = keepTyped([...(d.about.needs ?? []).filter((n) => n.typed && !sameName(n, a.need)), { ...a.need, id: `typed-${a.need.name.toLowerCase()}`, typed: true }], (d.about.needs ?? []).filter((n) => !n.typed));
+      break;
+    }
+    case "gotNeed": {
+      const d = data(a.accountId);
+      // Only ones typed by hand can be counted by hand. The others are counted by their connection.
+      d.about.needs = (d.about.needs ?? []).flatMap((n) => (n.id !== a.id || !n.typed ? [n] : n.left > a.count ? [{ ...n, left: n.left - a.count }] : []));
+      break;
+    }
+    case "setPlan": {
+      const d = data(a.accountId);
+      d.plan = { ...d.plan, ...a.change };
       break;
     }
     case "setArea": {
       const d = data(a.accountId);
       const old = d.about.areas?.find((x) => sameName(x, a));
-      d.about.areas = keepTyped([{ id: `typed-${a.name.toLowerCase()}`, ...old, name: a.name, share: Math.min(1, Math.max(0, a.share)), typed: true }], d.about.areas ?? []);
+      d.about.areas = keepTyped([{ id: `typed-${a.name.toLowerCase()}`, ...old, name: a.name, share: Math.min(1, Math.max(0, a.share)), typed: true }, ...(d.about.areas ?? []).filter((x) => x.typed && !sameName(x, a))], (d.about.areas ?? []).filter((x) => !x.typed));
       break;
     }
     case "removeArea": {
@@ -319,6 +359,21 @@ export function act(old: AppState, a: Action, now: number): AppState {
   return s;
 }
 
+/** Places spell names differently: with spaces, without, or with a dash. */
+export const plainName = (n: string) => n.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+
+/** New facts about characters, on top of what an earlier place knew and this one leaves out. */
+function joinOwned(old: Owned[] = [], fresh: Owned[], some = false): Owned[] {
+  const before = new Map(old.map((o) => [plainName(o.name), o]));
+  const now = new Map(fresh.map((f) => [plainName(f.name), f]));
+  const joined = fresh.map((f) => {
+    const o = before.get(plainName(f.name));
+    if (!o || o.typed) return o ?? f;
+    return { ...o, ...f, ...(!f.rarity && { rarity: o.rarity }), ...(f.id.startsWith("name-") && { id: o.id, name: o.name }) };
+  });
+  return [...joined, ...old.filter((o) => (o.typed || some) && !now.has(plainName(o.name)))];
+}
+
 const sameName = (a: { name: string }, b: { name: string }) => a.name.toLowerCase() === b.name.toLowerCase();
 
 /** The typed ones from `old`, then everything from `fresh` that wasn't typed. */
@@ -371,7 +426,9 @@ export function viewForApp(s: AppState, grantId: string) {
           server: a.server,
           ...(g.scopes.includes("stamina") && { stamina: d.stamina }),
           ...(g.scopes.includes("checklist") && { checklist: d.checks, counts: d.counts }),
-          ...(g.scopes.includes("pulls") && { counters: d.counters, guaranteed: d.guaranteed, savings: d.wallet }),
+          ...(g.scopes.includes("pulls") && { counters: d.counters, guaranteed: d.guaranteed, savings: d.wallet, history: d.pulls }),
+          ...(g.scopes.includes("collection") && { characters: d.about.owned ?? [], bag: d.about.bag, areas: d.about.areas ?? [], events: d.about.events ?? [], challenges: d.about.trials ?? [] }),
+          ...(g.scopes.includes("plans") && { goals: d.goals, needs: d.about.needs ?? [], saving: d.plan }),
         };
       });
       return { id, name: pack.name, ...(g.scopes.includes("resets") && { resets: pack.resets }), accounts };

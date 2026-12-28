@@ -54,10 +54,41 @@ export interface Banner {
   note?: string;
   /** `least` marks one whose count began before the history does. */
   last?: { name: string; pulls: number; won?: boolean; least?: boolean }[];
+  /** What the savings will have grown to by the chosen day. */
+  later?: { tries: number; chance: string };
   /** How many pulls the history holds. */
   kept?: number;
   /** The history says something else than what was typed. */
   other?: { since: number; sure?: boolean };
+}
+
+/** Saving up until a day. */
+export interface Saving { until: string; days: number; income: { id: string; name: string; note: string; on: boolean }[]; extra: number; unit: string }
+
+export interface Planner {
+  goals: { id: string; name: string; text: string; tone?: string }[];
+  /** Things to farm, by when they can be farmed. The first group is what is open today. */
+  groups: { name: string; today?: boolean; items: { id: string; name: string; left: number; note: string; typed?: boolean }[] }[];
+  /** Choices for when something can be farmed. */
+  days: { id: string; name: string }[];
+  read?: string;
+}
+
+export interface Choice { id: string; name: string; on: boolean }
+/** `score` is how close the chosen extra stats come to the best possible. */
+export interface PieceView { slot: string; name: string; level: number; main: string; subs: string[]; score?: string }
+
+export interface BagView {
+  name: string;
+  pieces: string;
+  gear: string;
+  stats: Choice[];
+  slots: string[];
+  /** Best first. */
+  items: (PieceView & { set: string; who?: string; stars: number; left?: string })[];
+  weapons: { name: string; note: string }[];
+  things: { name: string; count: number }[];
+  read?: string;
 }
 
 export interface Person {
@@ -73,8 +104,13 @@ export interface Person {
   skills: { name: string; level: number }[];
   /** Such as "4 of Some Set". */
   sets: string[];
-  pieces: { slot: string; name: string; level: number; main: string; subs: string[] }[];
+  pieces: PieceView[];
+  /** The average of its pieces. */
+  score?: string;
+  /** Which extra stats count for this one. */
+  stats: Choice[];
   typed?: boolean;
+  goal?: { level: number; gear: number; skills: number };
 }
 
 /** What the screens show. A part that is missing simply isn't drawn. */
@@ -90,7 +126,7 @@ export interface GameContent {
   lists: { name: string; ends: string; items: Item[] }[];
   timers: { name: string; left: string; share: number }[];
   trials?: { name: string; ends: string; done: number; of: number; unit: string }[];
-  pulls?: { one: string; many: string; banners: Banner[]; running?: { name: string; ends: string; prizes: string[] }[] };
+  pulls?: { one: string; many: string; banners: Banner[]; running?: { name: string; ends: string; prizes: string[] }[]; saving?: Saving };
   team?: {
     score: number;
     name: string;
@@ -110,6 +146,12 @@ export interface GameContent {
     events: { name: string; ends: string; pulls?: number; worth?: string }[];
     read?: string;
   };
+  planner?: Planner;
+  bag?: BagView;
+  /** A guess at whether somebody is playing, such as "Probably playing now". */
+  playing?: string;
+  /** The other accounts of this game. */
+  others?: { id: string; name: string; energy: string; playing?: string }[];
   roster?: { one: string; many: string; gear: string; pieces: string; skills: string; maxLevel: number; maxRank: number; people: Person[]; read?: string };
   leaksOn: boolean;
   leaks: { version: string; when?: string; items: { name: string; kind: string; note: string; source?: string }[] }[];
@@ -129,6 +171,14 @@ export interface Actions {
   settlePity(banner: string, take: "import" | "mine"): void;
   addPerson(p: { name: string; rarity: number; level: number; rank: number }): void;
   dropPerson(id: string): void;
+  /** An empty name is for the bag as a whole. */
+  want(person: string, stat: string, on: boolean): void;
+  setGoal(id: string, goal: { level: number; gear: number; skills: number } | null): void;
+  addNeed(name: string, count: number, days: string): void;
+  gotNeed(id: string, count: number): void;
+  setSaving(change: { until?: string; extra?: number }): void;
+  setIncome(id: string, on: boolean): void;
+  useAccount(id: string): void;
   setArea(name: string, percent: number): void;
   dropArea(id: string): void;
   showLeaks(on: boolean): void;

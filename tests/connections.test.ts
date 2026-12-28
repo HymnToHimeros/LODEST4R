@@ -9,8 +9,12 @@ import { act, newState } from "../app/core/state";
 import type { GamePack } from "../app/core/types";
 import { Connector } from "../app/ui/connections";
 import { contentOf } from "../app/ui/content";
+import enka, { readShown } from "../connections/enka";
+import good from "../connections/good";
 import modules from "../connections/hoyolab";
+import traffic from "../connections/traffic";
 import { read } from "../connections/hoyolab/genshin";
+import { weekdays } from "../connections/hoyolab/plan";
 import { md5 } from "../connections/hoyolab/md5";
 import { stamp } from "../connections/hoyolab/site";
 
@@ -32,6 +36,9 @@ function wishes(url: string) {
   })) } };
 }
 
+const all = [...modules, ...enka, ...good, ...traffic];
+const helper: { state: string; text: string; data: unknown }[] = [];
+
 /** A pretend Windows side and a pretend HoYoLAB. Every answer here is made up. */
 async function setup(answers: Record<string, unknown | unknown[]> = {}, looks: ("closed" | "waiting" | "same" | "new")[] = []) {
   const asked: Ask[] = [];
@@ -45,10 +52,13 @@ async function setup(answers: Record<string, unknown | unknown[]> = {}, looks: (
     lookLogin: async () => looks.shift() ?? "new",
     closeLogin: async () => void log.push("close"),
     forgetLogin: async (key) => void log.push(`forget ${key}`),
+    askOpen: async (hosts, a) => { asked.push(a); return JSON.stringify(answers[new URL(a.url).host] ?? {}); },
+    startHelper: async (n) => void log.push(`start ${n}`), stopHelper: async () => void log.push("stop"), setLink: async () => {},
+    lookHelper: async () => (helper.shift() ?? { state: "off", text: "", data: null }),
     forgetBrowser: async (key) => void log.push(`erase ${key}`),
     ask: async (_key, a) => {
       asked.push(a);
-      const name = ["changeDataSwitch", "getUserGameRolesByCookie", "dailyNote", "/info", "/sign", "genAuthKey", "getGachaLog", "/index", "act_calendar", "character/list", "character/detail"].find((n) => a.url.includes(n))!;
+      const name = ["changeDataSwitch", "getUserGameRolesByCookie", "dailyNote", "/info", "/sign", "genAuthKey", "getGachaLog", "/index", "act_calendar", "character/list", "character/detail", "sync/avatar/list", "avatar/auth", "batch_compute"].find((n) => a.url.includes(n))!;
       const fine: Record<string, unknown> = {
         getUserGameRolesByCookie: { retcode: 0, data: { list: [{ game_uid: "1", region: "prod_official_eur", game_biz: "hkrpg_global" }, { game_uid: "800000001", region: "os_asia", game_biz: "hk4e_global" }, { game_uid: "700000001", region: "os_euro", game_biz: "hk4e_global" }] } },
         changeDataSwitch: { retcode: 0 },
@@ -65,13 +75,23 @@ async function setup(answers: Record<string, unknown | unknown[]> = {}, looks: (
           act_list: [{ name: "Fair", countdown_seconds: 3600, is_finished: false, reward_list: [{ item_id: 201, num: 420 }, { item_id: 202, num: 9 }] }, { name: "Old fair", countdown_seconds: 3600, is_finished: true, reward_list: [{ item_id: 201, num: 420 }] }],
           fixed_act_list: [{ name: "Abyss", countdown_seconds: 7200, is_finished: false, tower_detail: { max_star: 36, total_star: 33 } }],
         } },
+        "sync/avatar/list": { retcode: 0, data: { list: [{
+          id: 10, name: "New Star", element_attr_id: 1, level_current: 80, promote_level: 6, max_level: 90, weapon: { id: 77, name: "Long Spear", level_current: 90, max_level: 90 },
+          skill_list: [{ group_id: 5, level_current: 6, max_level: 10 }, { group_id: 6, level_current: 1, max_level: 1 }],
+        }] } },
+        "avatar/auth": { retcode: 0, data: {} },
+        batch_compute: { retcode: 0, data: {
+          has_user_info: true,
+          overall_consume: [{ id: 1, name: "Old Book", num: 20, lack_num: 12 }, { id: 2, name: "Fang", num: 9, lack_num: 0 }],
+          overall_material_consume: { avatar_skill_consume: [{ consume: [{ id: 1, name: "Old Book", num: 20 }], avatars: [{ id: 10 }], dungeon_calendar: { dungeon_name: "Quiet Hall", drop_day: ["1", "4", "7"] } }] },
+        } },
         "character/list": { retcode: 0, data: { list: [{ id: 10 }] } },
         "character/detail": { retcode: 0, data: {
-          property_map: { 1: { name: "CRIT Rate" }, 2: { name: "ATK" } },
+          property_map: { 6: { name: "ATK Percentage" }, 20: { name: "CRIT Rate" } },
           list: [{
             base: { id: 10, name: "New Star", element: "Pyro", rarity: 5, level: 90, actived_constellation_num: 2, weapon_type: 13 },
             weapon: { name: "Long Spear", rarity: 5, level: 90, affix_level: 1 },
-            relics: ["Flower", "Plume"].map((pos_name, i) => ({ pos: i + 1, pos_name, name: pos_name, rarity: 5, level: 20, set: { name: "Fine Set" }, main_property: { property_type: 2, value: "311" }, sub_property_list: [{ property_type: 1, value: "10.5%", times: 2 }] })),
+            relics: ["Flower", "Plume"].map((pos_name, i) => ({ pos: i + 1, pos_name, name: pos_name, rarity: 5, level: 20, set: { name: "Fine Set" }, main_property: { property_type: 5, value: "311" }, sub_property_list: [{ property_type: 20, value: "10.5%", times: 2 }] })),
             skills: [{ skill_type: 1, name: "Poke", level: 9 }, { skill_type: 2, name: "Passive", level: 1 }],
           }],
         } },
@@ -83,7 +103,7 @@ async function setup(answers: Record<string, unknown | unknown[]> = {}, looks: (
   const store = new Store(host);
   await store.start();
   await store.do({ do: "addPack", pack, server: "europe" });
-  const connector = new Connector(store, host, (x) => modules.find((m) => m.id === x), async () => {});
+  const connector = new Connector(store, host, (x) => all.find((m) => m.id === x), async () => {});
   const account = store.state.accounts[0]!;
   const data = () => store.state.data[id]!;
   return { store, connector, account, asked, log, data };
@@ -217,7 +237,7 @@ describe("HoYoLAB", () => {
   });
   it("only ever asks websites on its own list", async () => {
     const { connector, account, asked } = await setup();
-    for (const c of pack.connections) {
+    for (const c of pack.connections.filter((c) => modules.some((m) => m.id === c.id))) {
       await connector.turnOn(pack, account, c.id);
       await connector.run(pack, account, c.id);
     }
@@ -225,7 +245,7 @@ describe("HoYoLAB", () => {
     for (const a of asked) expect(allowed).toContain(new URL(a.url).host);
     // The pull history needs no login, so it must never be sent one.
     for (const m of modules) for (const h of m.login!.open ?? []) expect(m.login!.hosts).not.toContain(h);
-    expect(pack.connections.every((c) => modules.some((m) => m.id === c.id))).toBe(true);
+    expect(pack.connections.every((c) => all.some((m) => m.id === c.id))).toBe(true);
   });
   it("reads the whole wish history once, and only what is new after that", async () => {
     made = 45;
@@ -287,7 +307,88 @@ describe("HoYoLAB", () => {
     expect(c.trials).toMatchObject([{ name: "Abyss", done: 33, of: 36 }]);
     expect(c.pulls!.running).toMatchObject([{ prizes: ["New Star"] }]);
   });
+  it("works out what a goal still needs, as soon as the goal changes", async () => {
+    const { connector, account, asked, store } = await setup({ "sync/avatar/list": [{ retcode: -502002 }] });
+    const goal = { id: "10", name: "New Star", level: 90, gear: 80, skills: 9 };
+    await connector.turnOn(pack, account, "hoyolab-plan");
+    asked.length = 0;
+    await connector.tick();
+    expect(asked).toHaveLength(0); // No goal, nothing to ask.
+    await store.do({ do: "setGoal", accountId: id, goal });
+    await connector.tick();
+    // The calculator's own switch was off, so it was turned on once.
+    expect(asked.filter((a) => a.url.includes("avatar/auth"))).toHaveLength(1);
+    const sent = JSON.parse(asked.at(-1)!.body!).items[0];
+    expect(sent).toMatchObject({ avatar_id: 10, avatar_level_current: 80, avatar_level_target: 90, skill_list: [{ id: 5, level_current: 6, level_target: 9 }], weapon: { level_target: 90 } });
+    const show = (day: number) => contentOf(store.state, pack, store.state.accounts[0]!, Date.UTC(2026, 11, day, 12)).planner!;
+    // The 28th is a Monday, the 29th a Tuesday.
+    expect(show(28).groups).toMatchObject([{ today: true, items: [{ name: "Old Book", left: 12, note: "Quiet Hall, for New Star" }] }]);
+    expect(show(29).groups).toMatchObject([{ today: false, items: [{ note: "Quiet Hall, Mon, Thu, Sun, for New Star" }] }]);
+    const n = asked.length;
+    await connector.tick();
+    expect(asked).toHaveLength(n);
+  });
+  it("reads weekdays whichever way they are counted", () => {
+    for (const raw of [["1", "4", "7"], [1, 4, 0], [0, 3, 6]]) expect([...weekdays(raw)!].sort()).toEqual([0, 1, 4]);
+    expect(weekdays([1, 2, 3, 4, 5, 6, 7])).toBeUndefined();
+  });
   it("starts switched off", () => {
     expect(act(newState(), { do: "addPack", pack }, 0).connections).toEqual({});
+  });
+});
+
+const file = {
+  format: "GOOD", version: 3,
+  characters: [{ key: "NewStar", level: 90, constellation: 1, ascension: 6, talent: { auto: 1, skill: 9, burst: 10 } }],
+  artifacts: [
+    { setKey: "FineSet", slotKey: "sands", rarity: 5, level: 20, mainStatKey: "atk_", location: "NewStar", lock: true, substats: [{ key: "critRate_", value: 10.1 }, { key: "hp", value: 1195 }] },
+    { setKey: "FineSet", slotKey: "flower", rarity: 5, level: 0, mainStatKey: "hp", location: "", lock: false, substats: [{ key: "critDMG_", value: 7.8 }] },
+  ],
+  weapons: [{ key: "LongSpear", level: 90, ascension: 6, refinement: 1, location: "NewStar", lock: true }],
+  materials: { OldBook: 12 },
+};
+
+describe("files, the listener and public profiles", () => {
+  it("fills the bag from a file, and keeps what HoYoLAB knew", async () => {
+    const { connector, account, store, data } = await setup();
+    await connector.turnOn(pack, account, "hoyolab-account");
+    await connector.run(pack, account, "hoyolab-account");
+    await expect(connector.readFile(pack, account, "good-file", JSON.stringify(file))).rejects.toThrow("switched off");
+    await connector.turnOn(pack, account, "good-file");
+    await connector.readFile(pack, account, "good-file", JSON.stringify(file));
+    // Same character, newer constellation, but the element still comes from HoYoLAB.
+    expect(data().about.owned).toMatchObject([{ id: "10", name: "New Star", rank: 1, element: "Pyro", rarity: 5, gear: { name: "Long Spear" } }]);
+    const bag = contentOf(store.state, pack, store.state.accounts[0]!, Date.now()).bag!;
+    expect(bag.items.map((i) => [i.main, i.who, i.score, i.left])).toEqual([["ATK%", "New Star", "37%", undefined], ["HP", undefined, "14%", "5 upgrades to go"]]);
+    expect([bag.weapons, bag.things]).toMatchObject([[{ name: "Long Spear" }], [{ name: "Old Book", count: 12 }]]);
+    await expect(connector.readFile(pack, account, "good-file", "{}")).rejects.toThrow("isn't a GOOD file");
+  });
+  it("listens until it has everything, and always stops the helper", async () => {
+    const { connector, account, data, log } = await setup();
+    await connector.turnOn(pack, account, "traffic");
+    helper.push({ state: "preparing", text: "", data: null }, { state: "listening", text: "", data: null }, { state: "done", text: "", data: file });
+    const told: string[] = [];
+    expect(await connector.listen(pack, account, "traffic", (t) => told.push(t))).toBe(true);
+    expect(told).toHaveLength(2);
+    expect(data().about.bag!.pieces).toHaveLength(2);
+    helper.push({ state: "failed", text: "No.", data: null });
+    await expect(connector.listen(pack, account, "traffic", () => {})).rejects.toThrow("No.");
+    expect(await connector.listen(pack, account, "traffic", () => {})).toBe(false);
+    expect(log).toEqual(["start traffic", "stop", "start traffic", "stop", "start traffic", "stop"]);
+    // It never starts by itself.
+    await connector.tick(Date.now() + 1e12);
+    expect(log).toHaveLength(6);
+  });
+  it("reads a public profile without removing anyone else", async () => {
+    const shown = [{
+      avatarId: 10, propMap: { 4001: { val: "80" } }, talentIdList: [1, 2], skillLevelMap: { 5: 6 },
+      equipList: [{ reliquary: { level: 21 }, flat: { nameTextMapHash: "3", rankLevel: 5, equipType: "EQUIP_DRESS", setId: 7, reliquaryMainstat: { mainPropId: "FIGHT_PROP_CRITICAL", statValue: 31.1 }, reliquarySubstats: [{ appendPropId: "FIGHT_PROP_HP", statValue: 299 }] } }],
+    }];
+    const who = { 10: { Element: "Ice", SkillOrder: [5], NameTextMapHash: 1, QualityType: "QUALITY_ORANGE", WeaponType: "WEAPON_BOW" } };
+    expect(readShown(shown, who, { 1: "New Star", 2: "Fine Set" }, { 7: { Name: "2" } })).toMatchObject([{ name: "New Star", element: "Cryo", rank: 2, level: 80, pieces: [{ level: 20, set: "Fine Set", main: ["CRIT Rate", "31.1%"], subs: [["HP", "299", 0]] }] }]);
+    const { connector, account, asked } = await setup();
+    await connector.turnOn(pack, account, "enka-profile");
+    await expect(connector.run(pack, account, "enka-profile")).rejects.toThrow("UID");
+    expect(asked).toEqual([]);
   });
 });

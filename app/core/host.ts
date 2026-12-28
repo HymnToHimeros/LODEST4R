@@ -31,6 +31,14 @@ export interface Host {
   forgetLogin(key: string): Promise<void>;
   /** Erases everything the login's own browser remembers. */
   forgetBrowser(browser: string): Promise<void>;
+  /** Asks one of these websites without any login. */
+  askOpen(hosts: string[], a: Ask): Promise<string>;
+  /** Starts a small program beside the app. Windows asks the person first if it needs more rights. */
+  startHelper(name: string): Promise<void>;
+  lookHelper(): Promise<{ state: string; text: string; data: unknown }>;
+  stopHelper(): Promise<void>;
+  /** What approved apps may read, by the fingerprint of their key. */
+  setLink(on: boolean, views: Record<string, string>): Promise<void>;
 }
 
 /** Holds the current state, saves every change, and copes with two windows changing it at once. */

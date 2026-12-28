@@ -64,9 +64,10 @@ This covers HoYoLAB (live stamina, daily sign-in), SKPORT for Endfield, Wutherin
 - Done first, typed in by hand: Resin, timers, checklist, wishes, pity and odds
 - Live Resin through HoYoLAB and the overlay: Himeros tried version 0.2.0 on their PC on 27 December 2026 and says the fixes work. The daily check-in is built too. Next is a test over the real game
 - Version 0.3.0 adds wish history, your characters with weapons and artifacts, exploration, events and the endgame, all through the HoYoLAB sign-in. Not yet tried with a real account
-- Then the rest of the everyday things: live resin with the game closed, daily sign-in, timers, checklist, wish history, pity and odds
+- Version 0.4.0 adds the planner (what your goals still need and what to farm today), saving until a day, the "probably playing" guess, several accounts side by side, the artifact checker, your public profile, files from other tools, import by listening to the game's traffic, and the connection for other apps. The traffic import has never met the real game yet
+- Before all that, the plan was: the rest of the everyday things: live resin with the game closed, daily sign-in, timers, checklist, wish history, pity and odds
 - Then leaks and planning: upcoming characters and banners, saving pulls for them, your collection, what to farm, and the backlog
-- Then the clever parts: team scores, the artifact checker and automatic import
+- The team scores come last, in their own thread
 
 Leaks are tagged "leaked, unconfirmed" with their source and date. When something officially releases, the real data replaces the leak.
 

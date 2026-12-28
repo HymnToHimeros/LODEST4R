@@ -186,6 +186,15 @@ pub async fn ask(dir: &Path, key: &str, a: Ask) -> Result<String, String> {
     let with_login = allowed(&a.url, &login.hosts);
     let cookie = with_login.is_ok().then_some(login.cookie);
     let url = with_login.or_else(|_| allowed(&a.url, &login.open))?;
+    send(url, a, cookie).await
+}
+
+/// Asks a website without any login.
+pub async fn ask_open(hosts: &[String], a: Ask) -> Result<String, String> {
+    send(allowed(&a.url, hosts)?, a, None).await
+}
+
+async fn send(url: Url, a: Ask, cookie: Option<String>) -> Result<String, String> {
     let client = reqwest::Client::builder()
         .user_agent(concat!("LODEST4R/", env!("CARGO_PKG_VERSION")))
         // Following a redirect could carry the login to another website.

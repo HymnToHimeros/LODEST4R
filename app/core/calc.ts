@@ -1,4 +1,4 @@
-import type { BannerDef, ChecklistDef, CounterDef, ResetDef, StaminaDef, StaminaEntry, PullRecord } from "./types";
+import type { BannerDef, Piece, ChecklistDef, CounterDef, ResetDef, StaminaDef, StaminaEntry, PullRecord } from "./types";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -12,6 +12,19 @@ export function staminaNow(def: StaminaDef, e: StaminaEntry | undefined, now: nu
   const gained = Math.floor(Math.max(0, now - e.at) / step);
   const value = Math.min(def.cap, e.value + gained);
   return { value, fullAt: e.at + (def.cap - e.value) * step, full: value >= def.cap };
+}
+
+/** The weekday in the game, which only changes at the daily reset. 0 is Sunday. */
+export function gameDay(daily: ResetDef | undefined, utcOffset: number, now: number): number {
+  return new Date(now + (utcOffset - (daily?.hour ?? 0)) * HOUR).getUTCDay();
+}
+
+/** Whole days from now until the start of a day written like 2027-01-31, on this computer's clock. */
+export function daysUntil(day: string, now: number): number {
+  const [y, m, d] = day.split("-").map(Number);
+  if (!y || !m || !d) return 0;
+  const t = new Date(now);
+  return Math.max(0, Math.round((Date.UTC(y, m - 1, d) - Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())) / DAY));
 }
 
 /** The resets on either side of now, on the server's clock. */
@@ -124,4 +137,21 @@ export function countOf(c: CounterDef, all: PullRecord[]): { since: number; sure
   const last = got.at(-1);
   const since = Math.min(c.hard - 1, all.length - got.reduce((n, p) => n + p.pulls, 0));
   return { since, ...(last?.won !== undefined && { sure: !last.won }) };
+}
+
+/** HP and HP% are different stats, and only the value tells them apart. */
+export const statKey = (name: string, value: string) => name + (value.endsWith("%") ? "%" : "");
+
+/**
+ * How close the extra stats of a piece come to the best a piece like it could have, 0 to 1. Counts only the wanted ones.
+ * A piece starts with four different ones and gets five more rolls.
+ */
+export function pieceScore(p: Piece, wants: string[], best: Record<string, number>): number | null {
+  const open = Math.min(4, wants.filter((w) => w !== statKey(...p.main)).length);
+  if (!open) return null;
+  const rolls = p.subs.reduce((n, [name, value]) => {
+    const k = statKey(name, value);
+    return n + (wants.includes(k) && best[k] ? parseFloat(value.replace(/,/g, "")) / best[k] : 0);
+  }, 0);
+  return Math.min(1, rolls / (open + 5));
 }

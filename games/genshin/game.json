@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "genshin",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "name": "Genshin Impact",
   "shortName": "Genshin",
   "badge": "GI",
@@ -155,6 +155,18 @@
       "name": "Acquaint Fates"
     }
   ],
+  "income": [
+    {
+      "id": "commissions",
+      "name": "Daily commissions",
+      "perDay": 60
+    },
+    {
+      "id": "welkin",
+      "name": "Blessing of the Welkin Moon",
+      "perDay": 90
+    }
+  ],
   "pullWords": [
     "wish",
     "wishes"
@@ -274,7 +286,41 @@
       "Dendro": "#8dbb4c",
       "Cryo": "#8fd0e2",
       "Geo": "#d9ae4f"
-    }
+    },
+    "openDays": [
+      [
+        1,
+        4,
+        0
+      ],
+      [
+        2,
+        5,
+        0
+      ],
+      [
+        3,
+        6,
+        0
+      ]
+    ],
+    "bag": "Bag",
+    "stats": {
+      "CRIT Rate%": 3.89,
+      "CRIT DMG%": 7.77,
+      "ATK%": 5.83,
+      "HP%": 5.83,
+      "DEF%": 7.29,
+      "Elemental Mastery": 23.31,
+      "Energy Recharge%": 6.48,
+      "ATK": 19.45,
+      "HP": 298.75,
+      "DEF": 23.15
+    },
+    "firstStats": [
+      "CRIT Rate%",
+      "CRIT DMG%"
+    ]
   },
   "connections": [
     {
@@ -308,6 +354,16 @@
       "instead": "Add your characters on the Characters page and your areas on the Backlog page by hand. Tick off the Abyss and the Theater yourself."
     },
     {
+      "id": "hoyolab-plan",
+      "name": "What to farm",
+      "risk": "medium",
+      "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password. The same sign-in as Live Resin.",
+      "sentTo": "Only HoYoLAB and HoYoverse's own servers (hoyolab.com and mihoyo.com).",
+      "couldGoWrong": "This isn't an official way in, so it can break or ask you to prove you're human. HoYoverse could object to it. Anyone who stole the cookie could use your HoYoLAB account. It also switches on HoYoLAB's own setting that lets its calculator read your characters and bag.",
+      "gives": "What your goals on the Planner page still need, counted against what is in your bag, and what you can farm today. Updated every hour and whenever you change a goal.",
+      "instead": "Type the materials you need into the Planner by hand."
+    },
+    {
       "id": "hoyolab-wishes",
       "name": "Wish history",
       "risk": "high",
@@ -316,6 +372,36 @@
       "couldGoWrong": "This isn't an official way in, so it can break, and HoYoverse could object to it. The account cookie can do more than the one for Resin, so anyone who stole it could do more harm. It is stored encrypted, apart from the other one.",
       "gives": "Every wish HoYoverse still remembers, about the last year. LODEST4R keeps them after that, so nothing gets lost. Your counters and guarantee are then set from it.",
       "instead": "Type in how many wishes it has been since your last 5-star."
+    },
+    {
+      "id": "enka-profile",
+      "name": "Public profile",
+      "risk": "low",
+      "uses": "Your UID, the number the game shows in the corner. No login.",
+      "sentTo": "Enka.Network, a fan website that anyone can look players up on. The names come from its public list on GitHub.",
+      "couldGoWrong": "Enka.Network keeps the UIDs people look up. It is run by fans, so it can be down after a game update.",
+      "gives": "The characters you put on display in the game, with their weapons, talents and artifacts. Useful if you don't want to use HoYoLAB.",
+      "instead": "Add your characters on the Characters page by hand."
+    },
+    {
+      "id": "good-file",
+      "name": "File from another tool",
+      "risk": "low",
+      "uses": "A file you pick, in the format called GOOD. Genshin Optimizer and most scanners can write one.",
+      "sentTo": "Nowhere. It is read on this computer.",
+      "couldGoWrong": "Nothing on the side of the game. If the file is old, so are the numbers.",
+      "gives": "Your characters and everything in your bag: artifacts, weapons and materials.",
+      "instead": "Add your characters on the Characters page by hand."
+    },
+    {
+      "id": "traffic",
+      "name": "Whole account from the game",
+      "risk": "high",
+      "uses": "What your own game and its server say to each other while you log in. A small extra program copies it with Windows' own network monitor. For that, Windows asks you for administrator rights each time. LODEST4R itself never gets them. It only listens: it never touches the game, never changes anything and sends nothing to the game or its servers.",
+      "sentTo": "Nowhere. It is read on this computer. The list of names and the keys to read the traffic are downloaded from GitLab and GitHub.",
+      "couldGoWrong": "HoYoverse doesn't approve of tools like this, so your account is at your own risk. The makers of similar tools say they know of no ban for it, but nobody can promise that. It can stop working after a game update until it is fixed. Antivirus programs may complain about it.",
+      "gives": "Your characters and everything in your bag at once: every artifact, weapon and material. Press \"Listen\" before you start the game. It stops by itself when it has everything.",
+      "instead": "The HoYoLAB connections and the file from another tool give you most of it. You can also add characters by hand."
     }
   ]
 }
