@@ -574,9 +574,9 @@
       "name": "Monthly savings record",
       "short": "Stellar Jade and passes earned each month and what they came from. Fills in the last months too.",
       "risk": "medium",
-      "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password. The other HoYoLAB connections use the same sign-in.",
+      "uses": "The same HoYoLAB sign-in, but with one more cookie, your account cookie. Star Rail's monthly record asks for it. LODEST4R never sees your password.",
       "sentTo": "Only HoYoLAB and HoYoverse's own servers (hoyolab.com and mihoyo.com).",
-      "couldGoWrong": "This isn't an official way in, so it can break or ask you to prove you're human. HoYoverse could object to it. Anyone who stole the cookie could use your HoYoLAB account.",
+      "couldGoWrong": "This isn't an official way in, so it can break, and HoYoverse could object to it. The account cookie can do more than the one for Power, so anyone who stole it could do more harm. It is stored encrypted. HoYoverse ends it every few days, and then you sign in again.",
       "gives": "How much came in each month and from where, for the months HoYoLAB still remembers. LODEST4R keeps them after that. It counts both kinds of passes together.",
       "instead": "Type in what you earned each month on the Savings page.",
       "pages": [
