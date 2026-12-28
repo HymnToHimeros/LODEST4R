@@ -1,12 +1,12 @@
-import { comesBack, countOf, mergePulls, staminaNow, staminaOf } from "./calc";
+import { comesBack, countOf, mergePulls, runKey, runOf, staminaNow, staminaOf, withCaps } from "./calc";
 import { changeMap, withFreshCounts, withoutAuto, type MapChange } from "./map";
 import { checkPack, isNewer } from "./pack";
 import { STYLE_IDS } from "./types";
 import type {
-  About, Account, AccountData, AppState, CardId, GamePack, Goal, Leak, LinkGrant, Need, Owned, PullRecord, Settings, StaminaEntry,
+  About, Account, AccountData, AppState, BagPiece, CardId, GamePack, Goal, Kept, Leak, LinkGrant, Need, Owned, PullRecord, Settings, StaminaEntry,
 } from "./types";
 
-export const emptyData = (): AccountData => ({ stamina: {}, checks: {}, counts: {}, counters: {}, guaranteed: {}, wallet: {}, walletRead: {}, walletPending: {}, pending: {}, pulls: {}, about: {}, aboutAt: {}, counted: {}, countPending: {}, goals: [], wants: {}, plan: { until: "", from: [], extra: 0 } });
+export const emptyData = (): AccountData => ({ stamina: {}, caps: {}, capsRead: {}, own: {}, lists: {}, typedPieces: [], checks: {}, counts: {}, counters: {}, guaranteed: {}, wallet: {}, walletRead: {}, walletPending: {}, pending: {}, pulls: {}, about: {}, aboutAt: {}, counted: {}, countPending: {}, goals: [], wants: {}, plan: { until: "", from: [], extra: 0 } });
 
 export function newState(): AppState {
   return {
@@ -48,6 +48,8 @@ export type Action =
   | { do: "typeStamina"; accountId: string; staminaId: string; value: number }
   | { do: "spendStamina"; accountId: string; staminaId: string; amount: number }
   | { do: "importStamina"; accountId: string; staminaId: string; value: number; at: number }
+  | { do: "setCap"; accountId: string; staminaId: string; cap: number }
+  | { do: "importCap"; accountId: string; staminaId: string; cap: number }
   | { do: "importDone"; accountId: string; itemId: string; count: number }
   | { do: "importPulls"; accountId: string; banner: string; records: PullRecord[] }
   | { do: "importCount"; accountId: string; key: string; found: { since: number; sure?: boolean } }
@@ -70,6 +72,14 @@ export type Action =
   | { do: "setCounter"; accountId: string; key: string; pulls: number }
   | { do: "setGuarantee"; accountId: string; key: string; on: boolean }
   | { do: "hit"; accountId: string; key: string; featured: boolean }
+  /** Pulls made on a banner. They count for everything that is counted there. */
+  | { do: "pull"; accountId: string; banner: string; count: number }
+  | { do: "newBanner"; accountId: string; banner: string }
+  | { do: "own"; accountId: string; key: string; value: number }
+  | { do: "keep"; accountId: string; list: string; item: Kept }
+  | { do: "drop"; accountId: string; list: string; id: string }
+  | { do: "typePiece"; accountId: string; piece: BagPiece & { id: string } }
+  | { do: "dropPiece"; accountId: string; id: string }
   | { do: "setWallet"; accountId: string; currency: string; amount: number }
   | { do: "connect"; accountId: string; connectionId: string; warningAccepted: boolean }
   | { do: "disconnect"; accountId: string; connectionId: string }
@@ -88,10 +98,11 @@ export function act(old: AppState, a: Action, now: number): AppState {
     const acc = s.accounts.find((x) => x.id === accountId);
     return acc && s.packs[acc.packId]?.pack;
   };
+  const staminasOf = (accountId: string) => withCaps(packOf(accountId)?.stamina ?? [], s.data[accountId]?.caps);
   /** Holds on to what has filled so far behind a stamina that is about to change. */
   const settleAfter = (accountId: string, staminaId: string) => {
     const d = data(accountId);
-    const defs = packOf(accountId)?.stamina ?? [];
+    const defs = staminasOf(accountId);
     for (const def of defs.filter((x) => x.after === staminaId)) {
       const e = d.stamina[def.id];
       const live = staminaOf(defs, d.stamina, def.id, now);
@@ -173,7 +184,7 @@ export function act(old: AppState, a: Action, now: number): AppState {
     }
     case "spendStamina": {
       const d = data(a.accountId);
-      const defs = packOf(a.accountId)?.stamina ?? [];
+      const defs = staminasOf(a.accountId);
       const def = defs.find((x) => x.id === a.staminaId);
       const e = d.stamina[a.staminaId];
       const live = staminaOf(defs, d.stamina, a.staminaId, now);
@@ -190,7 +201,7 @@ export function act(old: AppState, a: Action, now: number): AppState {
       const d = data(a.accountId);
       const entry: StaminaEntry = { value: a.value, at: a.at, source: "imported" };
       // Something typed by hand is never replaced without asking, unless both say the same.
-      const defs = packOf(a.accountId)?.stamina ?? [];
+      const defs = staminasOf(a.accountId);
       const def = defs.find((x) => x.id === a.staminaId);
       if (!def) return old;
       const mine = d.stamina[a.staminaId];
@@ -210,6 +221,22 @@ export function act(old: AppState, a: Action, now: number): AppState {
         settleAfter(a.accountId, a.staminaId);
         d.stamina[a.staminaId] = entry;
       }
+      break;
+    }
+    case "setCap":
+    case "importCap": {
+      const d = data(a.accountId);
+      const def = packOf(a.accountId)?.stamina.find((x) => x.id === a.staminaId);
+      if (!def?.grows || a.cap < 1) return old;
+      const typed = d.caps[def.id] !== undefined && !d.capsRead[def.id];
+      // One typed by hand stays, unless it is less than what the account is known to have: a maximum only ever grows.
+      if (a.do === "importCap" && typed && d.caps[def.id]! >= a.cap) return old;
+      // What has filled so far was counted with the old maximum.
+      const live = staminaNow(withCaps([def], d.caps)[0]!, d.stamina[def.id], now);
+      if (live?.full) d.stamina[def.id] = { ...d.stamina[def.id]!, value: live.value, at: now };
+      d.caps[def.id] = Math.min(def.cap, Math.round(a.cap));
+      if (a.do === "importCap") d.capsRead[def.id] = true;
+      else delete d.capsRead[def.id];
       break;
     }
     case "importDone": {
@@ -257,6 +284,7 @@ export function act(old: AppState, a: Action, now: number): AppState {
         const key = `${banner.id}/${c.id}`;
         offerCount(d, key, countOf(c, all));
       }
+      if (banner.run) offerCount(d, runKey(banner), runOf(banner, all));
       break;
     }
     case "importCount": {
@@ -363,9 +391,68 @@ export function act(old: AppState, a: Action, now: number): AppState {
     }
     case "hit": {
       const d = data(a.accountId);
+      const banner = packOf(a.accountId)?.banners.find((b) => a.key.startsWith(`${b.id}/`));
+      const c = banner?.counters.find((x) => `${banner.id}/${x.id}` === a.key);
       d.counters[a.key] = 0;
-      d.guaranteed[a.key] = !a.featured;
+      d.guaranteed[a.key] = !a.featured && !c?.featured?.within;
       typedCount(d, a.key);
+      if (banner && c?.featured?.within && a.featured) {
+        d.guaranteed[runKey(banner)] = true;
+        typedCount(d, runKey(banner));
+      }
+      break;
+    }
+    case "pull": {
+      const d = data(a.accountId);
+      const banner = packOf(a.accountId)?.banners.find((b) => b.id === a.banner);
+      if (!banner) return old;
+      for (const c of banner.counters) {
+        const key = `${banner.id}/${c.id}`;
+        d.counters[key] = Math.min(c.hard - 1, (d.counters[key] ?? 0) + a.count);
+        typedCount(d, key);
+      }
+      if (banner.run) {
+        d.counters[runKey(banner)] = (d.counters[runKey(banner)] ?? 0) + a.count;
+        typedCount(d, runKey(banner));
+      }
+      break;
+    }
+    case "newBanner": {
+      const d = data(a.accountId);
+      d.counters[`${a.banner}/run`] = 0;
+      d.guaranteed[`${a.banner}/run`] = false;
+      typedCount(d, `${a.banner}/run`);
+      for (const c of packOf(a.accountId)?.banners.find((b) => b.id === a.banner)?.counters ?? []) {
+        if (!c.fresh) continue;
+        d.counters[`${a.banner}/${c.id}`] = 0;
+        typedCount(d, `${a.banner}/${c.id}`);
+      }
+      break;
+    }
+    case "own": {
+      const d = data(a.accountId);
+      if (a.value) d.own[a.key] = a.value;
+      else delete d.own[a.key];
+      break;
+    }
+    case "keep": {
+      const d = data(a.accountId);
+      d.lists[a.list] = [...(d.lists[a.list] ?? []).filter((x) => x.id !== a.item.id), a.item];
+      break;
+    }
+    case "drop": {
+      const d = data(a.accountId);
+      d.lists[a.list] = (d.lists[a.list] ?? []).filter((x) => x.id !== a.id);
+      break;
+    }
+    case "typePiece": {
+      const d = data(a.accountId);
+      d.typedPieces = [...d.typedPieces.filter((p) => p.id !== a.piece.id), a.piece];
+      break;
+    }
+    case "dropPiece": {
+      const d = data(a.accountId);
+      d.typedPieces = d.typedPieces.filter((p) => p.id !== a.id);
       break;
     }
     case "setWallet": {

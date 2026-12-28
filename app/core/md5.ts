@@ -1,4 +1,4 @@
-/** MD5 of plain text. HoYoLAB asks for it as a stamp on each request. It protects nothing here. */
+/** MD5 of plain text. Some websites ask for it as a stamp on each request. It protects nothing here. */
 export function md5(text: string): string {
   const bytes = new TextEncoder().encode(text);
   const words = new Uint32Array((((bytes.length + 8) >> 6) + 1) * 16);

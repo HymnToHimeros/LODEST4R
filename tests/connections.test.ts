@@ -15,7 +15,7 @@ import modules from "../connections/hoyolab";
 import traffic from "../connections/traffic";
 import { read } from "../connections/hoyolab/genshin";
 import { weekdays } from "../connections/hoyolab/plan";
-import { md5 } from "../connections/hoyolab/md5";
+import { md5 } from "../app/core/md5";
 import { stamp } from "../connections/hoyolab/site";
 
 const pack = JSON.parse(readFileSync(join(__dirname, "../games/genshin/game.json"), "utf8")) as GamePack;
@@ -52,6 +52,7 @@ async function setup(answers: Record<string, unknown | unknown[]> = {}, looks: (
     lookLogin: async () => looks.shift() ?? "new",
     closeLogin: async () => void log.push("close"),
     forgetLogin: async (key) => void log.push(`forget ${key}`),
+    kept: async () => "",
     askOpen: async (hosts, a) => { asked.push(a); return JSON.stringify(answers[new URL(a.url).host] ?? {}); },
     startHelper: async (n) => void log.push(`start ${n}`), stopHelper: async () => void log.push("stop"), setLink: async () => {},
     lookHelper: async () => (helper.shift() ?? { state: "off", text: "", data: null }),

@@ -1,6 +1,6 @@
 import type { Host, Store } from "../core/host";
 import { comesBack } from "../core/calc";
-import { NeedsPerson, type Connection, type LoginPlan, type Reading } from "../core/connection";
+import { NeedsPerson, type Connection, type Job, type LoginPlan, type Reading } from "../core/connection";
 import { isOn } from "../core/state";
 import type { Account, AppState, GamePack } from "../core/types";
 import { connectionModule } from "./catalog";
@@ -22,6 +22,8 @@ export class Connector {
   private store: Store;
   /** The goals each connection last worked with. */
   private goals = new Map<string, string>();
+  /** What connections wrote down for their next run, by saved login. */
+  private memos = new Map<string, Map<string, string>>();
   private host: Host;
   private find: Find;
 
@@ -73,6 +75,7 @@ export class Connector {
     this.signingIn = true;
     const key = loginKey(account, login.part);
     const browser = loginKey(account, login.id);
+    this.memos.delete(key);
     try {
       await this.host.openLogin(browser, login);
       let good = false;
@@ -104,7 +107,10 @@ export class Connector {
     if (this.listening === `${account.id}/${id}`) await this.host.stopHelper();
     const login = this.find(id)?.login;
     const { state } = this.store;
-    if (login && !this.sharing(state, pack, account, id, "part")) await this.host.forgetLogin(loginKey(account, login.part));
+    if (login && !this.sharing(state, pack, account, id, "part")) {
+      this.memos.delete(loginKey(account, login.part));
+      await this.host.forgetLogin(loginKey(account, login.part));
+    }
     if (login && !this.sharing(state, pack, account, id, "id")) await this.host.forgetBrowser(loginKey(account, login.id));
     await this.store.do({ do: "disconnect", accountId: account.id, connectionId: id });
     this.wrong(account, id, null);
@@ -114,7 +120,10 @@ export class Connector {
   async forgetAll(pack: GamePack, accounts: Account[]) {
     const logins = pack.connections.flatMap((c) => this.find(c.id)?.login ?? []);
     for (const a of accounts) {
-      for (const part of new Set(logins.map((l) => l.part))) await this.host.forgetLogin(loginKey(a, part));
+      for (const part of new Set(logins.map((l) => l.part))) {
+        this.memos.delete(loginKey(a, part));
+        await this.host.forgetLogin(loginKey(a, part));
+      }
       for (const id of new Set(logins.map((l) => l.id))) await this.host.forgetBrowser(loginKey(a, id));
     }
   }
@@ -129,6 +138,7 @@ export class Connector {
       this.store.say(`Your account is on ${name}, so the server was changed to that.`);
     }
     await this.store.do(
+      ...Object.entries(got.caps ?? {}).map(([staminaId, cap]) => ({ do: "importCap" as const, accountId: account.id, staminaId, cap })),
       ...(got.stamina ?? []).map((r) => ({ do: "importStamina" as const, accountId: account.id, ...r })),
       ...Object.entries(got.pulls ?? {}).map(([banner, records]) => ({ do: "importPulls" as const, accountId: account.id, banner, records })),
       ...Object.entries(got.counts ?? {}).map(([key, found]) => ({ do: "importCount" as const, accountId: account.id, key, found })),
@@ -141,13 +151,13 @@ export class Connector {
   /** What the app needs to know to draw a connection's buttons. */
   kind(id: string) {
     const c = this.find(id);
-    return { site: c?.login?.name, file: Boolean(c?.readFile && !c.helper), helper: Boolean(c?.helper), asks: Boolean(c?.run), needsUid: Boolean(c?.needsUid) };
+    return { site: c?.login?.name, file: Boolean(c?.readFile && !c.helper), files: c?.files ?? ".json", bytes: Boolean(c?.bytes), paste: c?.paste, helper: Boolean(c?.helper), asks: Boolean(c?.run), needsUid: Boolean(c?.needsUid) };
   }
 
   async readFile(pack: GamePack, account: Account, id: string, text: string) {
     const c = this.find(id);
     if (!c?.readFile || !isOn(this.store.state, account.id, id)) throw new Error("It is switched off.");
-    await this.keep(pack, account, id, c.readFile(text));
+    await this.keep(pack, account, id, await c.readFile(text, this.job(pack, account, c)));
   }
 
   /** Starts a connection's helper and waits until it has everything, or the person stops it. `tell` says how it is going. */
@@ -162,7 +172,7 @@ export class Connector {
         if (state === "off") return false;
         if (state === "failed") throw new Error(text);
         if (state === "done") {
-          await this.keep(pack, account, id, c.readFile(JSON.stringify(data)));
+          await this.keep(pack, account, id, await c.readFile(JSON.stringify(data), this.job(pack, account, c)));
           return true;
         }
         tell({ preparing: "Getting ready. This can take a minute the first time.", asking: "Windows asks for your permission. Say yes to go on." }[state]
@@ -175,6 +185,30 @@ export class Connector {
     }
   }
 
+  /** What a connection gets to work with. */
+  private job(pack: GamePack, account: Account, c: Connection): Job {
+    const { pulls, goals = [], about } = this.store.state.data[account.id] ?? {};
+    const open = c.login?.open ?? c.open ?? [];
+    const slip = loginKey(account, c.login?.part ?? c.id);
+    if (!this.memos.has(slip)) this.memos.set(slip, new Map());
+    return {
+      memo: this.memos.get(slip)!,
+      pack, server: account.server, pause: this.pause, goals, owned: about?.owned ?? [], bag: about?.bag, uid: account.uid,
+      newest: (b) => pulls?.[b]?.at(-1)?.[0],
+      list: async (name, url, days) => {
+        if (!open.includes(new URL(url).host)) throw new Error("This connection may not ask there.");
+        return this.host.kept(name, url, days);
+      },
+      ask: (a) => {
+        if (!c.login) return this.host.askOpen(open, a);
+        return this.host.ask(loginKey(account, c.login.part), a).catch((e: Error) => {
+          // This is how the Windows side ends its message when the saved login is missing or damaged.
+          throw e.message.endsWith("Sign in again.") ? new NeedsPerson(e.message, "sign in") : e;
+        });
+      },
+    };
+  }
+
   async run(pack: GamePack, account: Account, id: string) {
     const key = `${account.id}/${id}`;
     const c = this.find(id);
@@ -183,14 +217,7 @@ export class Connector {
     this.busy.add(key);
     this.next.set(key, Date.now() + c.everyMinutes * 60_000);
     try {
-      const { pulls, goals = [], about } = this.store.state.data[account.id] ?? {};
-      const got = await c.run({ pack, server: account.server, pause: this.pause, goals, owned: about?.owned ?? [], bag: about?.bag, uid: account.uid, newest: (b) => pulls?.[b]?.at(-1)?.[0], ask: (a) => {
-        if (!c.login) return this.host.askOpen(c.open ?? [], a);
-        return this.host.ask(loginKey(account, c.login.part), a).catch((e: Error) => {
-          // This is how the Windows side ends its message when the saved login is missing or damaged.
-          throw e.message.endsWith("Sign in again.") ? new NeedsPerson(e.message, "sign in") : e;
-        });
-      } });
+      const got = await c.run(this.job(pack, account, c));
       await this.keep(pack, account, id, got);
       this.wrong(account, id, null);
     } catch (e) {

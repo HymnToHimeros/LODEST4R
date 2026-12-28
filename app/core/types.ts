@@ -21,6 +21,10 @@ export interface StaminaDef {
   spends?: number[];
   /** Fills only while this other one is full. */
   after?: string;
+  /** The maximum grows with the account, so each account may have its own. `cap` is the highest there is. */
+  grows?: true;
+  /** Say so when points are about to be lost because it runs full. */
+  warns?: true;
 }
 
 export interface ResetDef {
@@ -67,7 +71,11 @@ export interface CounterDef {
   hard: number;
   certainty: Certainty;
   /** The one people are after. `standard` lists the prizes that count as a lost chance. If another one drops instead, the next is guaranteed to be it. */
-  featured?: { name: string; share: number; standard?: string[]; /** Prizes that can be either, so the name alone doesn't tell. */ either?: string[] };
+  featured?: { name: string; share: number; standard?: string[]; /** Prizes that can be either, so the name alone doesn't tell. */ either?: string[]; /** Losing the chance doesn't make the next one certain. Instead it is certain by this many pulls on one banner, once. Needs the banner's `run`. */ within?: number };
+  /** The count starts again with each new banner of this kind. Needs the banner's `run`. */
+  fresh?: true;
+  /** Prizes this rare that don't start the count again. */
+  ignores?: string[];
   /** Anything the numbers leave out, in plain words. */
   note?: string;
 }
@@ -79,6 +87,24 @@ export interface BannerDef {
   pays: { currency: string; perPull: number }[];
   /** A game may count several things at once, each with its own guarantee. */
   counters: CounterDef[];
+  /** All pulls made on one banner, for what comes after so many of them. Unlike a counter, a prize doesn't set it back. */
+  run?: RunDef;
+}
+
+export interface MarkDef {
+  id: string;
+  name: string;
+  at: number;
+  /** After the first, it comes again every so many pulls. */
+  every?: number;
+  note: string;
+  /** Shown beside the main count instead of among the presents. */
+  count?: true;
+}
+export interface RunDef {
+  marks: MarkDef[];
+  /** The count goes on when the banner changes. */
+  carries?: true;
 }
 
 export interface CollectionDef {
@@ -92,7 +118,8 @@ export interface CollectionDef {
   gearRank: string;
   pieces: string;
   skills: string;
-  bag: string;
+  /** The name of the page with everything in the bag. Missing if nothing can fill one. */
+  bag?: string;
   /** The extra stats a piece can have, with the most one roll can add on a piece of the highest rarity. A name ends in % if the stat does. */
   stats: Record<string, number>;
   /** The highest level a skill can be raised to. 10 if missing. */
@@ -101,6 +128,12 @@ export interface CollectionDef {
   rarities?: Record<number, string>;
   /** The highest level of a piece, and how many levels lie between two upgrades. 20 and 4 if missing. */
   pieceLevels?: { max: number; step: number };
+  /** How many different extra stats a full piece has, and how many more rolls land on them. 4 and 5 if missing. */
+  rolls?: { open: number; more: number };
+  /** Pieces are always the same, so there is nothing to score. The places a piece can go. */
+  fixed?: string[];
+  /** The slots a typed piece can have, so pieces can be typed in by hand. */
+  slots?: string[];
   /** The ones that count until the person picks others. */
   firstStats: string[];
   /** False if nobody can say how far an area is explored, so there is no page for it. */
@@ -157,6 +190,29 @@ export interface GamePack {
   /** What the game calls the characters people collect, and what belongs to them. Missing if there is nothing to collect. */
   collection?: CollectionDef;
   connections: ConnectionDef[];
+  /** Names the page with the banners, where the game's word for it isn't a word for one pull. */
+  pullsTitle?: string;
+  /** A line the game's owner wants to be shown. */
+  notice?: string;
+  /** Pages only some games have. */
+  pages?: PagesDef;
+}
+
+export interface PagesDef {
+  /** A collection to complete. `luck` names a checklist item that counts better odds. */
+  album?: { name: string; one: string; many: string; kinds: string[]; luck?: { item: string; name: string; note: string } };
+  /** Things that are made. `steps` says how a piece is raised: tries after which each step is certain, by kind. */
+  workshop?: { name: string; steps: Record<string, number[]>; stepsSure: Certainty; matches?: { name: string; note: string; sure: string } };
+  works?: { name: string; sure: string };
+  /** Challenges that stay until they are cleared, with the groups they can be typed into. */
+  records?: { name: string; groups: { id: string; name: string; note: string }[] };
+  /** What a second stamina is worth, what earns by itself, and a rank. */
+  town?: {
+    name: string; stamina: string; perPoint: number; unit: string; note: string; certainty: Certainty; from: string;
+    ways: { name: string; note: string; cost: number }[];
+    owned: { id: string; name: string; perMinute: number; note: string }[];
+    standing: { name: string; /** What each level takes in all, the first one included. */ levels: number[] };
+  };
 }
 
 /** Leaks live beside a game piece, never inside it. */
@@ -189,7 +245,7 @@ export interface StaminaEntry {
 }
 
 /** One pull: its number, when it was, what came out and how rare that is. Kept short because there are thousands. */
-export type PullRecord = [id: string, at: number, name: string, rarity: number];
+export type PullRecord = [id: string, at: number, name: string, rarity: number, /** Which banner of its kind, where that matters. */ run?: string, /** What is known beyond the name. A free pull counts toward nothing. */ sign?: "free" | "won" | "lost" | ""];
 
 export interface Piece { slot: string; name: string; set: string; rarity: number; level: number; main: [string, string]; subs: [name: string, value: string, rolls: number][] }
 
@@ -246,7 +302,23 @@ export interface About {
   needs?: Need[];
   /** What can be pulled for right now. */
   running?: { name: string; ends: number; prizes: string[] }[];
+  /** Everything there is to find, for a collection to complete. */
+  album?: { name: string; kind: string; where?: string }[];
+  /** What can be made, and what one of each takes. */
+  makes?: { name: string; slot: string; set?: string; needs: [name: string, amount: number][] }[];
+  /** What a factory can turn into what. Amounts are for one round of `seconds`. */
+  recipes?: Recipe[];
+  /** What each weapon wants from the thing put into it, and the places that give all or most of it. */
+  matches?: { name: string; wants: string[]; where: string[] }[];
+  /** Traits already on a weapon, by its name. */
+  traits?: Record<string, string[]>;
+  records?: { group: string; note: string; ends?: number; items: { id: string; name: string; note?: string; done: boolean }[] }[];
 }
+
+export interface Recipe { machine: string; power: number; seconds: number; out: [name: string, amount: number]; more?: [name: string, amount: number][]; in: [name: string, amount: number][] }
+
+/** Something typed in on a page of its own: what it holds depends on the page. */
+export type Kept = { id: string; name: string } & Record<string, string | number>;
 
 export interface AccountData {
   /** Pulls by banner, oldest first. */
@@ -266,6 +338,16 @@ export interface AccountData {
   /** What the history says, where the person typed something else. */
   countPending: Record<string, { since: number; sure?: boolean }>;
   stamina: Record<string, StaminaEntry>;
+  /** This account's own maximum, for a stamina that grows. */
+  caps: Record<string, number>;
+  /** Maximums a connection read, so the next reading may change them. */
+  capsRead: Record<string, true>;
+  /** Numbers typed in or ticked off on pages of their own, by "page/id". */
+  own: Record<string, number>;
+  /** Things typed in on pages of their own, by page. */
+  lists: Record<string, Kept[]>;
+  /** Pieces typed in by hand. */
+  typedPieces: (BagPiece & { id: string })[];
   /** Checklist item to the moment it was ticked. */
   checks: Record<string, number>;
   /** How many times, for items done more than once. */

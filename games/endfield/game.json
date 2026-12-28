@@ -1,0 +1,578 @@
+{
+  "schema": 1,
+  "id": "endfield",
+  "version": "1.0.0",
+  "name": "Arknights: Endfield",
+  "shortName": "Endfield",
+  "badge": "EF",
+  "windowTitles": [
+    "Arknights: Endfield",
+    "Endfield",
+    "明日方舟：终末地",
+    "明日方舟:终末地"
+  ],
+  "servers": [
+    {
+      "id": "america-europe",
+      "name": "Americas / Europe",
+      "utcOffset": -5
+    },
+    {
+      "id": "asia",
+      "name": "Asia",
+      "utcOffset": 8
+    }
+  ],
+  "features": {
+    "stamina": "supported",
+    "checklist": "supported",
+    "resets": "supported",
+    "pulls": "supported"
+  },
+  "stamina": [
+    {
+      "id": "sanity",
+      "name": "Sanity",
+      "cap": 360,
+      "secondsPerPoint": 432,
+      "spends": [
+        40,
+        80
+      ],
+      "grows": true,
+      "warns": true
+    }
+  ],
+  "resets": [
+    {
+      "id": "daily",
+      "name": "Daily reset",
+      "every": "day",
+      "hour": 4
+    },
+    {
+      "id": "weekly",
+      "name": "Weekly reset",
+      "every": "week",
+      "hour": 4,
+      "weekday": 1
+    },
+    {
+      "id": "skport",
+      "name": "SKPORT",
+      "every": "day",
+      "hour": 0,
+      "utcOffset": 8,
+      "listed": false
+    }
+  ],
+  "checklist": [
+    {
+      "id": "activity",
+      "name": "Daily activity, 100 points",
+      "reset": "daily"
+    },
+    {
+      "id": "stock",
+      "name": "Stock Redistribution",
+      "reset": "daily"
+    },
+    {
+      "id": "routine",
+      "name": "Weekly routine",
+      "reset": "weekly"
+    },
+    {
+      "id": "sign-in",
+      "name": "SKPORT sign-in",
+      "reset": "skport"
+    }
+  ],
+  "currencies": [
+    {
+      "id": "oroberyl",
+      "name": "Oroberyl"
+    },
+    {
+      "id": "chartered-permit",
+      "name": "Chartered HH Permits"
+    },
+    {
+      "id": "basic-permit",
+      "name": "Basic HH Permits"
+    },
+    {
+      "id": "new-permit",
+      "name": "New Horizons HH-10× Permits"
+    },
+    {
+      "id": "arsenal",
+      "name": "Arsenal Tickets"
+    }
+  ],
+  "income": [
+    {
+      "id": "activity",
+      "name": "Daily activity",
+      "perDay": 200
+    },
+    {
+      "id": "monthly",
+      "name": "Monthly Pass",
+      "perDay": 200
+    }
+  ],
+  "pullWords": [
+    "pull",
+    "pulls"
+  ],
+  "pullsTitle": "Headhunting",
+  "banners": [
+    {
+      "id": "chartered",
+      "name": "Chartered",
+      "pays": [
+        {
+          "currency": "oroberyl",
+          "perPull": 500
+        },
+        {
+          "currency": "chartered-permit",
+          "perPull": 1
+        }
+      ],
+      "counters": [
+        {
+          "id": "six",
+          "name": "6-star operator",
+          "rarity": 6,
+          "base": 0.008,
+          "softFrom": 66,
+          "softStep": 0.05,
+          "hard": 80,
+          "certainty": "estimated",
+          "featured": {
+            "name": "the featured one",
+            "share": 0.5,
+            "within": 120
+          },
+          "note": "The 80 goes with you to the next Chartered banner. The 120 starts again. Pulls from a free ten-pull count toward nothing, so leave them out. That a 6-star is the featured one half of the time comes from several guides. The rest is from the game's own files."
+        }
+      ],
+      "run": {
+        "marks": [
+          {
+            "id": "featured",
+            "name": "toward the featured operator",
+            "at": 120,
+            "note": "Certain at 120, once per banner",
+            "count": true
+          },
+          {
+            "id": "free",
+            "name": "Free ten-pull",
+            "at": 30,
+            "note": "After 30 pulls. It counts toward nothing"
+          },
+          {
+            "id": "permit",
+            "name": "Ten pulls on the next banner",
+            "at": 60,
+            "note": "After 60 pulls. Use it there or lose it"
+          },
+          {
+            "id": "token",
+            "name": "Token of the featured one",
+            "at": 240,
+            "every": 240,
+            "note": "One every 240 pulls"
+          }
+        ]
+      }
+    },
+    {
+      "id": "factor",
+      "name": "RE-Factor",
+      "pays": [
+        {
+          "currency": "oroberyl",
+          "perPull": 500
+        },
+        {
+          "currency": "chartered-permit",
+          "perPull": 1
+        }
+      ],
+      "counters": [
+        {
+          "id": "six",
+          "name": "6-star operator",
+          "rarity": 6,
+          "base": 0.008,
+          "softFrom": 66,
+          "softStep": 0.05,
+          "hard": 80,
+          "certainty": "estimated",
+          "featured": {
+            "name": "the featured one",
+            "share": 0.5,
+            "within": 120
+          },
+          "fresh": true,
+          "note": "Both counts wait for you until the same banner returns. Pulls from a free ten-pull count toward nothing. That a 6-star is the featured one half of the time comes from several guides. The rest is from the game's own files."
+        }
+      ],
+      "run": {
+        "carries": true,
+        "marks": [
+          {
+            "id": "featured",
+            "name": "toward the featured operator",
+            "at": 120,
+            "note": "Certain at 120, once. Kept until this banner returns",
+            "count": true
+          },
+          {
+            "id": "free",
+            "name": "Free ten-pull",
+            "at": 30,
+            "note": "After 30 pulls. It counts toward nothing"
+          },
+          {
+            "id": "free-2",
+            "name": "Free ten-pull",
+            "at": 60,
+            "note": "After 60 pulls. It counts toward nothing"
+          },
+          {
+            "id": "free-3",
+            "name": "Free ten-pull",
+            "at": 90,
+            "note": "After 90 pulls. It counts toward nothing"
+          },
+          {
+            "id": "token",
+            "name": "Token of the featured one",
+            "at": 240,
+            "every": 240,
+            "note": "One every 240 pulls"
+          }
+        ]
+      }
+    },
+    {
+      "id": "special",
+      "name": "Special",
+      "pays": [
+        {
+          "currency": "oroberyl",
+          "perPull": 500
+        },
+        {
+          "currency": "chartered-permit",
+          "perPull": 1
+        }
+      ],
+      "counters": [
+        {
+          "id": "six",
+          "name": "6-star operator",
+          "rarity": 6,
+          "base": 0.008,
+          "softFrom": 66,
+          "softStep": 0.05,
+          "hard": 80,
+          "certainty": "exact",
+          "fresh": true,
+          "note": "Two operators are featured, and nothing makes one of them certain. This count ends with the banner."
+        }
+      ],
+      "run": {
+        "marks": [
+          {
+            "id": "free",
+            "name": "Free ten-pull",
+            "at": 30,
+            "note": "After 30 pulls. It counts toward nothing"
+          },
+          {
+            "id": "gift-1",
+            "name": "First gift",
+            "at": 60,
+            "note": "After 60 pulls, once"
+          },
+          {
+            "id": "gift-2",
+            "name": "Second gift",
+            "at": 120,
+            "note": "After 120 pulls, once"
+          },
+          {
+            "id": "token",
+            "name": "Token of the featured one",
+            "at": 240,
+            "every": 240,
+            "note": "One every 240 pulls"
+          }
+        ]
+      }
+    },
+    {
+      "id": "basic",
+      "name": "Basic",
+      "pays": [
+        {
+          "currency": "basic-permit",
+          "perPull": 1
+        },
+        {
+          "currency": "oroberyl",
+          "perPull": 500
+        }
+      ],
+      "counters": [
+        {
+          "id": "six",
+          "name": "6-star operator",
+          "rarity": 6,
+          "base": 0.008,
+          "softFrom": 66,
+          "softStep": 0.05,
+          "hard": 80,
+          "certainty": "exact"
+        }
+      ],
+      "run": {
+        "carries": true,
+        "marks": [
+          {
+            "id": "pick",
+            "name": "toward one you pick yourself",
+            "at": 300,
+            "note": "Pick one at 300, once",
+            "count": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "beginner",
+      "name": "New Horizons",
+      "pays": [
+        {
+          "currency": "new-permit",
+          "perPull": 0.1
+        }
+      ],
+      "counters": [
+        {
+          "id": "six",
+          "name": "6-star operator",
+          "rarity": 6,
+          "base": 0.008,
+          "hard": 40,
+          "certainty": "exact",
+          "note": "40 pulls in all, ten at a time, and one 6-star is certain among them."
+        }
+      ]
+    },
+    {
+      "id": "arsenal",
+      "name": "Arsenal",
+      "pays": [
+        {
+          "currency": "arsenal",
+          "perPull": 198
+        }
+      ],
+      "counters": [
+        {
+          "id": "six",
+          "name": "6-star weapon",
+          "rarity": 6,
+          "base": 0.04,
+          "hard": 40,
+          "fresh": true,
+          "certainty": "estimated",
+          "featured": {
+            "name": "the featured weapon",
+            "share": 0.25,
+            "within": 80
+          },
+          "note": "Weapons come ten at a time, for 1,980 tickets. The 40 starts again with each banner. That a 6-star is the featured one a quarter of the time comes from guides. The rest is from the game's own files."
+        }
+      ],
+      "run": {
+        "marks": [
+          {
+            "id": "featured",
+            "name": "toward the featured weapon",
+            "at": 80,
+            "note": "Certain with the 8th ten-pull, once",
+            "count": true
+          },
+          {
+            "id": "token",
+            "name": "Weapon gift",
+            "at": 100,
+            "every": 80,
+            "note": "After 100 pulls, then every 80"
+          }
+        ]
+      }
+    }
+  ],
+  "collection": {
+    "one": "Operator",
+    "many": "Operators",
+    "rank": "P",
+    "maxRank": 5,
+    "maxLevel": 90,
+    "maxSkill": 12,
+    "gear": "Weapon",
+    "gearRank": "P",
+    "pieces": "Gear",
+    "skills": "Skills",
+    "fixed": [
+      "Armor",
+      "Gloves",
+      "Kit",
+      "Kit"
+    ],
+    "rarities": {
+      "6": "6 stars",
+      "5": "5 stars",
+      "4": "4 stars"
+    },
+    "tones": {
+      "Heat": "#ff8a5c",
+      "Cryo": "#8fd8ee",
+      "Electric": "#d9b6ff",
+      "Nature": "#a8d86e",
+      "Physical": "#d5d8cf"
+    },
+    "openDays": [],
+    "stats": {},
+    "firstStats": []
+  },
+  "pages": {
+    "workshop": {
+      "name": "Gear",
+      "steps": {
+        "Two stats at once": [
+          6,
+          12,
+          20
+        ],
+        "One stat": [
+          12,
+          24,
+          40
+        ]
+      },
+      "stepsSure": "estimated",
+      "matches": {
+        "name": "Essences",
+        "note": "A weapon wants three things from its Essence. Only this part of gear has luck in it. Tap the ones yours has.",
+        "sure": "Worked out from the game's own files"
+      }
+    },
+    "works": {
+      "name": "Factory",
+      "sure": "Worked out from the recipes, with every machine at full speed"
+    },
+    "records": {
+      "name": "Trials",
+      "groups": [
+        {
+          "id": "echoes",
+          "name": "Echoes of War",
+          "note": "Changes with the season"
+        },
+        {
+          "id": "monument",
+          "name": "Umbral Monument",
+          "note": "Stays for good"
+        },
+        {
+          "id": "contract",
+          "name": "Contingency Contract",
+          "note": "An event that comes and goes"
+        }
+      ]
+    }
+  },
+  "connections": [
+    {
+      "id": "endfield-notes",
+      "name": "Live Sanity",
+      "short": "Sanity that is right with the game closed, updated every 10 minutes. Ticks off your daily activity and weekly routine too.",
+      "pages": [
+        "today"
+      ],
+      "risk": "medium",
+      "uses": "Your SKPORT sign-in, a saved proof that you're signed in. You sign in on SKPORT's own page inside LODEST4R, which picks it up by itself, and it never sees your password.",
+      "sentTo": "Only Gryphline's own servers (skport.com and gryphline.com).",
+      "couldGoWrong": "In March 2026 Gryphline told players not to sign in through unofficial tools, and this is one. It can break, and they could object to it. I know of no account that was punished for reading SKPORT, but that proves nothing. Anyone who stole the sign-in could use your Gryphline account.",
+      "gives": "Sanity and your own maximum, right even with the game closed, updated every 10 minutes while LODEST4R runs. It also ticks off the daily activity and the weekly routine.",
+      "instead": "Type your Sanity and your maximum in. It counts up by itself from there. Gryphline's own launcher shows the number too."
+    },
+    {
+      "id": "endfield-sign-in",
+      "name": "Daily sign-in",
+      "short": "Collects the daily SKPORT reward once a day.",
+      "risk": "medium",
+      "uses": "Your SKPORT sign-in, a saved proof that you're signed in. You sign in on SKPORT's own page inside LODEST4R, which picks it up by itself, and it never sees your password. If Live Sanity is on, the same sign-in is used.",
+      "sentTo": "Only Gryphline's own servers (skport.com and gryphline.com).",
+      "couldGoWrong": "In March 2026 Gryphline told players not to sign in through unofficial tools, and this is one. It can break, and they could object to it. I know of no account that was punished for reading SKPORT, but that proves nothing. Anyone who stole the sign-in could use your Gryphline account. This one also does something in your name: it presses the sign-in button.",
+      "gives": "The daily SKPORT reward, collected once a day while LODEST4R runs.",
+      "instead": "Sign in on SKPORT yourself and tick it off here."
+    },
+    {
+      "id": "endfield-account",
+      "name": "Operators, areas and trials",
+      "short": "Operators with their weapons and gear, how far each area is explored, and the trials you haven't cleared. Updated every hour.",
+      "pages": [
+        "people",
+        "records",
+        "explore"
+      ],
+      "risk": "medium",
+      "uses": "Your SKPORT sign-in, a saved proof that you're signed in. You sign in on SKPORT's own page inside LODEST4R, which picks it up by itself, and it never sees your password. The same sign-in as Live Sanity.",
+      "sentTo": "Only Gryphline's own servers (skport.com and gryphline.com).",
+      "couldGoWrong": "In March 2026 Gryphline told players not to sign in through unofficial tools, and this is one. It can break, and they could object to it. I know of no account that was punished for reading SKPORT, but that proves nothing. Anyone who stole the sign-in could use your Gryphline account.",
+      "gives": "Your operators with their weapons, Essences, gear and skills, how far each area is explored, and your stages in Echoes of War, the Umbral Monument and the Contingency Contract. Updated every hour while LODEST4R runs.",
+      "instead": "Add your operators on the Operators page by hand and tick off the trials yourself."
+    },
+    {
+      "id": "endfield-pulls",
+      "name": "Headhunting history",
+      "short": "Every pull Gryphline still remembers. Sets your counters, leaves free pulls out, and keeps the pulls from then on.",
+      "pages": [
+        "pulls"
+      ],
+      "risk": "high",
+      "uses": "Your SKPORT sign-in, a saved proof that you're signed in. You sign in on SKPORT's own page inside LODEST4R, which picks it up by itself, and it never sees your password. With it LODEST4R asks for a key to your history.",
+      "sentTo": "Only Gryphline's own servers (skport.com and gryphline.com).",
+      "couldGoWrong": "In March 2026 Gryphline told players not to sign in through unofficial tools, and this is one. It can break, and they could object to it. I know of no account that was punished for reading SKPORT, but that proves nothing. Anyone who stole the sign-in could use your Gryphline account. The key is good for more than reading SKPORT, so it is only asked for when this is on.",
+      "gives": "Every pull Gryphline still remembers. LODEST4R keeps them after that, so nothing gets lost. All your counters are then set from it, with the pulls from free ten-pulls left out.",
+      "instead": "Type in how many pulls it has been since your last 6-star, and how many you made on this banner."
+    },
+    {
+      "id": "endfield-data",
+      "name": "Recipes, gear and what your goals need",
+      "short": "What every piece of gear and every factory line takes, what each weapon wants, and the materials for your goals. No login.",
+      "pages": [
+        "workshop",
+        "works",
+        "planner"
+      ],
+      "risk": "low",
+      "uses": "The names and levels of the operators you set goals for, worked with on this computer. No login.",
+      "sentTo": "AKEData (akedata.wiki), a fan website with the game's own numbers. It only sees that its lists are fetched, and nothing about you.",
+      "couldGoWrong": "The website is run by fans, so it can be down or late after a game update. Gryphline doesn't allow taking the game's files apart, and this website is made that way, so it could be taken down.",
+      "gives": "The cost of every piece of gear, the factory's recipes, what each weapon wants from an Essence and where to get it, and the materials your goals still need. The first time it fetches about 25 MB, and after that it keeps a copy for a month.",
+      "instead": "Type in the pieces, recipes and materials you need by hand."
+    }
+  ]
+}

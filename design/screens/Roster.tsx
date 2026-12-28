@@ -2,6 +2,7 @@ import { useState } from "preact/hooks";
 import { Chips, Form, Head, Panel, Sure, useKept, type PageProps } from "./parts";
 import "./own.css";
 import { Picture } from "./Picture";
+import { TypePiece } from "./TypePiece";
 import type { Game, Person } from "./types";
 
 export function Roster({ game, offer }: PageProps) {
@@ -84,10 +85,10 @@ function Sheet({ game, p, back }: { game: Game; p: Person; back: () => void }) {
         {p.kit && (
           <Panel title={p.kit.name} side={p.kit.side} wide>
             <ul class="kit">
-              {p.kit.slots.map((s) => (
-                <li key={s.slot} class={s.have ? "" : "missing"}>
+              {p.kit.slots.map((s, i) => (
+                <li key={i} class={s.have ? "" : "missing"}>
                   <Tile game={game} of={s.pic} sign={s.slot} width={84} />
-                  <p><small>{s.slot}</small><strong>{s.name}</strong><small>{s.note}</small></p>
+                  <p><small>{s.slot}</small><strong>{s.name}</strong><small>{s.note}</small>{s.typed && <button type="button" class="link" onClick={() => game.act.dropPiece?.(s.typed!)}>Remove</button>}</p>
                 </li>
               ))}
             </ul>
@@ -97,8 +98,8 @@ function Sheet({ game, p, back }: { game: Game; p: Person; back: () => void }) {
         {p.pieces.length > 0 && (
           <Panel title={r.pieces} side={p.sets.join(", ")} wide>
             <ul class="pieces">
-              {p.pieces.map((x) => (
-                <li key={x.slot}>
+              {p.pieces.map((x, i) => (
+                <li key={i}>
                   <Tile game={game} of={x.pic} sign={x.slot} width={64} />
                   <div><small>{x.slot}, +{x.level}</small><strong>{x.main}</strong></div>
                   <ul>{x.subs.map((s) => <li key={s}>{s}</li>)}</ul>
@@ -110,6 +111,7 @@ function Sheet({ game, p, back }: { game: Game; p: Person; back: () => void }) {
             {(tuning || !p.score) && <><p class="note">Pick the extra stats that matter for {p.name}. The score says how close each piece comes to the best one possible for them.</p><Chips label="Stats that count" items={p.stats} change={(id, on) => game.act.want(p.id, id, on)} /></>}
           </Panel>
         )}
+        {r.type && <TypePiece type={r.type} act={game.act} who={p.name} one={`Type in ${r.pieces.toLowerCase()} for ${p.name}`} />}
         <Panel title="Goal" side={p.goal ? "On your Planner" : undefined} wide>
           <Form id="goal" button={p.goal ? "Change" : "Set goal"} fields={[
             { name: "level", label: "Level", max: r.maxLevel, first: p.goal?.level ?? Math.min(90, r.maxLevel) }, { name: "gear", label: r.gear, max: r.maxLevel, first: p.goal?.gear ?? Math.min(90, r.maxLevel) }, { name: "skills", label: r.skills, max: r.maxSkill ?? 10, first: p.goal?.skills ?? (r.maxSkill ?? 10) - 1 },

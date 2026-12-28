@@ -62,8 +62,8 @@ export const content: GameContent = {
     ],
     waiting: { value: "5,040", what: "coins waiting", note: "6 a minute since you last collected, 14 hours ago. Estimated." },
     owned: [
-      { name: "Old Tower", own: true, earns: "2 a minute", note: "Yours" }, { name: "Skea Private Hospital", own: true, earns: "4 a minute", note: "Yours, and 6 Stock" },
-      { name: "Viola Tricolor Hotel", own: false, earns: "6 a minute", note: "300,000 Stock to buy, and 80 Stock back" }, { name: "Freemen Square", own: false, earns: "8 a minute", note: "1,500,000 Stock to buy, and 400 Stock back" },
+      { id: "o0", name: "Old Tower", own: true, earns: "2 a minute", note: "Yours" }, { id: "o1", name: "Skea Private Hospital", own: true, earns: "4 a minute", note: "Yours, and 6 Stock" },
+      { id: "o2", name: "Viola Tricolor Hotel", own: false, earns: "6 a minute", note: "300,000 Stock to buy, and 80 Stock back" }, { id: "o3", name: "Freemen Square", own: false, earns: "8 a minute", note: "1,500,000 Stock to buy, and 400 Stock back" },
     ],
     standing: { name: "Popularity", level: 6, now: 140000, next: 250000, note: "Your Free Time alone would take you there." },
   },

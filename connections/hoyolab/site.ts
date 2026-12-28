@@ -1,6 +1,6 @@
 import { NeedsPerson, type Ask, type Connection, type Job, type LoginPlan, type Reading } from "../../app/core/connection";
 import type { PullRecord } from "../../app/core/types";
-import { md5 } from "./md5";
+import { md5 } from "../../app/core/md5";
 
 // How HoYoLAB is asked. It is unofficial and can change without notice.
 // Addresses and stamps follow genshin.py 1.7.32 (MIT, Copyright (c) 2021 sadru), read on 27 December 2026.

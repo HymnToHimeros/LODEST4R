@@ -1,0 +1,482 @@
+{
+  "schema": 1,
+  "id": "wuthering-waves",
+  "version": "1.0.0",
+  "name": "Wuthering Waves",
+  "shortName": "Wuthering",
+  "badge": "WW",
+  "windowTitles": [
+    "Wuthering Waves",
+    "Wuthering Waves  ",
+    "鸣潮",
+    "鸣潮  "
+  ],
+  "servers": [
+    {
+      "id": "europe",
+      "name": "Europe",
+      "utcOffset": 1
+    },
+    {
+      "id": "america",
+      "name": "America",
+      "utcOffset": -5
+    },
+    {
+      "id": "asia",
+      "name": "Asia",
+      "utcOffset": 8
+    },
+    {
+      "id": "hmt",
+      "name": "HMT",
+      "utcOffset": 8
+    },
+    {
+      "id": "sea",
+      "name": "SEA",
+      "utcOffset": 8
+    }
+  ],
+  "features": {
+    "stamina": "supported",
+    "checklist": "supported",
+    "resets": "supported",
+    "pulls": "supported"
+  },
+  "stamina": [
+    {
+      "id": "waveplates",
+      "name": "Waveplates",
+      "cap": 240,
+      "secondsPerPoint": 360,
+      "spends": [
+        40,
+        60
+      ]
+    },
+    {
+      "id": "crystals",
+      "name": "Waveplate Crystals",
+      "shortName": "Crystals",
+      "cap": 480,
+      "secondsPerPoint": 720,
+      "after": "waveplates"
+    }
+  ],
+  "resets": [
+    {
+      "id": "daily",
+      "name": "Daily reset",
+      "every": "day",
+      "hour": 4
+    },
+    {
+      "id": "weekly",
+      "name": "Weekly reset",
+      "every": "week",
+      "hour": 4,
+      "weekday": 1
+    },
+    {
+      "id": "tower",
+      "name": "Tower of Adversity",
+      "every": "days",
+      "days": 28,
+      "from": "2026-12-07",
+      "hour": 4
+    },
+    {
+      "id": "wastes",
+      "name": "Whimpering Wastes",
+      "every": "days",
+      "days": 28,
+      "from": "2026-12-21",
+      "hour": 4
+    }
+  ],
+  "checklist": [
+    {
+      "id": "activity",
+      "name": "Daily activity, 100 points",
+      "reset": "daily"
+    },
+    {
+      "id": "bosses",
+      "name": "Weekly Challenges",
+      "reset": "weekly",
+      "times": 3
+    },
+    {
+      "id": "echo-drops",
+      "name": "Boosted Echo drops",
+      "reset": "weekly",
+      "times": 15
+    },
+    {
+      "id": "gateways",
+      "name": "Fantasies of the Thousand Gateways",
+      "reset": "weekly"
+    },
+    {
+      "id": "tower",
+      "name": "Clear the Hazard Zone",
+      "reset": "tower"
+    },
+    {
+      "id": "wastes",
+      "name": "Clear the Whimpering Wastes",
+      "reset": "wastes"
+    }
+  ],
+  "currencies": [
+    {
+      "id": "astrite",
+      "name": "Astrite"
+    },
+    {
+      "id": "radiant",
+      "name": "Radiant Tides"
+    },
+    {
+      "id": "forging",
+      "name": "Forging Tides"
+    },
+    {
+      "id": "lustrous",
+      "name": "Lustrous Tides"
+    }
+  ],
+  "income": [
+    {
+      "id": "activity",
+      "name": "Daily activity",
+      "perDay": 60
+    },
+    {
+      "id": "lunite",
+      "name": "Lunite Subscription",
+      "perDay": 90
+    }
+  ],
+  "pullWords": [
+    "Convene",
+    "Convenes"
+  ],
+  "banners": [
+    {
+      "id": "character",
+      "name": "Resonator",
+      "pays": [
+        {
+          "currency": "astrite",
+          "perPull": 160
+        },
+        {
+          "currency": "radiant",
+          "perPull": 1
+        }
+      ],
+      "counters": [
+        {
+          "id": "five",
+          "rarity": 5,
+          "base": 0.008,
+          "softFrom": 66,
+          "softStep": 0.04,
+          "hard": 80,
+          "certainty": "estimated",
+          "name": "5-star Resonator",
+          "featured": {
+            "name": "the featured one",
+            "share": 0.5,
+            "standard": [
+              "Calcharo",
+              "Encore",
+              "Jianxin",
+              "Lingyang",
+              "Verina"
+            ]
+          },
+          "note": "The game publishes 0.8% a pull and 1.8% on average. Where the better odds begin is what players measured, and how fast they grow is worked out to fit that average."
+        }
+      ]
+    },
+    {
+      "id": "weapon",
+      "name": "Weapon",
+      "pays": [
+        {
+          "currency": "astrite",
+          "perPull": 160
+        },
+        {
+          "currency": "forging",
+          "perPull": 1
+        }
+      ],
+      "counters": [
+        {
+          "id": "five",
+          "rarity": 5,
+          "base": 0.008,
+          "softFrom": 66,
+          "softStep": 0.04,
+          "hard": 80,
+          "certainty": "estimated",
+          "name": "5-star weapon",
+          "note": "A 5-star here is always the featured weapon, so there is nothing to lose. The game publishes 0.8% a pull and 1.8% on average. Where the better odds begin is what players measured, and how fast they grow is worked out to fit that average."
+        }
+      ]
+    },
+    {
+      "id": "standard",
+      "name": "Standard Resonator",
+      "pays": [
+        {
+          "currency": "astrite",
+          "perPull": 160
+        },
+        {
+          "currency": "lustrous",
+          "perPull": 1
+        }
+      ],
+      "counters": [
+        {
+          "id": "five",
+          "rarity": 5,
+          "base": 0.008,
+          "softFrom": 66,
+          "softStep": 0.04,
+          "hard": 80,
+          "certainty": "estimated",
+          "name": "5-star",
+          "note": "The game publishes 0.8% a pull and 1.8% on average. Where the better odds begin is what players measured, and how fast they grow is worked out to fit that average."
+        }
+      ]
+    },
+    {
+      "id": "standard-weapon",
+      "name": "Standard Weapon",
+      "pays": [
+        {
+          "currency": "astrite",
+          "perPull": 160
+        },
+        {
+          "currency": "lustrous",
+          "perPull": 1
+        }
+      ],
+      "counters": [
+        {
+          "id": "five",
+          "rarity": 5,
+          "base": 0.008,
+          "softFrom": 66,
+          "softStep": 0.04,
+          "hard": 80,
+          "certainty": "estimated",
+          "name": "5-star weapon",
+          "note": "The game publishes 0.8% a pull and 1.8% on average. Where the better odds begin is what players measured, and how fast they grow is worked out to fit that average."
+        }
+      ]
+    },
+    {
+      "id": "collab-character",
+      "name": "Collab Resonator",
+      "pays": [
+        {
+          "currency": "astrite",
+          "perPull": 160
+        },
+        {
+          "currency": "radiant",
+          "perPull": 1
+        }
+      ],
+      "counters": [
+        {
+          "id": "five",
+          "rarity": 5,
+          "base": 0.008,
+          "softFrom": 66,
+          "softStep": 0.04,
+          "hard": 80,
+          "certainty": "estimated",
+          "name": "5-star Resonator",
+          "featured": {
+            "name": "the featured one",
+            "share": 0.5,
+            "standard": [
+              "Calcharo",
+              "Encore",
+              "Jianxin",
+              "Lingyang",
+              "Verina"
+            ]
+          },
+          "note": "Kept apart from the other banners. Check the rules of the collab in the game, because they can differ. The game publishes 0.8% a pull and 1.8% on average. Where the better odds begin is what players measured, and how fast they grow is worked out to fit that average."
+        }
+      ]
+    },
+    {
+      "id": "collab-weapon",
+      "name": "Collab Weapon",
+      "pays": [
+        {
+          "currency": "astrite",
+          "perPull": 160
+        },
+        {
+          "currency": "forging",
+          "perPull": 1
+        }
+      ],
+      "counters": [
+        {
+          "id": "five",
+          "rarity": 5,
+          "base": 0.008,
+          "softFrom": 66,
+          "softStep": 0.04,
+          "hard": 80,
+          "certainty": "estimated",
+          "name": "5-star weapon",
+          "note": "Kept apart from the other banners. Check the rules of the collab in the game, because they can differ. The game publishes 0.8% a pull and 1.8% on average. Where the better odds begin is what players measured, and how fast they grow is worked out to fit that average."
+        }
+      ]
+    }
+  ],
+  "collection": {
+    "one": "Resonator",
+    "many": "Resonators",
+    "rank": "S",
+    "maxRank": 6,
+    "maxLevel": 90,
+    "maxSkill": 10,
+    "gear": "Weapon",
+    "gearRank": "R",
+    "pieces": "Echoes",
+    "skills": "Forte",
+    "bag": "Bag",
+    "slots": [
+      "Cost 4",
+      "Cost 3",
+      "Cost 1"
+    ],
+    "pieceLevels": {
+      "max": 25,
+      "step": 5
+    },
+    "rolls": {
+      "open": 5,
+      "more": 0
+    },
+    "tones": {
+      "Glacio": "#7fd0f0",
+      "Fusion": "#f0785a",
+      "Electro": "#b98af2",
+      "Aero": "#63dcb4",
+      "Spectro": "#f3dc86",
+      "Havoc": "#e0608f"
+    },
+    "openDays": [],
+    "areas": false,
+    "stats": {
+      "Crit. Rate%": 10.5,
+      "Crit. DMG%": 21,
+      "ATK%": 11.6,
+      "HP%": 11.6,
+      "DEF%": 14.7,
+      "Energy Regen%": 12.4,
+      "Basic Attack DMG Bonus%": 11.6,
+      "Heavy Attack DMG Bonus%": 11.6,
+      "Resonance Skill DMG Bonus%": 11.6,
+      "Resonance Liberation DMG Bonus%": 11.6,
+      "ATK": 60,
+      "HP": 580,
+      "DEF": 70
+    },
+    "firstStats": [
+      "Crit. Rate%",
+      "Crit. DMG%"
+    ]
+  },
+  "pages": {
+    "album": {
+      "name": "Echoes",
+      "one": "Echo",
+      "many": "Echoes",
+      "kinds": [
+        "Cost 4",
+        "Cost 3",
+        "Cost 1"
+      ],
+      "luck": {
+        "item": "echo-drops",
+        "name": "boosted drops left this week",
+        "note": "The big ones drop more often until these are used. They come back on Monday at 04:00."
+      }
+    }
+  },
+  "connections": [
+    {
+      "id": "wuthering-history",
+      "name": "Convene history",
+      "short": "Every Convene of the last six months, from a file the game writes. Sets your counters and guarantee, and keeps the Convenes from then on. No login.",
+      "pages": [
+        "pulls"
+      ],
+      "risk": "medium",
+      "uses": "A link to your Convene history. The game writes it into its log file when you open the history in the game. You pick that file, or paste the link. LODEST4R only reads the file you pick, and never touches the running game.",
+      "sentTo": "Only Kuro Games' own server for this history (aki-game2.net). The list of past banners comes from GitHub and never gets the link.",
+      "couldGoWrong": "Kuro Games' rules for fan works leave software out, so there is no permission for this. It can break after an update. The link shows your Convenes to anyone who has it, for about a day.",
+      "gives": "Every Convene of the last six months. LODEST4R keeps them after that. The link stops working after about a day, so do it again before six months have passed.",
+      "instead": "Type in how many Convenes it has been since your last 5-star."
+    },
+    {
+      "id": "wuthering-costs",
+      "name": "What your goals need",
+      "short": "The materials your goals still need. No login.",
+      "pages": [
+        "planner"
+      ],
+      "risk": "low",
+      "uses": "The names and levels of the Resonators you set goals for. No login.",
+      "sentTo": "Nanoka (nanoka.cc), a fan website with the game's own numbers. It only sees which Resonators are looked up, not whose they are.",
+      "couldGoWrong": "The website is run by fans, so it can be down or be late after a game update.",
+      "gives": "The materials your goals on the Planner page still need, in full, because your bag can't be read. Experience items are not counted.",
+      "instead": "Type the materials you need into the Planner by hand."
+    },
+    {
+      "id": "wuthering-echoes",
+      "name": "List of Echoes",
+      "short": "Every Echo there is and where it lives, so you only tick off what you have. No login.",
+      "pages": [
+        "album"
+      ],
+      "risk": "low",
+      "uses": "Nothing of yours. No login.",
+      "sentTo": "Nanoka (nanoka.cc), a fan website with the game's own numbers. It only sees that its list is fetched.",
+      "couldGoWrong": "The website is run by fans, so it can be down or be late after a game update.",
+      "gives": "Every Echo there is, with its cost and place. What you have, you tick off yourself.",
+      "instead": "Type in the Echoes you are missing."
+    },
+    {
+      "id": "wuthering-calendar",
+      "name": "Banners and events",
+      "short": "What can be pulled for now and which events are ending. No login.",
+      "pages": [
+        "today"
+      ],
+      "risk": "low",
+      "uses": "Nothing of yours. No login.",
+      "sentTo": "GitHub, where the list lies that the maker of Tide Tracker fills from the Wuthering Waves Wiki (CC BY-SA 3.0).",
+      "couldGoWrong": "The list is filled by fans, so it can be late or wrong. Only confirmed entries are shown.",
+      "gives": "The banners running now and the events that are ending, with their dates.",
+      "instead": "Look them up in the game."
+    }
+  ]
+}

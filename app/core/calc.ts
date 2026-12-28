@@ -3,6 +3,9 @@ import type { BannerDef, Piece, ChecklistDef, CounterDef, ResetDef, StaminaDef, 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 
+/** The same staminas with this account's own maximums. */
+export const withCaps = (defs: StaminaDef[], caps: Record<string, number> = {}): StaminaDef[] => defs.map((d) => (d.grows && caps[d.id] ? { ...d, cap: caps[d.id]! } : d));
+
 /** Stamina now, counted forward from the last known value. */
 export function staminaNow(def: StaminaDef, e: StaminaEntry | undefined, now: number) {
   if (!e) return null;
@@ -109,6 +112,25 @@ export function chanceFeatured(c: CounterDef, since: number, guaranteed: boolean
   return Math.min(1, won);
 }
 
+/** The same, where losing gives nothing but the featured one is certain by a number of pulls on this banner. `done` is how many were made. */
+export function chanceByRun(c: CounterDef, since: number, done: number, pulls: number): number {
+  const { share, within } = c.featured!;
+  // Chance of still being without the featured one, by pulls since the last hit of any kind.
+  let still = new Map([[since, 1]]);
+  for (let i = 1; i <= pulls; i++) {
+    if (done + i >= within!) return 1;
+    const after = new Map<number, number>();
+    const add = (n: number, p: number) => p > 0 && after.set(n, (after.get(n) ?? 0) + p);
+    for (const [n, p] of still) {
+      const hit = p * chanceOnPull(c, n + 1);
+      add(0, hit * (1 - share));
+      add(n + 1, p - hit);
+    }
+    still = after;
+  }
+  return 1 - [...still.values()].reduce((a, b) => a + b, 0);
+}
+
 /** The most pulls it can take. */
 export function mostPulls(c: CounterDef, since: number, guaranteed: boolean): number {
   return Math.max(1, c.hard - since) + (c.featured && !guaranteed ? c.hard : 0);
@@ -135,42 +157,64 @@ export function mergePulls(old: PullRecord[], more: PullRecord[]): PullRecord[] 
   return [...new Map([...old, ...more].map((r) => [r[0], r])).values()].sort(later);
 }
 
-/** Every prize of the counted kind, with how many pulls it took and whether it was the one people were after. */
-export function prizes(c: CounterDef, all: PullRecord[]): { name: string; at: number; pulls: number; won?: boolean }[] {
-  const out: ReturnType<typeof prizes> = [];
-  let since = 0;
-  for (const [, at, name, rarity] of all) {
-    since++;
-    if (rarity !== (c.rarity ?? 5)) continue;
+type Prize = { name: string; at: number; pulls: number; won?: boolean; free?: true };
+function follow(c: CounterDef, all: PullRecord[]): { got: Prize[]; since: number } {
+  const got: Prize[] = [];
+  /** Where a count starts again with each banner, every banner has one of its own. */
+  const counts = new Map<string, number>();
+  const run = (r?: PullRecord) => (c.fresh ? (r?.[4] ?? "") : "");
+  for (const r of all) {
+    const [, at, name, rarity, , sign] = r;
+    const counted = rarity === (c.rarity ?? 5) && !c.ignores?.includes(name);
+    if (sign === "free") {
+      if (counted) got.push({ name, at, pulls: 0, free: true });
+      continue;
+    }
+    const pulls = (counts.get(run(r)) ?? 0) + 1;
+    counts.set(run(r), counted ? 0 : pulls);
+    if (!counted) continue;
     // After a lost chance the next one is always the featured one, whatever its name.
-    const won = out.at(-1)?.won === false || (c.featured?.either?.includes(name) ? undefined : !c.featured?.standard?.includes(name));
-    out.push({ name, at, pulls: since, ...(c.featured?.standard && won !== undefined && { won }) });
-    since = 0;
+    const sure = got.findLast((p) => !p.free)?.won === false && !c.featured?.within;
+    const byName = c.featured?.standard && (sure || (c.featured.either?.includes(name) ? undefined : !c.featured.standard.includes(name)));
+    const won = sign === "won" ? true : sign === "lost" ? false : byName;
+    got.push({ name, at, pulls, ...(won !== undefined && { won }) });
   }
-  return out;
+  return { got, since: counts.get(run(all.at(-1))) ?? 0 };
 }
+
+/** Every prize of the counted kind, with how many pulls it took and whether it was the one people were after. */
+export const prizes = (c: CounterDef, all: PullRecord[]) => follow(c, all).got;
 
 /** Where a counter stands according to the pull history. */
 export function countOf(c: CounterDef, all: PullRecord[]): { since: number; sure?: boolean } {
-  const got = prizes(c, all);
-  const last = got.at(-1);
-  const since = Math.min(c.hard - 1, all.length - got.reduce((n, p) => n + p.pulls, 0));
-  return { since, ...(last?.won !== undefined && { sure: !last.won }) };
+  const { got, since } = follow(c, all);
+  const last = got.findLast((p) => !p.free);
+  return { since: Math.min(c.hard - 1, since), ...(last?.won !== undefined && !c.featured?.within && { sure: !last.won }) };
 }
+
+/** How many pulls the history has on the newest banner of its kind, and whether the featured one came already. */
+export function runOf(b: BannerDef, all: PullRecord[]): { since: number; sure: boolean } {
+  const run = all.at(-1)?.[4];
+  const here = all.filter((r) => r[4] === run);
+  return { since: here.filter((r) => r[5] !== "free").length, sure: b.counters.some((c) => prizes(c, here).some((p) => p.won && !p.free)) };
+}
+
+/** The key under which the pulls on one banner are kept. */
+export const runKey = (b: { id: string }) => `${b.id}/run`;
 
 /** HP and HP% are different stats, and only the value tells them apart. */
 export const statKey = (name: string, value: string) => name + (value.endsWith("%") ? "%" : "");
 
 /**
  * How close the extra stats of a piece come to the best a piece like it could have, 0 to 1. Counts only the wanted ones.
- * A piece starts with four different ones and gets five more rolls.
+ * `rolls` says how many different ones a full piece has and how many more rolls land on them.
  */
-export function pieceScore(p: Piece, wants: string[], best: Record<string, number>): number | null {
-  const open = Math.min(4, wants.filter((w) => w !== statKey(...p.main)).length);
+export function pieceScore(p: Piece, wants: string[], best: Record<string, number>, rolls = { open: 4, more: 5 }): number | null {
+  const open = Math.min(rolls.open, wants.filter((w) => w !== statKey(...p.main)).length);
   if (!open) return null;
-  const rolls = p.subs.reduce((n, [name, value]) => {
+  const got = p.subs.reduce((n, [name, value]) => {
     const k = statKey(name, value);
     return n + (wants.includes(k) && best[k] ? parseFloat(value.replace(/,/g, "")) / best[k] : 0);
   }, 0);
-  return Math.min(1, rolls / (open + 5));
+  return Math.min(1, got / (open + rolls.more));
 }

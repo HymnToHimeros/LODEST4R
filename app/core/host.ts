@@ -33,6 +33,8 @@ export interface Host {
   forgetBrowser(browser: string): Promise<void>;
   /** Asks one of these websites without any login. */
   askOpen(hosts: string[], a: Ask): Promise<string>;
+  /** A public list from the web, or the copy on this PC if it is younger than `days`. */
+  kept(name: string, url: string, days: number): Promise<string>;
   /** Starts a small program beside the app. Windows asks the person first if it needs more rights. */
   startHelper(name: string): Promise<void>;
   lookHelper(): Promise<{ state: string; text: string; data: unknown }>;

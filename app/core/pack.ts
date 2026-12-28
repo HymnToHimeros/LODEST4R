@@ -4,6 +4,7 @@ type Bag = Record<string, unknown>;
 const isBag = (v: unknown): v is Bag => typeof v === "object" && v !== null && !Array.isArray(v);
 const isText = (v: unknown): v is string => typeof v === "string" && v.trim() !== "";
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+const sure = (v: unknown) => ["exact", "estimated", "rule of thumb"].includes(v as string);
 const isId = (v: unknown): v is string => typeof v === "string" && /^[a-z0-9][a-z0-9-]{0,40}$/.test(v);
 
 /**
@@ -57,23 +58,48 @@ export function checkPack(raw: unknown): { pack: GamePack } | { problems: string
     b.counters.every((c) => isBag(c) && isId(c.id) && isText(c.name) && isNum(c.base) && c.base >= 0 && c.base <= 1 &&
       isNum(c.hard) && Number.isInteger(c.hard) && c.hard >= 1 && c.hard <= 1000 &&
       (c.softFrom === undefined || (isNum(c.softFrom) && isNum(c.softStep))) &&
-      (c.featured === undefined || (isBag(c.featured) && isText(c.featured.name) && isNum(c.featured.share) && c.featured.share > 0 && c.featured.share <= 1 && [c.featured.standard, c.featured.either].every((l) => l === undefined || (Array.isArray(l) && l.every(isText))))) &&
-      (c.rarity === undefined || isNum(c.rarity)) &&
-      ["exact", "estimated", "rule of thumb"].includes(c.certainty as string)));
+      (c.featured === undefined || (isBag(c.featured) && isText(c.featured.name) && isNum(c.featured.share) && c.featured.share > 0 && c.featured.share <= 1 && [c.featured.standard, c.featured.either].every((l) => l === undefined || (Array.isArray(l) && l.every(isText))) &&
+        (c.featured.within === undefined || (isNum(c.featured.within) && isBag(b.run))))) &&
+      (c.ignores === undefined || (Array.isArray(c.ignores) && c.ignores.every(isText))) &&
+      (c.rarity === undefined || isNum(c.rarity)) && (c.fresh === undefined || isBag(b.run)) &&
+      sure(c.certainty)) &&
+    (b.run === undefined || (isBag(b.run) && !(b.counters as Bag[]).some((c) => c.id === "run") && Array.isArray(b.run.marks) && b.run.marks.length > 0 &&
+      b.run.marks.every((m) => isBag(m) && isId(m.id) && isText(m.name) && isText(m.note) && isNum(m.at) && m.at > 0 && (m.every === undefined || (isNum(m.every) && m.every > 0))))));
   list("connections", "connection", (c) =>
     ["low", "medium", "high"].includes(c.risk as string) &&
     ["uses", "sentTo", "couldGoWrong", "gives", "instead"].every((k) => isText(c[k])) &&
     (c.short === undefined || isText(c.short)) && (c.pages === undefined || (Array.isArray(c.pages) && c.pages.every(isText))));
 
   const col = raw.collection;
-  if (col !== undefined && !(isBag(col) && ["one", "many", "rank", "gear", "gearRank", "pieces", "skills", "bag"].every((k) => isText(col[k])) && isNum(col.maxLevel) && isNum(col.maxRank) &&
+  if (col !== undefined && !(isBag(col) && ["one", "many", "rank", "gear", "gearRank", "pieces", "skills"].every((k) => isText(col[k])) && isNum(col.maxLevel) && isNum(col.maxRank) &&
     isBag(col.stats) && Object.values(col.stats).every((n) => isNum(n) && n > 0) && Array.isArray(col.firstStats) && col.firstStats.every((n) => isText(n) && n in (col.stats as Bag)) &&
     Array.isArray(col.openDays) && col.openDays.every((g) => Array.isArray(g) && g.every((n) => isNum(n) && n >= 0 && n <= 6)) &&
+    (col.bag === undefined || isText(col.bag)) && [col.fixed, col.slots].every((l) => l === undefined || (Array.isArray(l) && l.length > 0 && l.every(isText))) &&
+    (col.rolls === undefined || (isBag(col.rolls) && isNum(col.rolls.open) && col.rolls.open > 0 && isNum(col.rolls.more))) &&
     (col.areas === undefined || col.areas === false) &&
     (col.maxSkill === undefined || (isNum(col.maxSkill) && col.maxSkill > 0)) &&
     (col.rarities === undefined || (isBag(col.rarities) && Object.values(col.rarities).every(isText))) &&
     (col.pieceLevels === undefined || (isBag(col.pieceLevels) && [col.pieceLevels.max, col.pieceLevels.step].every((n) => isNum(n) && n > 0))) &&
     isBag(col.tones) && Object.values(col.tones).every((t) => isText(t) && /^#[0-9a-f]{6}$/i.test(t)))) bad.push("The part about characters is incomplete.");
+
+  if (raw.pullsTitle !== undefined && !isText(raw.pullsTitle)) bad.push("The name of the page with the banners is empty.");
+  if (raw.notice !== undefined && !isText(raw.notice)) bad.push("The notice is empty.");
+  // Each of these pages is drawn as it is, so a broken one would break the screen.
+  const pages = raw.pages;
+  const texts = (o: Bag, ...keys: string[]) => keys.every((k) => isText(o[k]));
+  const allBags = (l: unknown, ok: (x: Bag) => boolean) => Array.isArray(l) && l.every((x) => isBag(x) && ok(x));
+  const checks: Record<string, (p: Bag) => boolean> = {
+    album: (p) => texts(p, "name", "one", "many") && Array.isArray(p.kinds) && p.kinds.length > 0 && p.kinds.every(isText) &&
+      (p.luck === undefined || (isBag(p.luck) && texts(p.luck, "name", "note") && checklist.some((c) => c.id === (p.luck as Bag).item))),
+    workshop: (p) => isText(p.name) && sure(p.stepsSure) && isBag(p.steps) && Object.values(p.steps).length > 0 && Object.values(p.steps).every((s) => Array.isArray(s) && s.length > 0 && s.every((n) => isNum(n) && n > 0)) &&
+      (p.matches === undefined || (isBag(p.matches) && texts(p.matches, "name", "note", "sure"))),
+    works: (p) => texts(p, "name", "sure"),
+    records: (p) => isText(p.name) && allBags(p.groups, (g) => isId(g.id) && texts(g, "name", "note")),
+    town: (p) => texts(p, "name", "unit", "note", "from") && sure(p.certainty) && isNum(p.perPoint) && stamina.some((s) => s.id === p.stamina) &&
+      allBags(p.ways, (w) => texts(w, "name", "note") && isNum(w.cost) && w.cost > 0) && allBags(p.owned, (o) => isId(o.id) && texts(o, "name", "note") && isNum(o.perMinute)) &&
+      isBag(p.standing) && isText(p.standing.name) && Array.isArray(p.standing.levels) && p.standing.levels[0] === 0 && p.standing.levels.every(isNum),
+  };
+  if (pages !== undefined && !(isBag(pages) && Object.entries(pages).every(([k, p]) => isBag(p) && checks[k]?.(p)))) bad.push("Something about the game's own pages is incomplete.");
 
   const inc = raw.income;
   if (inc !== undefined && !(Array.isArray(inc) && inc.every((i) => isBag(i) && isId(i.id) && isText(i.name) && isNum(i.perDay) && i.perDay > 0))) bad.push("Something in the income list is incomplete.");

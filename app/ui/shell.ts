@@ -18,6 +18,7 @@ export const shellHost: Host = {
   ask: (key, a) => invoke<string>("login_ask", { key, ask: a }).catch(fail),
   forgetLogin: (key) => invoke<void>("login_forget", { key }).catch(fail),
   askOpen: (hosts, a) => invoke<string>("open_ask", { hosts, ask: a }).catch(fail),
+  kept: async (name, url, days) => new TextDecoder().decode(await invoke<ArrayBuffer>("kept", { name, url, days }).catch(fail)),
   startHelper: (name) => invoke<void>("helper_start", { name }).catch(fail),
   lookHelper: () => invoke<{ state: string; text: string; data: unknown }>("helper_look").catch(fail),
   stopHelper: () => invoke<void>("helper_stop").catch(fail),

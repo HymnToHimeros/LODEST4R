@@ -121,7 +121,8 @@ const Gifts = ({ items }: { items: (Count & { got?: boolean })[] }) => (
 
 function Counter({ game, b }: { game: Game; b: Banner }) {
   const { act, content } = game;
-  const [asking, ask] = useState<"" | "type" | "which">("");
+  const [asking, ask] = useState<"" | "type" | "which" | "run">("");
+  const add = (n: number) => (act.pulled ? act.pulled(b.id, n) : act.setPity(b.id, b.since + n));
   const got = (featured: boolean) => { ask(""); act.gotOne(b.id, featured); };
   return (
     <section class="panel wide pity">
@@ -148,10 +149,12 @@ function Counter({ game, b }: { game: Game; b: Banner }) {
       )}
       {asking === "" && (
         <div class="steps">
-          <button type="button" onClick={() => act.setPity(b.id, b.since + 1)}>+1</button>
-          <button type="button" onClick={() => act.setPity(b.id, b.since + 10)}>+10</button>
+          <button type="button" onClick={() => add(1)}>+1</button>
+          <button type="button" onClick={() => add(10)}>+10</button>
           <button type="button" onClick={() => ask("type")}>Change</button>
           <button type="button" onClick={() => (b.featured && !b.sure ? ask("which") : got(true))}>Got one</button>
+          {b.run && <button type="button" class="quiet" onClick={() => ask("run")}>Change pulls on this banner</button>}
+          {b.run?.next && b.run.at > 0 && <button type="button" class="quiet" onClick={() => act.newBanner?.(b.id)}>A new banner began</button>}
         </div>
       )}
       {asking === "which" && (
@@ -162,6 +165,15 @@ function Counter({ game, b }: { game: Game; b: Banner }) {
         </div>
       )}
       {asking === "type" && <TypeIn label={`${content.pulls!.many} since the last one`} max={b.hard - 1} set={(n) => act.setPity(b.id, n)} close={() => ask("")} />}
+      {asking === "run" && <TypeIn label={`${content.pulls!.many} on this banner, free ones left out`} max={9999} set={(n) => act.setRun?.(b.id, n)} close={() => ask("")} />}
+      {b.run?.other !== undefined && (
+        <div class="ask">
+          <p>Your history says <strong>{b.run.other}</strong> {word(content.pulls!, b.run.other)} on this banner. You typed something else, so nothing was replaced.</p>
+          <button type="button" onClick={() => act.settleRun?.(b.id, "import")}>Use the history</button>
+          <button type="button" class="quiet" onClick={() => act.settleRun?.(b.id, "mine")}>Keep mine</button>
+        </div>
+      )}
+      {b.run?.had && <p class="note">You already got {b.featured} on this banner, so its own guarantee is used up.</p>}
       {b.sure !== undefined && <Toggle id={`sure-${b.id}`} label={`The next one is guaranteed to be ${b.featured}`} on={b.sure} change={(on) => act.setSure(b.id, on)} />}
       {b.gifts && <Gifts items={b.gifts} />}
       {b.note && <p class="note">{b.note}</p>}

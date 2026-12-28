@@ -186,7 +186,27 @@ pub async fn ask(dir: &Path, key: &str, a: Ask) -> Result<String, String> {
     let with_login = allowed(&a.url, &login.hosts);
     let cookie = with_login.is_ok().then_some(login.cookie);
     let url = with_login.or_else(|_| allowed(&a.url, &login.open))?;
+    // Only a website that may have the login gets it, wherever in the question it is wanted.
+    let a = match &cookie { Some(c) => fill(a, c), None => a };
     send(url, a, cookie).await
+}
+
+/// Puts parts of the login where a website wants them: {{cookie:NAME}} in a header or in a body.
+fn fill(mut a: Ask, cookie: &str) -> Ask {
+    for part in cookie.split("; ") {
+        let Some((name, value)) = part.split_once('=') else { continue };
+        let mark = format!("{{{{cookie:{name}}}}}");
+        let plain = percent_encoding::percent_decode_str(value).decode_utf8_lossy().into_owned();
+        // A body is JSON, so signs that mean something there are written the safe way.
+        let quoted = serde_json::to_string(&plain).unwrap_or_default();
+        if let Some(body) = a.body.as_mut() {
+            *body = body.replace(&mark, quoted.trim_start_matches('"').trim_end_matches('"'));
+        }
+        for v in a.headers.values_mut() {
+            *v = v.replace(&mark, &plain);
+        }
+    }
+    a
 }
 
 /// Asks a website without any login.
@@ -265,6 +285,14 @@ mod tests {
         assert_eq!(pick(&[c("a", "1")], &want), None);
         assert_eq!(pick(&[c("a", "1"), c("b", "")], &want), None);
         assert_eq!(pick(&[c("a", "1")], &[vec![]]), None);
+    }
+
+    #[test]
+    fn fills_the_login_in_where_it_is_wanted() {
+        let a = Ask { method: "POST".into(), url: String::new(), headers: HashMap::from([("x".into(), "{{cookie:t}}".into())]), body: Some(r#"{"token":"{{cookie:t}}","other":"{{cookie:u}}"}"#.into()) };
+        let a = fill(a, "s=1; t=a%2Bb%22c=");
+        assert_eq!(a.headers["x"], "a+b\"c=");
+        assert_eq!(a.body.unwrap(), r#"{"token":"a+b\"c=","other":"{{cookie:u}}"}"#);
     }
 
     #[test]

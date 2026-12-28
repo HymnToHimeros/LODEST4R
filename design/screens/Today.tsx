@@ -7,6 +7,7 @@ import type { Energy as EnergyData, Game } from "./types";
 export function Energy({ game, energy: e, small }: { game: Game; energy: EnergyData; small?: boolean }) {
   const { skin, act } = game;
   const [typing, type] = useState(false);
+  const [topping, most] = useState(false);
   const { now } = e;
   return (
     <div class="energy">
@@ -24,13 +25,15 @@ export function Energy({ game, energy: e, small }: { game: Game; energy: EnergyD
             <button type="button" class="quiet" onClick={() => act.settle(e.id, "mine")}>Keep mine</button>
           </div>
         )}
-        {!small && !typing && (
+        {!small && !typing && !topping && (
           <div class="buttons">
             {now !== null && e.spends.map((n) => <button key={n} type="button" class="quiet" disabled={now < n} aria-label={`Spend ${n}`} onClick={() => act.spend(e.id, n)}>−{n}</button>)}
             <button type="button" class="quiet" onClick={() => type(true)}>{now === null ? "Type it in" : "Change"}</button>
+            {e.grows && act.setMost && <button type="button" class="quiet" onClick={() => most(true)}>My maximum</button>}
           </div>
         )}
         {!small && typing && <TypeIn label="What you have now" max={9999} set={(n) => act.setEnergy(e.id, n)} close={() => type(false)} />}
+        {!small && topping && <TypeIn label={`The most ${e.short} your account can hold`} max={9999} set={(n) => act.setMost?.(e.id, n)} close={() => most(false)} />}
         {!small && e.extra && (
           <div class="extra">
             <p>{e.extra.name} <strong>{e.extra.now.toLocaleString("en-GB")}</strong> of {e.extra.cap.toLocaleString("en-GB")}</p>

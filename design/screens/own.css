@@ -107,3 +107,16 @@
   .app .huge.worth { flex-wrap: wrap; font-size: calc(88px * var(--display-size)); }
   .app .tree .end .tile { width: 52px; }
 }
+
+/* Things typed in on these pages */
+.app .matching ul button { all: unset; cursor: pointer; }
+.app .matching ul button:focus-visible { outline: 2px solid var(--metal); outline-offset: 6px; border-radius: 2px; }
+.app .making > li { grid-template-columns: 64px minmax(0, 1.1fr) minmax(0, 1.5fr) auto auto; }
+.app .raising > li:has(.buttons) { grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1fr) auto; }
+.app .owned li { gap: 14px; }
+.panels > .by-hand { grid-column: 1 / -1; }
+@media (max-width: 720px) {
+  .app .making > li, .app .raising > li:has(.buttons) { grid-template-columns: 64px minmax(0, 1fr); }
+  .app .making > li > ul, .app :is(.making, .raising) > li > :is(div, button) { grid-column: 1 / -1; justify-self: start; }
+}
+.app .pair-in > span { display: grid; grid-template-columns: minmax(0, 1fr) 84px; gap: 8px; }

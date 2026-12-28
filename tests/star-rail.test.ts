@@ -171,6 +171,7 @@ async function setup() {
     load: async () => ({ text, previous: null }), save: async (t) => { text = t; return true; },
     onOtherSave: () => {}, setTitles: async () => {}, setHotkeys: async () => {}, openLogin: async () => {}, lookLogin: async () => "new", closeLogin: async () => {}, forgetLogin: async () => {}, forgetBrowser: async () => {},
     startHelper: async () => {}, stopHelper: async () => {}, setLink: async () => {}, lookHelper: async () => ({ state: "off", text: "", data: null }),
+    kept: async () => "",
     askOpen: async (hosts, a) => {
       const u = new URL(a.url);
       expect(hosts).toContain(u.host);

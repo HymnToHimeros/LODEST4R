@@ -1,6 +1,9 @@
 import type { About, Bag, GamePack, Goal, Owned, PullRecord } from "./types";
 
-/** A question for a website. The shell adds the login itself, so nothing here ever sees it. */
+/**
+ * A question for a website. The shell adds the login itself, so nothing here ever sees it.
+ * Where a website wants part of the login somewhere else than in a cookie, write {{cookie:NAME}} in a header or the body. The shell fills it in.
+ */
 export interface Ask {
   method: "GET" | "POST";
   url: string;
@@ -31,6 +34,8 @@ export interface LoginPlan {
 /** What a connection found out. Everything is optional. */
 export interface Reading {
   stamina?: { staminaId: string; value: number; at: number }[];
+  /** This account's own maximum, for staminas that grow. */
+  caps?: Record<string, number>;
   /** Things already done, to be ticked. Never unticks anything. */
   done?: { itemId: string; count: number }[];
   /** New pulls by banner. */
@@ -50,6 +55,10 @@ export interface Job {
   pack: GamePack;
   server: string;
   ask: (a: Ask) => Promise<string>;
+  /** A public list from one of the connection's open websites, or the copy on this PC if it is younger than `days`. */
+  list: (name: string, url: string, days: number) => Promise<string>;
+  /** Notes for the next run, such as a website's pass that lasts a while. Kept only while the app runs, one for each saved login. */
+  memo: Map<string, string>;
   /** Waits a moment, so a website isn't asked too fast. */
   pause: (ms: number) => Promise<unknown>;
   goals: Goal[];
@@ -69,8 +78,14 @@ export interface Connection {
   needsUid?: true;
   /** The small program that fetches it. What it finds goes through `readFile`. */
   helper?: string;
-  /** It reads a file the person picks, instead of asking a website. */
-  readFile?(text: string): Reading;
+  /** It reads a file the person picks. It may ask its websites about what it found there. */
+  readFile?(text: string, job: Job): Reading | Promise<Reading>;
+  /** The file isn't plain text: each letter of `text` is one byte of it. */
+  bytes?: true;
+  /** The kind of file to offer when choosing, such as ".log". ".json" if missing. */
+  files?: string;
+  /** The person may paste a text instead of picking a file. This is what the box asks for. */
+  paste?: string;
   /** Matches the connection id a game piece lists. */
   id: string;
   /** Missing for a connection that needs no login. */

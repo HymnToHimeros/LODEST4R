@@ -52,7 +52,7 @@ export const content: GameContent = {
   },
   album: {
     name: "Echoes", one: "Echo", many: "Echoes", kinds: ["Cost 4", "Cost 3", "Cost 1"], found: 203, of: 209,
-    luck: { name: "boosted drops left this week", left: 6, of: 15, note: "The big ones drop more often until these are used. Back on Monday at 04:00." },
+    luck: { id: "w5", name: "boosted drops left this week", left: 6, of: 15, note: "The big ones drop more often until these are used. Back on Monday at 04:00." },
     items: [
       { name: "Missing Echo A", kind: "Cost 4", have: false, where: "Weekly Challenge, 1 fight waiting" }, { name: "Missing Echo B", kind: "Cost 4", have: false, where: "Open world, 60 Waveplates for the rest" },
       { name: "Missing Echo C", kind: "Cost 3", have: false, where: "Tacet Field" }, { name: "Missing Echo D", kind: "Cost 3", have: false, where: "Open world" },

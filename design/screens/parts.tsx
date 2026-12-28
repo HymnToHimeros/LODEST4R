@@ -81,7 +81,7 @@ export function TypeIn({ label, max, set, close }: { label: string; max: number;
 }
 
 /** A few boxes filled in together. */
-export function Form({ id, fields, button, send }: { id: string; fields: { name: string; label: string; max?: number; first?: number; of?: [string, string][] }[]; button: string; send: (v: Record<string, string>) => void }) {
+export function Form({ id, fields, button, send }: { id: string; fields: { name: string; label: string; max?: number; first?: number; of?: [string, string][]; /** May stay empty. */ free?: true; /** Names to pick from, though anything may be typed. */ hints?: string[] }[]; button: string; send: (v: Record<string, string>) => void }) {
   return (
     <form class="boxes" onSubmit={(e) => {
       e.preventDefault();
@@ -93,12 +93,22 @@ export function Form({ id, fields, button, send }: { id: string; fields: { name:
         <div key={f.name} class={f.max === undefined && !f.of ? "long" : ""}>
           <label for={`${id}-${f.name}`}>{f.label}</label>
           {f.of ? <select id={`${id}-${f.name}`} name={f.name}>{f.of.map(([v, name]) => <option key={v} value={v}>{name}</option>)}</select> : f.max === undefined
-            ? <input id={`${id}-${f.name}`} name={f.name} required maxLength={60} />
-            : <input id={`${id}-${f.name}`} name={f.name} type="number" inputMode="numeric" required min="0" max={f.max} defaultValue={f.first} />}
+            ? <><input id={`${id}-${f.name}`} name={f.name} required={!f.free} maxLength={60} list={f.hints?.length ? `${id}-${f.name}-hints` : undefined} autocomplete="off" />{f.hints && f.hints.length > 0 && <datalist id={`${id}-${f.name}-hints`}>{f.hints.map((h) => <option key={h} value={h} />)}</datalist>}</>
+            : <input id={`${id}-${f.name}`} name={f.name} type="number" inputMode="numeric" required={!f.free} min="0" max={f.max} defaultValue={f.first} />}
         </div>
       ))}
       <button type="submit">{button}</button>
     </form>
+  );
+}
+
+/** A number that is simply changed where it stands. */
+export function Amount({ id, label, value, max = 9999999, set }: { id: string; label: string; value: number; max?: number; set: (n: number) => void }) {
+  return (
+    <div>
+      <label for={id}>{label}</label>
+      <input id={id} key={value} type="number" inputMode="numeric" min="0" max={max} placeholder="0" defaultValue={value || ""} onChange={(e) => set(Math.min(max, Number(e.currentTarget.value) || 0))} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
+    </div>
   );
 }
 

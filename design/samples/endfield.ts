@@ -53,7 +53,7 @@ export const content: GameContent = {
     days: [{ id: "any", name: "Any day" }],
   },
   workshop: {
-    name: "Gear", short: "Everything together still needs 86 gear components, about 3 days of Sanity. Estimated.",
+    name: "Gear", stock: [{ name: "Gear component", have: 64 }, { name: "Refined part", have: 212 }, { name: "Advanced component", have: 14 }], known: ["Better kit"], people: ["Operator A", "Operator B"], kinds: ["One stat", "Two stats"], raiseSure: "Estimated", short: "Everything together still needs 86 gear components, about 3 days of Sanity. Estimated.",
     make: [
       { id: "m1", name: "Better kit", note: "Kit, for Operator A", needs: [{ name: "Gear component", have: 64, need: 50 }, { name: "Refined part", have: 212, need: 50 }] },
       { id: "m2", name: "Second set gloves", note: "Gloves, for Operator B", needs: [{ name: "Gear component", have: 64, need: 50 }, { name: "Refined part", have: 212, need: 50 }] },
@@ -65,7 +65,7 @@ export const content: GameContent = {
       { id: "r2", name: "Set kit", note: "Kit, worn by Operator A", stat: "Arts 41.4", step: 0, of: 3, next: "Not tried yet" },
     ],
     matches: {
-      name: "Essences", note: "A weapon wants three things from its Essence. Only this part of gear has luck in it.", sure: "Places taken from guides, not checked",
+      name: "Essences", known: [], note: "A weapon wants three things from its Essence. Only this part of gear has luck in it.", sure: "Places taken from guides, not checked",
       items: [
         { name: "A 6-star sword", who: "Operator A", wants: [{ name: "Intellect", have: true }, { name: "Attack", have: true }, { name: "Twilight", have: true }], where: "Complete. Nothing left to farm." },
         { name: "A 6-star greatsword", who: "Operator B", wants: [{ name: "Strength", have: true }, { name: "Cryo", have: true }, { name: "Crushing", have: false }], where: "Best place: Severe Energy Alluvium, first region. Serves 2 of your weapons." },
@@ -75,12 +75,12 @@ export const content: GameContent = {
     },
   },
   works: {
-    name: "Factory",
+    name: "Factory", power: 3200, typed: [],
     sums: [{ name: "Power", value: "2,840", of: "3,200", share: 0.8875, note: "360 to spare" }, { name: "Lines running well", value: "2", of: "3", note: "One is short of ore" }, { name: "Depot is full in", value: "9h 10m", note: "Batteries first" }],
     lines: [
-      { name: "Battery", rate: "12 a minute", note: "Runs at full speed", steps: [{ name: "Ore", note: "180 a minute" }, { name: "Shredding Unit", note: "6 at work" }, { name: "Packaging Unit", note: "2 at work" }, { name: "Battery", note: "9h until the depot is full" }] },
-      { name: "Healing capsule", rate: "4 a minute", note: "Slowed down, short of powder", wrong: true, steps: [{ name: "Plant", note: "80 a minute" }, { name: "Grinding Unit", note: "2 at work, 3 needed", slow: true }, { name: "Filling Unit", note: "1 at work" }, { name: "Healing capsule", note: "6 a minute if fixed" }] },
-      { name: "Refined part", rate: "30 a minute", note: "Runs at full speed", steps: [{ name: "Metal ore", note: "30 a minute" }, { name: "Refining Unit", note: "1 at work" }, { name: "Fitting Unit", note: "1 at work" }, { name: "Refined part", note: "Used by 2 of your goals" }] },
+      { id: "l1", name: "Battery", rate: "12 a minute", note: "Runs at full speed", steps: [{ name: "Ore", note: "180 a minute" }, { name: "Shredding Unit", note: "6 at work" }, { name: "Packaging Unit", note: "2 at work" }, { name: "Battery", note: "9h until the depot is full" }] },
+      { id: "l2", name: "Healing capsule", rate: "4 a minute", note: "Slowed down, short of powder", wrong: true, steps: [{ name: "Plant", note: "80 a minute" }, { name: "Grinding Unit", note: "2 at work, 3 needed", slow: true }, { name: "Filling Unit", note: "1 at work" }, { name: "Healing capsule", note: "6 a minute if fixed" }] },
+      { id: "l3", name: "Refined part", rate: "30 a minute", note: "Runs at full speed", steps: [{ name: "Metal ore", note: "30 a minute" }, { name: "Refining Unit", note: "1 at work" }, { name: "Fitting Unit", note: "1 at work" }, { name: "Refined part", note: "Used by 2 of your goals" }] },
     ],
     plan: {
       want: "Battery", rate: 12, choices: ["Battery", "Healing capsule", "Refined part"],
@@ -92,13 +92,13 @@ export const content: GameContent = {
       totals: [{ name: "Machines", value: "16" }, { name: "Power", value: "170" }, { name: "Ore a minute", value: "300" }],
       sure: "Exact, worked out from the game's own recipes",
     },
-    prints: [{ name: "Small battery line", note: "16 machines, 170 power", code: "SAMPLE-CODE-1" }, { name: "Capsules for a week", note: "7 machines, 190 power", code: "SAMPLE-CODE-2" }],
+    prints: [{ id: "b1", name: "Small battery line", note: "16 machines, 170 power", code: "SAMPLE-CODE-1" }, { id: "b2", name: "Capsules for a week", note: "7 machines, 190 power", code: "SAMPLE-CODE-2" }],
   },
   records: {
     name: "Trials",
     groups: [
-      { name: "Echoes of War", note: "This season", ends: "New season in 12 days. These pay only until then", cleared: 5, of: 8, items: [{ id: "c1", name: "Stage 6", note: "Enemies weak to Heat", worth: "Sample reward" }, { id: "c2", name: "Stage 7", note: "Two teams", worth: "Sample reward" }, { id: "c3", name: "Stage 8", note: "Two teams, enemies weak to Cryo", worth: "Sample reward" }] },
-      { name: "Umbral Monument", note: "Newest series", ends: "Stays for good", cleared: 9, of: 12, items: [{ id: "c4", name: "Third monument, hard", note: "Time limit, sample text", worth: "Sample reward" }, { id: "c5", name: "Fourth monument", note: "Not opened yet", worth: "Sample reward" }, { id: "c6", name: "Fourth monument, hard", note: "Opens after the one before", worth: "Sample reward" }] },
+      { id: "g1", back: [], name: "Echoes of War", note: "This season", ends: "New season in 12 days. These pay only until then", cleared: 5, of: 8, items: [{ id: "c1", name: "Stage 6", note: "Enemies weak to Heat", worth: "Sample reward" }, { id: "c2", name: "Stage 7", note: "Two teams", worth: "Sample reward" }, { id: "c3", name: "Stage 8", note: "Two teams, enemies weak to Cryo", worth: "Sample reward" }] },
+      { id: "g2", back: [], name: "Umbral Monument", note: "Newest series", ends: "Stays for good", cleared: 9, of: 12, items: [{ id: "c4", name: "Third monument, hard", note: "Time limit, sample text", worth: "Sample reward" }, { id: "c5", name: "Fourth monument", note: "Not opened yet", worth: "Sample reward" }, { id: "c6", name: "Fourth monument, hard", note: "Opens after the one before", worth: "Sample reward" }] },
     ],
   },
   leaksOn: false, leaks: [],

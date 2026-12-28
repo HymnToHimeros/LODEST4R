@@ -31,6 +31,7 @@ const host: Host = {
   ask: async () => { throw new Error("This only works in the Windows app."); },
   forgetLogin: async () => {},
   forgetBrowser: async () => {},
+  kept: async () => { throw new Error("This only works in the Windows app."); },
   askOpen: async () => { throw new Error("This only works in the Windows app."); },
   startHelper: async () => { throw new Error("This only works in the Windows app."); },
   lookHelper: async () => ({ state: "off", text: "", data: null }),

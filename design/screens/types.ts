@@ -33,6 +33,8 @@ export interface Energy {
   extra?: { name: string; now: number; cap: number; note: string };
   /** Something about to be lost, in one sentence. */
   warn?: string;
+  /** The maximum differs between accounts, so it can be typed in. */
+  grows?: boolean;
 }
 
 /** A second count that runs beside the first on the same banner, such as one to the featured prize. */
@@ -65,6 +67,8 @@ export interface Banner {
   also?: Count[];
   /** Presents that come after so many pulls. `got` once they are there. */
   gifts?: (Count & { got?: boolean })[];
+  /** All pulls made on this one banner. `had` is true once the featured one came. `next` if the count starts anew with the next banner. */
+  run?: { at: number; had?: boolean; next: boolean; other?: number };
   /** `least` marks one whose count began before the history does. */
   last?: { name: string; pulls: number; won?: boolean; least?: boolean; face?: string }[];
   /** What the savings will have grown to by the chosen day. */
@@ -89,7 +93,10 @@ export interface Planner {
 
 export interface Choice { id: string; name: string; on: boolean }
 /** `score` is how close the chosen extra stats come to the best possible. */
-export interface PieceView { slot: string; name: string; level: number; main: string; subs: string[]; score?: string; pic?: string }
+export interface PieceView { /** Set if it was typed in by hand. */ typed?: string; slot: string; name: string; level: number; main: string; subs: string[]; score?: string; pic?: string }
+
+/** What a piece typed in by hand can be. `most` is how many extra stats one has. */
+export interface PieceForm { slots: string[]; stats: string[]; most: number; people: string[] }
 
 export interface BagView {
   name: string;
@@ -97,6 +104,8 @@ export interface BagView {
   gear: string;
   stats: Choice[];
   slots: string[];
+  /** Missing if pieces can't be typed in by hand. */
+  type?: PieceForm;
   /** Best first. */
   items: (PieceView & { set: string; who?: string; stars: number; left?: string })[];
   weapons: { name: string; note: string; pic?: string }[];
@@ -128,7 +137,7 @@ export interface Person {
   sets: string[];
   pieces: PieceView[];
   /** Pieces that are always the same, so there is nothing to score: only to have or not. */
-  kit?: { name: string; side: string; note?: string; slots: { slot: string; name: string; note: string; have: boolean; pic?: string }[] };
+  kit?: { name: string; side: string; note?: string; slots: { slot: string; name: string; note: string; have: boolean; pic?: string; /** Set if it was typed in by hand. */ typed?: string }[] };
   /** The average of its pieces. */
   score?: string;
   /** Which extra stats count for this one. */
@@ -146,11 +155,11 @@ export interface AlbumView {
   many: string;
   /** Such as size or cost. */
   kinds: string[];
-  items: { name: string; kind: string; have: boolean; where?: string; pic?: string }[];
+  items: { name: string; kind: string; have: boolean; where?: string; pic?: string; typed?: boolean }[];
   found: number;
   of: number;
   /** Better odds that run out each week. */
-  luck?: { name: string; left: number; of: number; note: string };
+  luck?: { id: string; name: string; left: number; of: number; note: string };
 }
 
 /** Things that are made instead of found. */
@@ -159,9 +168,17 @@ export interface WorkshopView {
   /** Ready ones first. */
   make: { id: string; name: string; note: string; pic?: string; needs: { name: string; have: number; need: number; pic?: string }[] }[];
   short?: string;
+  /** What is in the depot, for everything the pieces need. */
+  stock: { name: string; have: number }[];
+  /** Names of pieces whose costs are known, and of the characters to make them for. */
+  known: string[];
+  people: string[];
+  /** The kinds of stats a piece can be raised in. */
+  kinds: string[];
   raise: { id: string; name: string; note: string; pic?: string; stat: string; step: number; of: number; next: string }[];
+  raiseSure: string;
   /** What a thing wants, and which of it the best one owned has. */
-  matches?: { name: string; note: string; sure: string; items: { name: string; pic?: string; who: string; wants: { name: string; have: boolean }[]; where: string }[] };
+  matches?: { name: string; note: string; sure: string; known: string[]; items: { name: string; id?: string; typed?: boolean; pic?: string; who: string; wants: { name: string; have: boolean }[]; where: string }[] };
 }
 
 export interface FlowStep { name: string; note: string; pic?: string; slow?: boolean }
@@ -169,15 +186,21 @@ export interface FlowStep { name: string; note: string; pic?: string; slow?: boo
 export interface WorksView {
   name: string;
   sums: { name: string; value: string; of?: string; share?: number; note: string }[];
-  lines: { name: string; rate: string; note: string; wrong?: boolean; pic?: string; steps: FlowStep[] }[];
-  plan: { want: string; rate: number; choices: string[]; branches: FlowStep[][]; end: FlowStep; totals: { name: string; value: string }[]; sure: string };
-  prints: { name: string; note: string; code: string }[];
+  lines: { id: string; name: string; rate: string; note: string; wrong?: boolean; pic?: string; steps: FlowStep[] }[];
+  /** Every line's power together is held against this. */
+  power: number;
+  /** Recipes typed in by hand. */
+  typed: { id: string; name: string; note: string }[];
+  /** Missing until there are recipes. */
+  plan?: { want: string; rate: number; choices: string[]; branches: FlowStep[][]; end: FlowStep; totals: { name: string; value: string }[]; sure: string };
+  prints: { id: string; name: string; note: string; code: string }[];
 }
 
 /** Challenges that stay until they are cleared. */
 export interface RecordsView {
   name: string;
-  groups: { name: string; note: string; ends?: string; cleared: number; of: number; items: { id: string; name: string; note: string; worth: string }[] }[];
+  /** `cleared` ones typed in by hand can be brought back. */
+  groups: { id: string; name: string; note: string; ends?: string; cleared: number; of: number; items: { id: string; name: string; note: string; worth: string; typed?: boolean }[]; back: { id: string; name: string }[] }[];
 }
 
 /** Life in the city: what to do with a slow stamina, and what earns by itself. */
@@ -189,9 +212,10 @@ export interface TownView {
   note: string;
   sure: string;
   ways: { name: string; note: string; cost: number; gain: string; times: string }[];
-  owned: { name: string; own: boolean; earns: string; note: string }[];
+  owned: { id: string; name: string; own: boolean; earns: string; note: string }[];
   waiting: { value: string; what: string; note: string };
-  standing: { name: string; level: number; now: number; next: number; note: string };
+  /** `next` is missing at the highest level. */
+  standing: { name: string; level: number; now: number; next?: number; note: string };
 }
 
 /** What the screens show. A part that is missing simply isn't drawn. */
@@ -241,7 +265,9 @@ export interface GameContent {
   playing?: string;
   /** The other accounts of this game. */
   others?: { id: string; name: string; energy: string; playing?: string }[];
-  roster?: { one: string; many: string; gear: string; pieces: string; skills: string; maxLevel: number; maxRank: number; maxSkill?: number; rarities?: Record<number, string>; people: Person[]; read?: string };
+  roster?: { one: string; many: string; gear: string; pieces: string; skills: string; maxLevel: number; maxRank: number; maxSkill?: number; rarities?: Record<number, string>; people: Person[]; type?: PieceForm; read?: string };
+  /** A line the game's owner wants to be shown. */
+  notice?: string;
   leaksOn: boolean;
   leaks: { version: string; when?: string; items: { name: string; kind: string; note: string; source?: string }[] }[];
   next: { hours: number; time: string; what: string }[];
@@ -274,6 +300,17 @@ export interface Actions {
   showLeaks(on: boolean): void;
   /** Something typed in or ticked off on a page only some games have. */
   own?(page: string, id: string, value: number): void;
+  /** Something typed in on such a page that has more to it than a number. */
+  keep?(page: string, item: Record<string, string>): void;
+  drop?(page: string, id: string): void;
+  setMost?(energy: string, value: number): void;
+  /** So many pulls were just made. They count for everything that banner counts. */
+  pulled?(banner: string, count: number): void;
+  setRun?(banner: string, pulls: number): void;
+  settleRun?(banner: string, take: "import" | "mine"): void;
+  newBanner?(banner: string): void;
+  addPiece?(piece: { who: string; name: string; slot: string; level: number; main: string; subs: [name: string, value: string][] }): void;
+  dropPiece?(id: string): void;
 }
 
 export interface Game { skin: Skin; content: GameContent; act: Actions }

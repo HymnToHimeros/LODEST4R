@@ -81,15 +81,27 @@ export function Connections(props: Props) {
               : <button type="button" disabled={connector.listening !== ""} onClick={() => w.listen(def)}>Listen</button>)}
             {kind.file && (
               <label class="file">Choose a file
-                <input type="file" accept=".json,application/json" onChange={async (e) => {
+                <input type="file" accept={kind.files} onChange={async (e) => {
                   const box = e.currentTarget;
                   const f = box.files?.[0];
                   if (!f) return;
-                  const text = await f.text();
+                  const text = kind.bytes ? new TextDecoder("x-user-defined").decode(await f.arrayBuffer()) : await f.text();
                   box.value = "";
                   void w.readFile(def, text);
                 }} />
               </label>
+            )}
+            {kind.paste && (
+              <form class="inline" onSubmit={(e) => {
+                e.preventDefault();
+                const box = e.currentTarget.elements.namedItem("text") as HTMLInputElement;
+                if (box.value.trim()) void w.readFile(def, box.value.trim());
+                box.value = "";
+              }}>
+                <label for={`paste-${def.id}`}>{kind.paste}</label>
+                <input id={`paste-${def.id}`} name="text" type="text" autocomplete="off" />
+                <button type="submit" class="quiet">Read it</button>
+              </form>
             )}
             {kind.site && <button type="button" class={wrong?.signIn ? "" : "quiet"} onClick={() => w.openSite(def, kind.site!)}>{wrong?.signIn ? "Sign in again" : `Open ${kind.site}`}</button>}
           </div>

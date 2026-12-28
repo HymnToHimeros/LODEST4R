@@ -1,6 +1,7 @@
 import { useState } from "preact/hooks";
 import { Chips, Head, Sure, useKept, type PageProps } from "./parts";
 import { Picture } from "./Picture";
+import { TypePiece } from "./TypePiece";
 
 const PAGE = 40;
 
@@ -41,6 +42,7 @@ export function Bag({ game, offer }: PageProps) {
                 <div><small>{i.slot}, +{i.level}</small><strong>{i.main}</strong><small>{[i.set, i.who && `worn by ${i.who}`, i.left].filter(Boolean).join(". ")}</small></div>
                 <ul>{i.subs.map((s) => <li key={s}>{s}</li>)}</ul>
                 <b class="score">{i.score ?? "–"}</b>
+                {i.typed && <button type="button" class="link" onClick={() => game.act.dropPiece?.(i.typed!)}>Remove</button>}
               </li>
             ))}
           </ul>
@@ -49,6 +51,7 @@ export function Bag({ game, offer }: PageProps) {
       {at === "gear" && <ul class="stock wide-names">{weapons.slice(0, many).map((w, n) => <li key={n}><Picture of={w.pic} width={64} class="tile" /><strong>{w.name}</strong><small>{w.note}</small></li>)}</ul>}
       {at === "things" && <ul class="stock">{things.slice(0, many * 3).map((t) => <li key={t.name}><Picture of={t.pic} width={64} class="tile" /><strong>{t.count.toLocaleString("en-GB")}</strong><small>{t.name}</small></li>)}</ul>}
       {total > (at === "things" ? many * 3 : many) && <button type="button" class="quiet drop" onClick={() => more(many + PAGE)}>Show more</button>}
+      {at === "pieces" && b.type && <TypePiece type={b.type} act={game.act} one={`Type in one of your ${b.pieces.toLowerCase()}`} />}
       {b.read && <p class="note">{b.read}</p>}
     </>
   );
