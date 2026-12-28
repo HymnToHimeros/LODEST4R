@@ -1,0 +1,59 @@
+{
+  "id": "chiori",
+  "name": "Chiori",
+  "element": "geo",
+  "weapon": "sword",
+  "rarity": 5,
+  "ups": ["skill", "burst"],
+  "cost": "combat3.4",
+  "moves": {
+    "skill": {
+      "time": 0.8,
+      "cd": 16,
+      "hits": [{"at": 0.35, "mv": [{"is": "combat2.5", "of": "atk"},{"is": "combat2.6", "of": "def"}], "el": "geo", "type": "skill"}],
+      "summons": [
+        {
+          "id": "Tamoto",
+          "after": 1,
+          "lasts": 15.5,
+          "every": 3.6,
+          "hits": [[{"at": 0, "mv": [{"is": "combat2.1", "of": "atk"},{"is": "combat2.2", "of": "def"}], "el": "geo", "type": "skill", "icd": "doll"}]],
+          "particles": 1
+        },
+        {
+          "id": "Second Tamoto",
+          "after": 1,
+          "lasts": 15.5,
+          "every": 3.6,
+          "hits": [[{"at": 0, "mv": [{"is": "combat2.1", "of": "atk"},{"is": "combat2.2", "of": "def"}], "el": "geo", "type": "skill", "icd": "doll"}]],
+          "particles": 0,
+          "ifTeam": "geo"
+        },
+        {
+          "id": "Tamoto's joint attack",
+          "after": 1,
+          "lasts": 4,
+          "every": 2,
+          "on": "normal",
+          "hits": [[{"at": 0.1, "mv": [{"is": "combat2.5", "of": "atk"},{"is": "combat2.6", "of": "def"}], "el": "geo", "type": "skill"}]]
+        }
+      ]
+    },
+    "burst": {"time": 1.65, "cd": 13.5, "hits": [{"at": 1.53, "mv": [{"is": "combat3.1", "of": "atk"},{"is": "combat3.2", "of": "def"}], "el": "geo", "type": "burst", "gauge": 2}]}
+  },
+  "always": [{"id": "Chiori's Geo bonus from constructs", "ifTeam": "geo", "to": "self", "stat": "dmg", "el": "geo", "amount": {"is": 0.2}}],
+  "unsure": ["Her second doll needs somebody who builds something out of Geo. Any Geo partner is taken as one."],
+  "builds": [
+    {
+      "id": "off-field",
+      "name": "Dolls",
+      "role": "Off-field damage",
+      "weapon": "wolffang",
+      "sets": "goldentroupe",
+      "main": ["def", "geo", "cr"],
+      "subs": ["er", "cr", "cd", "def"],
+      "order": 8,
+      "prepare": ["burst", "skill"]
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "id": "sigewinne",
+  "name": "Sigewinne",
+  "element": "hydro",
+  "weapon": "bow",
+  "rarity": 5,
+  "ups": ["skill", "burst"],
+  "cost": "combat3.3",
+  "moves": {
+    "skill": {
+      "time": 0.65,
+      "cd": 18,
+      "hits": [
+        {"at": 0.58, "mv": [{"is": "combat2.1", "of": "hp"}], "el": "hydro", "type": "skill"},
+        {"at": 2.37, "mv": [{"is": "combat2.1", "of": "hp"}], "el": "hydro", "type": "skill"},
+        {"at": 4.15, "mv": [{"is": "combat2.1", "of": "hp"}], "el": "hydro", "type": "skill"},
+        {"at": 5.93, "mv": [{"is": "combat2.1", "of": "hp"}], "el": "hydro", "type": "skill"},
+        {"at": 7.72, "mv": [{"is": "combat2.1", "of": "hp"}], "el": "hydro", "type": "skill"}
+      ],
+      "particles": 4,
+      "buffs": [
+        {
+          "id": "Sigewinne helps skills",
+          "after": 0.5,
+          "lasts": 18,
+          "uses": 5,
+          "to": "others",
+          "stat": "add",
+          "type": ["skill"],
+          "amount": {"is": 0.08, "of": "hp", "over": 30000, "cap": 2800},
+          "guess": "Ten uses for the whole team, taken as five for each of two partners."
+        }
+      ]
+    }
+  },
+  "comfort": ["heals team"],
+  "unsure": ["Her burst is left out. It keeps her on the field and does little."],
+  "builds": [
+    {
+      "id": "healer",
+      "name": "Healer",
+      "role": "Healing and stronger skills",
+      "weapon": "favoniuswarbow",
+      "sets": "tenacityofthemillelith",
+      "main": ["hp", "hp", "hp"],
+      "subs": ["hp", "er"],
+      "order": 4,
+      "prepare": ["skill"]
+    }
+  ]
+}

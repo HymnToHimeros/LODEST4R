@@ -1,0 +1,88 @@
+{
+  "id": "navia",
+  "name": "Navia",
+  "element": "geo",
+  "weapon": "claymore",
+  "rarity": 5,
+  "ups": ["skill", "burst"],
+  "cost": "combat3.5",
+  "moves": {
+    "shot": {
+      "time": 0.4,
+      "cd": 9,
+      "hits": [
+        {"at": 0.33, "mv": [{"is": "combat2.1", "of": "atk", "times": 2}], "el": "geo", "type": "skill"},
+        {"at": 1.25, "mv": [{"is": "combat2.5", "of": "atk", "times": 0.5}], "el": "geo", "type": "skill", "gauge": 0}
+      ],
+      "particles": 3.5
+    },
+    "swings": {
+      "time": 3.3,
+      "normals": [0.62,1.2,2.2,3.15],
+      "hits": [
+        {"at": 0.62, "mv": [{"is": "combat1.1", "of": "atk"}], "el": "geo", "type": "normal", "icd": "normal"},
+        {"at": 1.2, "mv": [{"is": "combat1.2", "of": "atk"}], "el": "geo", "type": "normal", "icd": "normal"},
+        {"at": 2.18, "mv": [{"is": "combat1.3", "of": "atk"}], "el": "geo", "type": "normal", "icd": "normal"},
+        {"at": 2.32, "mv": [{"is": "combat1.3", "of": "atk"}], "el": "geo", "type": "normal", "icd": "normal"},
+        {"at": 2.47, "mv": [{"is": "combat1.3", "of": "atk"}], "el": "geo", "type": "normal", "icd": "normal"},
+        {"at": 3.15, "mv": [{"is": "combat1.4", "of": "atk"}], "el": "geo", "type": "normal", "icd": "normal"}
+      ]
+    },
+    "burst": {
+      "time": 1.55,
+      "cd": 15,
+      "hits": [{"at": 1.73, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "geo", "type": "burst", "gauge": 2}],
+      "summons": [
+        {
+          "id": "Cannon Fire Support",
+          "after": 2.72,
+          "lasts": 12,
+          "every": 0.73,
+          "hits": [[{"at": 0, "mv": [{"is": "combat3.2", "of": "atk"}], "el": "geo", "type": "burst", "icd": "burst"}]],
+          "snapshot": true
+        }
+      ]
+    },
+    "plain": {
+      "time": 3.9,
+      "normals": [0.62,1.2,2.2,3.15],
+      "hits": [
+        {"at": 0.62, "mv": [{"is": "combat1.1", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 1.2, "mv": [{"is": "combat1.2", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 2.18, "mv": [{"is": "combat1.3", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 2.32, "mv": [{"is": "combat1.3", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 2.47, "mv": [{"is": "combat1.3", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 3.15, "mv": [{"is": "combat1.4", "of": "atk"}], "el": "physical", "type": "normal"}
+      ]
+    }
+  },
+  "always": [
+    {
+      "id": "Navia's extra shrapnel",
+      "to": "self",
+      "stat": "dmg",
+      "type": ["skill"],
+      "amount": {"is": 0.25},
+      "guess": "About 5 shards per shot. Each one above three adds 15%."
+    },
+    {"id": "Navia's infused attacks", "to": "self", "stat": "dmg", "type": ["normal", "charged", "plunge"], "amount": {"is": 0.4}},
+    {"id": "Navia's attack from partners", "ifTeam": "kinds:2", "to": "self", "stat": "atk", "amount": {"is": 0.3}},
+    {"id": "Navia's attack from partners", "ifTeam": "kinds:3", "to": "self", "stat": "atk", "amount": {"is": 0.4}},
+    {"id": "Navia's attack from partners", "ifTeam": "kinds:4", "to": "self", "stat": "atk", "amount": {"is": 0.4}}
+  ],
+  "unsure": ["She is taken to have enough shards for full shots, which needs a partner who makes crystals quickly."],
+  "builds": [
+    {
+      "id": "shots",
+      "name": "Umbrella gun",
+      "role": "Main damage",
+      "weapon": "serpentspine",
+      "sets": "nighttimewhispersintheechoingwoods",
+      "main": ["atk", "geo", "cr"],
+      "subs": ["er", "cr", "cd", "atk"],
+      "order": 9,
+      "prepare": [],
+      "field": {"moves": ["burst", "shot", "swings", "shot", "swings"], "fill": "plain"}
+    }
+  ]
+}

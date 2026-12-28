@@ -1,0 +1,43 @@
+{
+  "id": "mualani",
+  "name": "Mualani",
+  "element": "hydro",
+  "weapon": "catalyst",
+  "rarity": 5,
+  "from": "natlan",
+  "ups": ["skill", "burst"],
+  "cost": "combat3.3",
+  "moves": {
+    "skill": {"time": 0.08, "cd": 6, "particles": 5},
+    "bite": {
+      "time": 1.92,
+      "normals": [1.7],
+      "hits": [{"at": 1.8, "mv": [{"is": "combat2.1", "of": "hp"},{"is": "combat2.2", "of": "hp", "times": 3},{"is": "combat2.3", "of": "hp"}], "el": "hydro", "type": "normal"}]
+    },
+    "burst": {"time": 1.8, "cd": 15, "hits": [{"at": 2.97, "mv": [{"is": "combat3.1", "of": "hp"},{"is": 0.15, "of": "hp"}], "el": "hydro", "type": "burst"}]},
+    "normals": {
+      "time": 2.17,
+      "normals": [0.4,0.9,1.6],
+      "hits": [
+        {"at": 0.4, "mv": [{"is": "combat1.1", "of": "atk"}], "el": "hydro", "type": "normal", "icd": "normal"},
+        {"at": 0.9, "mv": [{"is": "combat1.2", "of": "atk"}], "el": "hydro", "type": "normal", "icd": "normal"},
+        {"at": 1.6, "mv": [{"is": "combat1.3", "of": "atk"}], "el": "hydro", "type": "normal", "icd": "normal"}
+      ]
+    }
+  },
+  "unsure": ["She couldn't be checked against gcsim properly yet.", "Every bite is taken with full Wave Momentum. Hitting that every time takes practice."],
+  "builds": [
+    {
+      "id": "bites",
+      "name": "Shark bites",
+      "role": "Main damage",
+      "weapon": "ringofyaxche",
+      "sets": "obsidiancodex",
+      "main": ["hp", "hydro", "cd"],
+      "subs": ["er", "cr", "cd", "hp", "em"],
+      "order": 9,
+      "prepare": [],
+      "field": {"moves": ["burst", "skill", "bite", "bite", "bite", "bite", "bite"], "fill": "normals"}
+    }
+  ]
+}

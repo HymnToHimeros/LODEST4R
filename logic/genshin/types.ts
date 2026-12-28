@@ -3,7 +3,8 @@
 // in use", and the real value is copied from the game data when the core runs.
 
 export type Element = "pyro" | "hydro" | "electro" | "cryo" | "anemo" | "geo" | "dendro" | "physical";
-export type Talent = "normal" | "charged" | "plunge" | "skill" | "burst";
+/** "other" is damage that no bonus to a kind of attack reaches. */
+export type Talent = "normal" | "charged" | "plunge" | "skill" | "burst" | "other";
 export type StatId = "atk" | "atkFlat" | "hp" | "hpFlat" | "def" | "defFlat" | "em" | "er" | "cr" | "cd" | "dmg";
 
 /** A number: a reference into the game data, or one the person or a rule sets. */
@@ -17,7 +18,7 @@ export interface Amount {
   /** Only the part of the stat above this counts. */
   over?: number;
   times?: number;
-  cap?: number;
+  cap?: Num;
   /** Not more than this many times the owner's attack before bonuses. */
   capBase?: number;
 }
@@ -80,6 +81,8 @@ export interface Buff extends Only {
   amount: Amount;
   /** What starts it, for ones that don't come from a move. */
   on?: "swirl" | "swap";
+  /** Only starts while its owner is on the field. */
+  onField?: boolean;
   /** For gear: the move that starts it. */
   from?: string;
   /** Two people wearing it don't add up. */
@@ -134,8 +137,10 @@ export interface Kit {
   rarity: 4 | 5;
   /** Which talent levels go up at constellation 3 and 5. */
   ups: ["skill" | "burst" | "normal", "skill" | "burst" | "normal"];
-  /** Reference to the burst's energy cost. */
-  cost: string;
+  /** Where they come from, if partners care. */
+  from?: "natlan";
+  /** Reference to the burst's energy cost, or 0 if it needs none. */
+  cost: Num;
   /** Burst is used once in this many rounds. */
   burstEvery?: number;
   moves: Record<string, Move>;

@@ -65,6 +65,8 @@ function teamFacts(team: Member[], me: number): Set<string> {
   team.forEach((m, i) => { if (i !== me) f.add(m.kit.element); });
   f.add(`kinds:${new Set(team.map((m) => m.kit.element)).size}`);
   f.add(`same:${team.filter((m, i) => i !== me && m.kit.element === team[me]!.kit.element).length}`);
+  f.add(`natlan:${team.filter((m, i) => i !== me && m.kit.from === "natlan").length}`);
+  f.add(`cold:${team.filter((m) => m.kit.element === "cryo" || m.kit.element === "hydro").length}`);
   const c = new Set(team.flatMap((m) => m.kit.comfort ?? []));
   if (c.has("heals team")) f.add("heals team");
   else if (c.has("heals active")) f.add("heals active only");
@@ -273,7 +275,7 @@ export function play(team: Member[]): Fight {
         const used = spend(auras[x] ? x : "frozen", left * 0.5);
         left -= used * 2;
         out.any = true; if (x === "electro") out.electro = true;
-        for (const [m, buffs] of swirlers.entries()) if (m === who) for (const b of buffs) start(b, who, t, x);
+        for (const [m, buffs] of swirlers.entries()) if (m === who) for (const b of buffs) if (!b.onField || whoAt(t) === who) start(b, who, t, x);
         boom(who, "swirl", x, t);
       }
       return out;

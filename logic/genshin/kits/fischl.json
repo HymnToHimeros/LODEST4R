@@ -34,6 +34,7 @@
           "lasts": 12,
           "every": 0.2,
           "on": "normal",
+          "snapshot": true,
           "hits": [[{"at": 0.1, "mv": [{"is": 0.3, "of": "atk"}], "el": "electro", "type": "skill", "icd": "oz", "icdRule": [5,4]}]]
         },
         {
@@ -42,6 +43,7 @@
           "lasts": 12,
           "every": 0.5,
           "on": "electroReaction",
+          "snapshot": true,
           "hits": [[{"at": 0.1, "mv": [{"is": 0.8, "of": "atk"}], "el": "electro", "type": "skill"}]]
         }
       ]

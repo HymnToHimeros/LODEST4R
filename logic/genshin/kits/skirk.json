@@ -1,0 +1,73 @@
+{
+  "id": "skirk",
+  "name": "Skirk",
+  "element": "cryo",
+  "weapon": "sword",
+  "rarity": 5,
+  "ups": ["burst", "skill"],
+  "cost": 0,
+  "moves": {
+    "skill": {"time": 0.35, "cd": 8, "particles": 4},
+    "extinction": {
+      "time": 0.7,
+      "buffs": [
+        {
+          "id": "Skirk's Extinction bonus",
+          "after": 0.3,
+          "lasts": 12.5,
+          "uses": 10,
+          "to": "self",
+          "stat": "dmg",
+          "type": ["normal"],
+          "amount": {"is": "combat3.6"},
+          "guess": "Two of three Void Rifts on average."
+        }
+      ]
+    },
+    "flash": {
+      "time": 2.63,
+      "normals": [0.32,0.54,0.92,1.47,2.28],
+      "hits": [
+        {"at": 0.32, "mv": [{"is": "combat2.1", "of": "atk"}], "el": "cryo", "type": "normal", "icd": "normal"},
+        {"at": 0.54, "mv": [{"is": "combat2.2", "of": "atk"}], "el": "cryo", "type": "normal", "icd": "normal"},
+        {"at": 0.92, "mv": [{"is": "combat2.3", "of": "atk"}], "el": "cryo", "type": "normal", "icd": "normal"},
+        {"at": 1.15, "mv": [{"is": "combat2.4", "of": "atk"}], "el": "cryo", "type": "normal", "icd": "normal"},
+        {"at": 1.47, "mv": [{"is": "combat2.5", "of": "atk"}], "el": "cryo", "type": "normal", "icd": "normal"},
+        {"at": 1.77, "mv": [{"is": "combat2.6", "of": "atk"}], "el": "cryo", "type": "normal", "icd": "normal"},
+        {"at": 2.28, "mv": [{"is": "combat2.7", "of": "atk"}], "el": "cryo", "type": "normal", "icd": "normal"}
+      ]
+    },
+    "plain": {
+      "time": 2.35,
+      "normals": [0.2,0.5,0.9,1.5,2.3],
+      "hits": [
+        {"at": 0.2, "mv": [{"is": "combat1.1", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 0.5, "mv": [{"is": "combat1.2", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 0.9, "mv": [{"is": "combat1.3", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 1.1, "mv": [{"is": "combat1.4", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 1.5, "mv": [{"is": "combat1.5", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 2.3, "mv": [{"is": "combat1.6", "of": "atk"}], "el": "physical", "type": "normal"}
+      ]
+    }
+  },
+  "always": [
+    {"id": "Skirk's Death's Crossing", "ifTeam": "cold:2", "to": "self", "stat": "amp", "type": ["normal"], "amount": {"is": 0.1}},
+    {"id": "Skirk's Death's Crossing", "ifTeam": "cold:3", "to": "self", "stat": "amp", "type": ["normal"], "amount": {"is": 0.2}},
+    {"id": "Skirk's Death's Crossing", "ifTeam": "cold:4", "to": "self", "stat": "amp", "type": ["normal"], "amount": {"is": 0.7}}
+  ],
+  "unsure": ["Only her long fighting stance is counted. The version of her burst with one big slash is left out."],
+  "builds": [
+    {
+      "id": "flash",
+      "name": "Flash stance",
+      "role": "Main damage",
+      "weapon": "blackclifflongsword",
+      "sets": "finaleofthedeepgalleries",
+      "main": ["atk", "cryo", "cr"],
+      "subs": ["cr", "cd", "atk"],
+      "order": 9,
+      "prepare": [],
+      "field": {"moves": ["skill", "extinction", "flash", "flash", "flash", "flash"], "fill": "plain"}
+    }
+  ]
+}

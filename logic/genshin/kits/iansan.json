@@ -1,0 +1,56 @@
+{
+  "id": "iansan",
+  "name": "Iansan",
+  "element": "electro",
+  "weapon": "polearm",
+  "rarity": 4,
+  "from": "natlan",
+  "ups": ["burst", "skill"],
+  "cost": "combat3.8",
+  "moves": {
+    "skill": {
+      "time": 1.1,
+      "cd": 16,
+      "hits": [
+        {"at": 0.15, "mv": [{"is": "combat2.1", "of": "atk"}], "el": "electro", "type": "skill"},
+        {"at": 0.85, "mv": [{"is": "combat1.5", "of": "atk"}], "el": "electro", "type": "charged"}
+      ],
+      "particles": 4,
+      "energy": [{"to": "self", "is": {"is": 15}}]
+    },
+    "burst": {
+      "time": 0.72,
+      "cd": 18,
+      "hits": [{"at": 0.63, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "electro", "type": "burst"}],
+      "buffs": [
+        {"id": "Iansan's attack bonus", "after": 0.6, "lasts": 15, "to": "active", "stat": "atkFlat", "amount": {"is": "combat3.2", "of": "atk", "cap": "combat3.4"}},
+        {"id": "Iansan's attack bonus, C2", "con": 2, "after": 0.6, "lasts": 15, "to": "active", "stat": "atk", "amount": {"is": 0.3}},
+        {
+          "id": "Iansan's damage bonus, C6",
+          "con": 6,
+          "after": 3,
+          "lasts": 12,
+          "to": "active",
+          "stat": "dmg",
+          "amount": {"is": 0.15},
+          "guess": "25% that comes and goes. An average is used."
+        }
+      ]
+    }
+  },
+  "comfort": ["heals active"],
+  "unsure": ["Her bonus is taken at full strength, which needs a partner who moves or fights a lot."],
+  "builds": [
+    {
+      "id": "support",
+      "name": "Trainer",
+      "role": "Attack bonus and some healing",
+      "weapon": "favoniuslance",
+      "sets": "noblesseoblige",
+      "main": ["atk", "atk", "cr"],
+      "subs": ["er", "atk", "cr"],
+      "order": 7,
+      "prepare": ["skill", "burst"]
+    }
+  ]
+}

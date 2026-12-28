@@ -1,0 +1,198 @@
+{
+  "id": "mavuika",
+  "name": "Mavuika",
+  "element": "pyro",
+  "weapon": "claymore",
+  "rarity": 5,
+  "from": "natlan",
+  "ups": ["burst", "skill"],
+  "cost": 0,
+  "moves": {
+    "skill": {
+      "time": 0.3,
+      "cd": 15,
+      "hits": [{"at": 0.27, "mv": [{"is": "combat2.1", "of": "atk"}], "el": "pyro", "type": "skill"}],
+      "particles": 5,
+      "summons": [
+        {"id": "Ring of Searing Radiance", "after": 2, "lasts": 12.4, "every": 2, "hits": [[{"at": 0, "mv": [{"is": "combat2.2", "of": "atk"}], "el": "pyro", "type": "skill"}]]}
+      ]
+    },
+    "burst": {
+      "time": 1.93,
+      "cd": 18,
+      "hits": [{"at": 1.77, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "pyro", "type": "burst"}],
+      "buffs": [
+        {
+          "id": "Mavuika's burst from Fighting Spirit",
+          "ifTeam": "natlan:1",
+          "after": 0.3,
+          "lasts": 2,
+          "to": "self",
+          "stat": "add",
+          "type": ["burst"],
+          "amount": {"is": "combat3.3", "times": 150, "of": "atk"},
+          "guess": "Depends on how full her Fighting Spirit is. Partners from Natlan fill it faster. Rule of thumb."
+        },
+        {
+          "id": "Mavuika's burst from Fighting Spirit",
+          "ifTeam": "natlan:2",
+          "after": 0.3,
+          "lasts": 2,
+          "to": "self",
+          "stat": "add",
+          "type": ["burst"],
+          "amount": {"is": "combat3.3", "times": 180, "of": "atk"},
+          "guess": "Depends on how full her Fighting Spirit is. Partners from Natlan fill it faster. Rule of thumb."
+        },
+        {
+          "id": "Mavuika's burst from Fighting Spirit",
+          "ifTeam": "natlan:3",
+          "after": 0.3,
+          "lasts": 2,
+          "to": "self",
+          "stat": "add",
+          "type": ["burst"],
+          "amount": {"is": "combat3.3", "times": 200, "of": "atk"},
+          "guess": "Depends on how full her Fighting Spirit is. Partners from Natlan fill it faster. Rule of thumb."
+        },
+        {
+          "id": "Mavuika's burst from Fighting Spirit",
+          "ifTeam": "natlan:0",
+          "after": 0.3,
+          "lasts": 2,
+          "to": "self",
+          "stat": "add",
+          "type": ["burst"],
+          "amount": {"is": "combat3.3", "times": 110, "of": "atk"},
+          "guess": "Depends on how full her Fighting Spirit is. Partners from Natlan fill it faster. Rule of thumb."
+        },
+        {
+          "id": "Mavuika's ride from Fighting Spirit",
+          "ifTeam": "natlan:1",
+          "after": 0.3,
+          "lasts": 9,
+          "to": "self",
+          "stat": "add",
+          "type": ["charged"],
+          "amount": {"is": "combat3.5", "times": 150, "of": "atk"},
+          "guess": "Depends on how full her Fighting Spirit is. Partners from Natlan fill it faster. Rule of thumb."
+        },
+        {
+          "id": "Mavuika's ride from Fighting Spirit",
+          "ifTeam": "natlan:2",
+          "after": 0.3,
+          "lasts": 9,
+          "to": "self",
+          "stat": "add",
+          "type": ["charged"],
+          "amount": {"is": "combat3.5", "times": 180, "of": "atk"},
+          "guess": "Depends on how full her Fighting Spirit is. Partners from Natlan fill it faster. Rule of thumb."
+        },
+        {
+          "id": "Mavuika's ride from Fighting Spirit",
+          "ifTeam": "natlan:3",
+          "after": 0.3,
+          "lasts": 9,
+          "to": "self",
+          "stat": "add",
+          "type": ["charged"],
+          "amount": {"is": "combat3.5", "times": 200, "of": "atk"},
+          "guess": "Depends on how full her Fighting Spirit is. Partners from Natlan fill it faster. Rule of thumb."
+        },
+        {
+          "id": "Mavuika's ride from Fighting Spirit",
+          "ifTeam": "natlan:0",
+          "after": 0.3,
+          "lasts": 9,
+          "to": "self",
+          "stat": "add",
+          "type": ["charged"],
+          "amount": {"is": "combat3.5", "times": 110, "of": "atk"},
+          "guess": "Depends on how full her Fighting Spirit is. Partners from Natlan fill it faster. Rule of thumb."
+        },
+        {
+          "id": "Mavuika's gift after her burst",
+          "ifTeam": "natlan:1",
+          "after": 1.6,
+          "lasts": 20,
+          "to": "active",
+          "stat": "dmg",
+          "amount": {"is": 0.0011, "times": 150},
+          "guess": "Depends on how full her Fighting Spirit is. Partners from Natlan fill it faster. Rule of thumb."
+        },
+        {
+          "id": "Mavuika's gift after her burst",
+          "ifTeam": "natlan:2",
+          "after": 1.6,
+          "lasts": 20,
+          "to": "active",
+          "stat": "dmg",
+          "amount": {"is": 0.0011, "times": 180},
+          "guess": "Depends on how full her Fighting Spirit is. Partners from Natlan fill it faster. Rule of thumb."
+        },
+        {
+          "id": "Mavuika's gift after her burst",
+          "ifTeam": "natlan:3",
+          "after": 1.6,
+          "lasts": 20,
+          "to": "active",
+          "stat": "dmg",
+          "amount": {"is": 0.0011, "times": 200},
+          "guess": "Depends on how full her Fighting Spirit is. Partners from Natlan fill it faster. Rule of thumb."
+        },
+        {
+          "id": "Mavuika's gift after her burst",
+          "ifTeam": "natlan:0",
+          "after": 1.6,
+          "lasts": 20,
+          "to": "active",
+          "stat": "dmg",
+          "amount": {"is": 0.0011, "times": 110},
+          "guess": "Depends on how full her Fighting Spirit is. Partners from Natlan fill it faster. Rule of thumb."
+        }
+      ]
+    },
+    "spin": {"time": 0.7, "hits": [{"at": 0.5, "mv": [{"is": "combat2.10", "of": "atk"}], "el": "pyro", "type": "charged", "icd": "charged"}]},
+    "finish": {"time": 0.9, "hits": [{"at": 0.77, "mv": [{"is": "combat2.11", "of": "atk"}], "el": "pyro", "type": "charged", "icd": "charged"}]},
+    "plain": {
+      "time": 3.6,
+      "normals": [0.4,1.2,2.2,3.4],
+      "hits": [
+        {"at": 0.4, "mv": [{"is": "combat1.1", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 1.2, "mv": [{"is": "combat1.2", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 1.4, "mv": [{"is": "combat1.2", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 2, "mv": [{"is": "combat1.3", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 2.2, "mv": [{"is": "combat1.3", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 2.4, "mv": [{"is": "combat1.3", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 3.4, "mv": [{"is": "combat1.4", "of": "atk"}], "el": "physical", "type": "normal"}
+      ]
+    }
+  },
+  "always": [{"id": "Mavuika's attack after Nightsoul Bursts", "to": "self", "stat": "atk", "amount": {"is": 0.3}, "guess": "Taken as always active."}],
+  "unsure": ["How fast her Fighting Spirit fills depends on the partners. That makes her score rougher than others."],
+  "builds": [
+    {
+      "id": "ride",
+      "name": "Flamestrider",
+      "role": "Main damage",
+      "weapon": "serpentspine",
+      "sets": "obsidiancodex",
+      "main": ["atk", "pyro", "cr"],
+      "subs": ["cr", "cd", "atk", "em"],
+      "order": 9,
+      "prepare": [],
+      "field": {"moves": ["skill", "burst", "spin", "spin", "spin", "spin", "spin", "spin", "spin", "spin", "spin", "finish"], "fill": "plain"}
+    },
+    {
+      "id": "off-field",
+      "name": "Ring",
+      "role": "Off-field Pyro and damage bonus",
+      "weapon": "serpentspine",
+      "sets": "scrolloftheheroofcindercity",
+      "main": ["atk", "pyro", "cr"],
+      "subs": ["cr", "cd", "atk", "em"],
+      "order": 8,
+      "prepare": ["skill", "burst"]
+    }
+  ]
+}

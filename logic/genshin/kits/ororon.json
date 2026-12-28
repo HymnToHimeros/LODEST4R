@@ -1,0 +1,63 @@
+{
+  "id": "ororon",
+  "name": "Ororon",
+  "element": "electro",
+  "weapon": "bow",
+  "rarity": 4,
+  "from": "natlan",
+  "ups": ["skill", "burst"],
+  "cost": "combat3.5",
+  "moves": {
+    "skill": {
+      "time": 0.48,
+      "cd": 15,
+      "hits": [{"at": 0.68, "mv": [{"is": "combat2.1", "of": "atk"}], "el": "electro", "type": "skill"}],
+      "particles": 3,
+      "energy": [{"to": "self", "is": {"is": 9}}],
+      "summons": [
+        {
+          "id": "Hypersense",
+          "after": 1.5,
+          "lasts": 15,
+          "every": 1.8,
+          "on": "reaction",
+          "hits": [[{"at": 0.1, "mv": [{"is": 1.6, "of": "atk", "times": 1.5}], "el": "electro", "type": "other"}]]
+        }
+      ]
+    },
+    "burst": {
+      "time": 1.05,
+      "cd": 15,
+      "hits": [
+        {"at": 0.2, "mv": [{"is": 3.2, "of": "atk", "times": 1.5}], "el": "electro", "type": "other", "con": 6},
+        {"at": 0.6, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "electro", "type": "burst"}
+      ],
+      "energy": [{"to": "self", "is": {"is": 8}}],
+      "summons": [
+        {
+          "id": "Supersonic Oculus",
+          "after": 0.75,
+          "lasts": 9,
+          "every": 0.75,
+          "hits": [[{"at": 0, "mv": [{"is": "combat3.2", "of": "atk"}], "el": "electro", "type": "burst", "icd": "burst"}]]
+        }
+      ],
+      "buffs": [{"id": "Ororon's attack bonus, C6", "con": 6, "after": 2, "lasts": 16, "to": "active", "stat": "atk", "amount": {"is": 0.2}, "guess": "Between 10% and 30%."}]
+    }
+  },
+  "unsure": ["His extra hits need Electro-Charged or a partner from Natlan. Here any reaction sets them off, so he's rated too high in other teams."],
+  "builds": [
+    {
+      "id": "off-field",
+      "name": "Night's Sling",
+      "role": "Off-field damage",
+      "needs": ["hydro"],
+      "weapon": "favoniuswarbow",
+      "sets": "scrolloftheheroofcindercity",
+      "main": ["atk", "electro", "cr"],
+      "subs": ["er", "cr", "cd", "atk"],
+      "order": 5,
+      "prepare": ["skill", "burst"]
+    }
+  ]
+}

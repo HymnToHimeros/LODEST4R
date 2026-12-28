@@ -1,0 +1,58 @@
+{
+  "id": "emilie",
+  "name": "Emilie",
+  "element": "dendro",
+  "weapon": "polearm",
+  "rarity": 5,
+  "ups": ["skill", "burst"],
+  "cost": "combat3.4",
+  "moves": {
+    "skill": {
+      "time": 0.38,
+      "cd": 14,
+      "hits": [{"at": 0.62, "mv": [{"is": "combat2.1", "of": "atk"}], "el": "dendro", "type": "skill"}],
+      "summons": [
+        {
+          "id": "Lumidouce Case",
+          "after": 1.85,
+          "lasts": 18,
+          "every": 1.5,
+          "hits": [
+            [
+              {"at": 0, "mv": [{"is": "combat2.3", "of": "atk"}], "el": "dendro", "type": "skill", "icd": "case"},
+              {"at": 0.1, "mv": [{"is": "combat2.3", "of": "atk"}], "el": "dendro", "type": "skill", "icd": "case"}
+            ]
+          ],
+          "particles": 0.5
+        },
+        {"id": "Cleardew Cologne", "after": 5, "lasts": 14, "every": 4, "hits": [[{"at": 0, "mv": [{"is": 6, "of": "atk"}], "el": "dendro", "type": "other"}]]}
+      ]
+    },
+    "burst": {
+      "time": 1.6,
+      "cd": 13.5,
+      "hits": [
+        {"at": 2.1, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "dendro", "type": "burst", "icd": "burst"},
+        {"at": 2.7, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "dendro", "type": "burst", "icd": "burst"},
+        {"at": 3.3, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "dendro", "type": "burst", "icd": "burst"},
+        {"at": 3.9, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "dendro", "type": "burst", "icd": "burst"}
+      ]
+    }
+  },
+  "always": [{"id": "Emilie's bonus on burning enemies", "to": "self", "stat": "dmg", "amount": {"is": 0.00015, "of": "atk", "cap": 0.36}}],
+  "unsure": ["The enemy is taken to burn all the time, so her lamp stays at its second level."],
+  "builds": [
+    {
+      "id": "off-field",
+      "name": "Lamp",
+      "role": "Off-field damage in burning teams",
+      "needs": ["pyro"],
+      "weapon": "deathmatch",
+      "sets": "unfinishedreverie",
+      "main": ["atk", "dendro", "cr"],
+      "subs": ["er", "cr", "cd", "atk"],
+      "order": 3,
+      "prepare": ["burst", "skill"]
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "id": "xilonen",
+  "name": "Xilonen",
+  "element": "geo",
+  "weapon": "sword",
+  "rarity": 5,
+  "from": "natlan",
+  "ups": ["skill", "burst"],
+  "cost": "combat3.7",
+  "moves": {
+    "skill": {
+      "time": 1.3,
+      "cd": 7,
+      "normals": [0.6,1.03],
+      "particles": 4,
+      "hits": [
+        {"at": 0.1, "mv": [{"is": "combat2.1", "of": "def"}], "el": "geo", "type": "skill"},
+        {"at": 0.6, "mv": [{"is": "combat1.10", "of": "def"}], "el": "geo", "type": "normal", "icd": "normal"},
+        {"at": 1.03, "mv": [{"is": "combat1.11", "of": "def"}], "el": "geo", "type": "normal", "icd": "normal"}
+      ],
+      "buffs": [
+        {"id": "Xilonen lowers Pyro resistance", "ifTeam": "pyro", "after": 1, "lasts": "combat2.3", "to": "enemy", "stat": "shred", "el": "pyro", "amount": {"is": "combat2.2"}},
+        {
+          "id": "Xilonen lowers Hydro resistance",
+          "ifTeam": "hydro",
+          "after": 1,
+          "lasts": "combat2.3",
+          "to": "enemy",
+          "stat": "shred",
+          "el": "hydro",
+          "amount": {"is": "combat2.2"}
+        },
+        {"id": "Xilonen lowers Cryo resistance", "ifTeam": "cryo", "after": 1, "lasts": "combat2.3", "to": "enemy", "stat": "shred", "el": "cryo", "amount": {"is": "combat2.2"}},
+        {
+          "id": "Xilonen lowers Electro resistance",
+          "ifTeam": "electro",
+          "after": 1,
+          "lasts": "combat2.3",
+          "to": "enemy",
+          "stat": "shred",
+          "el": "electro",
+          "amount": {"is": "combat2.2"}
+        },
+        {"id": "Xilonen lowers Geo resistance", "after": 1, "lasts": "combat2.3", "to": "enemy", "stat": "shred", "el": "geo", "amount": {"is": "combat2.2"}}
+      ]
+    },
+    "burst": {"time": 1.53, "cd": 15, "hits": [{"at": 1.6, "mv": [{"is": "combat3.1", "of": "def"}], "el": "geo", "type": "burst"}]}
+  },
+  "always": [{"id": "Xilonen's defence after Nightsoul Bursts", "to": "self", "stat": "def", "amount": {"is": 0.2}}],
+  "comfort": ["heals active"],
+  "unsure": ["With fewer than two partners of Pyro, Hydro, Cryo or Electro she doesn't heal. That isn't shown yet."],
+  "builds": [
+    {
+      "id": "support",
+      "name": "Resistance and healing",
+      "role": "Weaker enemies, damage bonus, healing",
+      "weapon": "favoniussword",
+      "sets": "scrolloftheheroofcindercity",
+      "main": ["def", "geo", "cr"],
+      "subs": ["er", "cr", "cd", "def"],
+      "order": 6,
+      "prepare": ["skill", "burst"]
+    }
+  ]
+}

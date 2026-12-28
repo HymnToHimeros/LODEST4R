@@ -1,0 +1,76 @@
+{
+  "id": "clorinde",
+  "name": "Clorinde",
+  "element": "electro",
+  "weapon": "sword",
+  "rarity": 5,
+  "ups": ["skill", "burst"],
+  "cost": "combat3.4",
+  "moves": {
+    "skill": {"time": 0.1, "cd": 16},
+    "dance": {
+      "time": 1.2,
+      "normals": [0.55,0.85,1.15],
+      "particles": 1,
+      "hits": [
+        {"at": 0.55, "mv": [{"is": "combat2.2", "of": "atk"}], "el": "electro", "type": "normal", "icd": "normal"},
+        {"at": 0.85, "mv": [{"is": "combat2.2", "of": "atk"}], "el": "electro", "type": "normal", "icd": "normal"},
+        {"at": 1.15, "mv": [{"is": "combat2.2", "of": "atk"}], "el": "electro", "type": "normal", "icd": "normal"},
+        {"at": 1.37, "mv": [{"is": "combat2.7", "of": "atk"}], "el": "electro", "type": "normal", "icd": "lunge"},
+        {"at": 1.37, "mv": [{"is": "combat2.7", "of": "atk"}], "el": "electro", "type": "normal", "icd": "lunge"},
+        {"at": 1.37, "mv": [{"is": "combat2.7", "of": "atk"}], "el": "electro", "type": "normal", "icd": "lunge"}
+      ]
+    },
+    "burst": {
+      "time": 2.2,
+      "cd": 15,
+      "hits": [
+        {"at": 1.62, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "electro", "type": "burst", "icd": "burst"},
+        {"at": 1.72, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "electro", "type": "burst", "icd": "burst"},
+        {"at": 1.82, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "electro", "type": "burst", "icd": "burst"},
+        {"at": 1.92, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "electro", "type": "burst", "icd": "burst"},
+        {"at": 2.02, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "electro", "type": "burst", "icd": "burst"}
+      ]
+    },
+    "plain": {
+      "time": 2.72,
+      "normals": [0.2,0.6,1.1,1.8,2.7],
+      "hits": [
+        {"at": 0.2, "mv": [{"is": "combat1.1", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 0.6, "mv": [{"is": "combat1.2", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 1.1, "mv": [{"is": "combat1.3", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 1.3, "mv": [{"is": "combat1.4", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 1.8, "mv": [{"is": "combat1.5", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 1.9, "mv": [{"is": "combat1.6", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 2, "mv": [{"is": "combat1.7", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 2.7, "mv": [{"is": "combat1.10", "of": "atk"}], "el": "physical", "type": "normal"}
+      ]
+    }
+  },
+  "always": [
+    {
+      "id": "Clorinde's damage from reactions",
+      "to": "self",
+      "stat": "add",
+      "el": "electro",
+      "type": ["normal", "burst"],
+      "amount": {"is": 0.6, "of": "atk", "cap": 1800},
+      "guess": "Taken at all three stacks, which needs partners who react with Electro."
+    },
+    {"id": "Clorinde's crit from her Bond of Life", "to": "self", "stat": "cr", "amount": {"is": 0.2}}
+  ],
+  "builds": [
+    {
+      "id": "duel",
+      "name": "Duelist",
+      "role": "Main damage",
+      "weapon": "blackclifflongsword",
+      "sets": "fragmentofharmonicwhimsy",
+      "main": ["atk", "electro", "cd"],
+      "subs": ["er", "cr", "cd", "atk", "em"],
+      "order": 9,
+      "prepare": [],
+      "field": {"moves": ["skill", "dance", "dance", "dance", "dance", "dance", "dance", "burst"], "fill": "plain"}
+    }
+  ]
+}

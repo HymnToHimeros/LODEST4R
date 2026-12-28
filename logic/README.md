@@ -18,7 +18,9 @@ This repository is public, so kit files only point to numbers ("second line of t
 One enemy that stands still, level 100, 10% resistance. Characters at level 90, talents at 9. 4-star characters have all constellations, 5-star ones none. Weapons are 4-star. Rounds 3 to 5 count. Healing and shields are shown beside the score, not inside it.
 
 ## How it is checked
-`node logic/tools/compare.ts <gcsim>` runs the same teams through [gcsim](https://github.com/genshinsim/gcsim) and prints both answers. With 16 characters and 128 teams (2026-12-28): order agreement 0.905, half of the teams within 11%, 115 within 25%. The worst was 56% too high. Mixes of Dendro and Pyro are the least certain.
+`node logic/tools/compare.ts <gcsim>` runs the same teams through [gcsim](https://github.com/genshinsim/gcsim) and prints both answers. With the first 16 characters and 128 teams (2026-12-28): order agreement 0.907, half of the teams within 10%, 98 within 15%, 120 within 25%. The worst was 47% too high. Mixes of Dendro with Pyro or Fischl are the least certain. Later characters were each tried in one or a few teams. Mualani and Kinich couldn't be compared properly yet.
+
+[Genshin Optimizer](https://github.com/frzyc/genshin-optimizer) (MIT) writes the same kits down as formulas and may be used freely as a second answer key.
 
 gcsim 2.47.2 (MIT) was used for this comparison and as the reference for how long moves take. None of its code is in here.
 

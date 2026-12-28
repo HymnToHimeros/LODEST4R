@@ -68,7 +68,7 @@ export class Scorer {
       let v = this.plain(a, r.from);
       if (a.of === "teamEm") v *= most;
       else if (a.of && a.of !== "burstCost") v *= Math.max(0, s[a.of] - (a.over ?? 0));
-      if (a.cap !== undefined) v = Math.min(v, a.cap);
+      if (a.cap !== undefined) { const m = this.team[r.from]!; v = Math.min(v, read(a.cap, m.kit.id, m.level, m.gear)); }
       if (a.capBase) v = Math.min(v, a.capBase * s.baseAtk);
       return this.fromBurst.has(r.buff) ? v * setups[r.from]!.ready : v;
     });

@@ -1,0 +1,68 @@
+{
+  "id": "escoffier",
+  "name": "Escoffier",
+  "element": "cryo",
+  "weapon": "polearm",
+  "rarity": 5,
+  "ups": ["burst", "skill"],
+  "cost": "combat3.5",
+  "moves": {
+    "skill": {
+      "time": 0.52,
+      "cd": 15,
+      "hits": [
+        {"at": 0.38, "mv": [{"is": "combat2.1", "of": "atk"}], "el": "cryo", "type": "skill"},
+        {"at": 1.38, "mv": [{"is": "combat2.4", "of": "atk"}], "el": "cryo", "type": "skill", "gauge": 0}
+      ],
+      "particles": 4,
+      "summons": [
+        {
+          "id": "Frosty Parfait",
+          "after": 2.55,
+          "lasts": 18,
+          "every": 0.98,
+          "hits": [[{"at": 0, "mv": [{"is": "combat2.2", "of": "atk"}], "el": "cryo", "type": "skill", "icd": "parfait", "icdRule": [99,2]}]]
+        }
+      ],
+      "buffs": [
+        {"id": "Escoffier lowers Cryo resistance", "ifTeam": "cold:1", "after": 0.4, "lasts": 12, "to": "enemy", "stat": "shred", "el": "cryo", "amount": {"is": 0.05}},
+        {"id": "Escoffier lowers Hydro resistance", "ifTeam": "cold:1", "after": 0.4, "lasts": 12, "to": "enemy", "stat": "shred", "el": "hydro", "amount": {"is": 0.05}},
+        {"id": "Escoffier lowers Cryo resistance", "ifTeam": "cold:2", "after": 0.4, "lasts": 12, "to": "enemy", "stat": "shred", "el": "cryo", "amount": {"is": 0.1}},
+        {"id": "Escoffier lowers Hydro resistance", "ifTeam": "cold:2", "after": 0.4, "lasts": 12, "to": "enemy", "stat": "shred", "el": "hydro", "amount": {"is": 0.1}},
+        {"id": "Escoffier lowers Cryo resistance", "ifTeam": "cold:3", "after": 0.4, "lasts": 12, "to": "enemy", "stat": "shred", "el": "cryo", "amount": {"is": 0.15}},
+        {"id": "Escoffier lowers Hydro resistance", "ifTeam": "cold:3", "after": 0.4, "lasts": 12, "to": "enemy", "stat": "shred", "el": "hydro", "amount": {"is": 0.15}},
+        {"id": "Escoffier lowers Cryo resistance", "ifTeam": "cold:4", "after": 0.4, "lasts": 12, "to": "enemy", "stat": "shred", "el": "cryo", "amount": {"is": 0.55}},
+        {"id": "Escoffier lowers Hydro resistance", "ifTeam": "cold:4", "after": 0.4, "lasts": 12, "to": "enemy", "stat": "shred", "el": "hydro", "amount": {"is": 0.55}}
+      ]
+    },
+    "burst": {
+      "time": 1.8,
+      "cd": 15,
+      "hits": [{"at": 1.53, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "cryo", "type": "burst", "gauge": 2}],
+      "buffs": [
+        {"id": "Escoffier lowers Cryo resistance", "ifTeam": "cold:1", "after": 1.5, "lasts": 12, "to": "enemy", "stat": "shred", "el": "cryo", "amount": {"is": 0.05}},
+        {"id": "Escoffier lowers Hydro resistance", "ifTeam": "cold:1", "after": 1.5, "lasts": 12, "to": "enemy", "stat": "shred", "el": "hydro", "amount": {"is": 0.05}},
+        {"id": "Escoffier lowers Cryo resistance", "ifTeam": "cold:2", "after": 1.5, "lasts": 12, "to": "enemy", "stat": "shred", "el": "cryo", "amount": {"is": 0.1}},
+        {"id": "Escoffier lowers Hydro resistance", "ifTeam": "cold:2", "after": 1.5, "lasts": 12, "to": "enemy", "stat": "shred", "el": "hydro", "amount": {"is": 0.1}},
+        {"id": "Escoffier lowers Cryo resistance", "ifTeam": "cold:3", "after": 1.5, "lasts": 12, "to": "enemy", "stat": "shred", "el": "cryo", "amount": {"is": 0.15}},
+        {"id": "Escoffier lowers Hydro resistance", "ifTeam": "cold:3", "after": 1.5, "lasts": 12, "to": "enemy", "stat": "shred", "el": "hydro", "amount": {"is": 0.15}},
+        {"id": "Escoffier lowers Cryo resistance", "ifTeam": "cold:4", "after": 1.5, "lasts": 12, "to": "enemy", "stat": "shred", "el": "cryo", "amount": {"is": 0.55}},
+        {"id": "Escoffier lowers Hydro resistance", "ifTeam": "cold:4", "after": 1.5, "lasts": 12, "to": "enemy", "stat": "shred", "el": "hydro", "amount": {"is": 0.55}}
+      ]
+    }
+  },
+  "comfort": ["heals team"],
+  "builds": [
+    {
+      "id": "support",
+      "name": "Cold kitchen",
+      "role": "Off-field damage, healing, weaker enemies",
+      "weapon": "favoniuslance",
+      "sets": "goldentroupe",
+      "main": ["atk", "cryo", "cr"],
+      "subs": ["er", "cr", "cd", "atk"],
+      "order": 4,
+      "prepare": ["skill", "burst"]
+    }
+  ]
+}

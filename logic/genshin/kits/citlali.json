@@ -1,0 +1,54 @@
+{
+  "id": "citlali",
+  "name": "Citlali",
+  "element": "cryo",
+  "weapon": "catalyst",
+  "rarity": 5,
+  "from": "natlan",
+  "ups": ["skill", "burst"],
+  "cost": "combat3.6",
+  "moves": {
+    "skill": {
+      "time": 0.7,
+      "cd": 16,
+      "hits": [{"at": 0.33, "mv": [{"is": "combat2.1", "of": "atk"}], "el": "cryo", "type": "skill"}],
+      "particles": 5,
+      "summons": [
+        {
+          "id": "Frostfall Storm",
+          "after": 1.3,
+          "lasts": 14,
+          "every": 0.98,
+          "hits": [[{"at": 0, "mv": [{"is": "combat2.5", "of": "atk"},{"is": 0.9, "of": "em"}], "el": "cryo", "type": "skill", "icd": "storm", "icdRule": [99,2]}]]
+        }
+      ],
+      "buffs": [
+        {"id": "Citlali lowers Pyro resistance", "ifTeam": "pyro", "after": 1, "lasts": 18, "to": "enemy", "stat": "shred", "el": "pyro", "amount": {"is": 0.2}},
+        {"id": "Citlali lowers Hydro resistance", "ifTeam": "hydro", "after": 1, "lasts": 18, "to": "enemy", "stat": "shred", "el": "hydro", "amount": {"is": 0.2}}
+      ]
+    },
+    "burst": {
+      "time": 1.83,
+      "cd": 15,
+      "hits": [
+        {"at": 1.97, "mv": [{"is": "combat3.1", "of": "atk"},{"is": 12, "of": "em"}], "el": "cryo", "type": "burst", "gauge": 2},
+        {"at": 3.57, "mv": [{"is": "combat3.2", "of": "atk"}], "el": "cryo", "type": "burst"}
+      ]
+    }
+  },
+  "comfort": ["shield"],
+  "unsure": ["Her storm is taken to last about 14 seconds. It stops when her Nightsoul points run low."],
+  "builds": [
+    {
+      "id": "support",
+      "name": "Storm and shield",
+      "role": "Off-field Cryo, shield, weaker enemies",
+      "weapon": "thrillingtalesofdragonslayers",
+      "sets": "scrolloftheheroofcindercity",
+      "main": ["em", "em", "em"],
+      "subs": ["er", "em", "cr"],
+      "order": 7,
+      "prepare": ["burst", "skill"]
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "id": "kinich",
+  "name": "Kinich",
+  "element": "dendro",
+  "weapon": "claymore",
+  "rarity": 5,
+  "from": "natlan",
+  "ups": ["skill", "burst"],
+  "cost": "combat3.5",
+  "moves": {
+    "skill": {"time": 0.45, "cd": 18, "particles": 5},
+    "cannon": {
+      "time": 2.3,
+      "normals": [0.5,1.1],
+      "hits": [
+        {"at": 0.5, "mv": [{"is": "combat2.1", "of": "atk"}], "el": "dendro", "type": "skill", "icd": "loop"},
+        {"at": 0.65, "mv": [{"is": "combat2.1", "of": "atk"}], "el": "dendro", "type": "skill", "icd": "loop"},
+        {"at": 1.15, "mv": [{"is": "combat2.1", "of": "atk"}], "el": "dendro", "type": "skill", "icd": "loop"},
+        {"at": 1.3, "mv": [{"is": "combat2.1", "of": "atk"}], "el": "dendro", "type": "skill", "icd": "loop"},
+        {"at": 2.05, "mv": [{"is": "combat2.2", "of": "atk"}], "el": "dendro", "type": "skill"}
+      ]
+    },
+    "boosted": {
+      "time": 2.3,
+      "normals": [0.5,1.1],
+      "hits": [
+        {"at": 0.5, "mv": [{"is": "combat2.1", "of": "atk"}], "el": "dendro", "type": "skill", "icd": "loop"},
+        {"at": 0.65, "mv": [{"is": "combat2.1", "of": "atk"}], "el": "dendro", "type": "skill", "icd": "loop"},
+        {"at": 1.15, "mv": [{"is": "combat2.1", "of": "atk"}], "el": "dendro", "type": "skill", "icd": "loop"},
+        {"at": 1.3, "mv": [{"is": "combat2.1", "of": "atk"}], "el": "dendro", "type": "skill", "icd": "loop"},
+        {"at": 2.05, "mv": [{"is": "combat2.2", "of": "atk"},{"is": 3.2, "of": "atk"}], "el": "dendro", "type": "skill"}
+      ]
+    },
+    "burst": {
+      "time": 2.07,
+      "cd": 18,
+      "hits": [{"at": 2.68, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "dendro", "type": "burst"}],
+      "summons": [{"id": "Dragon Breath", "after": 4.22, "lasts": 12.6, "every": 2.45, "hits": [[{"at": 0, "mv": [{"is": "combat3.2", "of": "atk"}], "el": "dendro", "type": "burst"}]]}]
+    },
+    "plain": {
+      "time": 3,
+      "normals": [0.5,1.4,2.5],
+      "hits": [
+        {"at": 0.5, "mv": [{"is": "combat1.1", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 1.4, "mv": [{"is": "combat1.2", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 2.5, "mv": [{"is": "combat1.3", "of": "atk"}], "el": "physical", "type": "normal"}
+      ]
+    }
+  },
+  "unsure": ["Four cannon shots per round are assumed, which needs the enemy to keep burning."],
+  "builds": [
+    {
+      "id": "cannon",
+      "name": "Cannon",
+      "role": "Main damage",
+      "needs": ["pyro"],
+      "weapon": "earthshaker",
+      "sets": "obsidiancodex",
+      "main": ["atk", "dendro", "cr"],
+      "subs": ["er", "cr", "cd", "atk"],
+      "order": 9,
+      "prepare": [],
+      "field": {"moves": ["burst", "skill", "boosted", "cannon", "cannon", "cannon"], "fill": "plain"}
+    }
+  ]
+}
