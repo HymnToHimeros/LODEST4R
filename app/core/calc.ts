@@ -34,6 +34,11 @@ function around(r: ResetDef, serverOffset: number, now: number): [number, number
   const d = new Date(local);
   const at = (n: number) => {
     if (r.every === "month") return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + n, r.day ?? 1) + r.hour * HOUR;
+    if (r.every === "days") {
+      const length = (r.days ?? 1) * DAY;
+      const first = Date.parse(`${r.from}T00:00:00Z`) + r.hour * HOUR;
+      return first + (Math.floor((local - first) / length) + n) * length;
+    }
     const back = r.every === "week" ? (d.getUTCDay() - (r.weekday ?? 0) + 7) % 7 : 0;
     return Math.floor(local / DAY) * DAY + r.hour * HOUR + (n * (r.every === "week" ? 7 : 1) - back) * DAY;
   };

@@ -6,7 +6,7 @@ import type {
   About, Account, AccountData, AppState, CardId, GamePack, Goal, Leak, LinkGrant, Need, Owned, PullRecord, Settings, StaminaEntry,
 } from "./types";
 
-export const emptyData = (): AccountData => ({ stamina: {}, checks: {}, counts: {}, counters: {}, guaranteed: {}, wallet: {}, pending: {}, pulls: {}, about: {}, aboutAt: {}, counted: {}, countPending: {}, goals: [], wants: {}, plan: { until: "", from: [], extra: 0 } });
+export const emptyData = (): AccountData => ({ stamina: {}, checks: {}, counts: {}, counters: {}, guaranteed: {}, wallet: {}, walletRead: {}, walletPending: {}, pending: {}, pulls: {}, about: {}, aboutAt: {}, counted: {}, countPending: {}, goals: [], wants: {}, plan: { until: "", from: [], extra: 0 } });
 
 export function newState(): AppState {
   return {
@@ -49,6 +49,9 @@ export type Action =
   | { do: "importStamina"; accountId: string; staminaId: string; value: number; at: number }
   | { do: "importDone"; accountId: string; itemId: string; count: number }
   | { do: "importPulls"; accountId: string; banner: string; records: PullRecord[] }
+  | { do: "importCount"; accountId: string; key: string; found: { since: number; sure?: boolean } }
+  | { do: "importWallet"; accountId: string; currency: string; amount: number }
+  | { do: "settleWallet"; accountId: string; currency: string; take: "mine" | "import" }
   | { do: "settleCounter"; accountId: string; key: string; take: "mine" | "import" }
   | { do: "importAbout"; accountId: string; about: About; /** Only some of what the account owns, so nothing missing is taken away. */ some?: boolean }
   | { do: "want"; accountId: string; who: string; stats: string[] }
@@ -225,12 +228,29 @@ export function act(old: AppState, a: Action, now: number): AppState {
       if (!all.length) break;
       for (const c of banner.counters) {
         const key = `${banner.id}/${c.id}`;
-        const found = countOf(c, all);
-        const typed = d.counters[key] !== undefined && !d.counted[key];
-        const same = d.counters[key] === found.since && (found.sure === undefined || found.sure === (d.guaranteed[key] ?? false));
-        if (typed && !same) d.countPending[key] = found;
-        else useCount(d, key, found);
+        offerCount(d, key, countOf(c, all));
       }
+      break;
+    }
+    case "importCount": {
+      const known = packOf(a.accountId)?.banners.some((b) => b.counters.some((c) => `${b.id}/${c.id}` === a.key));
+      if (!known) return old;
+      offerCount(data(a.accountId), a.key, a.found);
+      break;
+    }
+    case "importWallet": {
+      if (!packOf(a.accountId)?.currencies.some((c) => c.id === a.currency)) return old;
+      const d = data(a.accountId);
+      const mine = d.wallet[a.currency];
+      if (mine !== undefined && mine !== a.amount && !d.walletRead[a.currency]) d.walletPending[a.currency] = a.amount;
+      else useWallet(d, a.currency, a.amount);
+      break;
+    }
+    case "settleWallet": {
+      const d = data(a.accountId);
+      const found = d.walletPending[a.currency];
+      if (found !== undefined && a.take === "import") useWallet(d, a.currency, found);
+      delete d.walletPending[a.currency];
       break;
     }
     case "settleCounter": {
@@ -321,9 +341,13 @@ export function act(old: AppState, a: Action, now: number): AppState {
       typedCount(d, a.key);
       break;
     }
-    case "setWallet":
-      data(a.accountId).wallet[a.currency] = Math.max(0, Math.round(a.amount));
+    case "setWallet": {
+      const d = data(a.accountId);
+      d.wallet[a.currency] = Math.max(0, Math.round(a.amount));
+      delete d.walletRead[a.currency];
+      delete d.walletPending[a.currency];
       break;
+    }
     case "connect": {
       const known = packOf(a.accountId)?.connections.some((c) => c.id === a.connectionId);
       // Off by default, and only ever on after its own warning was accepted.
@@ -380,6 +404,20 @@ const sameName = (a: { name: string }, b: { name: string }) => a.name.toLowerCas
 function keepTyped<T extends { name: string; typed?: true }>(old: T[] = [], fresh: T[]): T[] {
   const mine = old.filter((o) => o.typed);
   return [...mine, ...fresh.filter((f) => !mine.some((m) => sameName(m, f)))];
+}
+
+/** Takes over a counter from outside, or asks first if the person typed another one. */
+function offerCount(d: AccountData, key: string, found: { since: number; sure?: boolean }) {
+  const typed = d.counters[key] !== undefined && !d.counted[key];
+  const same = d.counters[key] === found.since && (found.sure === undefined || found.sure === (d.guaranteed[key] ?? false));
+  if (typed && !same) d.countPending[key] = found;
+  else useCount(d, key, found);
+}
+
+function useWallet(d: AccountData, currency: string, amount: number) {
+  d.wallet[currency] = amount;
+  d.walletRead[currency] = true;
+  delete d.walletPending[currency];
 }
 
 function useCount(d: AccountData, key: string, found: { since: number; sure?: boolean }) {

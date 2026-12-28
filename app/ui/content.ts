@@ -69,7 +69,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
       soon(back, `${c.name} ready again, roughly`);
     }
     if (done < times && left < DAY) toDo++;
-    const into = !reset || reset.every === "month" ? "later" : reset.every;
+    const into = reset?.every === "day" || reset?.every === "week" ? reset.every : "later";
     lists[into].items.push({ id: c.id, name: c.name, times, done, note: reset && reset !== main[into as "day" | "week"] ? `ends in ${duration(left)}` : undefined });
   }
 
@@ -137,10 +137,11 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
   const bag = (): GameContent["bag"] => {
     const all = d.about.bag?.pieces ?? (d.about.owned ?? []).flatMap((o) => (o.pieces ?? []).map((p) => ({ ...p, who: o.name })));
     if (!all.length && !d.about.bag) return undefined;
+    const full = col!.pieceLevels ?? { max: 20, step: 4 };
     const slots = [...new Set(all.map((p) => p.slot))];
     return {
       name: col!.bag, pieces: col!.pieces, gear: col!.gear, stats: choices(""), slots,
-      items: all.map((p) => ({ p, n: scoreOf(p, "") ?? 0 })).sort((a, b) => b.n - a.n).map(({ p }) => ({ ...piece(p, ""), set: p.set, who: p.who, stars: p.rarity, left: p.level < 20 ? `${Math.ceil((20 - p.level) / 4)} upgrades to go` : undefined })),
+      items: all.map((p) => ({ p, n: scoreOf(p, "") ?? 0 })).sort((a, b) => b.n - a.n).map(({ p }) => ({ ...piece(p, ""), set: p.set, who: p.who, stars: p.rarity, left: p.level < full.max ? `${Math.ceil((full.max - p.level) / full.step)} upgrades to go` : undefined })),
       weapons: (d.about.bag?.gear ?? []).toSorted((a, b) => b.level - a.level || a.name.localeCompare(b.name)).map((w) => ({ name: w.name, note: [`Level ${w.level}`, `${col!.gearRank}${w.rank}`, w.who].filter(Boolean).join(", ") })),
       things: Object.entries(d.about.bag?.things ?? {}).map(([name, count]) => ({ name, count })).sort((a, b) => a.name.localeCompare(b.name)),
       ...read(d.about.bag ? "bag" : "owned"),
