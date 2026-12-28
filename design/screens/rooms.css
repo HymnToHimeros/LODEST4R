@@ -149,7 +149,6 @@
 
 /* The pages of all games together. On the opening page their line stands in the middle, between the day and the settings. */
 .at-home .top.whole { position: absolute; z-index: 4; inset: 20px 0 auto; justify-content: center; background: none; pointer-events: none; } .at-home .top.whole::before { display: none; } .at-home .top.whole .pages { justify-content: center; pointer-events: auto; }
-@container app (max-width: 760px) { .at-home .top.whole { inset: 64px 0 auto; } }
 
 /* ---- Every other page keeps the same air ---- */
 .app main > .panels, .game-page > .panels { margin-top: 10px; } .app :is(.part, .record, .shelf, .start, section:not([class])) { margin-bottom: 64px !important; }
@@ -304,5 +303,6 @@
 /* The line with the pages of all games: between the day and the count where there is room, above them where there isn't. The rundown has no use for it. */
 .at-home:has(.stage.lobby) .top.whole { display: none; }
 .day { gap: 26px; } .app .day h1 { flex: 1; white-space: nowrap; } .wall .day { align-items: center; } .app .day .with-time { min-height: 40px; padding: 8px 16px; font-size: 16px; }
-@container app (max-width: 1500px) { .at-home .top.whole { position: relative; inset: auto; padding: 12px 40px 0; } .app:has(.top.whole) .wall { height: calc(var(--high) - 56px); } }
-@container app (max-width: 760px) { .app:has(.top.whole) .wall { height: auto; } .wall .day { flex-wrap: wrap; } }
+.at-home .top.whole { grid-template-columns: minmax(0, 1fr); } .app.at-home .top.whole .pages { grid-column: 1; justify-self: center; width: fit-content; max-width: 100%; }
+@container app (max-width: 1240px) { .app.at-home:has(.top.whole) .wall { padding-top: 56px; } .app .top.whole ~ main .wall .day { padding-block: 8px 12px; } .at-home .top.whole { inset: 6px 0 auto; } }
+@container app (max-width: 760px) { .app:has(.top.whole) .wall { height: auto; } .wall .day { flex-wrap: wrap; } .app .day h1 { flex: 1 1 100%; } }

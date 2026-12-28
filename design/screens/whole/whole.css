@@ -1,7 +1,7 @@
 /* The pages of all games together. */
 .where { display: flex; align-items: center; gap: 14px; color: var(--soft); font-size: 18px; } .where span::before { content: ""; display: inline-block; width: 5px; height: 5px; margin-inline-end: 14px; vertical-align: middle; rotate: 45deg; background: var(--metal); }
 .entries { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 22px; } .app .entries button { margin: 0; min-height: 54px; } .app button.with-time { display: flex; align-items: center; gap: 10px; background: color-mix(in srgb, var(--bg) 60%, transparent); }
-.app .rail .search { margin-top: auto; } .app .rail .search + .low { margin-top: 0; } .at-home > .rail { flex-direction: row; } .app.at-home > .rail > .search { display: grid; margin: 0; }
+.app .rail .search { margin-top: auto; } .app .rail .search + .low { margin-top: 0; } .at-home:has(.stage.lobby) > .rail { flex-direction: row; } .app.at-home:has(.stage.lobby) > .rail > .search { display: grid; margin: 0; }
 .app :is(.route-page, .savings-page, .journal-page, .calendar-page, .sky-page) .certain { display: inline; }
 .nothing { display: grid; justify-items: center; align-content: center; gap: 14px; min-height: 60vh; text-align: center; color: var(--soft); } .nothing > p { max-width: 52ch; font-size: 18px; } .app .nothing :is(h1, h2) { color: var(--ink); } .nothing > .star { width: 44px; height: 44px; margin-bottom: 8px; }
 

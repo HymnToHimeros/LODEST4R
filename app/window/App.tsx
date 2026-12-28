@@ -33,7 +33,7 @@ import { Start } from "./Start";
 /** The pages of all games together. */
 const WHOLE = [{ id: "home", name: "Now" }, { id: "calendar", name: "Calendar" }, { id: "savings", name: "Savings" }, { id: "journal", name: "Journal" }, { id: "sky", name: "Sky" }];
 /** What of the app itself the search finds. */
-const FINDS = [...WHOLE.map((w) => ({ ...w, ...(w.id === "home" && { name: "All games", what: "Opening page", icon: "sky" }) })), { id: "route", name: "I have 20 minutes", what: "What to do in the time you have" }, { id: "settings", name: "Settings", what: "LODEST4R" },
+const FINDS = [...WHOLE.map((w) => ({ ...w, ...(w.id === "home" && { name: "All games", what: "Start page", icon: "sky" }) })), { id: "route", name: "I have 20 minutes", what: "What to do in the time you have" }, { id: "settings", name: "Settings", what: "LODEST4R" },
   ...[["look", "Look and colours"], ["over", "Over the game: overlay and shortcuts"], ["remind", "Reminders"], ["games", "Add or remove games"], ["apps", "Other apps"], ["backup", "Backup"]].map(([id, name]) => ({ id: "settings", name: name!, what: "Settings", opens: [["settings", id!]] as [string, string][] }))];
 
 export function App({ store, host }: { store: Store; host: Host }) {
