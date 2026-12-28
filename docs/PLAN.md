@@ -67,6 +67,7 @@ This covers HoYoLAB (live stamina, daily sign-in), SKPORT for Endfield, Wutherin
 - Version 0.4.0 adds the planner (what your goals still need and what to farm today), saving until a day, the "probably playing" guess, several accounts side by side, the artifact checker, your public profile, files from other tools, import by listening to the game's traffic, and the connection for other apps. The traffic import has never met the real game yet
 - Version 0.5.0 rebuilds the layout of the whole app ([PAGES.md](PAGES.md)), adds pictures of characters, weapons, gear and materials, mends the map, and joins in Star Rail and Zenless. Neither of those two has met a real account yet
 - Version 0.6.0 adds the last three games (Wuthering Waves, Arknights: Endfield, Silver Palace), and for the first three: luck, targets, coming versions, reminders and fairer gear scores. None of it has met a real account or a real game yet
+- Version 0.7.0 adds maps for the other five games, and blueprints and a guide for Endfield. They haven't met a real game yet
 - Before all that, the plan was: the rest of the everyday things: live resin with the game closed, daily sign-in, timers, checklist, wish history, pity and odds
 - Then leaks and planning: upcoming characters and banners, saving pulls for them, your collection, what to farm, and the backlog
 - The team scores come last, in their own thread

@@ -29,6 +29,15 @@
 .app .switcher button { justify-content: center; width: 38px; min-height: 38px; padding: 0; border: 1px solid transparent; }
 .app .switcher button[aria-pressed="true"] { border-color: var(--hair-2); color: var(--metal); }
 .app > nav .low { display: grid; margin-top: auto; padding-top: 14px; border-top: 1px solid var(--hair); }
+/* A game with many pages still shows all of them, down to Settings, in a window that isn't tall. */
+@media (max-height: 860px) and (min-width: 701px) {
+  .app > nav { padding-block: 20px 12px; }
+  .app .brand { padding-bottom: 16px; }
+  .switcher { padding-bottom: 12px; }
+  .whose { padding-bottom: 10px; }
+  .app > nav button { min-height: 35px; padding-block: 5px; }
+  .app > nav .low { padding-top: 8px; }
+}
 .sample { margin-top: 28px !important; color: var(--soft); font-size: 13px; }
 
 [data-style="porcelain"] .lead-scene::after { background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 92%, transparent) 55%, transparent); mask: linear-gradient(#000 60%, transparent); }
