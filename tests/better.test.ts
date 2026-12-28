@@ -74,7 +74,7 @@ describe("coming versions", () => {
   it("still knows the next days long after the list has ended, without inventing names", () => {
     const later = comingUp(pack.versions!, T + 400 * DAY);
     expect(later.filter((m) => m.what === "version").length).toBe(2);
-    expect(later.every((m) => m.at > T + 400 * DAY && m.version === "after 7.5")).toBe(true);
+    expect(later.every((m) => m.at > T + 400 * DAY && m.version === "" && m.turn < 3)).toBe(true);
   });
 });
 

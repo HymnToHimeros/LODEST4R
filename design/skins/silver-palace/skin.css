@@ -19,6 +19,8 @@
 .skin-silver-palace.app .lead-scene .energy:nth-child(n) h2, .app .skin-silver-palace .lead-scene .energy:nth-child(n) h2 { font-size: 28px; }
 .skin-silver-palace .lead-scene .energy .energy-text { padding-top: 26px; }
 .skin-silver-palace .lead-scene::after { background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 66%, transparent) 50%, color-mix(in srgb, var(--bg) 40%, transparent)); }
+/* The tower would stand right behind the second watch and its buttons. */
+.skin-silver-palace .lead-scene > .scene { opacity: .4; }
 .dial.watch .crown { fill: none; stroke: var(--metal); stroke-width: 1; opacity: .8; }
 .dial.watch .face { fill: color-mix(in srgb, var(--bg) 62%, transparent); }
 .dial.watch .fine { fill: none; stroke: var(--hair-2); stroke-width: .9; }

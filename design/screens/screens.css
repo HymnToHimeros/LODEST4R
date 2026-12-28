@@ -185,6 +185,7 @@ ol.last li { grid-template-columns: minmax(0, 1.4fr) minmax(40px, 1fr) 44px; }
 .boxes { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-top: 18px; }
 .boxes > div { flex: 1 1 84px; min-width: 0; }
 .boxes > .long { flex: 3 1 190px; }
+.boxes > .pick { flex: 1 1 150px; }
 .app .boxes label { display: block; margin-bottom: 6px; font-size: 14px; color: var(--soft); }
 .app .boxes input, .app .find { width: 100%; }
 
@@ -292,7 +293,9 @@ ol.last li { grid-template-columns: minmax(0, 1.4fr) minmax(40px, 1fr) 44px; }
 /* Connections */
 .wires { border-top: 1px solid var(--hair); }
 .app .connection { gap: 12px 24px; padding: 18px 0; border-bottom: 1px solid var(--hair); }
-.app .connection > .buttons { flex: 1 0 100%; }
+.app .connection > .buttons { flex: 1 0 100%; align-items: flex-start; }
+.app .connection .inline { flex: 1 0 100%; margin-top: 6px; }
+.app .connection .inline input { flex: 1 1 180px; max-width: 460px; }
 .app .connection button:not(.switch), .app .connection .file { min-height: 38px; margin: 0; padding-block: 7px; }
 .app .slot .connection, .app .shelf .connection { border-bottom: 0; }
 

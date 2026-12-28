@@ -1,6 +1,6 @@
 import type { Connection } from "../../app/core/connection";
 import type { PullRecord } from "../../app/core/types";
-import { featuredOn, HOST, SCHEDULE, type Schedule } from "./schedule";
+import { everFeatured, featuredOn, HOST, SCHEDULE, type Schedule } from "./schedule";
 
 // The Convene history of Wuthering Waves. The game writes the link to it into its own log file when the person opens the history.
 // The person picks that file or pastes the link. LODEST4R looks for no file by itself.
@@ -37,15 +37,14 @@ export function findLink(text: string): URLSearchParams | null {
 
 export interface Row { time: string; name: string; qualityLevel: number }
 /** The list has no numbers, so a pull is known by its second and its place in it. Newest first goes in and comes out. */
-export function readRows(rows: Row[], offset: number, who: (at: number) => string[]): PullRecord[] {
+export function readRows(rows: Row[], offset: number, sign: (name: string, at: number) => "won" | "lost" | "" = () => ""): PullRecord[] {
   const seen = new Map<string, number>();
   return rows.toReversed().flatMap((r): PullRecord[] => {
     const at = Date.parse(`${r.time.replace(" ", "T")}Z`) - offset * 3_600_000;
     if (!Number.isFinite(at)) return [];
     const place = seen.get(r.time) ?? 0;
     seen.set(r.time, place + 1);
-    const featured = r.qualityLevel >= 5 ? who(at) : [];
-    return [[`${Math.floor(at / 1000)}${String(place).padStart(3, "0")}`, at, r.name, r.qualityLevel, "", featured.length ? (featured.includes(r.name) ? "won" : "lost") : ""]];
+    return [[`${Math.floor(at / 1000)}${String(place).padStart(3, "0")}`, at, r.name, r.qualityLevel, "", r.qualityLevel >= 5 ? sign(r.name, at) : ""]];
   }).reverse();
 }
 
@@ -66,6 +65,8 @@ export const history: Connection = {
     const offset = pack.servers.find((s) => s.id === there)?.utcOffset ?? 0;
     // Without the list of past banners, the names of the standard Resonators decide.
     const past = await list("tide-tracker-schedule.json", SCHEDULE, 1).then((t) => JSON.parse(t) as Schedule).catch((): Schedule => ({}));
+    // The list may miss a rerun, so only a name it never had as a featured one counts as lost.
+    const sign = (name: string, at: number) => (everFeatured(past, name) ? "won" : featuredOn(past, "CHARACTER", at).length ? "lost" : "");
     const pulls: Record<string, PullRecord[]> = {};
     for (const [banner, type] of Object.entries(BANNERS)) {
       await pause(400);
@@ -75,7 +76,7 @@ export const history: Connection = {
       })) as { code?: number; message?: string; data?: Row[] | null };
       if (answer.code === -1) throw new Error(TOO_OLD);
       if (answer.code !== 0) throw new Error(`The Convene history answered with a problem (${answer.code}${answer.message ? `, ${answer.message}` : ""}).`);
-      pulls[banner] = readRows(answer.data ?? [], offset, banner === "character" ? (at) => featuredOn(past, "CHARACTER", at) : () => []);
+      pulls[banner] = readRows(answer.data ?? [], offset, banner === "character" ? sign : undefined);
     }
     // A link that was cut short gets an answer too, only with nothing in it.
     if (!Object.values(pulls).some((rows) => rows.length)) throw new Error(`There is nothing in this history. ${TOO_OLD}`);

@@ -91,7 +91,7 @@ export function Form({ id, fields, button, send }: { id: string; fields: { name:
       form.reset();
     }}>
       {fields.map((f) => (
-        <div key={f.name} class={f.max === undefined && !f.of ? "long" : ""}>
+        <div key={f.name} class={f.of ? "pick" : f.max === undefined ? "long" : ""}>
           <label for={`${id}-${f.name}`}>{f.label}</label>
           {f.of ? <select id={`${id}-${f.name}`} name={f.name}>{f.of.map(([v, name]) => <option key={v} value={v}>{name}</option>)}</select> : f.max === undefined
             ? <><input id={`${id}-${f.name}`} name={f.name} required={!f.free} maxLength={60} list={f.hints?.length ? `${id}-${f.name}-hints` : undefined} autocomplete="off" />{f.hints && f.hints.length > 0 && <datalist id={`${id}-${f.name}-hints`}>{f.hints.map((h) => <option key={h} value={h} />)}</datalist>}</>

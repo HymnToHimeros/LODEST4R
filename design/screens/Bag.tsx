@@ -35,7 +35,7 @@ export function Bag({ game, offer }: PageProps) {
         </div>}
       </Head>
       {offer}
-      {empty && <p class="note">Nothing here yet. Your {b.pieces.toLowerCase()}, weapons and materials appear once a connection has read them.</p>}
+      {empty && <p class="note">Nothing here yet. Your {b.pieces.toLowerCase()}, weapons and materials appear once a connection has read them or you typed them in.</p>}
       {at === "pieces" && !empty && (
         <>
           {count.worth + count.spare > 0 && <div class="chips" role="group" aria-label="Show">{([["", "All"], ["worth", `Worth levelling, ${count.worth}`], ["spare", `Could go, ${count.spare}`]] as const).map(([id, text]) => <button key={id} type="button" aria-pressed={sort === id} onClick={() => { pile(id); more(PAGE); }}>{text}</button>)}</div>}

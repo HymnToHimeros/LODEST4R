@@ -18,6 +18,9 @@ const running = (s: Schedule, type: string, at: number) => (s.banners ?? []).fil
 /** Who was featured on a day, or nothing if the list doesn't say. */
 export const featuredOn = (s: Schedule, type: "CHARACTER" | "WEAPON", at: number) => running(s, type, at).map((b) => b.featured!);
 
+/** Whether the list knows this name as a featured one at any time, leaks included. Such a prize is never a lost chance. */
+export const everFeatured = (s: Schedule, name: string) => (s.banners ?? []).some((b) => b.featured === name);
+
 export function readSchedule(s: Schedule, now: number): Pick<About, "running" | "events"> {
   const row = (type: string, name: string) => {
     const ends = new Map<number, string[]>();

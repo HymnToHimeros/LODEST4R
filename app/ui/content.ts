@@ -207,7 +207,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     const half = pullsFor(curve, 0.5), most = pullsFor(curve, 0.9);
     const step = Math.max(1, Math.ceil((curve.length - 1) / 90));
     const day = (at: number) => new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
-    const WHAT = { version: ["begins", "Version"], half: ["second half", "Version"], stream: ["is shown off", "Version"] } as const;
+    const WHAT = { version: "begins", half: "second half", stream: "is shown off" } as const;
     return {
       wish: {
         items: same.map(({ b, c, key }) => ({ id: key, name: b.name, prize: c.featured!.name, copies: copies(key), most: c.featured!.within ? 1 : (col?.maxRank ?? 6) + 1 })),
@@ -219,7 +219,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
         const iso = new Date(m.at).toISOString().slice(0, 10);
         const n = daysUntil(iso, now);
         return {
-          name: m.version ? `Version ${m.version}` : "The next version", what: WHAT[m.what][0], iso, day: day(m.at), left: n < 1 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`, sure: m.known ? "Announced" : SURE["rule of thumb"],
+          name: m.version ? `Version ${m.version}` : ["This version", "The next version", "The version after that"][m.turn] ?? "A later version", what: WHAT[m.what], iso, day: day(m.at), left: n < 1 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`, sure: m.known ? "Announced" : SURE["rule of thumb"],
           ...(m.what !== "stream" && { pulls: by(n), ...(wanted && { chance: chance(by(n)) }) }),
         };
       }) }),

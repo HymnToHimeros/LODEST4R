@@ -8,7 +8,7 @@ export function Records({ game, offer }: PageProps) {
   const open = r.groups.reduce((n, g) => n + g.of - g.cleared, 0);
   return (
     <>
-      <Head title={r.name} side={open ? `${open} not cleared yet` : "All cleared"} />
+      <Head title={r.name} side={open ? `${open} not cleared yet` : r.groups.some((g) => g.of) ? "All cleared" : undefined} />
       {offer}
       {r.groups.map((g) => (
         <section class="part record" key={g.name}>

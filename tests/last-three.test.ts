@@ -227,8 +227,8 @@ describe("Wuthering Waves", () => {
   });
   it("tells ten pulls of one second apart, the same way each time", () => {
     const pull = (name: string, time = "2026-12-20 12:00:00") => ({ time, name, qualityLevel: 3 });
-    const first = readRows([pull("b"), pull("a")], 1, () => []);
-    const later = readRows([pull("c", "2026-12-21 12:00:00"), pull("b"), pull("a")], 1, () => []);
+    const first = readRows([pull("b"), pull("a")], 1);
+    const later = readRows([pull("c", "2026-12-21 12:00:00"), pull("b"), pull("a")], 1);
     expect(new Set(first.map((r) => r[0])).size).toBe(2);
     expect(later.slice(1)).toEqual(first);
     expect(first[0]![1]).toBe(Date.UTC(2026, 11, 20, 11));
