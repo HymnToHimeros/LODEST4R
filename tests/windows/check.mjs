@@ -203,15 +203,31 @@ try {
   for (const name of ["traffic", "trafficstarrail", "trafficzenless"]) {
     check(`the helper ${name} is installed`, existsSync(join(dirname(exe), `lodest4r-${name}.exe`)));
     const running = () => execFileSync("tasklist", ["/FI", `IMAGENAME eq lodest4r-${name}.exe`, "/NH"], { encoding: "utf8" }).includes(`lodest4r-${name}`.slice(0, 20));
-    await call("helper_start", { name });
-    let heard;
-    for (let i = 0; i < 180; i++, await wait(500)) { heard = await call("helper_look"); if (["listening", "failed", "done"].includes(heard.state)) break; }
-    check(`the helper ${name} listens`, heard.state === "listening", JSON.stringify(heard).slice(0, 300));
+    const listens = async (quietly) => {
+      await call("helper_start", { name, quietly });
+      let heard;
+      for (let i = 0; i < 180; i++, await wait(500)) { heard = await call("helper_look", { known: 0 }); if (["listening", "failed", "done"].includes(heard.state)) break; }
+      return heard;
+    };
+    const stops = async () => { await call("helper_stop"); for (let i = 0; i < 20 && running(); i++) await wait(500); return !running(); };
+    const first = await listens(false);
+    check(`the helper ${name} listens`, first.state === "listening", JSON.stringify(first).slice(0, 300));
     await wait(3000);
-    check(`${name} keeps listening`, (await call("helper_look")).state === "listening" && running());
-    await call("helper_stop");
-    await wait(3000);
-    check(`${name} is gone after stopping`, !running());
+    check(`${name} keeps listening`, (await call("helper_look", { known: 0 })).state === "listening" && running());
+    check(`${name} is gone after stopping`, await stops());
+    // The permission: given once, then it starts without Windows asking.
+    const permitted = () => call("helper_permitted", { name });
+    check(`${name} has no permission before it is given`, (await permitted()) === "no");
+    const gave = await call("helper_permit", { name, on: true }).then(() => "given", (e) => `refused: ${e}`);
+    check(`the permission for ${name} is given`, gave === "given" && (await permitted()) === "yes", gave);
+    const quiet = await listens(true);
+    check(`${name} starts by itself with the permission`, quiet.state === "listening" && running(), JSON.stringify(quiet).slice(0, 300));
+    check(`${name} is gone after stopping again`, await stops());
+    // The last one keeps its permission, so that taking the program off has something to take back.
+    if (name !== "trafficzenless") {
+      const took = await call("helper_permit", { name, on: false }).then(() => "taken", (e) => `refused: ${e}`);
+      check(`the permission for ${name} is taken back`, took === "taken" && (await permitted()) === "no", took);
+    }
   }
 
   await checkPrints({ main, over: pages().find((p) => p.url().includes("overlay")), home, out, desk, args, shot, check, wait, windows });
@@ -225,5 +241,17 @@ try {
   game?.kill();
   app.kill();
 }
+
+// Taking the program off this computer takes the permission along that one listener still has.
+const folder = join(process.env.ProgramFiles, "LODEST4R listening");
+check("a permission is still there before taking the program off", existsSync(folder));
+await wait(2000);
+spawn(join(dirname(exe), "uninstall.exe"), ["/S"]);
+const gone = async (what) => { for (let i = 0; i < 90; i++, await wait(500)) if (!what()) return true; return false; };
+check("the program can be taken off", await gone(() => existsSync(exe)));
+check("nothing is left in Program Files", await gone(() => existsSync(folder)), existsSync(folder) ? readdirSync(folder).join(" ") : "");
+const tasks = execFileSync("powershell", ["-NoProfile", "-Command", "(Get-ScheduledTask | ? TaskPath -like '*LODEST4R*').TaskName -join ' '"], { encoding: "utf8" }).trim();
+check("no permission is left in Windows", !tasks, tasks);
+
 log(problems.length ? `Problems: ${problems.join(", ")}` : "All fine.");
 process.exit(problems.length ? 1 : 0);

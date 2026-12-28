@@ -1,0 +1,3 @@
+# The same source gives the same file, so an update without a change in here keeps the permission a person gave.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "link-arg=/Brepro"]

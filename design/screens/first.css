@@ -71,6 +71,4 @@
   .sources li { grid-template-columns: 78px minmax(0, 1fr) auto; gap: 12px; } .app .sources b { flex-direction: column; gap: 2px; font-size: 25px; } .way-to > header > .round { width: 84px; height: 84px; }
 }
 
-/* The title of a page stands below the line of pages, never in it. */
-.app .page-head { margin-top: 38px; } .app .stage.counter { padding-top: 164px; } .app .game-page > .gate { padding-top: 166px; }
 .helper > .report { margin-bottom: 70px; } .helper > .by-hand + .panels { margin-top: 54px; }
