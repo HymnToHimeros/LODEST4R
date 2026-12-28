@@ -1,6 +1,6 @@
 import type { Connection, Reading } from "../../app/core/connection";
-import { account, checkInFor, get, loginFor, mine, NOTES_OFF, stamped, switchNotesOn, trouble, type Site } from "./site";
-import type { About, Owned, PullRecord } from "../../app/core/types";
+import { checkInFor, get, historyFor, loginFor, mine, NOTES_OFF, stamped, switchNotesOn, trouble, type Site } from "./site";
+import type { About, Owned } from "../../app/core/types";
 
 // What HoYoLAB knows about Genshin Impact, turned into the names used in games/genshin.
 
@@ -60,37 +60,7 @@ const HISTORY = "public-operation-hk4e-sg.hoyoverse.com";
 /** HoYoverse's numbers for the banners. 301 holds both character banners. */
 const BANNERS: Record<string, string> = { character: "301", weapon: "302", standard: "200" };
 
-const wishes: Connection = {
-  id: "hoyolab-wishes",
-  login: account(login, HISTORY),
-  everyMinutes: 180,
-  async run({ pack, server, ask, pause, newest }) {
-    const { role, moved } = await mine(site, ask, server);
-    const key = await get<{ authkey: string }>(ask, {
-      method: "POST", url: "https://api-account-os.hoyoverse.com/binding/api/genAuthKeyByCookieToken", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ game_uid: role.game_uid, region: role.region, game_biz: "hk4e_global", auth_appid: "webview_gacha" }),
-    });
-    if (!key.data?.authkey) throw new Error("HoYoLAB gave no key to the wish history.");
-    const offset = pack.servers.find((s) => s.id === (moved.server ?? server))?.utcOffset ?? 0;
-    const pulls: Record<string, PullRecord[]> = {};
-    for (const [banner, type] of Object.entries(BANNERS)) {
-      const known = newest(banner);
-      const found: PullRecord[] = (pulls[banner] = []);
-      let end = "0";
-      // 1,000 pages are 20,000 wishes. It only stops an endless loop.
-      for (let page = 0; page < 1000; page++) {
-        await pause(400);
-        const q = new URLSearchParams({ authkey_ver: "1", authkey: decodeURIComponent(key.data.authkey), lang: "en", game_biz: "hk4e_global", gacha_type: type, size: "20", end_id: end });
-        const list = (await get<{ list: { id: string; time: string; name: string; rank_type: string }[] }>(ask, { method: "GET", url: `https://${HISTORY}/gacha_info/api/getGachaLog?${q}`, headers: {} })).data?.list ?? [];
-        // Times are on the game server's own clock.
-        for (const w of list) if (w.id !== known) found.push([w.id, Date.parse(`${w.time.replace(" ", "T")}Z`) - offset * 3_600_000, w.name, Number(w.rank_type)]);
-        if (list.length < 20 || list.some((w) => w.id === known)) break;
-        end = list.at(-1)!.id;
-      }
-    }
-    return { pulls, ...moved };
-  },
-};
+const wishes = historyFor("hoyolab-wishes", site, HISTORY, "gacha_info", BANNERS);
 
 const WEAPONS: Record<number, string> = { 1: "Sword", 10: "Catalyst", 11: "Claymore", 12: "Bow", 13: "Polearm" };
 const PRIMOGEM = 201;

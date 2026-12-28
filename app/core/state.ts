@@ -1,4 +1,4 @@
-import { comesBack, countOf, mergePulls, staminaNow } from "./calc";
+import { comesBack, countOf, mergePulls, staminaNow, staminaOf } from "./calc";
 import { changeMap, withFreshCounts, withoutAuto, type MapChange } from "./map";
 import { checkPack, isNewer } from "./pack";
 import { STYLE_IDS } from "./types";
@@ -88,6 +88,16 @@ export function act(old: AppState, a: Action, now: number): AppState {
     const acc = s.accounts.find((x) => x.id === accountId);
     return acc && s.packs[acc.packId]?.pack;
   };
+  /** Holds on to what has filled so far behind a stamina that is about to change. */
+  const settleAfter = (accountId: string, staminaId: string) => {
+    const d = data(accountId);
+    const defs = packOf(accountId)?.stamina ?? [];
+    for (const def of defs.filter((x) => x.after === staminaId)) {
+      const e = d.stamina[def.id];
+      const live = staminaOf(defs, d.stamina, def.id, now);
+      if (e && live) d.stamina[def.id] = { ...e, value: live.value, at: now };
+    }
+  };
   const dropAccount = (id: string) => {
     s.accounts = s.accounts.filter((x) => x.id !== id);
     delete s.data[id];
@@ -156,19 +166,22 @@ export function act(old: AppState, a: Action, now: number): AppState {
       break;
     case "typeStamina": {
       const d = data(a.accountId);
+      settleAfter(a.accountId, a.staminaId);
       d.stamina[a.staminaId] = { value: Math.max(0, Math.round(a.value)), at: now, source: "typed" };
       delete d.pending[a.staminaId];
       break;
     }
     case "spendStamina": {
       const d = data(a.accountId);
-      const def = packOf(a.accountId)?.stamina.find((x) => x.id === a.staminaId);
+      const defs = packOf(a.accountId)?.stamina ?? [];
+      const def = defs.find((x) => x.id === a.staminaId);
       const e = d.stamina[a.staminaId];
-      const live = def && staminaNow(def, e, now);
+      const live = staminaOf(defs, d.stamina, a.staminaId, now);
       if (!def || !e || !live || live.value < a.amount) return old;
+      settleAfter(a.accountId, a.staminaId);
       // Keeps the part of the next point that has already ticked by.
       const step = def.secondsPerPoint * 1000;
-      const at = live.full ? now : now - ((now - e.at) % step);
+      const at = live.full || def.after ? now : now - ((now - e.at) % step);
       d.stamina[a.staminaId] = { value: live.value - a.amount, at, source: "typed" };
       delete d.pending[a.staminaId];
       break;
@@ -177,16 +190,26 @@ export function act(old: AppState, a: Action, now: number): AppState {
       const d = data(a.accountId);
       const entry: StaminaEntry = { value: a.value, at: a.at, source: "imported" };
       // Something typed by hand is never replaced without asking, unless both say the same.
-      const def = packOf(a.accountId)?.stamina.find((x) => x.id === a.staminaId);
+      const defs = packOf(a.accountId)?.stamina ?? [];
+      const def = defs.find((x) => x.id === a.staminaId);
       if (!def) return old;
       const mine = d.stamina[a.staminaId];
-      const same = staminaNow(def, mine, now)?.value === staminaNow(def, entry, now)?.value;
+      const at = (e: StaminaEntry | undefined, t: number) => e && staminaOf(defs, { ...d.stamina, [a.staminaId]: e }, a.staminaId, t)?.value;
+      const same = at(mine, now) === at(entry, now);
       // Less than it should have grown to: some was spent since the last reading. One point can be a matter of rounding.
-      const expected = mine?.source === "imported" && staminaNow(def, mine, a.at)?.value;
+      const expected = mine?.source === "imported" && !def.after && staminaNow(def, mine, a.at)?.value;
       if (expected && expected - a.value > 1) d.playedAt = a.at;
       if (same) delete d.pending[a.staminaId];
+      // Still full: what fills behind it keeps going.
+      if (mine && same && at(mine, now)! >= def.cap) {
+        d.stamina[a.staminaId] = { ...mine, source: "imported" };
+        break;
+      }
       if (mine?.source === "typed" && !same) d.pending[a.staminaId] = entry;
-      else d.stamina[a.staminaId] = entry;
+      else {
+        settleAfter(a.accountId, a.staminaId);
+        d.stamina[a.staminaId] = entry;
+      }
       break;
     }
     case "importDone": {
@@ -206,7 +229,10 @@ export function act(old: AppState, a: Action, now: number): AppState {
     case "settlePending": {
       const d = data(a.accountId);
       const entry = d.pending[a.staminaId];
-      if (entry && a.take === "import") d.stamina[a.staminaId] = entry;
+      if (entry && a.take === "import") {
+        settleAfter(a.accountId, a.staminaId);
+        d.stamina[a.staminaId] = entry;
+      }
       delete d.pending[a.staminaId];
       break;
     }

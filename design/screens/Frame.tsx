@@ -8,10 +8,10 @@ export interface Spot { game?: string; page: string }
 
 /**
  * The menu and the page beside it. The menu belongs to one game at a time, so it stays short.
- * `account` is whatever picks the account, `mine` are pages the app adds for this game.
+ * `account` is whatever picks the account, `mine` are pages the app adds for this game, `end` comes last in the menu.
  */
-export function Frame({ games, at, go, account, mine = [], settings, look, style, children }: {
-  games: Game[]; at: Spot; go: (to: Spot) => void; account?: ComponentChildren; mine?: { id: string; name: string }[]; settings?: boolean; look: string; style: string; children: ComponentChildren;
+export function Frame({ games, at, go, account, mine = [], settings, end, look, style, children }: {
+  games: Game[]; at: Spot; go: (to: Spot) => void; account?: ComponentChildren; mine?: { id: string; name: string }[]; settings?: boolean; end?: ComponentChildren; look: string; style: string; children: ComponentChildren;
 }) {
   const game = games.find((g) => g.content.id === at.game);
   const Item = ({ to, icon, name }: { to: Spot; icon: string; name: string }) => (
@@ -32,6 +32,7 @@ export function Frame({ games, at, go, account, mine = [], settings, look, style
         <div class="low">
           {game && mine.map((p) => <Item key={p.id} to={{ game: at.game, page: p.id }} icon={p.id} name={p.name} />)}
           {settings && <Item to={{ game: at.game, page: "settings" }} icon="settings" name="Settings" />}
+          {end}
         </div>
       </nav>
       <main key={`${at.game} ${at.page}`}>{children}</main>
