@@ -25,8 +25,8 @@
 .whose > span { color: var(--soft); font-size: 14px; }
 .app .whose select.account:not([multiple], [size]) { background-position: calc(100% - 4px) 55%; }
 .app .whose select.account { width: auto; field-sizing: content; max-width: 100%; min-height: 32px; padding: 2px 26px 2px 0; background-color: transparent; border-color: transparent; color: var(--soft); font-size: 14px; text-overflow: ellipsis; }
-.switcher { display: flex; gap: 6px; padding: 0 8px 22px; }
-.app .switcher button { justify-content: center; width: 42px; padding: 0; border: 1px solid transparent; }
+.switcher { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 8px 22px; }
+.app .switcher button { justify-content: center; width: 38px; min-height: 38px; padding: 0; border: 1px solid transparent; }
 .app .switcher button[aria-pressed="true"] { border-color: var(--hair-2); color: var(--metal); }
 .app > nav .low { display: grid; margin-top: auto; padding-top: 14px; border-top: 1px solid var(--hair); }
 .sample { margin-top: 28px !important; color: var(--soft); font-size: 13px; }
