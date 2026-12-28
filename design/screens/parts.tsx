@@ -81,7 +81,7 @@ export function TypeIn({ label, max, set, close }: { label: string; max: number;
 }
 
 /** A few boxes filled in together. */
-export function Form({ id, fields, button, send }: { id: string; fields: { name: string; label: string; max?: number; first?: number }[]; button: string; send: (v: Record<string, string>) => void }) {
+export function Form({ id, fields, button, send }: { id: string; fields: { name: string; label: string; max?: number; first?: number; of?: [string, string][] }[]; button: string; send: (v: Record<string, string>) => void }) {
   return (
     <form class="boxes" onSubmit={(e) => {
       e.preventDefault();
@@ -90,9 +90,9 @@ export function Form({ id, fields, button, send }: { id: string; fields: { name:
       form.reset();
     }}>
       {fields.map((f) => (
-        <div key={f.name} class={f.max === undefined ? "long" : ""}>
+        <div key={f.name} class={f.max === undefined && !f.of ? "long" : ""}>
           <label for={`${id}-${f.name}`}>{f.label}</label>
-          {f.max === undefined
+          {f.of ? <select id={`${id}-${f.name}`} name={f.name}>{f.of.map(([v, name]) => <option key={v} value={v}>{name}</option>)}</select> : f.max === undefined
             ? <input id={`${id}-${f.name}`} name={f.name} required maxLength={60} />
             : <input id={`${id}-${f.name}`} name={f.name} type="number" inputMode="numeric" required min="0" max={f.max} defaultValue={f.first} />}
         </div>

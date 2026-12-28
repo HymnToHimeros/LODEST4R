@@ -24,7 +24,7 @@ function useGame(skin: (typeof skins)[number]): Game {
     return {
       spend: (id, n) => energy(id, (now) => now - n),
       setEnergy: (id, n) => energy(id, () => n),
-      settle: () => {},
+      settleSaved: () => {}, settle: () => {},
       tick: (id, done) => set((c) => ({ ...c, lists: c.lists.map((l) => ({ ...l, items: l.items.map((i) => (i.id === id ? { ...i, done } : i)) })) })),
       setPity: (id, n) => banner(id, (b) => ({ since: Math.min(b.hard - 1, n) })),
       gotOne: (id, featured) => banner(id, (b) => ({ since: 0, sure: b.sure === undefined ? undefined : !featured })),

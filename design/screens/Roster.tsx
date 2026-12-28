@@ -12,6 +12,7 @@ export function Roster({ game, offer }: PageProps) {
   if (!r) return null;
   const one = r.people.find((p) => p.id === id);
   if (one) return <Sheet game={game} p={one} back={() => open("")} />;
+  const rarity = (n: number) => r.rarities?.[n] ?? `${n} stars`;
   const word = find.trim().toLowerCase();
   const shown = r.people.filter((p) => (!group || p.group === group) && `${p.name} ${p.kind} ${p.sets.join(" ")}`.toLowerCase().includes(word));
   const groups = [...new Map(r.people.filter((p) => p.group).map((p) => [p.group!, p.tone])).entries()].sort(([a], [b]) => a.localeCompare(b));
@@ -28,8 +29,8 @@ export function Roster({ game, offer }: PageProps) {
       </Head>
       {offer}
       {stars.map((n) => (
-        <section class="gallery" key={n} aria-label={n ? `${n} stars` : r.many}>
-          <h2>{n ? `${n} stars` : "Others"}<small>{shown.filter((p) => p.rarity === n).length}</small></h2>
+        <section class="gallery" key={n} aria-label={n ? rarity(n) : r.many}>
+          <h2>{n ? rarity(n) : "Others"}<small>{shown.filter((p) => p.rarity === n).length}</small></h2>
           <ul class="people">
             {shown.filter((p) => p.rarity === n).map((p) => (
               <li key={p.id}>
@@ -45,7 +46,7 @@ export function Roster({ game, offer }: PageProps) {
       ))}
       {!shown.length && r.people.length > 0 && <p class="note">Nobody here matches that.</p>}
       <details class="by-hand" open={r.people.length === 0}><summary>Add a {r.one.toLowerCase()} by hand</summary>
-        <Form id="person" button="Add" fields={[{ name: "name", label: "Name" }, { name: "level", label: "Level", max: r.maxLevel, first: 1 }, { name: "rank", label: "Extra copies", max: r.maxRank, first: 0 }, { name: "rarity", label: "Stars", max: 5, first: 5 }]}
+        <Form id="person" button="Add" fields={[{ name: "name", label: "Name" }, { name: "level", label: "Level", max: r.maxLevel, first: 1 }, { name: "rank", label: "Extra copies", max: r.maxRank, first: 0 }, r.rarities ? { name: "rarity", label: "Rank", of: Object.entries(r.rarities).sort(([a], [b]) => Number(b) - Number(a)) } : { name: "rarity", label: "Stars", max: 5, first: 5 }]}
           send={(v) => game.act.addPerson({ name: v.name!, level: Number(v.level), rank: Number(v.rank), rarity: Number(v.rarity) })} />
         <p class="note">Someone you add by hand is never changed by a connection.</p>
       </details>
@@ -64,7 +65,7 @@ function Sheet({ game, p, back }: { game: Game; p: Person; back: () => void }) {
         <Picture of={p.art} width={1000} height={500} class="art" />
         <button type="button" class="quiet back" onClick={back}>‹ All {r.many.toLowerCase()}</button>
         <div>
-          <p class="kind">{Sign && p.group && <Sign of={p.group} />}{[p.kind, p.rarity && `${p.rarity} stars`].filter(Boolean).join(", ")}</p>
+          <p class="kind">{Sign && p.group && <Sign of={p.group} />}{[p.kind, p.rarity && (r.rarities?.[p.rarity] ?? `${p.rarity} stars`)].filter(Boolean).join(", ")}</p>
           <h1>{p.name}</h1>
           <p class="level">Level <b>{p.level}</b><i />{p.rank}</p>
           {p.ranks.some((x) => x.pic) && <ul class="ranks" aria-hidden="true">{p.ranks.map((x, i) => <li key={i} class={x.on ? "on" : ""}><Picture of={x.pic} width={26} /></li>)}</ul>}
@@ -91,7 +92,7 @@ function Sheet({ game, p, back }: { game: Game; p: Person; back: () => void }) {
         )}
         <Panel title="Goal" side={p.goal ? "On your Planner" : undefined} wide>
           <Form id="goal" button={p.goal ? "Change" : "Set goal"} fields={[
-            { name: "level", label: "Level", max: r.maxLevel, first: p.goal?.level ?? 90 }, { name: "gear", label: r.gear, max: r.maxLevel, first: p.goal?.gear ?? 90 }, { name: "skills", label: r.skills, max: 10, first: p.goal?.skills ?? 9 },
+            { name: "level", label: "Level", max: r.maxLevel, first: p.goal?.level ?? Math.min(90, r.maxLevel) }, { name: "gear", label: r.gear, max: r.maxLevel, first: p.goal?.gear ?? Math.min(90, r.maxLevel) }, { name: "skills", label: r.skills, max: r.maxSkill ?? 10, first: p.goal?.skills ?? (r.maxSkill ?? 10) - 1 },
           ]} send={(v) => game.act.setGoal(p.id, { level: Number(v.level), gear: Number(v.gear), skills: Number(v.skills) })} />
           {p.goal && <button type="button" class="link" onClick={() => game.act.setGoal(p.id, null)}>Remove goal</button>}
         </Panel>

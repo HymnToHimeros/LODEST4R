@@ -58,13 +58,20 @@ export function Pulls({ game, offer }: PageProps) {
           <Panel title="What you've saved">
             <div class="wallet">
               {b.pays.map((c) => (
-                <div key={c.id}>
+                <div key={`${c.id} ${c.have}`}>
                   <label for={`save-${c.id}`}>{c.name}</label>
                   <input id={`save-${c.id}`} type="number" inputMode="numeric" min="0" max="9999999" placeholder="0" defaultValue={c.have || ""}
                     onChange={(e) => game.act.save(c.id, Number(e.currentTarget.value) || 0)} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
                 </div>
               ))}
             </div>
+            {b.pays.filter((c) => c.other !== undefined).map((c) => (
+              <div class="ask" key={c.id}>
+                <p>The connection says <strong>{c.other!.toLocaleString("en-GB")}</strong> {c.name}. You typed something else, so nothing was replaced.</p>
+                <button type="button" onClick={() => game.act.settleSaved(c.id, "import")}>Use {c.other!.toLocaleString("en-GB")}</button>
+                <button type="button" class="quiet" onClick={() => game.act.settleSaved(c.id, "mine")}>Keep mine</button>
+              </div>
+            ))}
             <p class="huge small">{b.saved}<span>{word(p, b.saved)} you can pay for</span></p>
           </Panel>
           <Panel title="Your odds">

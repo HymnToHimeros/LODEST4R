@@ -131,6 +131,8 @@ export class Connector {
     await this.store.do(
       ...(got.stamina ?? []).map((r) => ({ do: "importStamina" as const, accountId: account.id, ...r })),
       ...Object.entries(got.pulls ?? {}).map(([banner, records]) => ({ do: "importPulls" as const, accountId: account.id, banner, records })),
+      ...Object.entries(got.counts ?? {}).map(([key, found]) => ({ do: "importCount" as const, accountId: account.id, key, found })),
+      ...Object.entries(got.wallet ?? {}).map(([currency, amount]) => ({ do: "importWallet" as const, accountId: account.id, currency, amount })),
       ...(got.about ? [{ do: "importAbout" as const, accountId: account.id, about: got.about, some: got.some }] : []),
       ...(got.done ?? []).map((r) => ({ do: "importDone" as const, accountId: account.id, ...r })),
     );
@@ -181,8 +183,8 @@ export class Connector {
     this.busy.add(key);
     this.next.set(key, Date.now() + c.everyMinutes * 60_000);
     try {
-      const { pulls, goals = [] } = this.store.state.data[account.id] ?? {};
-      const got = await c.run({ pack, server: account.server, pause: this.pause, goals, uid: account.uid, newest: (b) => pulls?.[b]?.at(-1)?.[0], ask: (a) => {
+      const { pulls, goals = [], about } = this.store.state.data[account.id] ?? {};
+      const got = await c.run({ pack, server: account.server, pause: this.pause, goals, owned: about?.owned ?? [], uid: account.uid, newest: (b) => pulls?.[b]?.at(-1)?.[0], ask: (a) => {
         if (!c.login) return this.host.askOpen(c.open ?? [], a);
         return this.host.ask(loginKey(account, c.login.part), a).catch((e: Error) => {
           // This is how the Windows side ends its message when the saved login is missing or damaged.

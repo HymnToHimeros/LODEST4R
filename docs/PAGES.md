@@ -28,7 +28,7 @@ The menu belongs to one game at a time. A row of game marks on top switches betw
 
 ## What a game has to bring
 
-- **In `game.json`:** the words of the game (`collection`), and for each connection `short` (one line for lists) and `pages` (which of `today`, `people`, `pulls`, `planner`, `explore`, `bag` it can fill). The first connection naming a page is the one offered there.
+- **In `game.json`:** the words and limits of the game (`collection`, with `rarities`, `maxSkill` and `pieceLevels` where they differ from Genshin's), and for each connection `short` (one line for lists) and `pages` (which of `today`, `people`, `pulls`, `planner`, `explore`, `bag` it can fill). The first connection naming a page is the one offered there.
 - **Pictures:** `connections/<name>/pictures.ts`, with a default export of the `PictureSource` in `app/core/pictures.ts`. It loads public lists and answers four questions: a person by name or id, a weapon by name, a gear piece by set and slot, a material by name. See `connections/enka/pictures.ts`. The shell cuts each picture to size and keeps the small copy on the person's computer.
 - **Signs:** a skin may have `Sign`, small drawings for elements or paths, used as filters.
 

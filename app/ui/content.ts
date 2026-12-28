@@ -70,7 +70,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
       soon(back, `${c.name} ready again, roughly`);
     }
     if (done < times && left < DAY) toDo++;
-    const into = !reset || reset.every === "month" ? "later" : reset.every;
+    const into = reset?.every === "day" || reset?.every === "week" ? reset.every : "later";
     lists[into].items.push({ id: c.id, name: c.name, times, done, note: reset && reset !== main[into as "day" | "week"] ? `ends in ${duration(left)}` : undefined });
   }
 
@@ -96,7 +96,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
       ...(c.featured && { featured: c.featured.name, sure }),
       chance: percent(chanceFeatured(c, since, sure, tries)), chanceSure: SURE[c.certainty],
       most, mostCost: `${amount(most * b.pays[0]!.perPull)} ${money(b.pays[0]!.currency)}`,
-      pays: b.pays.map((p) => ({ id: p.currency, name: money(p.currency), have: d.wallet[p.currency] ?? 0 })),
+      pays: b.pays.map((p) => ({ id: p.currency, name: money(p.currency), have: d.wallet[p.currency] ?? 0, other: d.walletPending[p.currency] })),
       note: c.note,
       ...(later !== undefined && { later: { tries: later, chance: percent(chanceFeatured(c, since, sure, later)) } }),
       other: d.countPending[key],
@@ -120,6 +120,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
   const whole = (n: number | null) => (n === null ? undefined : `${Math.round(n * 100)}%`);
   // A main stat without its size only has a % behind it.
   const piece = (p: Piece, who: string) => ({ slot: p.slot, name: p.name, level: p.level, pic: pics?.piece(p.set, p.slot), main: p.main[1] === "%" ? `${p.main[0]}%` : p.main.join(" ").trim(), subs: p.subs.map(([name, value]) => `${name} ${value}`), score: whole(scoreOf(p, who)) });
+  const rarity = (n: number) => col?.rarities?.[n] ?? `${n} stars`;
   const person = (o: Owned): Person => {
     const sets = new Map<string, number>();
     const scores = (o.pieces ?? []).map((p) => scoreOf(p, o.id)).filter((n) => n !== null);
@@ -133,7 +134,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
       stats: choices(o.id), score: scores.length ? whole(scores.reduce((a, b) => a + b, 0) / scores.length) : undefined, 
       // Some have an extra skill in between, but the first two and the last are always in this order.
       skills: (o.skills ?? []).map((s, i, all) => ({ ...s, pic: look?.skills[i < 2 ? i : i === all.length - 1 ? 2 : 9] })),
-      ...(o.gear && { gear: { name: o.gear.name, pic: pics?.gear(o.gear.name), note: `Level ${o.gear.level}, ${col!.gearRank}${o.gear.rank}${o.gear.rarity ? `, ${o.gear.rarity} stars` : ""}` } }),
+      ...(o.gear && { gear: { name: o.gear.name, pic: pics?.gear(o.gear.name), note: `Level ${o.gear.level}, ${col!.gearRank}${o.gear.rank}${o.gear.rarity ? `, ${rarity(o.gear.rarity)}` : ""}` } }),
       sets: [...sets].filter(([, n]) => n > 1).map(([name, n]) => `${n} of ${name}`),
       pieces: (o.pieces ?? []).map((p) => piece(p, o.id)),
     };
@@ -142,10 +143,11 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
   // Without a list of the whole bag, what the characters wear is all there is to show.
   const bag = (): GameContent["bag"] => {
     const all = d.about.bag?.pieces ?? (d.about.owned ?? []).flatMap((o) => (o.pieces ?? []).map((p) => ({ ...p, who: o.name })));
+    const full = col!.pieceLevels ?? { max: 20, step: 4 };
     const slots = [...new Set(all.map((p) => p.slot))];
     return {
       name: col!.bag, pieces: col!.pieces, gear: col!.gear, stats: choices(""), slots,
-      items: all.map((p) => ({ p, n: scoreOf(p, "") ?? 0 })).sort((a, b) => b.n - a.n).map(({ p }) => ({ ...piece(p, ""), set: p.set, who: p.who, stars: p.rarity, left: p.level < 20 ? `${Math.ceil((20 - p.level) / 4)} upgrades to go` : undefined })),
+      items: all.map((p) => ({ p, n: scoreOf(p, "") ?? 0 })).sort((a, b) => b.n - a.n).map(({ p }) => ({ ...piece(p, ""), set: p.set, who: p.who, stars: p.rarity, left: p.level < full.max ? `${Math.ceil((full.max - p.level) / full.step)} upgrades to go` : undefined })),
       weapons: (d.about.bag?.gear ?? []).toSorted((a, b) => b.level - a.level || a.name.localeCompare(b.name)).map((w) => ({ name: w.name, pic: pics?.gear(w.name), note: [`Level ${w.level}`, `${col!.gearRank}${w.rank}`, w.who].filter(Boolean).join(", ") })),
       things: Object.entries(d.about.bag?.things ?? {}).map(([name, count]) => ({ name, count, pic: pics?.thing(name) })).sort((a, b) => a.name.localeCompare(b.name)),
       ...read(d.about.bag ? "bag" : "owned"),
@@ -219,7 +221,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
       backlog: backlog(),
       planner: planner(),
       bag: bag(),
-      roster: { one: col.one, many: col.many, gear: col.gear, pieces: col.pieces, skills: col.skills, maxLevel: col.maxLevel, maxRank: col.maxRank, people: (d.about.owned ?? []).map(person).sort((a, b) => b.level - a.level || b.rarity - a.rarity || a.name.localeCompare(b.name)), ...read("owned") },
+      roster: { one: col.one, many: col.many, gear: col.gear, pieces: col.pieces, skills: col.skills, maxLevel: col.maxLevel, maxRank: col.maxRank, maxSkill: col.maxSkill ?? 10, rarities: col.rarities, people: (d.about.owned ?? []).map(person).sort((a, b) => b.level - a.level || b.rarity - a.rarity || a.name.localeCompare(b.name)), ...read("owned") },
     }),
     leaksOn: state.settings.showLeaks,
     leaks: [...versions.values()],
@@ -236,6 +238,7 @@ export function actionsFor(store: Store, pack: GamePack, accountId: string): Act
     setPity: (key, pulls) => void store.do({ do: "setCounter", accountId, key, pulls: Math.min((counter(key)?.hard ?? 1) - 1, pulls) }),
     gotOne: (key, featured) => void store.do({ do: "hit", accountId, key, featured }),
     setSure: (key, on) => void store.do({ do: "setGuarantee", accountId, key, on }),
+    settleSaved: (currency, take) => void store.do({ do: "settleWallet", accountId, currency, take }),
     save: (currency, n) => void store.do({ do: "setWallet", accountId, currency, amount: n }),
     settlePity: (key, take) => void store.do({ do: "settleCounter", accountId, key, take }),
     addPerson: (p) => void store.do({ do: "addOwned", accountId, owned: { id: `typed-${p.name.toLowerCase()}`, ...p } }),

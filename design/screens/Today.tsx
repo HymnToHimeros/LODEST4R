@@ -12,7 +12,7 @@ export function Energy({ game, energy: e, small }: { game: Game; energy: EnergyD
       <skin.Dial share={(now ?? 0) / e.cap}><b>{now ?? "–"}</b><span>of {e.cap}</span></skin.Dial>
       <div class="energy-text">
         <h2>{small ? e.short : e.name}</h2>
-        {now === null ? <p>Not known yet</p> : e.full ? <p>Full in <strong>{e.full}</strong>{!small && <>, {e.at}</>}</p> : <p><strong>Full</strong></p>}
+        {now === null ? <p>Not known yet</p> : e.full ? <p>Full in <strong>{e.full}</strong>{!small && <>, {e.at}</>}</p> : now < e.cap ? <p>Not filling yet</p> : <p><strong>Full</strong></p>}
         {!small && now !== null && <Sure>{e.sure}</Sure>}
         {!small && game.content.energies[0] === e && game.content.playing && <p class="playing">{game.content.playing}<small>A guess from {e.short} being spent</small></p>}
         {!small && e.other !== undefined && (

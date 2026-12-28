@@ -52,7 +52,8 @@ export interface Banner {
   chanceSure: string;
   most: number;
   mostCost: string;
-  pays: { id: string; name: string; have: number }[];
+  /** `other` is what a connection found instead of a number typed in. */
+  pays: { id: string; name: string; have: number; other?: number }[];
   note?: string;
   /** `least` marks one whose count began before the history does. */
   last?: { name: string; pulls: number; won?: boolean; least?: boolean; face?: string }[];
@@ -161,7 +162,7 @@ export interface GameContent {
   playing?: string;
   /** The other accounts of this game. */
   others?: { id: string; name: string; energy: string; playing?: string }[];
-  roster?: { one: string; many: string; gear: string; pieces: string; skills: string; maxLevel: number; maxRank: number; people: Person[]; read?: string };
+  roster?: { one: string; many: string; gear: string; pieces: string; skills: string; maxLevel: number; maxRank: number; maxSkill?: number; rarities?: Record<number, string>; people: Person[]; read?: string };
   leaksOn: boolean;
   leaks: { version: string; when?: string; items: { name: string; kind: string; note: string; source?: string }[] }[];
   next: { hours: number; time: string; what: string }[];
@@ -177,6 +178,7 @@ export interface Actions {
   gotOne(banner: string, featured: boolean): void;
   setSure(banner: string, on: boolean): void;
   save(currency: string, amount: number): void;
+  settleSaved(currency: string, take: "import" | "mine"): void;
   settlePity(banner: string, take: "import" | "mine"): void;
   addPerson(p: { name: string; rarity: number; level: number; rank: number }): void;
   dropPerson(id: string): void;
