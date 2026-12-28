@@ -2,12 +2,12 @@ import { invoke } from "@tauri-apps/api/core";
 import { nameOf } from "./look";
 import type { Get } from "./source";
 
-const kept = async (name: string, url: string, days: number) => {
+const kept = async (name: string, url: string, days: number, form = false) => {
   if (!("__TAURI_INTERNALS__" in globalThis)) throw new Error("The map needs the Windows program. It can't load in this preview.");
-  return invoke<ArrayBuffer>("kept", { name, url, days }).catch((e: unknown) => { throw new Error(String(e)); });
+  return invoke<ArrayBuffer>("kept", { name, url, days, form }).catch((e: unknown) => { throw new Error(String(e)); });
 };
 
-export const getText: Get = async (name, url, days) => new TextDecoder().decode(await kept(name, url, days));
+export const getText: Get = async (name, url, days, form) => new TextDecoder().decode(await kept(name, url, days, form));
 
 const MOST = 600;
 const pictures = new Map<string, Promise<string>>();

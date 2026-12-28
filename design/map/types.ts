@@ -28,6 +28,8 @@ export interface Place extends Spot {
   /** Other areas it could belong to just as well. */
   near?: string[];
   name: string;
+  /** Another map this one is a door to. */
+  leads?: string;
 }
 
 /** One of the separate maps a game has. */

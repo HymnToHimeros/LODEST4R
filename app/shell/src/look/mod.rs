@@ -91,7 +91,7 @@ pub async fn look_map(app: AppHandle, looking: State<'_, Looking>, whole: Whole)
     let mut jobs = tokio::task::JoinSet::new();
     for s in whole.squares {
         let dir = dir.clone();
-        jobs.spawn(async move { (s.column, s.row, kept::get(&dir, &s.name, &s.url, 365).await) });
+        jobs.spawn(async move { (s.column, s.row, kept::get(&dir, &s.name, &s.url, 365, false).await) });
     }
     let mut g = Gray { w: whole.width, h: whole.height, px: vec![0.0; whole.width * whole.height] };
     while let Some(done) = jobs.join_next().await {

@@ -39,7 +39,7 @@ export function percents(areas: MapData["areas"], known: Known[]): Area[] {
 }
 
 /** What is left and how much there is, by area and kind. */
-export function leftOf(data: MapData, c: Parameters<typeof marker>[0]): MapMarks["left"] {
+export function leftOf(data: Pick<MapData, "kinds" | "areas" | "places">, c: Parameters<typeof marker>[0]): MapMarks["left"] {
   const mark = marker(c);
   const counts = new Map(data.kinds.filter((k) => k.counts).map((k) => [k.id, k.name]));
   const left: MapMarks["left"] = Object.fromEntries(data.areas.filter((a) => !a.spot).map((a) => [a.name, {}]));
@@ -165,17 +165,20 @@ export function useMap(store: Store, state: AppState, accountId: string, source:
 /** Counts the maps nobody has opened yet, one after the other, so that the list of maps can say what is on each. */
 export function useCounts(store: Store, accountId: string, source: MapSource, sheets: Sheet[]) {
   useEffect(() => {
-    if (!source.countsAll) return;
+    const { count } = source;
+    if (!count) return;
     let here = true;
     const marks = () => ({ ...noMarks(), ...store.state.data[accountId]?.map });
     void (async () => {
       let found: MapMarks["left"] = {};
       const save = () => { if (Object.keys(found).length) void store.do({ do: "map", accountId, change: { map: "left", left: found } }); found = {}; };
+      let missed = 0;
       for (const s of sheets) {
-        if (!here) break;
+        if (!here || missed > 4) break;
         if (marks().left[fullName(s)]) continue;
         // One that can't be fetched is simply not counted this time.
-        const data = await source.load(getText, s.id).catch(() => null);
+        const data = await count(getText, s.id).catch(() => null);
+        missed = data ? 0 : missed + 1;
         const m = marks();
         if (data) Object.assign(found, leftOf(data, { said: m.said, seen: new Set(m.seen), assume: false, areas: [], kinds: data.kinds }));
         if (Object.keys(found).length >= 12) save();

@@ -1,7 +1,12 @@
 import type { Area, Auto, Kind, More, Place, Sheet, Words } from "../../design/map/types";
 
-/** Gets a text from the web, or the copy on this PC if it is younger than `days`. */
-export type Get = (name: string, url: string, days: number) => Promise<string>;
+/** Gets a text from the web, or the copy on this PC if it is younger than `days`. A few websites want to be asked with an empty `form`. */
+export type Get = (name: string, url: string, days: number, form?: boolean) => Promise<string>;
+
+/** Reads an answer. If the copy on this PC is no good, such as a refusal that was kept by accident, the website is asked once more. */
+export async function sure<T>(get: Get, name: string, url: string, days: number, read: (text: string) => T): Promise<T> {
+  try { return read(await get(name, url, days)); } catch { return read(await get(name, url, 0)); }
+}
 
 export interface Picture {
   /** Size of the whole picture and where it starts, in the map's own units. */
@@ -9,10 +14,16 @@ export interface Picture {
   height: number;
   x: number;
   y: number;
+  /** How much of it is empty, on both sides and above and below. */
+  margin?: [x: number, y: number];
   /** Side of one square in dots, and how often the picture is offered at half the size. */
   tile: number;
   halvings: number;
-  /** The address of one square of the picture halved `halved` times. */
+  /** It comes in one piece. `at` then gives that piece, in any size. */
+  whole?: true;
+  /** The squares always show the same land. Halved ones are only less sharp. */
+  fixed?: true;
+  /** The address of one square of the picture, or nothing where there is none, halved `halved` times. */
   at(halved: number, column: number, row: number): string;
 }
 
@@ -72,8 +83,8 @@ export interface MapSource {
   sheets: Sheet[] | ((get: Get) => Promise<Sheet[]>);
   load(get: Get, sheet: string): Promise<MapData>;
   more?(get: Get, sheet: string, place: Place): Promise<More>;
-  /** Fetching one map is cheap enough to count all of them, so the list of maps can say what is left on each. */
-  countsAll?: true;
+  /** The pins of one map alone, where there are many small maps. All of them are then counted, so their list can say what is left on each. */
+  count?(get: Get, sheet: string): Promise<Pick<MapData, "kinds" | "areas" | "places">>;
 }
 
 const modules = import.meta.glob<MapSource>("../../connections/*/map.ts", { eager: true, import: "default" });

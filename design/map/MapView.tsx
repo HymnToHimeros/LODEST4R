@@ -272,7 +272,7 @@ export function MapView({ content: c, act, live, over, close, shortcut, sheets, 
       {spot && !ask && (
         <Anchored root={root.current} live={live} spot={spot}>
           {fresh ? <NewPin quick={w.quick} canType={canType} add={(name) => { act.add(fresh, name); go("ready"); }} cancel={() => setFresh(null)} />
-            : card.length === 1 ? <One place={card[0]!} more={more} load={picture} mark={mark(card[0]!)} said={c.said[card[0]!.id]} area={c.areas.find((a) => a.id === card[0]!.area)} spot={c.areas.find((a) => a.id === card[0]!.spot)?.name} kind={kind(card[0]!.kind)} act={act} close={() => pick([])} />
+            : card.length === 1 ? <One place={card[0]!} more={more} load={picture} mark={mark(card[0]!)} said={c.said[card[0]!.id]} area={c.areas.find((a) => a.id === card[0]!.area)} spot={c.areas.find((a) => a.id === card[0]!.spot)?.name} kind={kind(card[0]!.kind)} act={act} leads={sheets?.find((s) => s.id === card[0]!.leads)} go={setSheet} close={() => pick([])} />
             : <Many places={card} mark={mark} kind={kind} act={act} load={picture} pick={(id) => pick([id])} />}
         </Anchored>
       )}
@@ -357,7 +357,7 @@ function Tick({ on, change, children }: { on: boolean; change: (on: boolean) => 
   return <button type="button" class="map-tick" role="checkbox" aria-checked={on} onClick={() => change(!on)}><i />{children}</button>;
 }
 
-function One({ place: p, mark, said, area, spot, kind, act, close, more, load }: { place: Place; mark: Mark; said?: string; area?: Area; spot?: string; kind?: Kind; act: MapActions; close: () => void; more?: Props["more"]; load?: Load }) {
+function One({ place: p, mark, said, area, spot, kind, act, leads, go, close, more, load }: { leads?: Sheet; go?: (sheet: string) => void; place: Place; mark: Mark; said?: string; area?: Area; spot?: string; kind?: Kind; act: MapActions; close: () => void; more?: Props["more"]; load?: Load }) {
   const [known, setKnown] = useState<More>({});
   useEffect(() => {
     let here = true;
@@ -375,6 +375,7 @@ function One({ place: p, mark, said, area, spot, kind, act, close, more, load }:
       <div class="map-choice">
         <button type="button" class={isDone(mark) ? "" : "main"} onClick={() => { act.say([p.id], isDone(mark) ? "open" : "found"); if (!isDone(mark)) close(); }}>{isDone(mark) ? "Not found yet" : "Found it"}</button>
         {!isDone(mark) && <button type="button" onClick={() => act.say([p.id], mark === "want" ? "open" : "want")}>{mark === "want" ? "Take off my list" : "Check this later"}</button>}
+        {leads && go && <button type="button" onClick={() => go(leads.id)}>Open {fullName(leads)}</button>}
         {full && said && <button type="button" onClick={() => act.say([p.id], null)}>Go by the area</button>}
         {own && <button type="button" onClick={() => { act.remove(p.id); close(); }}>Remove pin</button>}
       </div>

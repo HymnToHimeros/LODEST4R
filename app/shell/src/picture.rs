@@ -45,7 +45,7 @@ pub async fn get(dir: &Path, url: &str, w: u32, h: u32) -> Result<Vec<u8>, Strin
     static TURNS: Semaphore = Semaphore::const_new(2);
     static FETCHES: Semaphore = Semaphore::const_new(4);
     let fetch = FETCHES.acquire().await.map_err(|e| e.to_string())?;
-    let bytes = match kept::ask(url).await {
+    let bytes = match kept::ask(url, false).await {
         Ok(b) => b,
         Err(e) => return fs::read(&file).map_err(|_| e),
     };

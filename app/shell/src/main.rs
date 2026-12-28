@@ -135,8 +135,8 @@ fn watch_mouse(app: AppHandle) {
 }
 
 #[tauri::command]
-async fn kept(app: AppHandle, name: String, url: String, days: u64) -> Result<tauri::ipc::Response, String> {
-    kept::get(&store::dir(&app)?, &name, &url, days).await.map(tauri::ipc::Response::new)
+async fn kept(app: AppHandle, name: String, url: String, days: u64, form: Option<bool>) -> Result<tauri::ipc::Response, String> {
+    kept::get(&store::dir(&app)?, &name, &url, days, form.unwrap_or(false)).await.map(tauri::ipc::Response::new)
 }
 
 #[tauri::command]

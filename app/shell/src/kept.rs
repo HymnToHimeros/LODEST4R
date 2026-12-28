@@ -19,7 +19,7 @@ pub fn young(file: &Path, days: u64) -> bool {
 
 /// Gives the copy on this PC if it is young enough, and asks the website otherwise.
 /// An old copy is better than none when the website can't be reached.
-pub async fn get(dir: &Path, name: &str, url: &str, days: u64) -> Result<Vec<u8>, String> {
+pub async fn get(dir: &Path, name: &str, url: &str, days: u64, form: bool) -> Result<Vec<u8>, String> {
     check(name)?;
     let file = dir.join("kept").join(name);
     if young(&file, days) {
@@ -27,7 +27,7 @@ pub async fn get(dir: &Path, name: &str, url: &str, days: u64) -> Result<Vec<u8>
             return Ok(b);
         }
     }
-    match ask(url).await {
+    match ask(url, form).await {
         Ok(b) => {
             keep(&file, &b);
             Ok(b)
@@ -47,7 +47,8 @@ pub fn keep(file: &PathBuf, bytes: &[u8]) {
     }
 }
 
-pub async fn ask(url: &str) -> Result<Vec<u8>, String> {
+/// `form` sends an empty form instead of a plain question, because a few websites only answer that.
+pub async fn ask(url: &str, form: bool) -> Result<Vec<u8>, String> {
     let url = Url::parse(url).ok().filter(|u| u.scheme() == "https" && u.port().is_none() && u.username().is_empty()).ok_or("That address can't be used.")?;
     static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
     // A map asks for many small pictures at once. The website gets them a few at a time.
@@ -66,7 +67,7 @@ pub async fn ask(url: &str) -> Result<Vec<u8>, String> {
         }
     };
     let _turn = TURNS.acquire().await.map_err(|e| e.to_string())?;
-    let mut answer = client.get(url).send().await.map_err(|e| if e.is_timeout() { "The website took too long to answer." } else { "The website couldn't be reached. Are you online?" }.to_string())?;
+    let mut answer = (if form { client.post(url).header("content-length", "0") } else { client.get(url) }).send().await.map_err(|e| if e.is_timeout() { "The website took too long to answer." } else { "The website couldn't be reached. Are you online?" }.to_string())?;
     if !answer.status().is_success() {
         return Err(format!("The website answered with error {}.", answer.status().as_u16()));
     }
@@ -95,11 +96,11 @@ mod tests {
     #[tokio::test]
     async fn uses_the_copy_and_never_a_plain_address() {
         let d = std::env::temp_dir().join(format!("lodest4r-kept-{}", std::process::id()));
-        assert!(get(&d, "x.json", "http://example.com/", 1).await.is_err());
+        assert!(get(&d, "x.json", "http://example.com/", 1, false).await.is_err());
         keep(&d.join("kept").join("x.json"), b"old");
-        assert_eq!(get(&d, "x.json", "http://example.com/", 1).await.unwrap(), b"old");
+        assert_eq!(get(&d, "x.json", "http://example.com/", 1, false).await.unwrap(), b"old");
         // Too old, but the website can't be asked, so the old copy still helps.
-        assert_eq!(get(&d, "x.json", "http://example.com/", 0).await.unwrap(), b"old");
+        assert_eq!(get(&d, "x.json", "http://example.com/", 0, false).await.unwrap(), b"old");
         fs::remove_dir_all(d).unwrap();
     }
 }

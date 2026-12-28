@@ -1,4 +1,4 @@
-import type { Get, MapData, MapSource } from "../../app/map/source";
+import { sure, type Get, type MapData, type MapSource } from "../../app/map/source";
 import { atlas, type Anchor } from "./borders";
 
 // HoYoLAB's own interactive map of Teyvat. It answers without a login.
@@ -26,11 +26,11 @@ interface Point { id: number; label_id: number; x_pos: number; y_pos: number; ar
 
 const tidy = (s: string) => s.replace(/\s+/g, " ").trim();
 
-async function ask<T>(get: Get, name: string, url: string, days: number): Promise<T> {
-  const answer = JSON.parse(await get(name, url, days)) as { retcode: number; message: string; data: T | null };
+const ask = <T>(get: Get, name: string, url: string, days: number): Promise<T> => sure(get, name, url, days, (text) => {
+  const answer = JSON.parse(text) as { retcode: number; message: string; data: T | null };
   if (answer.retcode !== 0 || !answer.data) throw new Error(`HoYoLAB's map answered: ${answer.message}`);
   return answer.data;
-}
+});
 
 export function read(tree: Label[], points: Point[], anchors: Anchor[]): Pick<MapData, "kinds" | "areas" | "places"> {
   const kinds: MapData["kinds"] = tree.flatMap((g) => g.children.map((k) => {

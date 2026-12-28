@@ -1,4 +1,4 @@
-import type { Get, MapData, MapSource, Picture } from "../../app/map/source";
+import { sure, type Get, type MapData, type MapSource, type Picture } from "../../app/map/source";
 import type { Place, Sheet } from "../../design/map/types";
 
 // SKPORT's own interactive map. It answers without a login.
@@ -35,11 +35,11 @@ interface Mark { id: string; templateId: string; pos: { x: number; y: number; z:
 interface Template { id: string; name: string; pic: string }
 interface Family { id: string; name: string; subTypes: { id: string; name: string; pic: string; templateIds: string[] }[] }
 
-async function ask<T>(get: Get, name: string, path: string, days: number): Promise<T> {
-  const answer = JSON.parse(await get(`endfield-map-${name}.json`, `${API}/${path}`, days)) as { code: number; message: string; data: T | null };
+const ask = <T>(get: Get, name: string, path: string, days: number): Promise<T> => sure(get, `endfield-map-${name}.json`, `${API}/${path}`, days, (text) => {
+  const answer = JSON.parse(text) as { code: number; message: string; data: T | null };
   if (answer.code !== 0 || !answer.data) throw new Error(`SKPORT's map answered: ${answer.message}`);
   return answer.data;
-}
+});
 const tree = async (get: Get) => (await ask<{ maps: World[] }>(get, "tree", "tree", 7)).maps;
 
 /** Places apart from the land around them have a sheet and a set of numbers of their own. */
