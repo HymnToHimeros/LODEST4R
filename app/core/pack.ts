@@ -69,6 +69,7 @@ export function checkPack(raw: unknown): { pack: GamePack } | { problems: string
   if (col !== undefined && !(isBag(col) && ["one", "many", "rank", "gear", "gearRank", "pieces", "skills", "bag"].every((k) => isText(col[k])) && isNum(col.maxLevel) && isNum(col.maxRank) &&
     isBag(col.stats) && Object.values(col.stats).every((n) => isNum(n) && n > 0) && Array.isArray(col.firstStats) && col.firstStats.every((n) => isText(n) && n in (col.stats as Bag)) &&
     Array.isArray(col.openDays) && col.openDays.every((g) => Array.isArray(g) && g.every((n) => isNum(n) && n >= 0 && n <= 6)) &&
+    (col.areas === undefined || col.areas === false) &&
     (col.maxSkill === undefined || (isNum(col.maxSkill) && col.maxSkill > 0)) &&
     (col.rarities === undefined || (isBag(col.rarities) && Object.values(col.rarities).every(isText))) &&
     (col.pieceLevels === undefined || (isBag(col.pieceLevels) && [col.pieceLevels.max, col.pieceLevels.step].every((n) => isNum(n) && n > 0))) &&

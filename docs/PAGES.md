@@ -13,7 +13,7 @@ The menu belongs to one game at a time. A row of game marks on top switches betw
 | Team | The team builder | it has something to show |
 | Wishes (the game's own word) | Tabs: Counter, History, Saving, Coming up (leaks) | the game has a pull counter |
 | Planner | Goals, what they still need, what is open today | the game file has `collection` |
-| Explore | Tabs: Map (if the game has one) and Areas | the game file has `collection` |
+| Explore | Tabs: Map (if the game has one) and Areas | the game file has `collection`, unless its `areas` is false |
 | Bag (the game's own word) | Tabs: gear pieces, weapons, materials | the game file has `collection` |
 | Connections | Every way this account can fill itself, each with a switch | the game file has `connections` |
 | Settings | Tabs: Look, Over the game, Games, Other apps, Backup | always |
@@ -28,8 +28,8 @@ The menu belongs to one game at a time. A row of game marks on top switches betw
 
 ## What a game has to bring
 
-- **In `game.json`:** the words and limits of the game (`collection`, with `rarities`, `maxSkill` and `pieceLevels` where they differ from Genshin's), and for each connection `short` (one line for lists) and `pages` (which of `today`, `people`, `pulls`, `planner`, `explore`, `bag` it can fill). The first connection naming a page is the one offered there.
-- **Pictures:** `connections/<name>/pictures.ts`, with a default export of the `PictureSource` in `app/core/pictures.ts`. It loads public lists and answers four questions: a person by name or id, a weapon by name, a gear piece by set and slot, a material by name. See `connections/enka/pictures.ts`. The shell cuts each picture to size and keeps the small copy on the person's computer.
+- **In `game.json`:** the words and limits of the game (`collection`, with `rarities`, `maxSkill` and `pieceLevels` where they differ from Genshin's, and `areas: false` if nobody can say how far an area is explored), and for each connection `short` (one line for lists) and `pages` (which of `today`, `people`, `pulls`, `planner`, `explore`, `bag` it can fill). The first connection naming a page is the one offered there.
+- **Pictures:** `connections/<name>/pictures.ts`, with a default export of the `PictureSource` in `app/core/pictures.ts`. It loads public lists and answers four questions: a person by name or id, a weapon by name, a gear piece by set and slot, a material by name. See `connections/enka/pictures.ts`. A person may also have `card`, an upright picture for the gallery, and `named`, skill pictures by the skill's name (`connections/star-rail/pictures.ts`). The shell cuts each picture to size and keeps the small copy on the person's computer.
 - **Signs:** a skin may have `Sign`, small drawings for elements or paths, used as filters.
 
 The program and this repository never carry pictures, names or lists from the games.

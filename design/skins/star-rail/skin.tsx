@@ -1,5 +1,6 @@
 import type { ComponentChildren } from "preact";
 import type { Skin } from "../../screens/types";
+import { Sign } from "./Sign";
 import scene from "./scene.svg?url&inline";
 import "./skin.css";
 
@@ -24,4 +25,4 @@ function Dial({ share, children }: { share: number; children?: ComponentChildren
   );
 }
 
-export const skin: Skin = { id: "star-rail", order: 2, scene, focus: 78, Dial, Mark };
+export const skin: Skin = { id: "star-rail", order: 2, scene, focus: 78, Dial, Mark, Sign };

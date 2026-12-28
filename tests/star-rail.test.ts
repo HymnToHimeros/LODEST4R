@@ -13,6 +13,7 @@ import hoyolab from "../connections/hoyolab";
 import { readCalendar, readNotes, type Avatars, type Calendar, type Notes } from "../connections/hoyolab/star-rail";
 import starRail from "../connections/star-rail";
 import { costOf, type CharacterFile } from "../connections/star-rail/needs";
+import { find } from "../connections/star-rail/pictures";
 import { readShown } from "../connections/star-rail/profile";
 
 const load = (id: string) => JSON.parse(readFileSync(join(__dirname, `../games/${id}/game.json`), "utf8")) as GamePack;
@@ -297,5 +298,28 @@ describe("Star Rail's connections", () => {
   it("counts from the start for a character nobody knows yet", () => {
     const costs = costOf({ id: "1407", name: "New Star", level: 30, gear: 80, skills: 2 }, undefined, character, cone);
     expect(costs).toEqual([{ item_id: 2, item_num: 1000 }, { item_id: 900, item_num: 1 }, { item_id: 900, item_num: 10 }, { item_id: 900, item_num: 100 }]);
+  });
+});
+
+describe("Star Rail's pictures", () => {
+  const icon = (name: string) => ({ IconPath: `/ui/hsr/Icons/${name}.png` });
+  const person = (Hash: string, AvatarBaseType: string) => ({ AvatarName: { Hash }, Rarity: 5, Element: "Thunder", AvatarBaseType, AvatarSideIconPath: `/ui/hsr/Round/${Hash}.png`, RankIDList: [1] });
+  const pics = find({
+    who: { 1407: person("8", "Memory"), 1001: person("9", "Knight"), 1224: person("9", "Rogue"), 8007: person("10", "Memory") }, names: { 7: "Fine Set", 8: "New Star", 9: "March 7th", 10: "{NICKNAME}", 11: "New Cone" },
+    cones: { 23000: { EquipmentName: { Hash: "11" } } }, pieces: { Items: { 1: { Type: "NECK", Icon: "/ui/hsr/Relic.png", SetID: 127 } }, Sets: { 127: { Name: "7" } } },
+    skills: { 1407001: icon("Basic"), 1407301: icon("Sprite"), 1407101: icon("Bonus"), 1407002: { IconPath: "https://elsewhere.example/x.png" } }, ranks: { 1: icon("Rank") },
+    things: { 900: { item_name: "Leaf", item_figure_icon_path: "SpriteOutput/ItemFigures/900.png" } },
+  });
+  it("finds everyone, also those who share a name", () => {
+    expect(pics.person("New Star")).toMatchObject({ element: "Lightning", kind: "Remembrance", ranks: ["https://enka.network/ui/hsr/Icons/Rank.png"], named: { "Basic ATK": "https://enka.network/ui/hsr/Icons/Basic.png", "Memosprite Skill": "https://enka.network/ui/hsr/Icons/Sprite.png" } });
+    expect(Object.keys(pics.person("New Star")!.named!)).toHaveLength(2);
+    expect(pics.person("March 7th (The Hunt)")!.card).toContain("/1224.webp");
+    expect(pics.person("Whoever", "8007")).toBe(pics.person("Trailblazer (Remembrance)"));
+    expect(pics.person("Nobody")).toBeUndefined();
+  });
+  it("finds Light Cones, relics and materials", () => {
+    expect([pics.gear("New Cone"), pics.piece("Fine Set", "Planar Sphere"), pics.piece("Fine Set", "Head"), pics.thing("Leaf")]).toEqual([
+      "https://enka.network/ui/hsr/SpriteOutput/ItemIcon/LightConeIcons/23000.png", "https://enka.network/ui/hsr/Relic.png", undefined, "https://static.nanoka.cc/assets/hsr/itemfigures/900.webp",
+    ]);
   });
 });

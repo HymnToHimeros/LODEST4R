@@ -8,6 +8,8 @@ export const pathOf = (raw: string) => PATHS[raw] ?? raw;
 /** HoYoLAB counts the paths instead of naming them, from 1. */
 export const pathNumber = (n: number) => Object.values(PATHS)[n - 1] ?? "";
 
+export const elementOf = (raw: string) => (raw === "Thunder" ? "Lightning" : raw);
+
 const SLOTS = ["Head", "Hands", "Body", "Feet", "Planar Sphere", "Link Rope"];
 export const slotOf = (n: number) => SLOTS[n - 1] ?? "Relic";
 

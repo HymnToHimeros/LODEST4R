@@ -73,7 +73,7 @@ Leaks are tagged "leaked, unconfirmed" with their source and date. When somethin
 
 **Step 4: Star Rail, then Zenless**
 - They share the HoYoLAB login with Genshin, but each gets its own rules, teams and gear.
-- Star Rail: Power and Reserve, timers, checklist, warps and odds, everything through HoYoLAB, the public profile, files from other tools and the planner are built. None of it has met a real account yet. Its own look and pages follow the new app layout
+- Star Rail: Power and Reserve, timers, checklist, warps and odds, everything through HoYoLAB, the public profile, files from other tools and the planner are built. None of it has met a real account yet. It fills the new app layout, with character pictures from Enka.Network and Nanoka. It has no Explore page, because HoYoLAB only counts chests there
 
 **Step 5: Wuthering Waves, Endfield and Silver Palace**
 - Design first here too, then the code

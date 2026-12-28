@@ -1,6 +1,6 @@
 import type { Connection } from "../../app/core/connection";
 import type { Owned, Piece } from "../../app/core/types";
-import { ENKA_LIST, LIST_HOST, nameOf, pathOf, skillsOf, slotOf } from "./words";
+import { elementOf, ENKA_LIST, LIST_HOST, nameOf, pathOf, skillsOf, slotOf } from "./words";
 
 // Enka.Network shows what a player put on display in the game. No login, only the account's number.
 
@@ -13,8 +13,6 @@ export interface Shown {
 }
 interface Answer { detailInfo?: { avatarDetailList?: Shown[]; assistAvatarList?: Shown[] } }
 
-const ELEMENTS: Record<string, string> = { Thunder: "Lightning" };
-
 export function readShown(list: Shown[], who: Record<string, Who>, names: Record<string, string>): Owned[] {
   const stat = ({ type, value }: { type: string; value: number }): [string, string] =>
     [names[type] ?? type, type.endsWith("Delta") ? String(Math.floor(value * (type === "SpeedDelta" ? 10 : 1) + 1e-6) / (type === "SpeedDelta" ? 10 : 1)) : `${(value * 100).toFixed(1)}%`];
@@ -26,7 +24,7 @@ export function readShown(list: Shown[], who: Record<string, Who>, names: Record
     const gear = a.equipment;
     return [{
       id: String(a.avatarId), name: nameOf(a.avatarId, names[w.AvatarName.Hash] ?? "Unknown", path), rarity: w.Rarity, level: a.level, rank: a.rank ?? 0,
-      element: ELEMENTS[w.Element] ?? w.Element, kind: path, skills: skillsOf((a.skillTreeList ?? []).map((s) => ({ id: s.pointId, level: s.level }))),
+      element: elementOf(w.Element), kind: path, skills: skillsOf((a.skillTreeList ?? []).map((s) => ({ id: s.pointId, level: s.level }))),
       // Light Cones numbered 20 thousand something have three stars, 21 and 22 thousand four, and the rest five.
       ...(gear?.tid && { gear: { name: names[gear._flat?.name ?? ""] ?? "Unknown", rarity: { 20: 3, 21: 4, 22: 4 }[Math.floor(gear.tid / 1000)] ?? 5, level: gear.level ?? 1, rank: gear.rank ?? 1 } }),
       pieces: (a.relicList ?? []).map((r): Piece => {

@@ -444,12 +444,17 @@
     "firstStats": [
       "CRIT Rate%",
       "CRIT DMG%"
-    ]
+    ],
+    "areas": false
   },
   "connections": [
     {
       "id": "star-rail-notes",
       "name": "Live Power",
+      "short": "Power and Reserve that are right with the game closed, updated every 10 minutes. Ticks off Daily Training, Echo of War and the weekly points too.",
+      "pages": [
+        "today"
+      ],
       "risk": "medium",
       "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password.",
       "sentTo": "Only HoYoLAB and HoYoverse's own servers (hoyolab.com and mihoyo.com).",
@@ -460,6 +465,7 @@
     {
       "id": "star-rail-check-in",
       "name": "Daily check-in",
+      "short": "Collects the daily HoYoLAB reward once a day.",
       "risk": "medium",
       "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password. If Live Power is on, the same sign-in is used.",
       "sentTo": "Only HoYoLAB's own servers (hoyolab.com and mihoyo.com).",
@@ -470,6 +476,10 @@
     {
       "id": "star-rail-account",
       "name": "Characters, events and endgame",
+      "short": "Characters with their relics and traces, events, warps and the endgame, updated every hour.",
+      "pages": [
+        "people"
+      ],
       "risk": "medium",
       "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password. The same sign-in as Live Power.",
       "sentTo": "Only HoYoLAB and HoYoverse's own servers (hoyolab.com and mihoyo.com). The names of the relic sets come from a public list on GitHub, which never gets your login.",
@@ -480,6 +490,10 @@
     {
       "id": "star-rail-warps",
       "name": "Warp history",
+      "short": "Every warp HoYoverse still remembers. Sets your counters and guarantee, and keeps the warps from then on.",
+      "pages": [
+        "pulls"
+      ],
       "risk": "high",
       "uses": "The same HoYoLAB sign-in, but with one more cookie, your account cookie. HoYoverse needs it to hand out a key to your warp history that works for about a day. LODEST4R never sees your password.",
       "sentTo": "Only HoYoverse's own servers (hoyoverse.com and mihoyo.com).",
@@ -490,6 +504,10 @@
     {
       "id": "star-rail-needs",
       "name": "What your goals need",
+      "short": "The materials your goals still need, less what is in your bag. No login.",
+      "pages": [
+        "planner"
+      ],
       "risk": "low",
       "uses": "The names and levels of the characters you set goals for. No login.",
       "sentTo": "Nanoka (nanoka.cc), a fan website with the game's own numbers. It only sees which characters are looked up, not whose they are.",
@@ -500,6 +518,7 @@
     {
       "id": "star-rail-profile",
       "name": "Public profile",
+      "short": "The characters you put on display in the game. Needs your UID, no login.",
       "risk": "low",
       "uses": "Your UID, the number the game shows in the corner. No login.",
       "sentTo": "Enka.Network, a fan website that anyone can look players up on. The names come from its public list on GitHub.",
@@ -510,6 +529,10 @@
     {
       "id": "star-rail-file",
       "name": "File from another tool",
+      "short": "Characters, relics, Light Cones and savings from a file that Reliquary Archiver or HSR Scanner wrote.",
+      "pages": [
+        "bag"
+      ],
       "risk": "low",
       "uses": "A file you pick, in the format the Fribbels optimizer reads. Reliquary Archiver and HSR Scanner write one.",
       "sentTo": "Nowhere. It is read on this computer.",
