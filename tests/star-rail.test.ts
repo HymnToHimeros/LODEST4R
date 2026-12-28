@@ -9,6 +9,7 @@ import { act, newState, type Action } from "../app/core/state";
 import type { AppState, CounterDef, GamePack, PullRecord } from "../app/core/types";
 import { Connector } from "../app/ui/connections";
 import { contentOf } from "../app/ui/content";
+import codes from "../connections/codes";
 import hoyolab from "../connections/hoyolab";
 import { readCalendar, readNotes, type Avatars, type Calendar, type Notes } from "../connections/hoyolab/star-rail";
 import starRail from "../connections/star-rail";
@@ -197,7 +198,7 @@ async function setup() {
   const store = new Store(host);
   await store.start();
   await store.do({ do: "addPack", pack, server: "europe" });
-  const modules = [...hoyolab, ...starRail];
+  const modules = [...hoyolab, ...starRail, ...codes];
   const connector = new Connector(store, host, (x) => modules.find((m) => m.id === x), async () => {});
   const account = () => store.state.accounts[0]!;
   const on = async (c: string) => { await connector.turnOn(pack, account(), c); asked.length = 0; if (modules.find((m) => m.id === c)!.run) await connector.run(pack, account(), c); };
@@ -213,7 +214,7 @@ describe("Star Rail's connections", () => {
   beforeEach(async () => { t = await setup(); });
 
   it("has a module for every connection in the piece, and all are off at first", async () => {
-    const modules = [...hoyolab, ...starRail].map((m) => m.id);
+    const modules = [...hoyolab, ...starRail, ...codes].map((m) => m.id);
     for (const c of pack.connections) expect(modules).toContain(c.id);
     await t.connector.tick();
     expect(t.asked).toEqual([]);
@@ -225,6 +226,7 @@ describe("Star Rail's connections", () => {
     expect(t.data().counts).toEqual({ training: 3, echo: 2, points: 1 });
     // The next point is four minutes away, because two of the six have gone by.
     expect(readNotes(notes, 360, T).stamina![0]!.at).toBe(T - 2 * MIN);
+    expect(readNotes({ ...notes, expeditions: [{ remaining_time: 60 }, { remaining_time: "7200" }] }, 360, T).back).toEqual([{ itemId: "assignments", at: T + 120 * MIN }]);
     expect(readNotes({ ...notes, period_max_score: undefined, current_rogue_score: 3, max_rogue_score: 9 }, 360, T).done!.map((d) => d.itemId)).toEqual(["training", "echo"]);
   });
   it("checks in at Star Rail's own address", async () => {
@@ -280,6 +282,9 @@ describe("Star Rail's connections", () => {
     expect(d.about.owned).toMatchObject([{ id: "1407", level: 60, rank: 1, skills: [{ name: "Basic ATK", level: 2 }, { name: "Skill", level: 6 }, { name: "Ultimate", level: 1 }, { name: "Talent", level: 1 }, { name: "Memosprite Skill", level: 5 }, { name: "Memosprite Talent", level: 1 }] }]);
     expect([d.wallet, d.walletPending]).toEqual([{ jade: 100, "special-pass": 12 }, { jade: 4321 }]);
     await expect(t.connector.readFile(pack, t.account(), "star-rail-file", "{}")).rejects.toThrow("isn't a file from");
+    // With several accounts, one must never end up in another.
+    await t.store.do({ do: "editAccount", accountId: t.account().id, name: "Main", server: t.account().server, uid: "700000001" });
+    await expect(t.connector.readFile(pack, t.account(), "star-rail-file", JSON.stringify({ ...file, metadata: { uid: 700000002 } }))).rejects.toThrow("Nothing was changed");
     await expect(t.connector.readFile(pack, t.account(), "star-rail-file", JSON.stringify({ ...file, version: 3 }))).rejects.toThrow("older form");
   });
   it("works out what a goal still needs, less what is in the bag", async () => {

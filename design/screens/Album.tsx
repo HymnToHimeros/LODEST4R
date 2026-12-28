@@ -23,11 +23,11 @@ export function Album({ game, offer }: PageProps) {
       </Head>
       {offer}
       <div class="panels">
-        <section class="panel count">
+        {a.of > 0 && <section class="panel count">
           <p class="huge small">{a.found}<span>of {a.of} {a.many.toLowerCase()} found</span></p>
           <Line game={game} at={a.of ? a.found / a.of : 0} />
           {missing.length > 1 && !word && <button type="button" class="quiet small" onClick={() => game.act.own?.("album", `*${kind}`, 1)}>I have all of {kind || "them"}</button>}
-        </section>
+        </section>}
         {a.luck && (
           <section class="panel count">
             <p class="huge small">{a.luck.left}<span>{a.luck.name}</span></p>
@@ -50,7 +50,8 @@ export function Album({ game, offer }: PageProps) {
         )}
         {found.length > 0 && <Panel title="Found" side={`${a.found}`} wide><ul class="stock">{found.map((i) => <li key={i.name}><Picture of={i.pic} width={76} class="round" /><small>{i.name}</small><button type="button" class="link" aria-label={`${i.name} is still missing`} onClick={() => game.act.own?.("album", i.name, 0)}>Undo</button></li>)}</ul></Panel>}
       </div>
-      {!shown.length && <p class="note">{a.of ? "Nothing here matches that." : `There is no list of ${a.many.toLowerCase()} yet. Turn on a connection above, or type in the ones you are after.`}</p>}
+      {!shown.length && a.of > 0 && <p class="note">Nothing here matches that.</p>}
+      {a.of === 0 && <section class="start"><h2>No list of {a.many.toLowerCase()} yet</h2><p>A connection can bring it in, or you type in the ones you are after below.</p></section>}
       <details class="by-hand"><summary>Add one by hand</summary>
         <Form id="album" button="Add" fields={[{ name: "name", label: "Name" }, { name: "kind", label: "Kind", of: a.kinds.map((k) => [k, k]) }, { name: "where", label: "Where it is", free: true }]} send={(v) => game.act.keep?.("album", v)} />
       </details>

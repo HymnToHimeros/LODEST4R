@@ -106,6 +106,7 @@ function Reminders({ host, store, state }: { host: Host; store: Store; state: Ap
           {r.stamina && <li><label for="remind-hours">How long before</label><select id="remind-hours" value={r.hours} onChange={(e) => change({ hours: Number(e.currentTarget.value) })}>{[[0, "Once it is full"], [0.5, "Half an hour"], [1, "One hour"], [2, "Two hours"], [4, "Four hours"]].map(([n, name]) => <option key={n} value={n}>{name}</option>)}</select></li>}
           <li><span>Daily things still open<small>Three hours before the daily reset</small></span><Switch id="remind-daily" on={r.daily} label="Daily things still open" onChange={(daily) => change({ daily })} /></li>
           <li><span>Something ends<small>Events and challenges you haven't finished, a day before</small></span><Switch id="remind-ending" on={r.ending} label="Something ends" onChange={(ending) => change({ ending })} /></li>
+          <li><span>Somebody plays on my account, but not here<small>A guess, for accounts you share. Your own phone counts too</small></span><Switch id="remind-away" on={r.away} label="Somebody plays on my account, but not here" onChange={(away) => change({ away })} /></li>
         </>}
       </ul>
       {r.on && <button type="button" class="quiet drop" onClick={() => void host.remind("LODEST4R", "This is what a reminder looks like.").catch((e: Error) => store.say(e.message))}>Show me one</button>}

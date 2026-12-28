@@ -23,6 +23,8 @@ export interface Host {
   /** The window titles to lie over, and whether to show on the empty desktop too. */
   setTitles(titles: string[], onDesktop: boolean): Promise<void>;
   setHotkeys(keys: Settings["hotkeys"]): Promise<void>;
+  /** Since when it is known which window is in front, and when each of those titles last was. */
+  seen?(): Promise<{ since: number; titles: Record<string, number> }>;
   /** Opens the website in this login's own browser window. */
   openLogin(browser: string, plan: LoginPlan): Promise<void>;
   /** Is someone signed in there by now? Locks a new login away. */

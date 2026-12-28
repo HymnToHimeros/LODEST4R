@@ -32,6 +32,8 @@ export interface Energy {
   extra?: { name: string; now: number; cap: number; note: string };
   /** Something about to be lost, in one sentence. */
   warn?: string;
+  /** While it is filling: hours until it is full, and how much comes in an hour. */
+  fills?: { hours: number; perHour: number };
   /** The maximum differs between accounts, so it can be typed in. */
   grows?: boolean;
 }
@@ -324,15 +326,13 @@ export interface GameContent {
     others: { name: string; score: number }[];
   };
   backlog?: {
-    /** True if areas have no share to show, so there is no page for them. */
-    noAreas?: boolean;
     /** Null when nothing is known yet. */
     pulls: number | null;
     /** What `pulls` counts. */
     what?: string;
     parts: { name: string; pulls: number }[];
     /** At least this much still lies around, by the marks on the map. */
-    chests?: { pulls: number; worth: string };
+    chests?: { pulls: number; worth: string; best: { name: string; worth: string }[] };
     areas: { id?: string; name: string; share: number; note?: string; pulls?: number; typed?: boolean }[];
     events: { name: string; ends: string; pulls?: number; worth?: string }[];
     read?: string;
@@ -347,6 +347,10 @@ export interface GameContent {
   town?: TownView;
   /** A guess at whether somebody is playing, such as "Probably playing now". */
   playing?: string;
+  /** Gift codes: what can still be typed in, and what was. */
+  codes?: { how: string; open: CodeView[]; used: CodeView[] };
+  /** The last times somebody probably played, newest first. */
+  played?: { when: string; why: string; away: boolean; /** The game itself says when. */ sure: boolean }[];
   /** The other accounts of this game. */
   others?: { id: string; name: string; energy: string; playing?: string }[];
   roster?: { one: string; many: string; gear: string; pieces: string; skills: string; maxLevel: number; maxRank: number; maxSkill?: number; rarities?: Record<number, string>; people: Person[]; type?: PieceForm; read?: string };
@@ -356,9 +360,14 @@ export interface GameContent {
   leaks: { version: string; when?: string; items: { name: string; kind: string; note: string; source?: string }[] }[];
   /** `icon` is one of `signs`, if there is one for it. */
   next: { hours: number; time: string; what: string; icon?: string }[];
+  /** What ends or begins in the days after that, and isn't done yet. */
+  soon?: { hours: number; left: string; what: string }[];
 }
 
 /** Everything a person can do on the screens. Whoever shows a screen decides what happens. */
+/** `id` only for one that was typed in, `page` where the maker's website takes it. */
+export interface CodeView { id?: string; code: string; gives: string; note?: string; used: boolean; page?: string }
+
 export interface Actions {
   spend(energy: string, amount: number): void;
   setEnergy(energy: string, value: number): void;

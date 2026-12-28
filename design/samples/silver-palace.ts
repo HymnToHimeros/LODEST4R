@@ -68,5 +68,5 @@ export const content: GameContent = {
     standing: { name: "Popularity", level: 6, now: 140000, next: 250000, note: "Your Free Time alone would take you there." },
   },
   leaksOn: false, leaks: [],
-  next: [{ hours: 7.2, time: "00:53", what: "Vitality is full" }],
+  next: [{ hours: 7.2, time: "00:53", what: "Vitality full" }],
 };

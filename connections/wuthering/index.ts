@@ -1,8 +1,10 @@
 import type { Connection } from "../../app/core/connection";
 import { plainName } from "../../app/core/state";
 import type { About, Goal, Need, Owned } from "../../app/core/types";
+import { file } from "./file";
 import { history } from "./history";
 import { HOST as GITHUB, readSchedule, SCHEDULE, type Schedule } from "./schedule";
+import { BOARD, BOARD_HOST, readBoard, type Board } from "./notices";
 import { waveplates } from "./waveplates";
 import { HOST, open, type Entry, type List } from "./tables";
 
@@ -53,18 +55,20 @@ const costs: Connection = {
   open: [HOST],
   everyMinutes: 1440,
   forGoals: true,
-  async run({ list, pause, goals, owned }) {
+  async run({ list, pause, goals, owned, bag }) {
     if (!goals.length) return { about: { needs: [] } };
     const read = await open(list);
     const people = await read<List>("character"), weapons = await read<List>("weapon"), items = await read<List<Entry & { tag?: string[] }>>("en/item");
     const find = (all: List, name: string) => Object.keys(all).find((id) => plainName(all[id]!.en ?? "") === plainName(name));
+    const have = new Map(Object.entries(bag?.things ?? {}).map(([name, n]) => [plainName(name), n]));
     const needs = new Map<number, Need>();
     const need = (cost: Cost, who: string) => {
       for (const [id, n] of cost) {
         const had = needs.get(id);
         const amount = (had?.amount ?? 0) + n;
         const from = place(id, items[id]?.tag?.[0]);
-        needs.set(id, { id: String(id), name: items[id]?.name ?? `Item ${id}`, amount, left: amount, ...(from && { from }), who: [...new Set([...(had?.who ?? []), who])] });
+        const name = items[id]?.name ?? `Item ${id}`;
+        needs.set(id, { id: String(id), name, amount, left: Math.max(0, amount - (have.get(plainName(name)) ?? 0)), ...(from && { from }), who: [...new Set([...(had?.who ?? []), who])] });
       }
     };
     for (const goal of goals) {
@@ -104,11 +108,16 @@ const echoes: Connection = {
 
 const calendar: Connection = {
   id: "wuthering-calendar",
-  open: [GITHUB],
+  open: [GITHUB, BOARD_HOST],
   everyMinutes: 360,
-  async run({ list }) {
-    return { about: readSchedule(JSON.parse(await list("tide-tracker-schedule.json", SCHEDULE, 1)) as Schedule, Date.now()) };
+  async run({ list, ask }) {
+    const now = Date.now();
+    const known = readSchedule(JSON.parse(await list("tide-tracker-schedule.json", SCHEDULE, 1)) as Schedule, now);
+    // The game's own word counts more. Without it, the other list still helps.
+    const board = await ask({ method: "GET", url: BOARD, headers: {} }).then((t) => readBoard(JSON.parse(t) as Board, now), () => []);
+    const events = [...board, ...(known.events ?? []).filter((e) => !board.some((b) => plainName(b.name) === plainName(e.name)))];
+    return { about: { ...known, events } };
   },
 };
 
-export default [history, costs, echoes, calendar, waveplates];
+export default [history, file, costs, echoes, calendar, waveplates];

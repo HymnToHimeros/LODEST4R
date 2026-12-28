@@ -117,7 +117,7 @@ function Sheet({ game, p, back, before, next, open }: { game: Game; p: Person; b
         </nav>
         <div class="stage-text">
           <Stars of={p.rarity} name={r.rarities?.[p.rarity] ?? `${p.rarity} stars`} />
-          <h1>{p.name}</h1>
+          <h1 class={p.name.length > 18 ? "long" : ""}>{p.name}</h1>
           <Kind game={game} p={p} />
           <dl class="stand"><div><dt>Level</dt><dd>{p.level}</dd></div>{p.score && <div><dt>{r.pieces}</dt><dd>{p.score}</dd></div>}</dl>
           {p.art && <button type="button" class="link" aria-pressed={p.cover ?? false} onClick={() => game.act.setCover(p.cover ? "" : p.id)}>{p.cover ? "Take off the cover" : `Put on the cover of ${game.content.short}`}</button>}

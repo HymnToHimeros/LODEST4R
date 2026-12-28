@@ -42,7 +42,9 @@ Kuro publishes no way to read them. This does what the game's own launcher does:
 
 - **Live Waveplates are off by default, marked as the highest risk and never the first thing offered.** Typing the number in once is still the normal way, and it counts up from there.
 - **Nothing is ticked off from Kuro's numbers.** They are from the last save, so an old one could tick off a new day or week wrongly.
-- **No reading of owned Resonators.** The one tool for it listens to the network with an extra Windows part. They are typed in.
+- **Owned Resonators, weapons and materials** can come from the files wavescan or WuWa Inventory Kamera write. LODEST4R doesn't listen to the game itself: its traffic is locked, and the known way in reads the game's memory.
+- **Astrite in Supply Chests**, estimated: Basic 5, Standard 10, Advanced 20, Premium 40, from the wiki on wiki.gg and two guides.
+- **Events** also come from the game's own notice board.
 - Not counted in goals: experience items, the Shell Credits for levels and the small bonuses beside the skills.
 - Where a material comes from is told from the game's own item numbers.
 

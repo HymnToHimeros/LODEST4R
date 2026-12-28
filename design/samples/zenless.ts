@@ -37,5 +37,5 @@ export const content: GameContent = {
     { version: "Next version", when: "in about 3 weeks", items: [{ name: "New S-rank agent", kind: "Ice, Anomaly", note: "Joins an existing faction, sample text." }, { name: "New Bangboo", kind: "Helper", note: "Pulls enemies together, sample text." }] },
     { version: "The one after", when: "in about 9 weeks", items: [{ name: "New district", kind: "City", note: "Another part of New Eridu, sample text." }] },
   ],
-  next: [{ hours: 0.9, time: "20:37", what: "Battery is full" }, { hours: 2.5, time: "22:13", what: "Bangboo errand is done" }],
+  next: [{ hours: 0.9, time: "20:37", what: "Battery full" }, { hours: 2.5, time: "22:13", what: "Bangboo errand is done" }],
 };

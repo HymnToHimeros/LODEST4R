@@ -24,6 +24,7 @@ The numbers and names the app needs, as plain data. No code and no images. Looke
 | Assignments | Rewards stop growing after 30 hours | From the game's own files |
 | Passes in the Embers Exchange come back on the 1st at 04:00 | | Monthly is exact. The day and hour come from one guide |
 | HoYoLAB check-in at midnight UTC+8 | | Confirmed by HoYoLAB's own rules, as two sites quote them |
+| Stellar Jade in treasures | Estimated | Basic 5, Bountiful 20, Precious 30: wiki and guides agree. Warp Trotter at least 60: a HoYoLAB guide says 60, the wiki more |
 | Window title | | **Not confirmed** on a PC |
 
 Not in here: Anomaly Arbitration has no timer of its own, because it follows versions. HoYoLAB shows its end. Departure Warp has no counter either, because it can be done only once.

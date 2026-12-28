@@ -109,5 +109,5 @@ export const content: GameContent = {
     ],
   },
   leaksOn: false, leaks: [],
-  next: [{ hours: 2.1, time: "19:46", what: "Plants are ready to pick" }, { hours: 10.1, time: "03:46", what: "Sanity is full" }],
+  next: [{ hours: 2.1, time: "19:46", what: "Plants are ready to pick" }, { hours: 10.1, time: "03:46", what: "Sanity full" }],
 };

@@ -34,8 +34,8 @@ Nobody has tried any of this with a real account yet. Every address answered wit
 
 ## Decided here
 
-- No import by listening to the game's traffic. The one open tool for it says it breaks with every game version. The file it writes can be imported, though (ZOD).
-- HoYoLAB's own upgrade calculator needs a second sign-in the app can't keep. So costs come from Nanoka's tables, live version only, and show the full amount, because nothing tells what is in the bag.
+- **Listening to the game's traffic** (connection "Whole account from the game", off by default, highest risk): `connections/zod/listener`. Reading is the work of Hollow Archive (MIT or Apache-2.0). The lists of messages come from zzz_packet_capture and the names from Nanoka, both fetched each time, so an update of the game doesn't need one of LODEST4R. It says so when those lists are still for an older version. Never tried on the real game by us.
+- HoYoLAB's own upgrade calculator needs a second sign-in the app can't keep. So costs come from Nanoka's tables, live version only. They show the full amount until a file with materials or listening to the game says what is in the bag.
 - A goal's skill level counts for the core skill too: its six steps are spread over the twelve levels.
 - Somebody standing right at a level limit, such as 50, is counted as not promoted yet.
 
@@ -45,6 +45,6 @@ Nobody has tried any of this with a real account yet. Every address answered wit
 - **Battery for one material**, a rule of thumb from the Zenless Zone Zero Wiki, 28 December 2026. One enemy card (20 Battery) at level 50 gives, counted in the lowest kind with three making one of the next: 16.5 chips, 13.5 seals or 19.5 components. Or 12,600 Agent EXP, 16,200 W-Engine EXP or 25,000 Dennies. Expert Challenge: about 5 for 40 Battery. Notorious Hunt isn't counted, because the first three each week are free.
 - **Extra stats** are guessed from the main stats worn, with our own list `leads`.
 
-Not in here yet: Annihilation Simulacrum and Threshold Simulation (no fixed dates, and no known highest score), Bangboo you own, Backup Battery.
+Not in here yet: Annihilation Simulacrum and Threshold Simulation (no fixed dates, and no known highest score), Backup Battery.
 
 Zenless Zone Zero belongs to HoYoverse. This is free, non-commercial and unofficial.

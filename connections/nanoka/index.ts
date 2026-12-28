@@ -1,6 +1,6 @@
 import type { Connection } from "../../app/core/connection";
 import { plainName } from "../../app/core/state";
-import type { Goal, Need, Owned } from "../../app/core/types";
+import type { About, Goal, Need, Owned } from "../../app/core/types";
 import { freeLevels } from "../names/zenless";
 
 // Nanoka publishes the game's own tables, one folder per version. Only the version that is live is ever read, never the test version.
@@ -85,7 +85,7 @@ const costs: Connection = {
   open: ["static.nanoka.cc"],
   everyMinutes: 1440,
   forGoals: true,
-  async run({ ask, pause, goals, owned }) {
+  async run({ ask, pause, goals, owned, bag }) {
     if (!goals.length) return { about: { needs: [] } };
     const read = async <T,>(path: string) => JSON.parse(await ask({ method: "GET", url: `${DATA}/${path}`, headers: {} })) as T;
     const live = (await read<{ zzz?: { live?: string } }>("manifest.json")).zzz?.live;
@@ -96,6 +96,7 @@ const costs: Connection = {
     const engines = await read<Record<string, { en?: string }>>(`${base}/weapon.json`);
     const items = await read<Record<string, { name?: string }>>(`${base}/en/item.json`);
 
+    const have = new Map(Object.entries(bag?.things ?? {}).map(([name, n]) => [plainName(name), n]));
     const needs = new Map<string, Need>();
     const need = (cost: Cost, who: string) => {
       for (const [id, n] of Object.entries(cost)) {
@@ -103,7 +104,8 @@ const costs: Connection = {
         const amount = (had?.amount ?? 0) + n;
         const from = place(id);
         const each = batteryFor(id);
-        needs.set(id, { id, name: items[id]?.name ?? `Item ${id}`, amount, left: amount, ...(from && { from }), ...(each && { each }), who: [...new Set([...(had?.who ?? []), who])] });
+        const name = items[id]?.name ?? `Item ${id}`;
+        needs.set(id, { id, name, amount, left: Math.max(0, amount - (have.get(plainName(name)) ?? 0)), ...(from && { from }), ...(each && { each }), who: [...new Set([...(had?.who ?? []), who])] });
       }
     };
     for (const goal of goals) {
@@ -120,4 +122,19 @@ const costs: Connection = {
     return { about: { needs: [...needs.values()] } };
   },
 };
-export default [costs];
+const KINDS: Record<number, string> = { 3: "A-rank", 4: "S-rank" };
+export const readBangboo = (all: Record<string, { en?: string; rank?: number }>): NonNullable<About["album"]> =>
+  Object.values(all).flatMap((b) => { const kind = KINDS[b.rank ?? 0]; return b.en && kind ? [{ name: b.en, kind }] : []; }).sort((a, b) => b.kind.localeCompare(a.kind) || a.name.localeCompare(b.name));
+
+const bangboo: Connection = {
+  id: "zenless-bangboo",
+  open: ["static.nanoka.cc"],
+  everyMinutes: 1440,
+  async run({ list }) {
+    const live = (JSON.parse(await list("nanoka-manifest.json", `${DATA}/manifest.json`, 1)) as { zzz?: { live?: string } }).zzz?.live;
+    if (!live || !/^[\w.]+$/.test(live)) throw new Error("Nanoka doesn't say which version of the game is live.");
+    return { about: { album: readBangboo(JSON.parse(await list(`nanoka-zenless-${live}-bangboo.json`, `${DATA}/zzz/${live}/bangboo.json`, 30))) } };
+  },
+};
+
+export default [costs, bangboo];

@@ -1,6 +1,7 @@
 import { comesBack, countOf, mergePulls, runKey, runOf, staminaNow, staminaOf, withCaps } from "./calc";
 import { changeMap, withFreshCounts, withoutAuto, type MapChange } from "./map";
 import { checkPack, isNewer } from "./pack";
+import { addKnown, addPlay, movesIn, type Watch } from "./plays";
 import { STYLE_IDS } from "./types";
 import type {
   About, Account, AccountData, AppState, BagPiece, CardId, GamePack, Goal, Kept, Leak, LinkGrant, Need, Owned, PullRecord, Settings, StaminaEntry,
@@ -31,7 +32,7 @@ export function newState(): AppState {
         print: { on: true, x: 0.98, y: 0.94 },
       },
       onDesktop: false,
-      reminders: { on: false, stamina: true, hours: 1, daily: true, ending: true },
+      reminders: { on: false, stamina: true, hours: 1, daily: true, ending: true, away: false },
       pictures: true,
       hotkeys: { deck: "Alt+1", overlay: "Alt+2", move: "Alt+3", map: "Alt+4", desk: "Alt+5" },
     },
@@ -49,16 +50,16 @@ export type Action =
   | { do: "removeAccount"; accountId: string }
   | { do: "typeStamina"; accountId: string; staminaId: string; value: number }
   | { do: "spendStamina"; accountId: string; staminaId: string; amount: number }
-  | { do: "importStamina"; accountId: string; staminaId: string; value: number; at: number }
+  | { do: "importStamina"; accountId: string; staminaId: string; value: number; at: number; watch?: Watch }
   | { do: "setCap"; accountId: string; staminaId: string; cap: number }
   | { do: "importCap"; accountId: string; staminaId: string; cap: number }
-  | { do: "importDone"; accountId: string; itemId: string; count: number }
-  | { do: "importPulls"; accountId: string; banner: string; records: PullRecord[] }
+  | { do: "importDone"; accountId: string; itemId: string; count: number; watch?: Watch }
+  | { do: "importPulls"; accountId: string; banner: string; records: PullRecord[]; watch?: Watch }
   | { do: "importCount"; accountId: string; key: string; found: { since: number; sure?: boolean } }
   | { do: "importWallet"; accountId: string; currency: string; amount: number }
   | { do: "settleWallet"; accountId: string; currency: string; take: "mine" | "import" }
   | { do: "settleCounter"; accountId: string; key: string; take: "mine" | "import" }
-  | { do: "importAbout"; accountId: string; about: About; /** Only some of what the account owns, so nothing missing is taken away. */ some?: boolean }
+  | { do: "importAbout"; accountId: string; about: About; /** Only some of what the account owns, so nothing missing is taken away. */ some?: boolean; watch?: Watch }
   | { do: "want"; accountId: string; who: string; stats: string[] }
   | { do: "addOwned"; accountId: string; owned: Omit<Owned, "typed"> }
   | { do: "removeOwned"; accountId: string; id: string }
@@ -71,7 +72,8 @@ export type Action =
   | { do: "setPlan"; accountId: string; change: Partial<AccountData["plan"]> }
   | { do: "setCover"; accountId: string; id: string }
   | { do: "setWish"; accountId: string; key: string; copies: number }
-  | { do: "importBack"; accountId: string; itemId: string; at: number }
+  | { do: "importBack"; accountId: string; itemId: string; at: number; watch?: Watch }
+  | { do: "importPlayed"; accountId: string; from: number; to: number; sign: string; watch?: Watch }
   | { do: "told"; keys: string[] }
   | { do: "settlePending"; accountId: string; staminaId: string; take: "mine" | "import" }
   | { do: "check"; accountId: string; itemId: string; count: number }
@@ -215,7 +217,7 @@ export function act(old: AppState, a: Action, now: number): AppState {
       const same = at(mine, now) === at(entry, now);
       // Less than it should have grown to: some was spent since the last reading. One point can be a matter of rounding.
       const expected = mine?.source === "imported" && !def.after && staminaNow(def, mine, a.at)?.value;
-      if (expected && expected - a.value > 1) d.playedAt = a.at;
+      if (expected && expected - a.value > 1) d.plays = addPlay(d.plays, mine.at, a.at, `${def.shortName ?? def.name} was spent`, a.watch);
       if (same) delete d.pending[a.staminaId];
       // Still full: what fills behind it keeps going.
       if (mine && same && at(mine, now)! >= def.cap) {
@@ -255,6 +257,7 @@ export function act(old: AppState, a: Action, now: number): AppState {
       const had = at !== undefined && comesBack(item, pack.resets, server.utcOffset, at) > now ? (d.counts[item.id] ?? item.times ?? 1) : 0;
       // It only ever adds ticks. One made by hand stays.
       if (a.count <= had) return old;
+      if (a.watch?.from) d.plays = addPlay(d.plays, a.watch.from, now, `${item.name} moved on`, a.watch);
       d.checks[item.id] = now;
       d.counts[item.id] = Math.min(item.times ?? 1, a.count);
       break;
@@ -285,7 +288,11 @@ export function act(old: AppState, a: Action, now: number): AppState {
       const d = data(a.accountId);
       const banner = packOf(a.accountId)?.banners.find((b) => b.id === a.banner);
       if (!banner) return old;
+      const newest = d.pulls[a.banner]?.at(-1)?.[1] ?? 0;
       const all = (d.pulls[a.banner] = mergePulls(d.pulls[a.banner] ?? [], a.records));
+      // The one sign where the game itself says when.
+      const last = all.at(-1)?.[1] ?? 0;
+      if (last > newest && last <= now) d.plays = addPlay(d.plays, last, last, "something was pulled", a.watch);
       if (!all.length) break;
       for (const c of banner.counters) {
         const key = `${banner.id}/${c.id}`;
@@ -326,8 +333,11 @@ export function act(old: AppState, a: Action, now: number): AppState {
       const d = data(a.accountId);
       for (const k of Object.keys(a.about) as (keyof About)[]) d.aboutAt[k] = now;
       // Whatever was typed in by hand stays, and wins over the same one from outside.
-      const { owned, areas, needs } = d.about;
+      const { owned, areas, needs, marks } = d.about;
+      const { watch } = a;
+      if (watch?.from) for (const sign of movesIn(d.about, a.about, a.some)) d.plays = addPlay(d.plays, watch.from, now, sign, watch);
       d.about = { ...d.about, ...a.about };
+      if (a.about.marks) d.about.marks = { ...marks, ...a.about.marks };
       if (a.about.owned) d.about.owned = joinOwned(owned, a.about.owned, a.some);
       if (a.about.needs) d.about.needs = keepTyped(needs, a.about.needs);
       if (a.about.areas) d.about.areas = keepTyped(areas, a.about.areas);
@@ -376,6 +386,10 @@ export function act(old: AppState, a: Action, now: number): AppState {
     case "setWish":
       data(a.accountId).wish = { ...data(a.accountId).wish, [a.key]: Math.max(0, Math.round(a.copies)) };
       break;
+    case "importPlayed":
+      if (!(a.from > 0 && a.to >= a.from && a.to <= now + 300_000)) return old;
+      data(a.accountId).plays = addKnown(data(a.accountId).plays, a.from, a.to, a.sign, a.watch);
+      break;
     case "importBack": {
       const item = packOf(a.accountId)?.checklist.find((x) => x.id === a.itemId);
       if (!item?.cooldownHours) return old;
@@ -383,6 +397,7 @@ export function act(old: AppState, a: Action, now: number): AppState {
       const at = d.checks[item.id];
       // One ticked by hand stays until it has run out. Only a moment read earlier may change or go away.
       if (at !== undefined && !d.backRead?.[item.id] && at + item.cooldownHours * 3_600_000 > now) return old;
+      if (a.watch?.from && at !== undefined && d.backRead?.[item.id] && a.at > at + item.cooldownHours * 3_600_000 + 300_000) d.plays = addPlay(d.plays, a.watch.from, now, `${item.name} started again`, a.watch);
       if (a.at > now) {
         d.checks[item.id] = a.at - item.cooldownHours * 3_600_000;
         d.counts[item.id] = item.times ?? 1;

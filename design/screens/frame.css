@@ -22,6 +22,7 @@
 :is(.top, .app main) { --side: max(clamp(20px, 4cqw, 52px), (100cqw - 1520px) / 2); }
 .room { position: relative; container: app / inline-size; display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
 .top { position: relative; z-index: 3; grid-area: 1 / 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 20px; padding: 14px var(--side) 0; background: linear-gradient(var(--bg) 45%, color-mix(in srgb, var(--bg) 70%, transparent) 80%, transparent); }
+.whose { white-space: nowrap; } .whose > * { overflow: hidden; text-overflow: ellipsis; }
 .whose { display: flex; align-items: center; gap: 4px 18px; }
 .app .whose strong { font: 400 21px/1.2 var(--display); white-space: nowrap; }
 .whose > span { color: var(--soft); }
@@ -296,7 +297,7 @@
   .day { margin-bottom: -24px; padding-top: 20px; }
   .path { padding: 0 0 0 8px; } .path > svg { display: none; } .path .now { top: 0; left: 25px !important; translate: -50% -30%; }
   .path ol { height: auto; padding-top: 30px; } .path ol::before { content: ""; position: absolute; top: 10px; bottom: 30px; left: 17px; border-inline-start: 1.5px solid var(--hair-2); }
-  .path li { position: relative; top: 0; left: 0 !important; width: auto; translate: none; } .path li > div { display: grid; grid-template-columns: 34px 62px minmax(0, 1fr); align-items: center; gap: 14px; padding: 9px 0; text-align: start; } .path time { margin: 0; } .path p { font-size: 16px; text-align: start; }
+  .path li { position: relative; top: 0; left: 0 !important; width: auto; translate: none; } .path li > div { display: grid; grid-template-columns: 34px 62px minmax(0, 1fr); align-items: center; gap: 14px; padding: 9px 0; text-align: start; } .path time { margin: 0; } .path p { font-size: 16px; text-align: start; margin: 0; max-width: none; justify-self: start; }
   .stage { --tall: 620px; } .stage > .art { width: 190%; right: -62%; bottom: auto; height: 420px; mask: linear-gradient(#000 60%, transparent); } .stage > .standing { width: 100%; right: -14%; height: 460px; }
   .stage::after { background: linear-gradient(transparent 22%, color-mix(in srgb, var(--bg) 82%, transparent) 52%, var(--bg) 74%); }
   .stage > .limb { display: none; } .whose { flex-wrap: wrap; }
@@ -323,3 +324,18 @@
 /* Until a picture is there, or when there is none: the star, faintly. */
 :is(.tile, .round, .bust > .art):not(.ready, .plain):not(:has(> *))::before, .bust .art:not(.ready)::before { content: ""; position: absolute; inset: 0; margin: auto; width: 42%; aspect-ratio: 1; background: var(--ink); opacity: .28; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-17 -17 34 34'%3E%3Cpath d='M0-17Q1.2-1.2 17 0 1.2 1.2 0 17-1.2 1.2-17 0-1.2-1.2 0-17Z'/%3E%3C/svg%3E") center / contain no-repeat; }
 .plaque small { flex-wrap: wrap; gap: 0 8px; } .plaque small b { white-space: nowrap; }
+
+/* ---- Before a break, and what leaves soon ---- */
+.before { margin-block: 36px 8px; } .before:empty { display: none; } .before > :only-child { grid-column: 1 / -1; }
+.break .panel-head { flex-wrap: wrap; } .app .hours { gap: 4px; margin: 0; } .app .hours button { min-height: 40px; padding: 0 11px; font-size: 15px; }
+.spend { display: grid; } .spend li { display: grid; grid-template-columns: 38px 64px minmax(0, 1fr); align-items: center; gap: 14px; padding: 10px 0; } .spend li + li, .leaving li + li { border-top: 1px solid var(--hair); }
+.app .spend b { font: 400 34px/1 var(--display); } .spend small { display: block; }
+.leaving li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 11px 0; } .leaving .glyph { border-radius: 8px; overflow: hidden; } .leaving time { color: var(--soft); white-space: nowrap; }
+/* ---- Gift codes ---- */
+.app .vouchers li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; } .app .vouchers li > span { flex: 1 1 240px; } .app .vouchers b { font-weight: 650; letter-spacing: .04em; user-select: all; }
+.app .cover h1.long { font-size: min(52px, 11cqi); }
+/* Once a page is scrolled, what slides under the menu is covered, so the two never mix. */
+.room { timeline-scope: --page; } .room > main { scroll-timeline: --page block; }
+.top::before { content: ""; position: absolute; z-index: -1; inset: 0 0 -12px; background: linear-gradient(var(--bg) 84%, transparent); opacity: 0; animation: appear linear both; animation-timeline: --page; animation-range: 0 70px; pointer-events: none; }
+@keyframes appear { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .top::before { opacity: 1; } }

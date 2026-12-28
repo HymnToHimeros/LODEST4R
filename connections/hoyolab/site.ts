@@ -8,6 +8,18 @@ import { md5 } from "../../app/core/md5";
 const works: LoginPlan["works"] = (ask) => roles(ask).then(() => true, (e) => { if (e instanceof NeedsPerson) return false; throw e; });
 
 /** One game as HoYoLAB sees it. */
+/** For parts that are nice to have. One of them missing must not cost the person the rest, but a dead login still has to be said. */
+export const maybe = async <T,>(wait: Promise<{ data?: T | null }>): Promise<T | undefined> => {
+  try { return (await wait).data ?? undefined; } catch (e) { if (e instanceof NeedsPerson) throw e; return undefined; }
+};
+
+/** Adds up the numbers on a profile that only grow by playing. `what` says which belong together. */
+export const readMarks = (stats: Record<string, unknown>, what: Record<string, RegExp>): Record<string, number> =>
+  Object.fromEntries(Object.entries(what).flatMap(([sign, names]) => {
+    const found = Object.entries(stats).filter(([k, n]) => names.test(k) && typeof n === "number").map(([, n]) => n as number);
+    return found.length ? [[sign, found.reduce((a, b) => a + b, 0)]] : [];
+  }));
+
 export interface Site {
   /** The game's own name, for messages. */
   name: string;

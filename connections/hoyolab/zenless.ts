@@ -1,7 +1,7 @@
-import { NeedsPerson, type Connection, type Job, type Reading } from "../../app/core/connection";
+import { type Connection, type Job, type Reading } from "../../app/core/connection";
 import type { About, Owned, PullRecord } from "../../app/core/types";
 import { ELEMENTS, RARITY, SKILL_ORDER, SKILLS, SPECIALTIES, statName } from "../names/zenless";
-import { checkInFor, get, loginFor, mine, NOTES_OFF, stamped, switchNotesOn, trouble, type Role, type Site } from "./site";
+import { checkInFor, get, loginFor, maybe, mine, NOTES_OFF, readMarks, stamped, switchNotesOn, trouble, type Role, type Site } from "./site";
 
 // What HoYoLAB knows about Zenless Zone Zero, turned into the names used in games/zenless.
 // Shapes follow genshin.py 1.7.32 (MIT) and what other open projects have written down. games/zenless/README.md lists them.
@@ -98,7 +98,7 @@ export function readAgent(a: Agent): Owned {
   };
 }
 
-interface Index { area_collections?: { name: string; collection_progress: number | string }[] | null }
+interface Index { stats?: Record<string, unknown>; buddy_list?: { name: string }[] | null; area_collections?: { name: string; collection_progress: number | string }[] | null }
 export const readAreas = (i: Index): NonNullable<About["areas"]> =>
   (i.area_collections ?? []).flatMap((a) => {
     const share = parseFloat(String(a.collection_progress)) / 100;
@@ -140,11 +140,6 @@ export const readAssault = (d: Assault, offset: number): Trials =>
 export const readLostVoid = (d: LostVoid, now: number): Trials =>
   d.abyss_task?.max_task && Number(d.refresh_time) > 0 ? [{ name: "Lost Void", ends: now + Number(d.refresh_time) * 1000, done: d.abyss_task.cur_task, of: d.abyss_task.max_task, unit: "points" }] : [];
 
-/** For parts that are nice to have. One of them missing must not cost the person the rest, but a dead login still has to be said. */
-const maybe = async <T,>(wait: Promise<{ data?: T | null }>): Promise<T | undefined> => {
-  try { return (await wait).data ?? undefined; } catch (e) { if (e instanceof NeedsPerson) throw e; return undefined; }
-};
-
 const collection: Connection = {
   id: "zenless-account",
   login,
@@ -160,6 +155,8 @@ const collection: Connection = {
       return maybe(look<T>(ask, RECORD, what, query));
     };
     const index = await part<Index>("index", asRole(role));
+    if (index?.stats) about.marks = readMarks(index.stats, { "played on another day": /^active_days$/, "earned an achievement": /^achievement_count$/ });
+    if (index?.buddy_list) about.got = index.buddy_list.map((b) => b.name);
     if (index?.area_collections) about.areas = readAreas(index);
     const events = await part<Activities>("activity_calendar", asUid(role));
     if (events) about.events = readEvents(events, now);

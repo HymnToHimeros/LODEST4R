@@ -58,5 +58,5 @@ export const content: GameContent = {
     { version: "Next version", when: "in about 5 weeks", items: [{ name: "New 5-star character", kind: "Cryo, sword", note: "Fights off the field, sample text." }, { name: "Returning 5-star", kind: "Second half", note: "Rerun with their own weapon, sample text." }] },
     { version: "The one after", when: "in about 11 weeks", items: [{ name: "New area", kind: "Map", note: "A snowy region with its own reputation, sample text." }] },
   ],
-  next: [{ hours: 3.7, time: "23:23", what: "Expeditions are back" }, { hours: 10.1, time: "05:51", what: "Resin is full" }],
+  next: [{ hours: 3.7, time: "23:23", what: "Expeditions are back" }, { hours: 10.1, time: "05:51", what: "Resin full" }],
 };

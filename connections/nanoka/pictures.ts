@@ -20,9 +20,10 @@ interface Lists {
   engines: Record<string, { en?: string; icon?: string }>;
   sets: Record<string, { en?: { name?: string }; icon?: string }>;
   items: Record<string, { name?: string; icon?: string }>;
+  bangboo?: Record<string, { en?: string; icon?: string }>;
 }
 
-export function find({ agents, engines, sets, items }: Lists) {
+export function find({ agents, engines, sets, items, bangboo = {} }: Lists) {
   const people = new Map<string, Look>();
   for (const [id, a] of Object.entries(agents)) {
     const art = file(a.icon), face = file(a.icon?.replace("IconRole", "IconRoleCircle"));
@@ -43,7 +44,7 @@ export function find({ agents, engines, sets, items }: Lists) {
     gear: byName(Object.values(engines).map((e) => ({ name: e.en, icon: e.icon }))),
     // All six discs of a set share one picture.
     piece: (name: string) => set(name),
-    thing: byName(Object.values(items)),
+    thing: byName([...Object.values(items), ...Object.values(bangboo).map((b) => ({ name: b.en, icon: b.icon }))]),
   };
 }
 
@@ -54,8 +55,8 @@ const source: PictureSource = {
     const live = JSON.parse(await get("nanoka-manifest.json", `${DATA}/manifest.json`, 1)).zzz?.live;
     if (!/^[\w.]+$/.test(live)) throw new Error("Nanoka doesn't say which version of the game is live.");
     const list = async (name: string) => JSON.parse(await get(`nanoka-zenless-${live}-${name.replace("/", "-")}.json`.toLowerCase(), `${DATA}/zzz/${live}/${name}.json`, 30));
-    const [mark, agents, engines, sets, items] = await Promise.all([markOf(get, 1606356401), list("character"), list("weapon"), list("equipment"), list("en/item").catch(() => ({}))]);
-    return { ...find({ agents, engines, sets, items }), signs: mark };
+    const [mark, agents, engines, sets, items, bangboo] = await Promise.all([markOf(get, 1606356401), list("character"), list("weapon"), list("equipment"), list("en/item").catch(() => ({})), list("bangboo").catch(() => ({}))]);
+    return { ...find({ agents, engines, sets, items, bangboo }), signs: mark };
   },
 };
 export default source;

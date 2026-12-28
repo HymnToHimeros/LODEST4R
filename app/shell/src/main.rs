@@ -40,6 +40,14 @@ struct Shell {
     on_desktop: bool,
     /// What the overlay lies over: a game's title, or no title for the desktop.
     front: Option<(String, front::Rect)>,
+    seen: Seen,
+}
+
+/// When each game's window was last in front, in milliseconds, and since when that is known. Forgotten with every start.
+#[derive(Clone, Default, Serialize)]
+struct Seen {
+    since: u64,
+    titles: HashMap<String, u64>,
 }
 
 #[derive(Clone, Serialize)]
@@ -202,6 +210,12 @@ fn set_titles(window: WebviewWindow, shell: Shared, titles: Vec<String>, on_desk
     s.titles = titles;
     s.on_desktop = on_desktop;
     Ok(())
+}
+
+#[tauri::command]
+fn games_seen(window: WebviewWindow, shell: Shared) -> Result<Seen, String> {
+    from_main(&window)?;
+    Ok(shell.lock().unwrap().seen.clone())
 }
 
 /// Sets all five shortcuts, and says which one another program already uses.
@@ -369,6 +383,17 @@ fn watch_front(app: AppHandle) {
             (s.titles.clone(), s.on_desktop)
         };
         let now = front::in_front().filter(|(t, _)| titles.contains(t)).or_else(|| if on_desktop { desktop(&app) } else { None });
+        {
+            let shell = app.state::<Mutex<Shell>>();
+            let mut s = shell.lock().unwrap();
+            let clock = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or_default();
+            if s.seen.since == 0 {
+                s.seen.since = clock;
+            }
+            if let Some((title, _)) = now.as_ref().filter(|(t, _)| !t.is_empty()) {
+                s.seen.titles.insert(title.clone(), clock);
+            }
+        }
         if now == last {
             continue;
         }
@@ -405,7 +430,7 @@ fn main() {
         .manage(helper::Shared::default())
         .manage(Mutex::new(link::Link::default()))
         .invoke_handler(tauri::generate_handler![
-            load_state, save_state, set_titles, set_hotkeys, overlay_mode_now, overlay_done, overlay_hold, kept, picture, own_picture, own_picture_drop, copy_text, open_page,
+            load_state, save_state, set_titles, set_hotkeys, games_seen, overlay_mode_now, overlay_done, overlay_hold, kept, picture, own_picture, own_picture_drop, copy_text, open_page,
             look::look_map, look::look_follow, look::look_collect,
             login_open, login_look, login_close, login_ask, login_typed, login_forget, browser_forget,
             remind::remind, open_ask, helper_start, helper_look, helper_stop, link_set

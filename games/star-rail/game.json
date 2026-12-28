@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "star-rail",
-  "version": "1.2.0",
+  "version": "1.4.0",
   "name": "Honkai: Star Rail",
   "shortName": "Star Rail",
   "badge": "SR",
@@ -502,7 +502,12 @@
         ]
       }
     ],
-    "areas": false
+    "finds": {
+      "Basic Treasure": 5,
+      "Bountiful Treasure": 20,
+      "Precious Treasure": 30,
+      "Warp Trotter": 60
+    }
   },
   "connections": [
     {
@@ -516,7 +521,7 @@
       "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password.",
       "sentTo": "Only HoYoLAB and HoYoverse's own servers (hoyolab.com and mihoyo.com).",
       "couldGoWrong": "This isn't an official way in, so it can break or ask you to prove you're human. HoYoverse could object to it. Anyone who stole the cookie could use your HoYoLAB account.",
-      "gives": "Power and Reserve that are right even with the game closed, updated every 10 minutes while LODEST4R runs. It also ticks off Daily Training, Echo of War and the weekly points. If Real-Time Notes is off in HoYoLAB, this switches it on for you.",
+      "gives": "Power and Reserve that are right even with the game closed, updated every 10 minutes while LODEST4R runs. It also ticks off Daily Training, Echo of War and the weekly points, and knows when your Assignments are back. If Real-Time Notes is off in HoYoLAB, this switches it on for you.",
       "instead": "Type your Power and Reserve in. They count up by themselves from there."
     },
     {
@@ -596,6 +601,152 @@
       "couldGoWrong": "Nothing by reading the file. If the file is old, so are the numbers. The tools that make such files carry a risk of their own: HoYoverse doesn't approve of them.",
       "gives": "Your characters and everything in your bag: relics, Light Cones and, if the tool saves them, materials, Stellar Jade and passes.",
       "instead": "Add your characters on the Characters page by hand."
+    },
+    {
+      "id": "star-rail-traffic",
+      "name": "Whole account from the game",
+      "short": "Every relic, Light Cone and material, read once while the game logs in. Windows asks for administrator rights.",
+      "risk": "high",
+      "uses": "What your own game and its server say to each other while you log in. A small extra program copies it with Windows' own network monitor. For that, Windows asks you for administrator rights each time. LODEST4R itself never gets them. It only listens: it never touches the game, never changes anything and sends nothing to the game or its servers.",
+      "sentTo": "Nowhere. It is read on this computer. The lists of names are downloaded from GitHub and Nanoka (static.nanoka.cc).",
+      "couldGoWrong": "HoYoverse doesn't approve of tools like this, so your account is at your own risk. Nobody can promise that it stays without consequences. It works for one version of the game at a time, so after a game update it stops until LODEST4R is updated too, and says so. Antivirus programs may complain about it.",
+      "gives": "Your characters and everything in your bag at once: every relic, Light Cone and material, your Stellar Jade and passes. Press \"Listen\" before you start the game. It stops by itself when it has everything.",
+      "instead": "HoYoLAB gives you your characters, and a file from Reliquary Archiver or HSR Scanner fills the bag. You can also add characters by hand."
+    },
+    {
+      "id": "star-rail-codes",
+      "name": "Gift codes",
+      "short": "The gift codes that still work and what they give. No login.",
+      "pages": [
+        "today"
+      ],
+      "risk": "low",
+      "uses": "Nothing of yours. No login.",
+      "sentTo": "Open Gacha Codes (api.ennead.cc), a fan project that gathers codes. It only sees that its list is fetched.",
+      "couldGoWrong": "It is run by fans, so a code can be over or come late. LODEST4R never uses a code for you.",
+      "gives": "Every code known to work right now. You copy it, use it, and tick it off.",
+      "instead": "Type in codes you find yourself, on the Today page."
     }
-  ]
+  ],
+  "codes": {
+    "how": "In the game: open the phone, press the three dots beside your name, Redemption Code.",
+    "page": "https://hsr.hoyoverse.com/gift?code={code}"
+  },
+  "pages": {
+    "guide": {
+      "name": "Guide",
+      "topics": [
+        {
+          "id": "pulls",
+          "name": "Warps",
+          "notes": [
+            {
+              "title": "How sure a 5-star is",
+              "text": "Character Event Warp: certain on warp 90, 1.6% on average.\nLight Cone Event Warp: certain on warp 80, 1.87% on average.",
+              "sure": "exact",
+              "from": "Published in the game"
+            },
+            {
+              "title": "When the odds rise",
+              "text": "From about warp 74 for characters and 66 for Light Cones, each warp is much likelier than the one before.",
+              "sure": "estimated",
+              "from": "Counted by players over about a billion warps"
+            },
+            {
+              "title": "Losing to somebody else",
+              "text": "The featured character comes in about 56% of cases, the featured Light Cone in about 78%. After something else came, the next 5-star is certainly the featured one.",
+              "sure": "estimated",
+              "from": "Worked out from the averages the game publishes"
+            },
+            {
+              "title": "Collaboration Warps",
+              "text": "The Fate collaboration counts for itself. Warps there don't bring you closer on the ordinary banners, nor the other way round.",
+              "sure": "exact",
+              "from": "From the game's own rules"
+            }
+          ]
+        },
+        {
+          "id": "power",
+          "name": "Trailblaze Power",
+          "notes": [
+            {
+              "title": "How long until it is full",
+              "text": "1 every 6 minutes, 300 at most. From empty to full takes 30 hours.\nAfter that, 1 Reserved Trailblaze Power comes every 18 minutes, up to 2,400.",
+              "sure": "exact",
+              "from": "From the game's own files"
+            },
+            {
+              "title": "What it brings",
+              "text": "10 Power: 24,000 Credits or 45,000 character EXP.\n30 Power: 5 or 6 pieces from a Stagnant Shadow.",
+              "sure": "rule of thumb",
+              "from": "From the Honkai: Star Rail Wiki"
+            },
+            {
+              "title": "Echo of War",
+              "text": "It pays three times a week. Do those first, because nothing else gives these materials for sure.",
+              "sure": "exact",
+              "from": "The three times come from the game's own files"
+            }
+          ]
+        },
+        {
+          "id": "days",
+          "name": "Days and resets",
+          "notes": [
+            {
+              "title": "When a new day begins",
+              "text": "At 04:00 on your server's clock. A new week begins on Monday at the same time.\nHoYoLAB's daily check-in is something else: its day begins at midnight in China, UTC+8.",
+              "sure": "estimated",
+              "from": "From player guides, the check-in from HoYoLAB's own rules"
+            },
+            {
+              "title": "Challenges",
+              "text": "Memory of Chaos, Pure Fiction and Apocalyptic Shadow each last 42 days and begin on different days. The Today page shows when each one ends.",
+              "sure": "rule of thumb",
+              "from": "Announced until early 2027, worked out after that"
+            },
+            {
+              "title": "Passes in the shop",
+              "text": "The Embers Exchange has new passes on the 1st of each month.",
+              "sure": "estimated",
+              "from": "From a player guide"
+            }
+          ]
+        },
+        {
+          "id": "explore",
+          "name": "Exploring",
+          "notes": [
+            {
+              "title": "What treasures give",
+              "text": "Basic Treasure 5 Stellar Jade, Bountiful Treasure 20, Precious Treasure 30. A Warp Trotter gives at least 60.",
+              "sure": "estimated",
+              "from": "From the Honkai: Star Rail Wiki and guides on HoYoLAB"
+            },
+            {
+              "title": "See what is left",
+              "text": "The game counts treasures for each map in its top left corner. Mark what you find on the map here, and the Explore page adds up what is left and names the maps where most of it is.",
+              "sure": "rule of thumb",
+              "from": "Our own advice"
+            }
+          ]
+        }
+      ],
+      "links": [
+        {
+          "name": "Characters and teams",
+          "by": "Prydwen",
+          "url": "https://www.prydwen.gg/star-rail/",
+          "note": "Builds and teams, kept up to date."
+        },
+        {
+          "name": "Honkai: Star Rail Wiki",
+          "by": "its players",
+          "url": "https://honkai-star-rail.fandom.com/wiki/Honkai:_Star_Rail_Wiki",
+          "note": "Good for quests, places and items."
+        }
+      ]
+    }
+  }
 }

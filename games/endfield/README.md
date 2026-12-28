@@ -15,6 +15,8 @@ The numbers and names the app needs, as plain data. No code and no images. Looke
 | Raising gear: certain on try 7, 13 and 21, or 13, 25 and 41 | Estimated | The limits 6, 12 and 20, or 12, 24 and 40, are in the game's files. The game says that reaching the limit makes the **next** try certain, so it is one more. **Sources disagree:** one guide says the 6th is already certain |
 | Daily activity 200 Oroberyl, Monthly Pass 200 a day | | Guides agree |
 | Coming versions | 1.7 from 25 November 2026, second half from 16 December. The programme about 2.0 on 29 December | Announced. 2.0 itself is only announced for "early 2027". The app expects it on 7 January, because 1.7 runs until then. After that every 42 days, a **rule of thumb** |
+| Oroberyl in crates | Estimated | Storage Crate I 15, II 30, III 60, IV 150, Sealed Crate 100. The amounts are from GameWith and another map. Which crate is which was worked out from how many of each there are |
+| Last sign-in | Exact | SKPORT says when the account last signed in |
 
 ## What is asked, and of whom
 

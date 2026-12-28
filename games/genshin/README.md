@@ -21,7 +21,8 @@ The numbers and names the app needs, as plain data. No code and no images. Looke
 | Primogems in chests | Estimated | Common 2, Exquisite 5, Precious 10, Luxurious 10. In Mondstadt and Liyue only 0, 2, 5 and 10. Same wiki (CC BY-SA). Some spots in those two give more, and Remarkable and shrine chests aren't counted, so it is still the least |
 | Extra stats guessed from the main stats worn | Rule of thumb | Our own list, `leads` |
 | Expeditions, 20 hours | | The longest kind only |
+| Chronicled Wish | 0.6%, certain at 90, the chosen one half of the time | HoYoverse's own rules page |
 
-Not in here yet: Stygian Onslaught (it follows versions, not a fixed date), the Chronicled banner.
+Stygian Onslaught has no timer of its own, because it follows versions. HoYoLAB shows its end.
 
 Genshin Impact belongs to HoYoverse. This is free, non-commercial and unofficial.

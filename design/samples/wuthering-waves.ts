@@ -66,5 +66,5 @@ export const content: GameContent = {
     weapons: [], things: [],
   },
   leaksOn: false, leaks: [],
-  next: [{ hours: 5.4, time: "23:05", what: "Waveplates are full" }],
+  next: [{ hours: 5.4, time: "23:05", what: "Waveplates full" }],
 };

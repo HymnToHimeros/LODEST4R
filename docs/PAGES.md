@@ -46,7 +46,7 @@ The rail on the left holds All games, one icon per game, and Settings. In a narr
 
 ## What a game has to bring
 
-- **In `game.json`:** the words and limits of the game (`collection`, with `rarities`, `maxSkill` and `pieceLevels` where they differ from Genshin's, and `areas: false` if nobody can say how far an area is explored), and for each connection `short` (one line for lists) and `pages` (which of `today`, `people`, `pulls`, `planner`, `explore`, `bag` it can fill). The first connection naming a page is the one offered there.
+- **In `game.json`:** the words and limits of the game (`collection`, with `rarities`, `maxSkill` and `pieceLevels` where they differ from Genshin's), and for each connection `short` (one line for lists) and `pages` (which of `today`, `people`, `pulls`, `planner`, `explore`, `bag` it can fill). The first connection naming a page is the one offered there.
 - **Optional, in `game.json`:** `versions` for the calendar, `collection.leads` for guessing wanted stats, `collection.finds` for what chests hold, and a checklist item with the same id as its reset for a challenge. Whatever is missing simply isn't shown.
 - **A `notice`:** a line the game's owner wants shown. It stands at the foot of each page.
 - **Pictures:** `connections/<name>/pictures.ts`, with a default export of the `PictureSource` in `app/core/pictures.ts`. It loads public lists and answers four questions: a person by name or id, a weapon by name, a gear piece by set and slot, a material by name. See `connections/enka/pictures.ts`. A person may also have `card`, an upright picture for the gallery, and `named`, skill pictures by the skill's name (`connections/star-rail/pictures.ts`). The shell cuts each picture to size and keeps the small copy on the person's computer.
@@ -67,6 +67,11 @@ Every one of these is optional, and a game without it looks as before.
 - **A goal:** `steps`, where somebody stands and where they are going. A part nobody knows is left out.
 - **A gear piece:** `counts`, which of its extra stats are wanted, so those stand out.
 - **Today:** `warn` on a stamina, for a line such as "it fills while you sleep". Two staminas can stand side by side if the game's skin says so.
+- **Gift codes** on Today, switched on by `codes` in the game file: copy, open the maker's page, tick off, add by hand.
+- **When somebody played** on Today: the last signs of somebody playing, exact where the game says so and estimated everywhere else.
+- **All games** has two lists of its own. "Before a break" says what to spend so nothing is lost in 4 to 24 hours. "Gone within a week" gathers events, banners and challenges that aren't done.
+- **The first visit:** on Today one line offers everything that needs no login and carries low risk in one go, after a list of what each one is and where it asks. Anything with a login, a file or more risk keeps its own switch and warning.
+- **Explore:** without percentages from a website, the marks on the map say how far a region is. A typed number wins. The three areas with the most left in chests are named.
 - **Pull counter:** `also` for a second count beside the first, `gifts` for presents after so many pulls, `title` where the game's word for the page isn't a word for one pull.
 - **A person's page:** `kit` for gear that is made or fixed instead of rolled.
 
@@ -77,7 +82,7 @@ Echoes, Gear, Factory, Trials and City are switched on by `pages` in the game fi
 - **Blueprints** is a tab of Factory. A pasted code is enough: codes are picked out of a whole message. Everything else can be typed in, with a picture of your own.
 - One blueprint at a time can lie over the game as a see-through card. The planner's lines can be put there too.
 - **Alt+5** opens both beside the running game (`design/screens/Desk.tsx`). The mouse stays with the game except on that panel. The overlay never takes the keyboard, so everything there is a tap, and typing happens in the app window.
-- A game switches them on with `works.prints` and `guide` in its game file.
+- A game switches them on with `works.prints` and `guide` in its game file. All six have a guide, each note with its certainty and source. Only Endfield has blueprints.
 
 ## Where it is
 
