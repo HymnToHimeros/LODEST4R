@@ -106,3 +106,6 @@
   .rehearse { grid-template-columns: minmax(0, 1fr); } .rehearse .pairs { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); } .sky-page > header { right: var(--side); }
 }
 .app .rehearse .dial { view-transition-name: none; } .app :is(.way-text, .pretend-text) { text-align: start; }
+.app .saved-all button:has(.saved-share) { grid-template-columns: 64px minmax(200px, 1fr) 110px minmax(240px, 1.5fr); } .app .saved-all button:has(.saved-share) .saved-change { display: none; }
+.saved-share { display: grid; gap: 10px; } .saved-share > i { display: block; height: 4px; border-radius: 4px; background: var(--hair-2); overflow: hidden; } .saved-share > i > i { display: block; height: 100%; border-radius: 4px; background: var(--metal); }
+@container app (max-width: 900px) { .app .saved-all button:has(.saved-share) { grid-template-columns: 52px minmax(0, 1fr) auto; } .saved-share { display: none; } }

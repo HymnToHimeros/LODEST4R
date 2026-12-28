@@ -25,8 +25,8 @@ export function Savings({ views, typeLog, offer }: { views: SavingsView[]; typeL
                 <Glyph game={x.game} of="game" size={64} />
                 <span class="saved-name"><strong>{x.game.content.name}</strong><small>{x.goal ? (x.goal.when === "You have enough" ? "Enough for what you want" : `${n(x.goal.pulls)} wanted${x.goal.when && `, ${x.goal.when}`}`) : "Nothing wished for yet"}</small></span>
                 <span class="saved-now"><b>{n(x.saved)}</b><small>{word(x, x.saved)}</small></span>
-                <span class="saved-change">{change !== undefined ? <><b>{change < 0 ? "−" : "+"}{n(Math.abs(change))}</b><small>this month</small></> : <small>Nothing to compare yet</small>}</span>
-                <Trend months={x.months.slice(-12)} />
+                <span class="saved-change">{change !== undefined ? <><b>{change < 0 ? "−" : "+"}{n(Math.abs(change))}</b><small>this month</small></> : null}</span>
+                {x.months.filter((m) => m.left).length > 1 || !x.goal ? <Trend months={x.months.slice(-12)} /> : <Share have={x.saved} of={x.goal.pulls} />}
               </button>
             </li>
           );
@@ -37,6 +37,11 @@ export function Savings({ views, typeLog, offer }: { views: SavingsView[]; typeL
 }
 
 const points = (months: MonthView[], high: number, top: number) => months.flatMap((m, i) => (m.left ? [[((i + 0.5) / months.length) * 1000, high - (m.left.pulls / top) * high] as const] : []));
+
+/** How far the savings are toward what is wanted, as long as there are no months to compare. */
+const Share = ({ have, of }: { have: number; of: number }) => (
+  <span class="saved-share"><i><i style={{ width: `${Math.min(100, (have / Math.max(1, of)) * 100)}%` }} /></i><small>{n(Math.min(100, (have / Math.max(1, of)) * 100))}% of what you want</small></span>
+);
 
 /** Just the shape of the last year. */
 function Trend({ months }: { months: MonthView[] }) {

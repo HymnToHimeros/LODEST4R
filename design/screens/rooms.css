@@ -402,3 +402,6 @@
   .foot::before { content: none; } .app .foot .arts, .app .foot .stand { justify-content: flex-start; }
 }
 @container app (min-width: 761px) and (max-width: 1000px) { .app .doors { gap: 20px; } .app .doors strong { font-size: 21px; } .doors small { font-size: 13px; } }
+.running { margin-bottom: 30px; }
+/* Choosing somebody and typing in what there is stand beside each other, so both are in the first view. */
+@container app (min-width: 761px) { .panels > .way-pick.wide { grid-column: auto; } .way-pick .who { margin-bottom: 26px; } .panels > .way-pick ~ .panel .wallet > div { flex: 1 1 150px; } }

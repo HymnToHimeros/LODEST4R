@@ -2,6 +2,8 @@
 // some show a small figure in a storm of effects, some only the head and shoulders. Nothing here knows a game or a name.
 // The small portrait of the same character, where there is one, says which colours to look for.
 
+import { faceIn } from "./faces";
+
 /** Where the face is, as shares of the picture: its middle and its width. `cut` says which edges run into something drawn. */
 export interface Framing { x: number; y: number; size: number; tall: number; cut: { top: boolean; bottom: boolean; left: boolean; right: boolean } }
 export interface Dots { width: number; height: number; data: Uint8ClampedArray | Uint8Array }
@@ -116,12 +118,14 @@ export const framed = (url: string) => known.get(url);
 export async function framingOf(url: string, img: HTMLImageElement, portrait?: () => Promise<string>): Promise<Framing> {
   const have = known.get(url);
   if (have) return have;
-  const face = portrait && await portrait().then(loaded).then((i) => dotsOf(i, 48)).catch(() => undefined);
+  const seen = faceIn(url);
+  const face = !seen && portrait && await portrait().then(loaded).then((i) => dotsOf(i, 48)).catch(() => undefined);
   let is: Framing;
-  try { is = findFace(dotsOf(img, lookWidth(img.naturalWidth, img.naturalHeight)), face, img.naturalWidth); } catch {
+  try { is = findFace(dotsOf(img, lookWidth(img.naturalWidth, img.naturalHeight)), face || undefined, img.naturalWidth); } catch {
     // A page in an ordinary browser may not look into pictures from elsewhere.
     is = { x: 0.5, y: 0.28, size: img.naturalWidth > img.naturalHeight * 1.6 ? 0.035 : 0.08, tall: img.naturalHeight / img.naturalWidth, cut: { top: false, bottom: true, left: false, right: false } };
   }
+  if (seen) is = { ...is, ...seen };
   known.set(url, is);
   return is;
 }
