@@ -33,6 +33,7 @@ The menu belongs to one game at a time. A row of game marks on top switches betw
 5. Every page must work without pictures.
 6. Many alike things stand as pictures in a tray, with only the one that was picked spelled out beside them. No long list of rows where every row says everything.
 7. Text never stands on bare artwork. The shade behind it is part of the page, so a bright picture can't swallow it.
+8. Everything that can be pressed answers twice: it lights up under the pointer and gives way when pressed. `design/look/style.css` does this for every button, so a new one needs nothing of its own.
 
 ## What a game has to bring
 

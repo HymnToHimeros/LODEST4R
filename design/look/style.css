@@ -48,11 +48,24 @@
 .ring .arc { stroke: var(--metal); stroke-width: 4; stroke-dasharray: calc(var(--at) * 295.3) 296; transform: rotate(-90deg); }
 .badge { flex: none; display: inline-grid; place-items: center; width: 42px; height: 42px; border: 1px solid var(--hair-2); border-radius: 50%; color: var(--metal); font: 600 18px/1 var(--display); }
 
-:is(.app, .overlay) button, .file { font: 500 15px/1.2 "Hanken Grotesk", sans-serif; min-height: 44px; padding: 10px 20px; border: 1px solid transparent; border-radius: 99px; background: linear-gradient(105deg, var(--metal-a), var(--metal) 45%, var(--metal-b)) border-box; color: var(--on-metal); cursor: pointer; transition: opacity .2s, border-color .2s, color .2s; }
+:is(.app, .overlay) button, .file { font: 500 15px/1.2 "Hanken Grotesk", sans-serif; min-height: 44px; padding: 10px 20px; border: 1px solid transparent; border-radius: 99px; background: linear-gradient(105deg, var(--metal-a), var(--metal) 45%, var(--metal-b)) border-box; color: var(--on-metal); cursor: pointer; transition: opacity .2s, border-color .2s, color .2s, background-color .2s, filter .2s, scale .08s; }
 :is(.app, .overlay) :is(button.quiet, .steps button, .inline button), .file { background: transparent; color: var(--ink); border-color: var(--hair-2); }
 :is(.app, .overlay) button.danger { background: transparent; border-color: var(--hot); color: var(--hot); }
 :is(.app, .overlay) button:disabled { opacity: .45; cursor: default; }
-@media (hover: hover) { :is(.app, .overlay) button:not(:disabled, .switch):hover { opacity: .85; } }
+/* A button answers twice: it lights up under the pointer and gives way when pressed. Cards with a picture keep the picture as it is. */
+[data-style] { --lift: 1.08; }
+[data-style="porcelain"] { --lift: .84; }
+:is(.poster, .person, .piece) { --lift: 1; }
+@media (hover: hover) {
+  :is(.app, .overlay) button:not(:disabled):hover, .file:hover { filter: brightness(var(--lift)); }
+  :is(.app, .overlay) :is(button.quiet, .steps button, .inline button, .switch, .chips button):not(:disabled):hover, .file:hover { border-color: var(--metal); }
+  .app :is(nav, .tabs) button:not([aria-current], [aria-pressed="true"]):hover { color: var(--ink); }
+  .app > nav > button:not([aria-current]):hover, .app > nav .low button:not([aria-current]):hover { background-color: color-mix(in srgb, var(--metal) 6%, transparent); }
+  .app .tabs button:not([aria-pressed="true"]):hover { box-shadow: inset 0 -1px var(--hair-2); }
+  .app button.link:hover { text-decoration-color: currentColor; }
+}
+:is(.app, .overlay) button:not(:disabled):active, .file:active { scale: .97; }
+:is(.app, .overlay) :is(.poster, .person, .tick, nav button):not(:disabled):active { scale: .985; }
 :is(.app, .overlay) :is(button, input, select, textarea, a):focus-visible, .card:focus-visible, .file:focus-within { outline: 2px solid var(--metal); outline-offset: 3px; }
 :is(.app, .overlay) :is(input:not([type="checkbox"], [type="file"]), select, textarea) { font: 16px/1.3 "Hanken Grotesk", sans-serif; min-height: 44px; width: 100%; padding: 8px 14px; color: var(--ink); background: var(--field); border: 1px solid var(--hair); border-radius: 12px; }
 :is(.app, .overlay) select:not([multiple], [size]) { appearance: none; padding-right: 36px; background: conic-gradient(from 315deg at 50% 100%, var(--metal) 90deg, #0000 0) calc(100% - 15px) 52% / 10px 5px no-repeat, var(--field); }
@@ -275,7 +288,7 @@ dialog dd + dt { margin-top: 12px !important; }
 .overlay.deck .close { position: sticky; top: 0; bottom: auto; left: auto; transform: none; float: inline-end; }
 .leak-line { margin-top: 24px !important; }
 
-@media (prefers-reduced-motion: reduce) { :is(.app, .overlay) :is(*, *::before, *::after) { transition: none !important; animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { :is(.app, .overlay) :is(*, *::before, *::after) { transition: none !important; animation: none !important; } :is(.app, .overlay) :is(button, .file):active { scale: none !important; } }
 
 fieldset { margin: 18px 0; padding: 0; border: 0; display: grid; gap: 10px; }
 fieldset legend { margin-bottom: 8px; color: var(--soft); font-size: 14px; }
