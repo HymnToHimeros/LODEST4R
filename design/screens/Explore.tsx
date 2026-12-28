@@ -3,7 +3,8 @@ import { Form, Head, Sure, useKept, type PageProps } from "./parts";
 export function Explore({ game, map, offer }: PageProps) {
   const { name, backlog: b } = game.content;
   const [view, show] = useKept(`${name}/explore`, map ? "map" : "areas");
-  if (!b) return null;
+  // A game whose areas have no percentages has the map alone.
+  if (!b || b.noAreas) return map ? <><Head title="Explore" />{map()}</> : null;
   const { act } = game;
   return (
     <>

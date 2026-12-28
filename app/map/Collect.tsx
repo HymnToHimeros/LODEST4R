@@ -15,7 +15,7 @@ export function Collect({ store, accountId, source }: { store: Store; accountId:
     return () => clearTimeout(t);
   }, [note]);
   useEffect(() => {
-    if (!on || !look) return;
+    if (!on || !look?.signs) return;
     const tell = (text: string, show = true) => { say(text); if (show) setNote(text); };
     const clock = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     return collect(() => load(source, look.sheet), look, (d, o) => {

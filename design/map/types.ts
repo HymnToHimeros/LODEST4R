@@ -30,6 +30,30 @@ export interface Place extends Spot {
   name: string;
 }
 
+/** One of the separate maps a game has. */
+export interface Sheet {
+  id: string;
+  name: string;
+  /** The world or region it is a part of, if there are many. */
+  group?: string;
+  /** Which storey of a place with several. */
+  floor?: string;
+}
+
+/** What a game calls things, for the texts around its map. */
+export interface Words {
+  /** An example for the search. */
+  find: string;
+  /** Names for a new pin where nothing can be typed. */
+  quick: string[];
+  /** What is counted as found at 100%, in plain words. */
+  counts: string;
+  /** What to line the map up by, such as "waypoint". */
+  landmark: string;
+  /** Something that "Mark what I open" notices, such as "chest". */
+  opens: string;
+}
+
 /** What is known about one place, looked up only when it is tapped. */
 export interface More { text?: string; picture?: string }
 
@@ -63,8 +87,8 @@ export interface Watching { text: string }
 export interface MapContent {
   kinds: Kind[];
   areas: Area[];
-  /** The separate maps, such as places below the ground or on the Moon. */
-  maps?: { id: string; name: string; percent: number | null }[];
+  /** The other separate maps, such as places below the ground or on the Moon. `pins` is what is left of what there is, once somebody counted. */
+  maps?: (Sheet & { percent: number | null; pins?: [left: number, all: number] })[];
   places: Place[];
   said: Record<string, Said>;
   /** What the app marked by itself, kept apart from what the person said. */
@@ -88,4 +112,7 @@ export interface MapActions {
   setShowDone(on: boolean): void;
   add(at: Spot, name: string): void;
   remove(id: string): void;
+  /** Only where the person makes their own maps. */
+  addSheet?(name: string): void;
+  dropSheet?(): void;
 }

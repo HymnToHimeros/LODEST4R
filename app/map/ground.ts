@@ -2,9 +2,24 @@ import type { DrawGround } from "../../design/map/MapView";
 import { getPicture } from "./fetch";
 import type { Picture } from "./source";
 
+/** Faint lines, so that moving and zooming can be seen where there is no picture. */
+const paper: DrawGround = (g, lay, w, h, dots) => {
+  const step = 100 * 2 ** Math.round(-Math.log2(lay.s)) * lay.s;
+  g.save();
+  g.scale(dots, dots);
+  g.globalAlpha = 0.12;
+  g.strokeStyle = getComputedStyle(g.canvas).color;
+  g.beginPath();
+  for (let x = ((lay.x % step) + step) % step; x < w; x += step) { g.moveTo(x, 0); g.lineTo(x, h); }
+  for (let y = ((lay.y % step) + step) % step; y < h; y += step) { g.moveTo(0, y); g.lineTo(w, y); }
+  g.stroke();
+  g.restore();
+};
+
 /** Draws the map picture. Fetches only the squares in sight, in the sharpness that is needed. */
-export function groundOf(p: Picture, faint = false) {
+export function groundOf(p: Picture | undefined, faint = false) {
   return (again: () => void): DrawGround => {
+    if (!p) return faint ? () => {} : paper;
     const squares = new Map<string, HTMLImageElement | null>();
     const square = (url: string) => {
       const have = squares.get(url);

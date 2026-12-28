@@ -28,7 +28,7 @@ export function Frame({ games, at, go, account, mine = [], settings, end, look, 
           </div>
         )}
         {game && <div class="whose"><strong>{game.content.name}</strong>{account ?? <span>{game.content.account}, {game.content.server}</span>}</div>}
-        {game && pagesOf(game.content).map((p) => <Item key={p.id} to={{ game: at.game, page: p.id }} icon={p.id} name={p.name} />)}
+        {game && pagesOf(game).map((p) => <Item key={p.id} to={{ game: at.game, page: p.id }} icon={p.id} name={p.name} />)}
         <div class="low">
           {game && mine.map((p) => <Item key={p.id} to={{ game: at.game, page: p.id }} icon={p.id} name={p.name} />)}
           {settings && <Item to={{ game: at.game, page: "settings" }} icon="settings" name="Settings" />}

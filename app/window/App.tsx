@@ -63,7 +63,7 @@ export function App({ store, host }: { store: Store; host: Host }) {
   useEffect(() => void host.setLink(state.settings.link, state.settings.link ? Object.fromEntries(state.grants.map((g) => [g.keyHash, JSON.stringify(viewForApp(state, g.id))])) : {}).catch((e: Error) => store.say(e.message)), [host, store, state]);
 
   const pictures = usePictures(Object.keys(state.packs).filter((id) => state.packs[id]!.enabled), state.settings.pictures);
-  const games = openGames(store, state, now, pictures);
+  const games = openGames(store, state, now, pictures).map((g) => ({ ...g, map: Boolean(mapFor(g.pack.id)) }));
   // With one game there is nothing to choose, so the app opens right on it.
   const start: Spot = games.length === 1 ? { game: games[0]!.pack.id, page: "today" } : { page: "home" };
   const wanted = spot ?? start;

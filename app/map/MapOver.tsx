@@ -3,22 +3,28 @@ import "./map.css";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { live } from "../../design/map/live";
 import { MapView, type Phase } from "../../design/map/MapView";
-import type { Following, Lay } from "../../design/map/types";
+import type { Following, Lay, Sheet } from "../../design/map/types";
 import type { Store } from "../core/host";
 import type { AppState } from "../core/types";
 import { groundOf } from "./ground";
 import { follow, hold, mouse, useWatching } from "./look";
 import { middle } from "./place";
-import type { MapSource } from "./source";
-import { useMap } from "./useMap";
+import { autosOf, type MapSource } from "./source";
+import { useMap, useSheets } from "./useMap";
+
+interface Props { store: Store; state: AppState; accountId: string; source: MapSource; close: () => void }
 
 /** The layer over the running game. The game's own map is underneath. */
-export function MapOver({ store, state, accountId, source, close }: { store: Store; state: AppState; accountId: string; source: MapSource; close: () => void }) {
-  const [sheet, setSheet] = useState(source.sheets[0]!.id);
-  const map = useMap(store, state, accountId, source, sheet);
+export function MapOver(p: Props) {
+  const { sheets, sheet, setSheet, problem, retry } = useSheets(p.store, p.state, p.accountId, p.source);
+  return sheets && sheet ? <Over key={sheet} {...p} sheets={sheets} sheet={sheet} setSheet={setSheet} /> : <Waiting problem={problem} retry={retry} close={p.close} />;
+}
+
+function Over({ store, state, accountId, source, close, sheets, sheet, setSheet }: Props & { sheets: Sheet[]; sheet: string; setSheet: (id: string) => void }) {
+  const map = useMap(store, state, accountId, source, sheets, sheet);
   const { data, marks, change } = map;
   const [phase, setPhase] = useState<Phase>("ready");
-  const at = useMemo(() => data && live(marks.lay[sheet] ?? middle(data, innerWidth, innerHeight)), [data, sheet]);
+  const at = useMemo(() => data && live(marks.lay[sheet] ?? middle(data, innerWidth, innerHeight, map.own)), [data, sheet]);
   const ground = useMemo(() => data && groundOf(data.picture, true), [data]);
   const watching = useWatching();
 
@@ -51,12 +57,7 @@ export function MapOver({ store, state, accountId, source, close }: { store: Sto
     setPhase(p);
   };
 
-  if (!data || !at || !ground) return (
-    <Waiting>
-      {map.problem ? <>{map.problem}<button type="button" onClick={map.retry}>Try again</button></> : "Fetching the pins. The first time takes a moment."}
-      <button type="button" class="quiet" onClick={close}>Close</button>
-    </Waiting>
-  );
+  if (!data || !at || !ground) return <Waiting problem={map.problem} retry={map.retry} close={close} />;
   const ask = able && !marks.asked && !marks.auto.follow ? (on: boolean) => {
     void change({ map: "set", change: { asked: true } });
     if (on) void change({ map: "auto", which: "follow", on: true });
@@ -64,14 +65,19 @@ export function MapOver({ store, state, accountId, source, close }: { store: Sto
   return (
     <>
       <MapView key={sheet} over content={map.content} act={map.act} live={at} close={close} shortcut={state.settings.hotkeys.map}
-        sheets={source.sheets} sheet={sheet} setSheet={setSheet} more={map.more} picture={map.picture} canType={false} watch={step} ground={ground}
-        autos={look ? ["follow", "collect"] : []} following={follows ? how : undefined} watching={watching} ask={ask} mouse={mouse} hold={hold} />
+        sheets={sheets} sheet={sheet} setSheet={setSheet} words={source.words} more={map.more} picture={map.picture} canType={false} watch={step} ground={ground}
+        autos={autosOf(look)} following={follows ? how : undefined} watching={watching} ask={ask} mouse={mouse} hold={hold} />
       {trouble && follows && <p class="map-trouble" role="status">{trouble}</p>}
     </>
   );
 }
 
-function Waiting({ children }: { children: preact.ComponentChildren }) {
+function Waiting({ problem, retry, close }: { problem: string; retry: () => void; close: () => void }) {
   useEffect(() => { hold(true); return () => hold(false); }, []);
-  return <div class="map-wait" role="status">{children}</div>;
+  return (
+    <div class="map-wait" role="status">
+      {problem ? <>{problem}<button type="button" onClick={retry}>Try again</button></> : "Fetching the pins. The first time takes a moment."}
+      <button type="button" class="quiet" onClick={close}>Close</button>
+    </div>
+  );
 }

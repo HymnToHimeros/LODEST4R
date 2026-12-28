@@ -30,6 +30,10 @@
 
 /* What floats over the map */
 .map-bar, .map-card, .map-panel, .map-note, .map-size { background: color-mix(in srgb, var(--bg) 93%, transparent); border: 1px solid var(--hair-2); }
+.map-floors { position: absolute; z-index: 4; right: 74px; top: 18px; display: flex; flex-wrap: wrap; justify-content: end; gap: 4px; max-width: calc(100% - 460px); padding: 4px; border-radius: 28px; background: color-mix(in srgb, var(--bg) 93%, transparent); border: 1px solid var(--hair-2); }
+.over-game .map-floors { right: 18px; }
+.map-view .map-floors button { border-color: transparent; padding: 8px 14px; }
+.map-view .map-floors button[aria-pressed="true"] { border-color: var(--metal); }
 .map-bar { position: absolute; z-index: 5; left: 50%; bottom: 18px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 20px); display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; padding: 9px; border-radius: 32px; }
 .map-bar p { padding: 0 12px; }
 .map-bar p span { margin-left: 12px; }
@@ -88,5 +92,6 @@ p.map-state { position: absolute; z-index: 5; left: 50%; top: 18px; transform: t
   .map-view .map-bar button { padding-inline: 13px; font-size: 14px; }
   .map-panel { left: 8px; width: calc(100% - 16px); top: auto; bottom: 166px; max-height: calc(100% - 236px); }
   .map-note { bottom: 172px; }
+  .map-floors { top: 10px; left: 10px; right: 70px; justify-content: start; max-width: none; }
     .map-size { top: 10px; right: 10px; }
 }

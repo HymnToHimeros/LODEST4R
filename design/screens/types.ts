@@ -356,4 +356,4 @@ export interface Actions {
   dropPiece?(id: string): void;
 }
 
-export interface Game { skin: Skin; content: GameContent; act: Actions }
+export interface Game { skin: Skin; content: GameContent; act: Actions; /** There is a map to explore. */ map?: boolean }

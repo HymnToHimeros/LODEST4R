@@ -14,6 +14,7 @@ export interface Step { word: string; step: "beside" | "nowhere" | "left" }
 /** The map picture as one piece, so that the screen can be compared with it. */
 async function fetchWhole(d: MapData, look: Look) {
   const p = d.picture;
+  if (!p) throw new Error("There is no map picture to compare the screen with.");
   const halved = Math.min(look.halved, p.halvings);
   const unit = 2 ** halved;
   const [width, height] = [Math.ceil(p.width / unit), Math.ceil(p.height / unit)];
@@ -25,7 +26,15 @@ async function fetchWhole(d: MapData, look: Look) {
   await invoke("look_map", { whole: { id: squares[0]!.name, squares, tile: p.tile, width, height, unit, x: p.x, y: p.y } });
 }
 
-export const nameOf = (url: string) => new URL(url).pathname.toLowerCase().replace(/[^a-z0-9.]+/g, "-").slice(-110).replace(/^[-.]+/, "");
+/** A name for the copy on this PC. A minus sign or a question in the address would get lost in it, so then a number made from the whole address stands in front. */
+export const nameOf = (url: string) => {
+  const { pathname, search } = new URL(url);
+  const plain = pathname.toLowerCase().replace(/[^a-z0-9.]+/g, "-").slice(-100).replace(/^[-.]+/, "");
+  if (!search && !/[/_]-\d/.test(pathname)) return plain;
+  let n = 7;
+  for (const c of url) n = (Math.imul(n, 31) + c.codePointAt(0)!) >>> 0;
+  return `${n.toString(36)}-${plain}`;
+};
 
 /** Runs `job` until the returned function is called, however early that is. */
 function whileOn(job: (gone: () => boolean, onEnd: (f: () => void) => void) => Promise<void>, failed: (e: string) => void) {

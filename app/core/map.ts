@@ -16,6 +16,10 @@ export interface MapMarks {
   asked?: boolean;
   /** Extras that look at the screen. */
   auto: { follow: boolean; collect: boolean };
+  /** The map that was open last. */
+  last?: string;
+  /** Maps the person named themselves, for a game nobody offers any for. */
+  sheets?: { id: string; name: string }[];
   /** How the pins last lay over the game, by map. */
   lay: Record<string, MapLay>;
   /** What is left and how much there is, by area and kind. For the backlog. */
@@ -37,7 +41,9 @@ export type MapChange =
   | { map: "add"; pin: MapMarks["own"][number] }
   | { map: "remove"; id: string }
   | { map: "kind"; id: string; on: boolean }
-  | { map: "set"; change: Partial<Pick<MapMarks, "assume" | "showFound" | "asked">> }
+  | { map: "set"; change: Partial<Pick<MapMarks, "assume" | "showFound" | "asked" | "last">> }
+  | { map: "sheet"; id: string; name: string }
+  | { map: "dropSheet"; id: string }
   | { map: "auto"; which: keyof MapMarks["auto"]; on: boolean }
   | { map: "lay"; sheet: string; lay: MapLay }
   | { map: "left"; left: MapMarks["left"] };
@@ -66,6 +72,13 @@ export function changeMap(old: MapMarks | undefined, c: MapChange): MapMarks {
     }
     case "kind": return { ...m, kinds: { ...m.kinds, [c.id]: c.on } };
     case "set": return { ...m, ...c.change };
+    case "sheet": return { ...m, sheets: [...(m.sheets ?? []).filter((x) => x.id !== c.id), { id: c.id, name: c.name }] };
+    case "dropSheet": {
+      // Its pins go with it, and what was said about them.
+      const gone = new Set(m.own.filter((p) => p.sheet === c.id).map((p) => p.id));
+      const { [c.id]: _, ...lay } = m.lay;
+      return { ...m, lay, own: m.own.filter((p) => !gone.has(p.id)), said: Object.fromEntries(Object.entries(m.said).filter(([id]) => !gone.has(id))), sheets: (m.sheets ?? []).filter((x) => x.id !== c.id), ...(m.last === c.id && { last: undefined }) };
+    }
     case "auto": return { ...m, auto: { ...m.auto, [c.which]: c.on } };
     case "lay": return { ...m, lay: { ...m.lay, [c.sheet]: c.lay } };
     case "left": return { ...m, left: { ...m.left, ...c.left }, counted: COUNTED };

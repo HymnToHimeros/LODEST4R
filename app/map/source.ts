@@ -1,4 +1,4 @@
-import type { Area, Kind, More, Place } from "../../design/map/types";
+import type { Area, Auto, Kind, More, Place, Sheet, Words } from "../../design/map/types";
 
 /** Gets a text from the web, or the copy on this PC if it is younger than `days`. */
 export type Get = (name: string, url: string, days: number) => Promise<string>;
@@ -28,7 +28,8 @@ export interface MapData {
   kinds: (Kind & { /** Shown until the person chooses otherwise. */ first?: boolean })[];
   areas: MapArea[];
   places: Place[];
-  picture: Picture;
+  /** Left out where nobody offers one. Pins then lie on an empty sheet inside the app, and on the game's own map over the game. */
+  picture?: Picture;
 }
 
 /** Shares of the screen's width and height. */
@@ -44,7 +45,8 @@ export interface Look {
   part: Part;
   smallest: number;
   largest: number;
-  signs: {
+  /** Left out where nothing can be read off the screen. */
+  signs?: {
     /** The names of kinds, as the game writes them beside something that can be opened, and where. */
     words: string[];
     part: Part;
@@ -55,14 +57,23 @@ export interface Look {
   };
 }
 
+export const autosOf = (look?: Look): Auto[] => (look ? ["follow", ...(look.signs ? ["collect" as const] : [])] : []);
+
 export interface MapSource {
   look?: Look;
   packId: string;
-  /** For messages. */
-  website: string;
-  sheets: { id: string; name: string }[];
+  /** For messages. Left out if there is no website, and every pin is the person's own. */
+  website?: string;
+  /** How sure the pins are, if that needs saying. */
+  note?: string;
+  /** The game's own words for the texts around the map. */
+  words?: Partial<Words>;
+  /** Every separate map. A game that adds some often is asked each time. Without a website this is the first one, and the person adds more. */
+  sheets: Sheet[] | ((get: Get) => Promise<Sheet[]>);
   load(get: Get, sheet: string): Promise<MapData>;
-  more(get: Get, sheet: string, place: Place): Promise<More>;
+  more?(get: Get, sheet: string, place: Place): Promise<More>;
+  /** Fetching one map is cheap enough to count all of them, so the list of maps can say what is left on each. */
+  countsAll?: true;
 }
 
 const modules = import.meta.glob<MapSource>("../../connections/*/map.ts", { eager: true, import: "default" });

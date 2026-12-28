@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { isDone, marker } from "../../design/map/marks";
-import type { Area, Kind, MapActions, MapContent, Place } from "../../design/map/types";
+import { fullName, isDone, marker } from "../../design/map/marks";
+import type { Area, Kind, MapActions, MapContent, Place, Sheet } from "../../design/map/types";
 import type { Store } from "../core/host";
-import { noMarks, type MapChange, type MapSaid } from "../core/map";
+import { noMarks, type MapChange, type MapMarks, type MapSaid } from "../core/map";
 import type { AppState } from "../core/types";
 import { getPicture, getText } from "./fetch";
 import { load } from "./loaded";
@@ -38,6 +38,26 @@ export function percents(areas: MapData["areas"], known: Known[]): Area[] {
   return [...done.values()];
 }
 
+/** What is left and how much there is, by area and kind. */
+export function leftOf(data: MapData, c: Parameters<typeof marker>[0]): MapMarks["left"] {
+  const mark = marker(c);
+  const counts = new Map(data.kinds.filter((k) => k.counts).map((k) => [k.id, k.name]));
+  const left: MapMarks["left"] = Object.fromEntries(data.areas.filter((a) => !a.spot).map((a) => [a.name, {}]));
+  const byId = new Map(data.areas.map((a) => [a.id, a]));
+  for (const p of data.places) {
+    const kind = counts.get(p.kind);
+    if (!kind) continue;
+    const done = isDone(mark(p));
+    // Each area for itself, and once more for the region it is a part of.
+    for (let a = byId.get(p.area); a; a = a.parent ? byId.get(a.parent) : undefined) {
+      const n = (left[a.name]![kind] ??= [0, 0]);
+      n[1]++;
+      if (!done) n[0]++;
+    }
+  }
+  return left;
+}
+
 /** The same thing as before if nothing in it changed. Saving anything reads everything anew, and sorting all pins again is slow. */
 function useSame<T>(value: T): T {
   const kept = useRef(value);
@@ -45,7 +65,27 @@ function useSame<T>(value: T): T {
   return kept.current;
 }
 
-export function useMap(store: Store, state: AppState, accountId: string, source: MapSource, sheet: string) {
+/** Every separate map of the game, and the one that was open last. */
+export function useSheets(store: Store, state: AppState, accountId: string, source: MapSource) {
+  const { sheets: given } = source;
+  const [asked, setAsked] = useState<Sheet[] | null>(null);
+  const [problem, setProblem] = useState("");
+  const [tries, again] = useState(0);
+  useEffect(() => {
+    if (Array.isArray(given)) return;
+    let here = true;
+    setProblem("");
+    given(getText).then((s) => here && setAsked(s), (e: Error) => here && setProblem(e.message));
+    return () => { here = false; };
+  }, [given, tries]);
+  const marks = state.data[accountId]?.map;
+  const mine = useSame(marks?.sheets);
+  const sheets = useMemo(() => { const all = Array.isArray(given) ? given : asked; return all && [...all, ...(mine ?? [])]; }, [given, asked, mine]);
+  const setSheet = useCallback((last: string) => void store.do({ do: "map", accountId, change: { map: "set", change: { last } } }), [store, accountId]);
+  return { sheets, sheet: sheets?.find((s) => s.id === marks?.last)?.id ?? sheets?.[0]?.id, setSheet, problem, retry: () => again(tries + 1) };
+}
+
+export function useMap(store: Store, state: AppState, accountId: string, source: MapSource, sheets: Sheet[], sheet: string) {
   const [data, setData] = useState<MapData | null>(null);
   const [problem, setProblem] = useState("");
   const [tries, again] = useState(0);
@@ -62,6 +102,7 @@ export function useMap(store: Store, state: AppState, accountId: string, source:
   const all = { ...noMarks(), ...marks };
   const [mSaid, mOwn, mKinds, mSeen, mAuto] = [useSame(all.said), useSame(all.own), useSame(all.kinds), useSame(all.seen), useSame(all.auto)];
   const m = useMemo(() => ({ ...all, said: mSaid, own: mOwn, kinds: mKinds, seen: mSeen, auto: mAuto }), [mSaid, mOwn, mKinds, mSeen, mAuto, all.assume, all.showFound, all.asked]);
+  const mLeft = useSame(all.left);
   const [before, setBefore] = useState<Record<string, MapSaid | null> | null>(null);
   useEffect(() => {
     if (!before) return;
@@ -70,11 +111,19 @@ export function useMap(store: Store, state: AppState, accountId: string, source:
   }, [before]);
 
   const known = useSame(saved?.about.areas);
-  const kinds = useMemo(() => (data ? [...data.kinds, OWN] : []), [data]);
+  // Where every pin is the person's own, those are all there is to line the map up by.
+  const kinds = useMemo(() => (data ? [...data.kinds, source.website ? OWN : { ...OWN, landmark: true }] : []), [data, source]);
   const own = useMemo<Place[]>(() => m.own.filter((p) => p.sheet === sheet).map((p) => ({ id: p.id, x: p.x, y: p.y, name: p.name, kind: OWN.id, area: "" })), [m.own, sheet]);
   const places = useMemo(() => (data ? [...data.places, ...own] : []), [data, own]);
   const areas = useMemo(() => percents(data?.areas ?? [], known ?? []), [data, known]);
-  const maps = useMemo(() => percents(source.sheets.map((s) => ({ id: s.id, name: s.name })), known ?? []).filter((s) => s.id !== sheet), [source, sheet, known]);
+  const maps = useMemo(() => {
+    const percent = new Map(percents(sheets.map((s) => ({ id: s.id, name: fullName(s) })), known ?? []).map((s) => [s.id, s.percent]));
+    return sheets.map((s) => {
+      const counted = Object.values(mLeft[fullName(s)] ?? {});
+      const sum = (n: 0 | 1) => counted.reduce((all, k) => all + k[n], 0);
+      return { ...s, percent: percent.get(s.id) ?? null, ...(mLeft[fullName(s)] && { pins: [sum(0), sum(1)] as [number, number] }) };
+    });
+  }, [sheets, known, mLeft]);
   const seen = useMemo(() => new Set(m.seen), [m.seen]);
   const hidden = useMemo(() => new Set((data?.kinds ?? []).filter((k) => !(m.kinds[k.id] ?? k.first)).map((k) => k.id).concat(m.kinds.own === false ? ["own"] : [])), [data, m.kinds]);
   const content = useMemo<MapContent>(() => ({ kinds, areas, maps, places, said: m.said, seen, auto: m.auto, assume: m.assume, hidden, showDone: m.showFound }), [kinds, areas, maps, places, m, seen, hidden]);
@@ -91,7 +140,11 @@ export function useMap(store: Store, state: AppState, accountId: string, source:
     hide: (id, off) => void change({ map: "kind", id, on: !off }),
     add: (at, name) => void change({ map: "add", pin: { ...at, id: `own-${Date.now()}`, sheet, name } }),
     remove: (id) => void change({ map: "remove", id }),
-  }), [m.said, before, areas, change, store, accountId, sheet]);
+    ...(!source.website && {
+      addSheet: (name: string) => { const id = `own-map-${Date.now()}`; void change({ map: "sheet", id, name }); void change({ map: "set", change: { last: id } }); },
+      ...(sheets[0]?.id !== sheet && { dropSheet: () => void change({ map: "dropSheet", id: sheet }) }),
+    }),
+  }), [m.said, before, areas, change, store, accountId, source, sheets, sheet]);
 
   const old = useRef(all.left);
   old.current = all.left;
@@ -99,26 +152,37 @@ export function useMap(store: Store, state: AppState, accountId: string, source:
   useEffect(() => {
     if (!data) return;
     const t = setTimeout(() => {
-      const mark = marker(content);
-      const counts = new Map(data.kinds.filter((k) => k.counts).map((k) => [k.id, k.name]));
-      const left: Record<string, Record<string, [number, number]>> = Object.fromEntries(data.areas.filter((a) => !a.spot).map((a) => [a.name, {}]));
-      const byId = new Map(data.areas.map((a) => [a.id, a]));
-      for (const p of data.places) {
-        const kind = counts.get(p.kind);
-        if (!kind) continue;
-        const done = isDone(mark(p));
-        // Each area for itself, and once more for the region it is a part of.
-        for (let a = byId.get(p.area); a; a = a.parent ? byId.get(a.parent) : undefined) {
-          const n = (left[a.name]![kind] ??= [0, 0]);
-          n[1]++;
-          if (!done) n[0]++;
-        }
-      }
+      const left = leftOf(data, content);
       if (Object.entries(left).some(([a, l]) => JSON.stringify(l) !== JSON.stringify(old.current[a]))) void change({ map: "left", left });
     }, 1500);
     return () => clearTimeout(t);
   }, [data, content.areas, content.said, content.seen, content.assume, change]);
 
-  const more = useCallback((p: Place) => source.more(getText, sheet, p), [source, sheet]);
-  return { data, problem, retry: () => again(tries + 1), content, act, change, more, picture: getPicture, marks: { ...m, lay: all.lay } };
+  const more = useMemo(() => source.more && ((p: Place) => source.more!(getText, sheet, p)), [source, sheet]);
+  return { data, own, problem, retry: () => again(tries + 1), content, act, change, more, picture: getPicture, marks: { ...m, lay: all.lay } };
+}
+
+/** Counts the maps nobody has opened yet, one after the other, so that the list of maps can say what is on each. */
+export function useCounts(store: Store, accountId: string, source: MapSource, sheets: Sheet[]) {
+  useEffect(() => {
+    if (!source.countsAll) return;
+    let here = true;
+    const marks = () => ({ ...noMarks(), ...store.state.data[accountId]?.map });
+    void (async () => {
+      let found: MapMarks["left"] = {};
+      const save = () => { if (Object.keys(found).length) void store.do({ do: "map", accountId, change: { map: "left", left: found } }); found = {}; };
+      for (const s of sheets) {
+        if (!here) break;
+        if (marks().left[fullName(s)]) continue;
+        // One that can't be fetched is simply not counted this time.
+        const data = await source.load(getText, s.id).catch(() => null);
+        const m = marks();
+        if (data) Object.assign(found, leftOf(data, { said: m.said, seen: new Set(m.seen), assume: false, areas: [], kinds: data.kinds }));
+        if (Object.keys(found).length >= 12) save();
+        await new Promise((r) => setTimeout(r, 300));
+      }
+      save();
+    })();
+    return () => { here = false; };
+  }, [store, accountId, source, sheets]);
 }

@@ -1,4 +1,4 @@
-import type { MapContent, Mark, Place } from "./types";
+import type { MapContent, Mark, Place, Sheet } from "./types";
 
 /** What the person said always wins, then what the app saw, then what the area's percentage suggests. */
 export function marker(c: Pick<MapContent, "said" | "seen" | "areas" | "kinds" | "assume">): (p: Place) => Mark {
@@ -12,5 +12,7 @@ export function marker(c: Pick<MapContent, "said" | "seen" | "areas" | "kinds" |
     return c.assume && full.has(p.area) && (p.near ?? []).every((a) => full.has(a)) && counts.has(p.kind) ? "assumed" : "open";
   };
 }
+
+export const fullName = (s: Pick<Sheet, "name" | "floor">) => (s.floor ? `${s.name}, ${s.floor}` : s.name);
 
 export const isDone = (m: Mark) => m === "found" || m === "seen" || m === "assumed";
