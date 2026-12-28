@@ -113,7 +113,7 @@ async function draw(paper: HTMLCanvasElement, game: Game, p: Person, who: string
     if (s.score) text(s.score, bx + cw - 18, by + 42, 28, { font: k.display, color: k.metalA, align: "right" });
     s.subs.slice(0, 4).forEach((sub, n) => {
       const sx = bx + 18 + (n % 2) * (cw / 2 + 4), sy = by + 107 + Math.floor(n / 2) * 30, at = sub.lastIndexOf(" ");
-      const on = s.counts?.[n], half = cw / 2 - 40 + 18;
+      const on = s.counts?.[n], half = cw / 2 - 40;
       const taken = text(sub.slice(at + 1), sx + half, sy, 20, { weight: 700, color: on ? k.metalA : k.ink, align: "right" });
       text(sub.slice(0, at), sx, sy, 20, { color: on ? k.ink : k.soft, most: half - taken - 10 });
     });

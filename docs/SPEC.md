@@ -115,6 +115,17 @@ None of it has met a real account or a running game.
 - **Exploration without percentages:** the map keeps which region an area belongs to (`MapMarks.within`), so marks alone can say how far a region is. `collection.finds` now also covers Star Rail, Wuthering Waves and Endfield.
 - **Not built, and why:** Silver Palace's pull history straight from its link, because the link seems to work only once and the game's own page uses it up. "Follow my map" and "Mark what I open" outside Genshin, because no real pictures of the other games' maps were there to try them on. Endfield's whole inventory, because SKPORT lists it without names or levels.
 
+### Step 7: new ideas for 1.0 (built 28 December 2026)
+None of it has met a real account or a running game.
+
+- **I have 20 minutes** (`app/core/route.ts`): what could be done now in every game, with its worth and length, put together so that it fits the time. What is lost soonest comes first, and the start of each game counts. Lengths are in the game file (`time`, rule of thumb, our own guesses) until the person has done a thing with LODEST4R; then their own time is used.
+- **Journal** (`journal.ts`, `app/ui/playing.ts`): time comes only from which window is in front, looked at every 20 seconds. What a session brought is the difference between before and after, settled once the websites have caught up. Play time is estimated.
+- **Savings log** (`savings.ts`, `AccountData.log` and `purse`): pulls earned, spent and left each month. Three sources, best first: typed in, the game's own monthly record (Genshin, Star Rail and Zenless, connection "Monthly savings record", off by default), and worked out from savings and pulls. The addresses of the monthly records come from genshin.py 1.7.32 and were never tried with a login. For Wuthering Waves, Endfield and Silver Palace no such record was found, so they are worked out or typed.
+- **Your sky** (`design/screens/whole/night.ts`): every pull of the highest rarity is a star. Without a history, the characters owned stand in, and the page says so.
+- **Rehearse** (`rehearse.ts`): pretend pulls with the same odds as the counter. Nothing is saved. Only the highest rarity is drawn.
+- **Character cards**, **search everything** and **one calendar**: see PAGES.md.
+- **On Windows:** finished pictures go to `Pictures\LODEST4R` and never replace one that is there. The wallpaper only changes when the person presses the button.
+
 ### 3.6 Feature declarations
 - A pack lists each feature as supported, manual only, or absent. The app shows only supported and manual ones.
 - The core must not assume HoYoLAB, one stamina type, a fixed refill rate, one daily reset, a 50/50 rule, one pity counter or one pull currency. Packs define all of these, including several counters at once: Endfield's limited character banners count to 80 and to 120, and the free ten-pull counts toward neither. A pack can also define several stamina pools: Silver Palace has two, Vitality and Free Time.

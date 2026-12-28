@@ -75,7 +75,7 @@ describe("the search", () => {
   it("finds by any part of a name, the closest first, and knows the way there", async () => {
     const { store, games } = await open();
     actionsFor(store, pack, id).addPerson({ name: "Raiden Shogun", level: 90, rank: 0, rarity: 5 });
-    await vi.waitFor(() => expect(store.state.data[id]!.roster).not.toEqual([]));
+    await vi.waitFor(() => expect(games()[0]!.content.roster!.people.length).toBe(1));
     const all = everything(games(), [{ id: "savings", name: "Savings" }]);
     expect(search(all, "shog")[0]).toMatchObject({ name: "Raiden Shogun", page: "people" });
     expect(search(all, "  sàvings ")[0]).toMatchObject({ page: "savings" });

@@ -29,4 +29,6 @@ The numbers and names the app needs, as plain data. No code and no images. Looke
 
 Not in here: Anomaly Arbitration has no timer of its own, because it follows versions. HoYoLAB shows its end. Departure Warp has no counter either, because it can be done only once.
 
+`time` says how many minutes things usually take, for "I have 20 minutes". These are our own guesses, a rule of thumb, until the app has seen how long the person takes. "Monthly savings record" reads the game's own monthly page. Its address and fields come from genshin.py 1.7.32 and were never tried with a real login.
+
 Honkai: Star Rail belongs to HoYoverse. This is free, non-commercial and unofficial.

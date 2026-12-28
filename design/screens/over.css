@@ -13,18 +13,17 @@
 .strip .run .star { position: absolute; top: 50%; left: calc(var(--at) * 100%); translate: -50% -50%; width: 15px; height: 15px; fill: var(--metal-a); } [data-style="porcelain"] .strip .run .star { fill: var(--metal-b); }
 
 /* The cards */
-.over > .cards { position: absolute; top: 74px; right: 18px; width: 270px; display: grid; gap: 10px; }
-.float { padding: 16px 20px 18px; font-size: 16px; background: var(--glass); border: 1px solid var(--hair-2); border-radius: 12px; }
-.overlay .card { position: absolute; width: 264px; max-width: 47%; }
-:is(.overlay, .over-stage) .float h2 { font-size: 20px; }
-.float .energy { display: flex; align-items: center; gap: 16px; } .float .energy + .energy { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--hair); }
-.float .dial { width: 74px; } .float .dial .ticks { display: none; } .float .dial .arc { stroke-width: 7; } .float .dial .track { stroke-width: 3; } .float .dial .mark { transform: rotate(calc(var(--at) * 360deg)) translateY(-88px) rotate(calc(var(--at) * -360deg)) scale(1.9); }
-:is(.overlay, .over-stage) .float .energy h2 { font: 500 16px/1.2 var(--text); color: var(--soft); } :is(.overlay, .over-stage) .float .energy h2 b { display: block; font: 400 30px/1.05 var(--display); } .float .energy h2 i { font-style: normal; font-size: .55em; color: var(--soft); }
-.float .energy-text > p { color: var(--soft); font-size: 15px; }
-.float .rows { margin-top: 4px; } .float .rows li { flex-wrap: nowrap; padding: 6px 0; } .float .rows .line { display: none; } .float .rows span { color: var(--soft); }
+.over > .cards { position: absolute; top: 74px; right: 18px; width: 290px; display: grid; gap: 14px; }
+.float { padding: 20px 24px 22px; font-size: 16px; background: var(--glass); border: 1px solid var(--hair-2); border-radius: 12px; }
+.overlay .card { position: absolute; width: 290px; max-width: 47%; }
+:is(.overlay, .over-stage) .float h2 { font-size: 21px; }
+.small-clock { display: flex; align-items: center; gap: 18px; } .small-clock + .small-clock { margin-top: 16px; }
+.float .dial { flex: none; width: 92px; } .float .dial .ticks { display: none; } .float .dial .arc { stroke-width: 6; } .float .dial .track { stroke-width: 3; } .float .dial .mark { transform: rotate(calc(var(--at) * 360deg)) translateY(-88px) rotate(calc(var(--at) * -360deg)) scale(1.7); }
+:is(.overlay, .over-stage) .float .dial-text > b { font: 400 34px/1 var(--display) !important; } :is(.overlay, .over-stage) .float .dial-text > b.long { font-size: 25px !important; }
+:is(.overlay, .over-stage) .float .small-clock h2 { display: flex; align-items: center; gap: 8px; font-size: 19px; } .small-clock p { margin-top: 5px; color: var(--soft); }
+.next { margin-top: 12px !important; display: grid; gap: 9px; } .next li { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; color: var(--soft); } .next b { flex: none; font: 400 18px/1.1 var(--display); }
 .todo { margin-top: 10px !important; display: grid; gap: 7px; } .todo li { display: flex; justify-content: space-between; gap: 10px; } .todo li:not(.rest) { padding-inline-start: 20px; position: relative; }
 .todo li:not(.rest)::before { content: ""; position: absolute; left: 0; top: .4em; width: 10px; height: 10px; border: 1.5px solid var(--metal); border-radius: 3px; corner-shape: scoop; } .todo .rest { color: var(--soft); }
-.float .line { margin-block: 20px 12px; }
 .moving .card { cursor: grab; touch-action: none; user-select: none; border-color: var(--metal); }
 .overlay > .close { position: absolute; bottom: 22px; left: 50%; translate: -50% 0; z-index: 2; }
 
@@ -55,7 +54,7 @@
 
 @container overlay (max-width: 600px) {
   .strip { gap: 0 14px; } .strip .more { display: none; }
-  .overlay .card.float { padding: 10px 12px; font-size: 14px; } .overlay .float .energy { gap: 10px; } .overlay .float .dial { width: 48px; } .overlay .float .dial .glyph { --size: 18px !important; } .overlay .float .energy h2 b { font-size: 22px !important; } .overlay .float .energy-text > p { font-size: 13px; }
-  :is(.float .rows span, .todo li) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .overlay .todo li { display: block; } .todo b { margin-inline-start: 6px; }
+  .overlay .card.float { padding: 10px 12px; font-size: 14px; } .overlay .small-clock { gap: 10px; } .overlay .float .dial { width: 56px; } .overlay .float .dial-text > b { font-size: 21px !important; } .overlay .float .small-clock h2 { font-size: 15px; } .small-clock p { font-size: 13px; }
+  :is(.next span, .todo li) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .overlay .todo li { display: block; } .todo b { margin-inline-start: 6px; }
 }
 @container app (max-width: 760px) { .over-stage .strip { gap: 0 14px; } .over-stage .strip .more { display: none; } .over > .cards { right: 10px; top: 66px; width: 236px; } }

@@ -25,4 +25,6 @@ The numbers and names the app needs, as plain data. No code and no images. Looke
 
 Stygian Onslaught has no timer of its own, because it follows versions. HoYoLAB shows its end.
 
+`time` says how many minutes things usually take, for "I have 20 minutes". These are our own guesses, a rule of thumb, until the app has seen how long the person takes. "Monthly savings record" reads the game's own monthly page. Its address and fields come from genshin.py 1.7.32 and were never tried with a real login.
+
 Genshin Impact belongs to HoYoverse. This is free, non-commercial and unofficial.

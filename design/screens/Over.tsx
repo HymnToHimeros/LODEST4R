@@ -1,8 +1,7 @@
+import type { ComponentChildren } from "preact";
 import { Star } from "./Orbit";
 import { Glyph } from "./parts";
 import { PrintCard } from "./Prints";
-import { Pity } from "./Pulls";
-import { Energy, Timers } from "./Today";
 import type { Game } from "./types";
 
 /** The thin bar on top of the running game. */
@@ -20,10 +19,16 @@ export function Strip({ game }: { game: Game }) {
   );
 }
 
+/** One number on the game's own clock, small enough to float. */
+function Small({ game, at, of, now, name, note }: { game: Game; at: number; of?: string; now: ComponentChildren; name: string; note: ComponentChildren }) {
+  const { Dial } = game.skin;
+  return <div class="small-clock"><Dial share={Math.min(1, at)}><b class={String(now).length > 3 ? "long" : ""}>{now}</b></Dial><div><h2><Glyph game={game} of={of} size={22} />{name}</h2><p>{note}</p></div></div>;
+}
+
 /** The cards. Each one is only its contents, so whoever shows it decides where it goes. */
 export const FLOATS = {
-  stamina: ({ game }: { game: Game }) => <>{game.content.energies.map((e) => <Energy key={e.id} game={game} energy={e} small />)}</>,
-  resets: ({ game }: { game: Game }) => <><h2>Resets</h2><Timers game={game} /></>,
+  stamina: ({ game }: { game: Game }) => <>{game.content.energies.map((e) => <Small key={e.id} game={game} at={(e.now ?? 0) / e.cap} of={e.id} now={e.now ?? "–"} name={e.short} note={e.now === null ? "Not known yet" : e.full ? <>Full in <b>{e.full}</b></> : e.now < e.cap ? "Not filling yet" : <b>Full</b>} />)}</>,
+  resets: ({ game }: { game: Game }) => <><h2>Resets</h2><ul class="next">{game.content.timers.map((t) => <li key={t.name}><span>{t.name}</span><b>{t.left}</b></li>)}</ul></>,
   checklist: ({ game }: { game: Game }) => {
     const open = game.content.lists.flatMap((l) => l.items).filter((i) => (i.done ?? 0) < (i.times ?? 1));
     return (
@@ -39,7 +44,7 @@ export const FLOATS = {
   },
   pulls: ({ game }: { game: Game }) => {
     const b = game.content.pulls?.banners[0];
-    return b ? <><h2>{b.name}</h2><Pity game={game} banner={b} /><p><b>{b.since}</b> of {b.hard}</p></> : null;
+    return b ? <Small game={game} at={b.since / b.hard} of={b.pays[0]?.id} now={b.since} name={b.name} note={b.soft !== undefined && b.since < b.soft ? <>Better odds from <b>{b.soft}</b></> : <>Certain at <b>{b.hard}</b></>} /> : null;
   },
   print: PrintCard,
 };

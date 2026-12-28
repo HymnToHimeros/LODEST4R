@@ -4,14 +4,18 @@ const OWN = ["Zenless", "Silver Palace"];
 
 export async function checkMaps({ main, shot, check, wait }) {
   await main.click(".rail .low");
-  await main.click(".tabs button:has-text('Games')");
+  await main.click(".parts button:has-text('Games')");
   for (const game of [...FETCHED, ...OWN]) {
     const add = main.locator(".shelf .connection", { hasText: game }).getByText("Add");
     if (await add.count()) { await add.click(); await wait(500); }
   }
   const open = async (game) => {
     await main.click(`.switcher button[title*='${game}']`);
-    await main.click(".pages button:has-text('Explore')");
+    // A game with more than a map keeps it behind World.
+    if (await main.locator(".pages button:has-text('World')").count()) {
+      await main.click(".pages button:has-text('World')");
+      await main.click(".gates button:has-text('Explore')");
+    } else await main.click(".pages button:has-text('Explore')");
     return main.waitForSelector(".map-bar", { timeout: 90000 }).then(() => true, () => false);
   };
   const left = async () => Number((await main.locator(".map-bar p b").first().innerText()).replace(/\D/g, ""));

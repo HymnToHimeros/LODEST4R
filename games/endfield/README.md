@@ -48,4 +48,6 @@ The same connection also reads what each machine draws and how big it is (77 mac
 - **What goals need** leaves out the steps that let an operator wear better gear. Somebody standing right at a level limit is counted as not promoted yet.
 - **Where to get an Essence** is every place where all three wanted things can come up.
 
+`time` says how many minutes things usually take, for "I have 20 minutes". These are our own guesses, a rule of thumb, until the app has seen how long the person takes. No monthly record of the game's own was found, so the savings log is worked out or typed in.
+
 Arknights: Endfield belongs to Hypergryph and is published worldwide by Gryphline. This is free, non-commercial and unofficial.

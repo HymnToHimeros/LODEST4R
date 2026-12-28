@@ -47,4 +47,6 @@ Nobody has tried any of this with a real account yet. Every address answered wit
 
 Not in here yet: Annihilation Simulacrum and Threshold Simulation (no fixed dates, and no known highest score), Backup Battery.
 
+`time` says how many minutes things usually take, for "I have 20 minutes". These are our own guesses, a rule of thumb, until the app has seen how long the person takes. "Monthly savings record" reads the game's own monthly page. Its address and fields come from genshin.py 1.7.32 and were never tried with a real login.
+
 Zenless Zone Zero belongs to HoYoverse. This is free, non-commercial and unofficial.

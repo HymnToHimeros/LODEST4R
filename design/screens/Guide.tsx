@@ -1,4 +1,5 @@
 import { useContext, useState } from "preact/hooks";
+import { move } from "./move";
 import { Head, useKept, type PageProps } from "./parts";
 import { ToolsHere } from "./Prints";
 import type { Game, GuideView } from "./types";
@@ -49,30 +50,31 @@ export function Guide({ game, offer }: PageProps) {
   const at = g.topics.find((t) => t.id === topic) ?? g.topics[0]!;
   const hits = search(g.topics, find);
   const drop = (id: string) => game.act.drop?.("notes", id);
+  const topics = [...g.topics.map((t) => ({ id: t.id, name: t.name })), { id: "others", name: "Good guides by others" }, { id: "mine", name: "Write your own" }];
+  const here = topics.some((t) => t.id === topic) ? topic : at.id;
   return (
     <>
-      <Head title={g.name}>
-        <input type="search" class="guide-find" aria-label="Search the guide" placeholder="Search the guide" value={find} onInput={(e) => setFind(e.currentTarget.value)} />
-        {!plain(find) && <div class="chips" role="group" aria-label="Topic">{g.topics.map((t) => <button key={t.id} type="button" aria-pressed={t === at} onClick={() => show(t.id)}>{t.name}</button>)}</div>}
-      </Head>
+      <Head title={g.name}><input type="search" class="find" aria-label="Search the guide" placeholder="Search the guide" value={find} onInput={(e) => setFind(e.currentTarget.value)} /></Head>
       {offer}
-      {plain(find) ? <><p class="note" role="status">{hits.length ? `${hits.length} found` : "Nothing here about that. The guides below may know more."}</p><Notes list={hits} drop={drop} /></> : <Notes key={at.id} list={at.notes} drop={drop} />}
-      <section>
-        <h2>Good guides by others</h2>
-        <ul class="rows">{g.links.map((l) => <li key={l.url}><span>{l.name}<small>{l.note} By {l.by}.</small></span>{openPage && <button type="button" class="quiet small" onClick={() => openPage(l.url)}>Open</button>}</li>)}</ul>
-      </section>
-      <details class="by-hand"><summary>Write a note of your own</summary>
-        <form class="boxes" onSubmit={(e) => {
-          e.preventDefault();
-          const f = new FormData(e.currentTarget);
-          game.act.keep?.("notes", { name: String(f.get("name")).trim(), text: String(f.get("text")).trim() });
-          e.currentTarget.reset();
-        }}>
-          <div class="long"><label for="note-name">Title</label><input id="note-name" name="name" required maxLength={80} autocomplete="off" /></div>
-          <div class="full"><label for="note-text">Text</label><textarea id="note-text" name="text" rows={4} required /></div>
-          <button type="submit">Keep it</button>
-        </form>
-      </details>
+      <div class="book">
+        <nav class="parts" aria-label="Topic">{topics.map((t) => <button key={t.id} type="button" aria-current={!plain(find) && t.id === here ? "true" : undefined} onClick={() => move(() => { setFind(""); show(t.id); })}>{t.name}</button>)}</nav>
+        <div class="leaf" key={plain(find) ? "found" : here}>
+          {plain(find) ? <><p class="note" role="status">{hits.length ? `${hits.length} found` : "Nothing here about that. The guides by others may know more."}</p><Notes list={hits} drop={drop} /></>
+            : here === "others" ? <ul class="rows">{g.links.map((l) => <li key={l.url}><span>{l.name}<small>{l.note} By {l.by}.</small></span>{openPage && <button type="button" class="quiet small" onClick={() => openPage(l.url)}>Open</button>}</li>)}</ul>
+            : here === "mine" ? (
+              <form class="boxes" onSubmit={(e) => {
+                e.preventDefault();
+                const f = new FormData(e.currentTarget);
+                game.act.keep?.("notes", { name: String(f.get("name")).trim(), text: String(f.get("text")).trim() });
+                e.currentTarget.reset();
+              }}>
+                <div class="long"><label for="note-name">Title</label><input id="note-name" name="name" required maxLength={80} autocomplete="off" /></div>
+                <div class="full"><label for="note-text">Text</label><textarea id="note-text" name="text" rows={7} required /></div>
+                <button type="submit">Keep it</button>
+              </form>
+            ) : <Notes list={at.notes} drop={drop} />}
+        </div>
+      </div>
     </>
   );
 }

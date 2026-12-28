@@ -105,3 +105,4 @@
   .route-page { grid-template-columns: minmax(0, 1fr); --clock: min(300px, 74cqw); } .app :is(.calendar-page, .savings-page, .journal-page) .page-head { flex-wrap: wrap; } .app :is(.calendar-page, .savings-page, .journal-page) .page-head h1 small { display: block; margin: 6px 0 0; white-space: normal; }
   .rehearse { grid-template-columns: minmax(0, 1fr); } .rehearse .pairs { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); } .sky-page > header { right: var(--side); }
 }
+.app .rehearse .dial { view-transition-name: none; } .app :is(.way-text, .pretend-text) { text-align: start; }
