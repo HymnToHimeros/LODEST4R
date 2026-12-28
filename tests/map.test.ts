@@ -35,16 +35,16 @@ describe("marks", () => {
   const place = (area: string, kind: string) => content.places.find((p) => p.area === area && p.kind === kind)!;
   const clean = { ...content, said: {} };
   it("counts everything found once in an area at 100%", () => {
-    expect(markOf(clean, place("mondstadt", "chest"))).toBe("assumed");
+    expect(markOf(clean, place("north", "chest"))).toBe("assumed");
     expect(markOf(clean, place("liyue", "chest"))).toBe("open");
   });
   it("needs both areas complete beside a border", () => {
-    const p = place("mondstadt", "chest");
+    const p = place("north", "chest");
     expect(markOf(clean, { ...p, near: ["liyue"] })).toBe("open");
   });
-  it("never counts what grows back", () => expect(markOf(clean, place("mondstadt", "plant"))).toBe("open"));
+  it("never counts what grows back", () => expect(markOf(clean, { ...place("north", "chest"), kind: "plant" })).toBe("open"));
   it("lets the person's own word win", () => {
-    const p = place("mondstadt", "chest");
+    const p = place("north", "chest");
     expect(markOf({ ...clean, said: { [p.id]: "open" } }, p)).toBe("open");
   });
   it("keeps the app's own marks below the person's word", () => {
@@ -53,7 +53,7 @@ describe("marks", () => {
     expect(markOf({ ...clean, seen: new Set([p.id]), said: { [p.id]: "open" } }, p)).toBe("open");
   });
   it("goes back to open when the area drops below 100% or the switch is off", () => {
-    const p = place("mondstadt", "chest");
+    const p = place("north", "chest");
     expect(markOf({ ...clean, assume: false }, p)).toBe("open");
     expect(markOf({ ...clean, areas: clean.areas.map((a) => ({ ...a, percent: 97 })) }, p)).toBe("open");
   });
@@ -71,8 +71,8 @@ describe("what the account says about an area", () => {
     const known = [{ id: "m", name: "Mondstadt", share: 1 }, { id: "x", name: "Somewhere New", share: 0.4, parent: "m" }];
     const a = of(known)["1"]!;
     expect(a.unsure).toContain("Somewhere New");
-    const p = content.places.find((p) => p.area === "mondstadt" && p.kind === "chest")!;
-    const with1 = (x: typeof a) => ({ ...content, said: {}, areas: [{ ...x, id: "mondstadt" }] });
+    const p = content.places.find((p) => p.area === "north" && p.kind === "chest")!;
+    const with1 = (x: typeof a) => ({ ...content, said: {}, areas: [{ ...x, id: "north" }] });
     expect(markOf(with1(a), p)).toBe("open");
     expect(markOf(with1(of([known[0]!])["1"]!), p)).toBe("assumed");
   });
