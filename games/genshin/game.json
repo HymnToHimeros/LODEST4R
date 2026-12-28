@@ -303,6 +303,23 @@
         6,
         0
       ]
+    ],
+    "bag": "Bag",
+    "stats": {
+      "CRIT Rate%": 3.89,
+      "CRIT DMG%": 7.77,
+      "ATK%": 5.83,
+      "HP%": 5.83,
+      "DEF%": 7.29,
+      "Elemental Mastery": 23.31,
+      "Energy Recharge%": 6.48,
+      "ATK": 19.45,
+      "HP": 298.75,
+      "DEF": 23.15
+    },
+    "firstStats": [
+      "CRIT Rate%",
+      "CRIT DMG%"
     ]
   },
   "connections": [
@@ -355,6 +372,36 @@
       "couldGoWrong": "This isn't an official way in, so it can break, and HoYoverse could object to it. The account cookie can do more than the one for Resin, so anyone who stole it could do more harm. It is stored encrypted, apart from the other one.",
       "gives": "Every wish HoYoverse still remembers, about the last year. LODEST4R keeps them after that, so nothing gets lost. Your counters and guarantee are then set from it.",
       "instead": "Type in how many wishes it has been since your last 5-star."
+    },
+    {
+      "id": "enka-profile",
+      "name": "Public profile",
+      "risk": "low",
+      "uses": "Your UID, the number the game shows in the corner. No login.",
+      "sentTo": "Enka.Network, a fan website that anyone can look players up on. The names come from its public list on GitHub.",
+      "couldGoWrong": "Enka.Network keeps the UIDs people look up. It is run by fans, so it can be down after a game update.",
+      "gives": "The characters you put on display in the game, with their weapons, talents and artifacts. Useful if you don't want to use HoYoLAB.",
+      "instead": "Add your characters on the Characters page by hand."
+    },
+    {
+      "id": "good-file",
+      "name": "File from another tool",
+      "risk": "low",
+      "uses": "A file you pick, in the format called GOOD. Genshin Optimizer and most scanners can write one.",
+      "sentTo": "Nowhere. It is read on this computer.",
+      "couldGoWrong": "Nothing on the side of the game. If the file is old, so are the numbers.",
+      "gives": "Your characters and everything in your bag: artifacts, weapons and materials.",
+      "instead": "Add your characters on the Characters page by hand."
+    },
+    {
+      "id": "traffic",
+      "name": "Whole account from the game",
+      "risk": "high",
+      "uses": "What your own game and its server say to each other while you log in. A small extra program copies it with Windows' own network monitor. For that, Windows asks you for administrator rights each time. LODEST4R itself never gets them. It only listens: it never touches the game, never changes anything and sends nothing to the game or its servers.",
+      "sentTo": "Nowhere. It is read on this computer. The list of names and the keys to read the traffic are downloaded from GitLab and GitHub.",
+      "couldGoWrong": "HoYoverse doesn't approve of tools like this, so your account is at your own risk. The makers of similar tools say they know of no ban for it, but nobody can promise that. It can stop working after a game update until it is fixed. Antivirus programs may complain about it.",
+      "gives": "Your characters and everything in your bag at once: every artifact, weapon and material. Press \"Listen\" before you start the game. It stops by itself when it has everything.",
+      "instead": "The HoYoLAB connections and the file from another tool give you most of it. You can also add characters by hand."
     }
   ]
 }

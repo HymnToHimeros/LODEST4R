@@ -24,13 +24,22 @@ jobs:
           path: |
             ~/.cargo/registry
             app/shell/target
-          key: windows-${{ hashFiles('app/shell/Cargo.lock') }}
+            connections/traffic/listener/target
+          key: windows-${{ hashFiles('app/shell/Cargo.lock', 'connections/traffic/listener/Cargo.lock') }}
       - run: npm ci
       - run: npm test
       - run: npm run build
       - run: cargo test --locked
         working-directory: app/shell
-      - run: npm run tauri -- build
+      # The traffic helper is a program of its own, so that LODEST4R never needs administrator rights.
+      - run: |
+          cargo test --release --locked
+          cargo build --release --locked
+          mkdir ../../../app/shell/binaries
+          cp target/release/lodest4r-traffic.exe ../../../app/shell/binaries/lodest4r-traffic-x86_64-pc-windows-msvc.exe
+        shell: bash
+        working-directory: connections/traffic/listener
+      - run: npm run tauri -- build --config app/shell/tauri.release.conf.json
       - uses: actions/upload-artifact@v4
         with:
           name: LODEST4R-installer

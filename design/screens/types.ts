@@ -74,6 +74,23 @@ export interface Planner {
   read?: string;
 }
 
+export interface Choice { id: string; name: string; on: boolean }
+/** `score` is how close the chosen extra stats come to the best possible. */
+export interface PieceView { slot: string; name: string; level: number; main: string; subs: string[]; score?: string }
+
+export interface BagView {
+  name: string;
+  pieces: string;
+  gear: string;
+  stats: Choice[];
+  slots: string[];
+  /** Best first. */
+  items: (PieceView & { set: string; who?: string; stars: number; left?: string })[];
+  weapons: { name: string; note: string }[];
+  things: { name: string; count: number }[];
+  read?: string;
+}
+
 export interface Person {
   id: string;
   name: string;
@@ -87,7 +104,11 @@ export interface Person {
   skills: { name: string; level: number }[];
   /** Such as "4 of Some Set". */
   sets: string[];
-  pieces: { slot: string; name: string; level: number; main: string; subs: string[] }[];
+  pieces: PieceView[];
+  /** The average of its pieces. */
+  score?: string;
+  /** Which extra stats count for this one. */
+  stats: Choice[];
   typed?: boolean;
   goal?: { level: number; gear: number; skills: number };
 }
@@ -126,6 +147,7 @@ export interface GameContent {
     read?: string;
   };
   planner?: Planner;
+  bag?: BagView;
   /** A guess at whether somebody is playing, such as "Probably playing now". */
   playing?: string;
   /** The other accounts of this game. */
@@ -149,6 +171,8 @@ export interface Actions {
   settlePity(banner: string, take: "import" | "mine"): void;
   addPerson(p: { name: string; rarity: number; level: number; rank: number }): void;
   dropPerson(id: string): void;
+  /** An empty name is for the bag as a whole. */
+  want(person: string, stat: string, on: boolean): void;
   setGoal(id: string, goal: { level: number; gear: number; skills: number } | null): void;
   addNeed(name: string, count: number, days: string): void;
   gotNeed(id: string, count: number): void;

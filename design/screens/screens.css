@@ -150,6 +150,10 @@
 .toned { padding-inline-start: 14px; border-inline-start: 2px solid var(--tone, var(--metal)); }
 .app .drop { margin-top: 14px; }
 
+.app .chips.many { flex-wrap: wrap; margin-top: 14px; }
+.app .scored li { flex-wrap: nowrap; }
+.scored b { font-weight: 550; }
+
 /* Characters */
 .roster { display: grid; gap: 16px; }
 .people { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 12px; }

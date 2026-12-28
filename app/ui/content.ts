@@ -1,8 +1,8 @@
 import type { Actions, Banner, Energy, GameContent, Item, Person } from "../../design/screens/types";
-import { affordable, chanceFeatured, comesBack, daysUntil, duration, gameDay, mostPulls, nextReset, prizes, resetShare, staminaNow } from "../core/calc";
+import { affordable, chanceFeatured, comesBack, daysUntil, duration, gameDay, mostPulls, nextReset, pieceScore, prizes, resetShare, staminaNow } from "../core/calc";
 import type { Store } from "../core/host";
-import { emptyData, visibleLeaks } from "../core/state";
-import type { About, Account, AccountData, AppState, BannerDef, Certainty, CounterDef, GamePack, Need, Owned, ResetDef } from "../core/types";
+import { emptyData, plainName, visibleLeaks } from "../core/state";
+import type { About, Account, AccountData, AppState, BannerDef, Certainty, CounterDef, GamePack, Need, Owned, Piece, ResetDef } from "../core/types";
 
 // The only place where the code and the design meet.
 // What was saved goes in, what the screens show comes out. Taps go back through actionsFor.
@@ -113,15 +113,37 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     return at ? { read: now - at < 60_000 ? "Read just now." : `Read ${duration(now - at)} ago.` } : {};
   };
   const col = pack.collection;
+  const wants = (who: string) => d.wants[who] ?? col!.firstStats;
+  const choices = (who: string) => Object.keys(col!.stats).map((id) => ({ id, name: id, on: wants(who).includes(id) }));
+  const scoreOf = (p: Piece, who: string) => pieceScore(p, wants(who), col!.stats);
+  const whole = (n: number | null) => (n === null ? undefined : `${Math.round(n * 100)}%`);
+  // A main stat without its size only has a % behind it.
+  const piece = (p: Piece, who: string) => ({ slot: p.slot, name: p.name, level: p.level, main: p.main[1] === "%" ? `${p.main[0]}%` : p.main.join(" ").trim(), subs: p.subs.map(([name, value]) => `${name} ${value}`), score: whole(scoreOf(p, who)) });
   const person = (o: Owned): Person => {
     const sets = new Map<string, number>();
+    const scores = (o.pieces ?? []).map((p) => scoreOf(p, o.id)).filter((n) => n !== null);
     for (const p of o.pieces ?? []) sets.set(p.set, (sets.get(p.set) ?? 0) + 1);
     return {
       id: o.id, name: o.name, rarity: o.rarity, level: o.level, rank: `${col!.rank}${o.rank}`, kind: [o.element, o.kind].filter(Boolean).join(", "),
-      tone: o.element && col!.tones[o.element], typed: o.typed, goal: d.goals.find((g) => g.id === o.id), skills: o.skills ?? [],
-      ...(o.gear && { gear: { name: o.gear.name, note: `Level ${o.gear.level}, ${col!.gearRank}${o.gear.rank}, ${o.gear.rarity} stars` } }),
+      tone: o.element && col!.tones[o.element], typed: o.typed, goal: d.goals.find((g) => g.id === o.id || plainName(g.name) === plainName(o.name)),
+      stats: choices(o.id), score: scores.length ? whole(scores.reduce((a, b) => a + b, 0) / scores.length) : undefined, skills: o.skills ?? [],
+      ...(o.gear && { gear: { name: o.gear.name, note: `Level ${o.gear.level}, ${col!.gearRank}${o.gear.rank}${o.gear.rarity ? `, ${o.gear.rarity} stars` : ""}` } }),
       sets: [...sets].filter(([, n]) => n > 1).map(([name, n]) => `${n} of ${name}`),
-      pieces: (o.pieces ?? []).map((p) => ({ slot: p.slot, name: p.name, level: p.level, main: p.main.join(" "), subs: p.subs.map(([name, value]) => `${name} ${value}`) })),
+      pieces: (o.pieces ?? []).map((p) => piece(p, o.id)),
+    };
+  };
+
+  // Without a list of the whole bag, what the characters wear is all there is to show.
+  const bag = (): GameContent["bag"] => {
+    const all = d.about.bag?.pieces ?? (d.about.owned ?? []).flatMap((o) => (o.pieces ?? []).map((p) => ({ ...p, who: o.name })));
+    if (!all.length && !d.about.bag) return undefined;
+    const slots = [...new Set(all.map((p) => p.slot))];
+    return {
+      name: col!.bag, pieces: col!.pieces, gear: col!.gear, stats: choices(""), slots,
+      items: all.map((p) => ({ p, n: scoreOf(p, "") ?? 0 })).sort((a, b) => b.n - a.n).map(({ p }) => ({ ...piece(p, ""), set: p.set, who: p.who, stars: p.rarity, left: p.level < 20 ? `${Math.ceil((20 - p.level) / 4)} upgrades to go` : undefined })),
+      weapons: (d.about.bag?.gear ?? []).toSorted((a, b) => b.level - a.level || a.name.localeCompare(b.name)).map((w) => ({ name: w.name, note: [`Level ${w.level}`, `${col!.gearRank}${w.rank}`, w.who].filter(Boolean).join(", ") })),
+      things: Object.entries(d.about.bag?.things ?? {}).map(([name, count]) => ({ name, count })).sort((a, b) => a.name.localeCompare(b.name)),
+      ...read(d.about.bag ? "bag" : "owned"),
     };
   };
 
@@ -185,6 +207,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     ...(col && {
       backlog: backlog(),
       planner: planner(),
+      bag: bag(),
       roster: { one: col.one, many: col.many, gear: col.gear, pieces: col.pieces, skills: col.skills, maxLevel: col.maxLevel, maxRank: col.maxRank, people: (d.about.owned ?? []).map(person).sort((a, b) => b.level - a.level || b.rarity - a.rarity || a.name.localeCompare(b.name)), ...read("owned") },
     }),
     leaksOn: state.settings.showLeaks,
@@ -206,6 +229,10 @@ export function actionsFor(store: Store, pack: GamePack, accountId: string): Act
     settlePity: (key, take) => void store.do({ do: "settleCounter", accountId, key, take }),
     addPerson: (p) => void store.do({ do: "addOwned", accountId, owned: { id: `typed-${p.name.toLowerCase()}`, ...p } }),
     dropPerson: (personId) => void store.do({ do: "removeOwned", accountId, id: personId }),
+    want: (who, stat, on) => {
+      const now = store.state.data[accountId]?.wants[who] ?? pack.collection?.firstStats ?? [];
+      void store.do({ do: "want", accountId, who, stats: on ? [...now, stat] : now.filter((x) => x !== stat) });
+    },
     setGoal: (goalId, goal) => {
       const name = store.state.data[accountId]?.about.owned?.find((o) => o.id === goalId)?.name ?? goalId;
       void store.do(goal ? { do: "setGoal", accountId, goal: { id: goalId, name, ...goal } } : { do: "removeGoal", accountId, id: goalId });

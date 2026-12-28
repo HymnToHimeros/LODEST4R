@@ -1,7 +1,7 @@
 import { useState } from "preact/hooks";
-import type { Store } from "../core/host";
+import type { Host, Store } from "../core/host";
 import { checkPack } from "../core/pack";
-import { isOn } from "../core/state";
+import { activeAccount, isOn } from "../core/state";
 import type { Account, AppState, ConnectionDef, FeatureId, GamePack } from "../core/types";
 import { available, homeServer } from "../ui/catalog";
 import type { Connector } from "../ui/connections";
@@ -9,8 +9,9 @@ import { Dialog, Switch } from "../ui/parts";
 
 const NAMES: Record<FeatureId, string> = { stamina: "Stamina", checklist: "Checklist", resets: "Reset timers", pulls: "Pull counter" };
 
-export function Games({ store, state, connector }: { store: Store; state: AppState; connector: Connector }) {
+export function Games({ store, state, connector, host }: { store: Store; state: AppState; connector: Connector; host: Host }) {
   const [removing, setRemoving] = useState<GamePack | null>(null);
+  const [heard, hear] = useState("");
   const [warning, setWarning] = useState<{ pack: GamePack; account: Account; def: ConnectionDef } | null>(null);
   const slots = Object.values(state.packs);
   const rest = available.filter((p) => !state.packs[p.id]);
@@ -19,11 +20,16 @@ export function Games({ store, state, connector }: { store: Store; state: AppSta
 
   function connect(pack: GamePack, account: Account, def: ConnectionDef) {
     setWarning(null);
-    void trying(`${def.name} stayed off.`, connector.turnOn(pack, account, def.id).then(() => read(pack, account, def)));
+    void trying(`${def.name} stayed off.`, connector.turnOn(pack, account, def.id).then(() => (connector.kind(def.id).asks ? read(pack, account, def) : undefined)));
   }
 
   function read(pack: GamePack, account: Account, def: ConnectionDef) {
     return trying(`${def.name} couldn't update.`, connector.run(pack, account, def.id).then(() => store.say(`${def.name} is up to date.`)));
+  }
+
+  function listen(pack: GamePack, account: Account, def: ConnectionDef) {
+    hear("Getting ready.");
+    void trying(`${def.name} couldn't listen.`, connector.listen(pack, account, def.id, hear).then((got) => { if (got) store.say(`${def.name} is up to date.`); })).finally(() => hear(""));
   }
 
   async function remove(pack: GamePack, data: "keep" | "delete") {
@@ -36,6 +42,7 @@ export function Games({ store, state, connector }: { store: Store; state: AppSta
     <>
       <h1>My games</h1>
       {slots.map(({ pack, enabled }) => {
+        const shown = activeAccount(state, pack.id);
         return (
           <section class={`slot ${enabled ? "" : "off"}`} key={pack.id} aria-label={pack.name}>
             <header>
@@ -48,24 +55,42 @@ export function Games({ store, state, connector }: { store: Store; state: AppSta
             </p>
             {pack.connections.length > 0 && enabled && (
               <div class="connections">
-                <h3>Connections</h3>
-                {state.accounts.filter((a) => a.packId === pack.id).flatMap((a) => pack.connections.map((c) => {
+                <h3>Connections for {shown?.name}</h3>
+                {state.accounts.filter((a) => a.packId === pack.id).length > 1 && <p>Each account has its own. Choose another account on the game's page to see that one's.</p>}
+                {shown && pack.connections.map((c) => {
+                  const a = shown;
                   const on = isOn(state, a.id, c.id);
                   const wrong = on ? connector.trouble.get(`${a.id}/${c.id}`) : undefined;
-                  const site = connector.loginName(c.id);
+                  const { site, file, helper, asks } = connector.kind(c.id);
+                  const listening = connector.listening === `${a.id}/${c.id}`;
                   return (
                     <div class="connection" key={a.id + c.id}>
-                      <div><strong>{c.name}</strong> for {a.name}<p>{on ? "On. " : "Off. "}{c.gives}</p>{wrong && <p class="wrong" role="alert">{wrong.text}</p>}</div>
+                      <div><strong>{c.name}</strong><p>{on ? "On. " : "Off. "}{c.gives}</p>{listening && <p role="status">{heard}</p>}{wrong && <p class="wrong" role="alert">{wrong.text}</p>}</div>
                       {on ? (
                         <div class="buttons">
-                          {wrong?.signIn ? null : <button type="button" onClick={() => read(pack, a, c)}>Update now</button>}
+                          {wrong?.signIn || !asks ? null : <button type="button" onClick={() => read(pack, a, c)}>Update now</button>}
+                          {helper && (listening
+                            ? <button type="button" onClick={() => void host.stopHelper()}>Stop listening</button>
+                            : <button type="button" disabled={connector.listening !== ""} onClick={() => listen(pack, a, c)}>Listen</button>)}
+                          {file && (
+                            <label class="file">Choose a file
+                              <input type="file" accept=".json,application/json" onChange={async (e) => {
+                                const box = e.currentTarget;
+                                const f = box.files?.[0];
+                                if (!f) return;
+                                const text = await f.text();
+                                box.value = "";
+                                void trying("Nothing was read.", connector.readFile(pack, a, c.id, text).then(() => store.say("The file was read.")));
+                              }} />
+                            </label>
+                          )}
                           {site && <button type="button" class={wrong?.signIn ? "" : "quiet"} onClick={() => trying(`${site} didn't open.`, connector.openSite(pack, a, c.id))}>{wrong?.signIn ? "Sign in again" : `Open ${site}`}</button>}
                           <button type="button" class="quiet" onClick={() => trying(`${c.name} is still on.`, connector.turnOff(pack, a, c.id))}>Turn off</button>
                         </div>
                       ) : <button type="button" onClick={() => setWarning({ pack, account: a, def: c })}>Turn on…</button>}
                     </div>
                   );
-                }))}
+                })}
               </div>
             )}
             <div class="buttons">
@@ -120,7 +145,7 @@ export function Games({ store, state, connector }: { store: Store; state: AppSta
             <dt>What you get</dt><dd>{warning.def.gives}</dd>
             <dt>Without it</dt><dd>{warning.def.instead}</dd>
           </dl>
-          <p>Your login is stored encrypted on this computer. You can turn this off and erase it any time.</p>
+          <p>{connector.kind(warning.def.id).site ? "Your login is stored encrypted on this computer. You can turn this off and erase it any time." : "You can turn this off any time."}</p>
           <div class="buttons">
             <button type="button" class="quiet" autofocus onClick={() => setWarning(null)}>Leave it off</button>
             <button type="button" onClick={() => connect(warning.pack, warning.account, warning.def)}>I understand, turn it on</button>

@@ -2,7 +2,8 @@
 // Used by the build on GitHub, through run.ps1.
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { request } from "node:http";
+import { dirname, join, resolve } from "node:path";
 import { chromium } from "playwright-core";
 
 const exe = resolve(process.argv[2]);
@@ -124,6 +125,44 @@ try {
     await invoke("browser_forget", { browser: "genshin-main_hoyolab" });
   });
   check("the login and its browser are erased", !existsSync(join(home, "logins", "genshin-main_hoyolab")) && ["genshin-main_hoyolab.bin", "genshin-main_hoyolab-account.bin"].every((f) => !existsSync(join(home, "logins", f))));
+
+  // Another app may read what it was granted, and nothing else gets in.
+  const read = (headers = {}, method = "GET") => new Promise((done) => {
+    const r = request({ host: "127.0.0.1", port: 47114, path: "/v1", method, headers, timeout: 5000 }, (a) => { let t = ""; a.on("data", (d) => (t += d)).on("end", () => done([a.statusCode, t])); });
+    r.on("error", (e) => done([0, e.code])).on("timeout", () => r.destroy()).end();
+  });
+  check("no other app can connect before the switch is on", (await read())[0] === 0);
+  await main.click("text=Settings");
+  await main.click("#link-on");
+  await main.click("text=Connect an app");
+  await main.fill("#app-name", "Windows check");
+  await main.click("button[type=submit]:has-text('Connect')");
+  const secret = await main.locator(".key").innerText();
+  await main.click("text=Done");
+  await wait(1000);
+  const [status, text] = await read({ authorization: `Bearer ${secret}` });
+  check("an approved app reads the numbers", status === 200 && text.includes("genshin"), `${status} ${text.slice(0, 200)}`);
+  check("a wrong key gets nothing", (await read({ authorization: "Bearer wrong" }))[0] === 401);
+  check("a website gets nothing", (await read({ authorization: `Bearer ${secret}`, origin: "https://example.com" }))[0] === 403);
+  check("nothing can be changed", (await read({ authorization: `Bearer ${secret}` }, "POST"))[0] === 405);
+  shot("11-other-apps");
+  await main.click("#link-on");
+  await wait(1000);
+  check("switching it off closes the address", (await read({ authorization: `Bearer ${secret}` }))[0] === 0);
+
+  // This machine says yes to administrator rights by itself. There is no game, so the helper only gets as far as listening.
+  check("the traffic helper is installed", existsSync(join(dirname(exe), "lodest4r-traffic.exe")));
+  const call = (name, args) => main.evaluate(([name, args]) => window.__TAURI_INTERNALS__.invoke(name, args), [name, args]);
+  const helpers = () => execFileSync("tasklist", ["/FI", "IMAGENAME eq lodest4r-traffic.exe", "/NH"], { encoding: "utf8" }).includes("lodest4r-traffic");
+  await call("helper_start", { name: "traffic" });
+  let heard;
+  for (let i = 0; i < 180; i++, await wait(500)) { heard = await call("helper_look"); if (["listening", "failed", "done"].includes(heard.state)) break; }
+  check("the traffic helper listens", heard.state === "listening", JSON.stringify(heard).slice(0, 300));
+  await wait(3000);
+  check("it keeps listening", (await call("helper_look")).state === "listening" && helpers());
+  await call("helper_stop");
+  await wait(3000);
+  check("it is gone after stopping", !helpers());
 } catch (e) {
   log(e);
   problems.push("the check itself broke");

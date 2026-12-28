@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { GamePage } from "../../design/screens/GamePage";
 import { Home } from "../../design/screens/Home";
+import { viewForApp } from "../core/state";
 import type { Host, Store } from "../core/host";
 import { bundledLeaks, updateFor } from "../ui/catalog";
 import { Connector } from "../ui/connections";
@@ -39,6 +40,9 @@ export function App({ store, host }: { store: Store; host: Host }) {
   const keys = JSON.stringify(state.settings.hotkeys);
   useEffect(() => void host.setHotkeys(JSON.parse(keys)).catch((e: Error) => store.say(e.message)), [host, store, keys]);
 
+  // Approved apps get a fresh copy of what they may read whenever something changes.
+  useEffect(() => void host.setLink(state.settings.link, state.settings.link ? Object.fromEntries(state.grants.map((g) => [g.keyHash, JSON.stringify(viewForApp(state, g.id))])) : {}).catch((e: Error) => store.say(e.message)), [host, store, state]);
+
   const games = openGames(store, state, now);
   const game = games.find((g) => page === `game:${g.pack.id}`);
   const at = game ? page : page.startsWith("game:") ? "home" : page;
@@ -67,7 +71,7 @@ export function App({ store, host }: { store: Store; host: Host }) {
             <button type="button" onClick={() => go("games")}>Add a game</button>
           </section>
         ))}
-        {at === "games" && <Games store={store} state={state} connector={connector} />}
+        {at === "games" && <Games store={store} state={state} connector={connector} host={host} />}
         {at === "settings" && <SettingsPage store={store} state={state} />}
       </main>
     </div>

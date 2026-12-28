@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
-import { affordable, chanceFeatured, chanceWithin, chanceOnPull, comesBack, mostPulls, nextReset, resetShare, staminaNow, duration } from "../app/core/calc";
+import { pieceScore, affordable, chanceFeatured, chanceWithin, chanceOnPull, comesBack, mostPulls, nextReset, resetShare, staminaNow, duration } from "../app/core/calc";
 import { checkPack, isNewer } from "../app/core/pack";
 import { act, backupText, isOn, newState, readState, viewForApp, visibleLeaks, type Action } from "../app/core/state";
 import type { AppState, CounterDef, GamePack, Leak } from "../app/core/types";
@@ -202,7 +202,7 @@ describe("rules that don't bend", () => {
   it("shows a connected app only what it was granted", () => {
     const s = run(base, on, { do: "addPack", pack: orchard }, { do: "typeStamina", accountId: acc, staminaId: "oil", value: 5 },
       { do: "setLeaks", leaks: load("_test/leaks.json") }, { do: "settings", change: { showLeaks: true } },
-      { do: "grant", grant: { id: "g", appName: "Tool", packIds: ["lantern-reach"], scopes: ["stamina"] } });
+      { do: "grant", grant: { id: "g", appName: "Tool", packIds: ["lantern-reach"], keyHash: "x", scopes: ["stamina"] } });
     const v = viewForApp(s, "g")!;
     expect(v.games.map((g) => g.id)).toEqual(["lantern-reach"]);
     expect(v.leaks).toHaveLength(0);
@@ -246,5 +246,17 @@ describe("rules that don't bend", () => {
     const root = join(__dirname, "..", "app");
     const hits = walk(root).filter((f) => /\.(tsx?|rs|html|css)$/.test(f) && names.test(readFileSync(f, "utf8")));
     expect(hits).toEqual([]);
+  });
+});
+
+describe("scoring a piece", () => {
+  const best = { "CRIT Rate%": 4, "CRIT DMG%": 8, "HP%": 5, HP: 300 };
+  const piece = (main: [string, string], ...subs: [string, string, number][]) => ({ slot: "", name: "", set: "", rarity: 5, level: 20, main, subs });
+  it("counts only wanted extra stats, against the best one possible", () => {
+    // Two wanted stats: one roll each at the start and five more, so seven good rolls are perfect.
+    expect(pieceScore(piece(["HP", "4,780"], ["CRIT Rate", "8.0%", 0], ["CRIT DMG", "12.0%", 0], ["HP", "300", 0]), ["CRIT Rate%", "CRIT DMG%"], best)).toBeCloseTo(3.5 / 7);
+    expect(pieceScore(piece(["CRIT Rate", "31.1%"], ["CRIT DMG", "48.0%", 0]), ["CRIT Rate%", "CRIT DMG%"], best)).toBe(1);
+    expect(pieceScore(piece(["HP", "1,000"], ["HP", "300", 0]), ["HP%"], best)).toBe(0);
+    expect(pieceScore(piece(["HP", "1,000"]), [], best)).toBeNull();
   });
 });

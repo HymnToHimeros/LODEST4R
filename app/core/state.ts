@@ -5,7 +5,7 @@ import type {
   About, Account, AccountData, AppState, CardId, GamePack, Goal, Leak, LinkGrant, Need, Owned, PullRecord, Settings, StaminaEntry,
 } from "./types";
 
-export const emptyData = (): AccountData => ({ stamina: {}, checks: {}, counts: {}, counters: {}, guaranteed: {}, wallet: {}, pending: {}, pulls: {}, about: {}, aboutAt: {}, counted: {}, countPending: {}, goals: [], plan: { until: "", from: [], extra: 0 } });
+export const emptyData = (): AccountData => ({ stamina: {}, checks: {}, counts: {}, counters: {}, guaranteed: {}, wallet: {}, pending: {}, pulls: {}, about: {}, aboutAt: {}, counted: {}, countPending: {}, goals: [], wants: {}, plan: { until: "", from: [], extra: 0 } });
 
 export function newState(): AppState {
   return {
@@ -20,7 +20,7 @@ export function newState(): AppState {
     grants: [],
     settings: {
       style: "own",
-      showLeaks: false,
+      link: false, showLeaks: false,
       bar: true,
       cards: {
         stamina: { on: true, x: 0.02, y: 0.14 },
@@ -41,7 +41,7 @@ export type Action =
   | { do: "removePack"; packId: string; data: "keep" | "delete" }
   | { do: "addAccount"; account: Account }
   | { do: "useAccount"; packId: string; accountId: string }
-  | { do: "editAccount"; accountId: string; name: string; server: string }
+  | { do: "editAccount"; accountId: string; name: string; server: string; uid?: string }
   | { do: "removeAccount"; accountId: string }
   | { do: "typeStamina"; accountId: string; staminaId: string; value: number }
   | { do: "spendStamina"; accountId: string; staminaId: string; amount: number }
@@ -49,7 +49,8 @@ export type Action =
   | { do: "importDone"; accountId: string; itemId: string; count: number }
   | { do: "importPulls"; accountId: string; banner: string; records: PullRecord[] }
   | { do: "settleCounter"; accountId: string; key: string; take: "mine" | "import" }
-  | { do: "importAbout"; accountId: string; about: About }
+  | { do: "importAbout"; accountId: string; about: About; /** Only some of what the account owns, so nothing missing is taken away. */ some?: boolean }
+  | { do: "want"; accountId: string; who: string; stats: string[] }
   | { do: "addOwned"; accountId: string; owned: Omit<Owned, "typed"> }
   | { do: "removeOwned"; accountId: string; id: string }
   | { do: "setArea"; accountId: string; name: string; share: number }
@@ -141,6 +142,7 @@ export function act(old: AppState, a: Action, now: number): AppState {
       if (!acc) return old;
       acc.name = a.name;
       acc.server = a.server;
+      if (a.uid !== undefined) acc.uid = a.uid;
       break;
     }
     case "removeAccount":
@@ -242,7 +244,7 @@ export function act(old: AppState, a: Action, now: number): AppState {
       // Whatever was typed in by hand stays, and wins over the same one from outside.
       const { owned, areas, needs } = d.about;
       d.about = { ...d.about, ...a.about };
-      if (a.about.owned) d.about.owned = keepTyped(owned, a.about.owned);
+      if (a.about.owned) d.about.owned = joinOwned(owned, a.about.owned, a.some);
       if (a.about.needs) d.about.needs = keepTyped(needs, a.about.needs);
       if (a.about.areas) d.about.areas = keepTyped(areas, a.about.areas);
       break;
@@ -252,6 +254,9 @@ export function act(old: AppState, a: Action, now: number): AppState {
       d.about.owned = keepTyped([...(d.about.owned ?? []).filter((o) => o.typed && !sameName(o, a.owned)), { ...a.owned, typed: true }], (d.about.owned ?? []).filter((o) => !o.typed));
       break;
     }
+    case "want":
+      data(a.accountId).wants[a.who] = a.stats;
+      break;
     case "setGoal": {
       const d = data(a.accountId);
       d.goals = [...d.goals.filter((g) => g.id !== a.goal.id), a.goal];
@@ -347,6 +352,21 @@ export function act(old: AppState, a: Action, now: number): AppState {
   return s;
 }
 
+/** Places spell names differently: with spaces, without, or with a dash. */
+export const plainName = (n: string) => n.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+
+/** New facts about characters, on top of what an earlier place knew and this one leaves out. */
+function joinOwned(old: Owned[] = [], fresh: Owned[], some = false): Owned[] {
+  const before = new Map(old.map((o) => [plainName(o.name), o]));
+  const now = new Map(fresh.map((f) => [plainName(f.name), f]));
+  const joined = fresh.map((f) => {
+    const o = before.get(plainName(f.name));
+    if (!o || o.typed) return o ?? f;
+    return { ...o, ...f, ...(!f.rarity && { rarity: o.rarity }), ...(f.id.startsWith("name-") && { id: o.id, name: o.name }) };
+  });
+  return [...joined, ...old.filter((o) => (o.typed || some) && !now.has(plainName(o.name)))];
+}
+
 const sameName = (a: { name: string }, b: { name: string }) => a.name.toLowerCase() === b.name.toLowerCase();
 
 /** The typed ones from `old`, then everything from `fresh` that wasn't typed. */
@@ -399,7 +419,9 @@ export function viewForApp(s: AppState, grantId: string) {
           server: a.server,
           ...(g.scopes.includes("stamina") && { stamina: d.stamina }),
           ...(g.scopes.includes("checklist") && { checklist: d.checks, counts: d.counts }),
-          ...(g.scopes.includes("pulls") && { counters: d.counters, guaranteed: d.guaranteed, savings: d.wallet }),
+          ...(g.scopes.includes("pulls") && { counters: d.counters, guaranteed: d.guaranteed, savings: d.wallet, history: d.pulls }),
+          ...(g.scopes.includes("collection") && { characters: d.about.owned ?? [], bag: d.about.bag, areas: d.about.areas ?? [], events: d.about.events ?? [], challenges: d.about.trials ?? [] }),
+          ...(g.scopes.includes("plans") && { goals: d.goals, needs: d.about.needs ?? [], saving: d.plan }),
         };
       });
       return { id, name: pack.name, ...(g.scopes.includes("resets") && { resets: pack.resets }), accounts };

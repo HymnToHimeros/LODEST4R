@@ -1,5 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { Backlog } from "./Backlog";
+import { Bag } from "./Bag";
 import { Leaks } from "./Leaks";
 import { Scene, useKept } from "./parts";
 import { Planner } from "./Planner";
@@ -9,7 +10,7 @@ import { Team } from "./Team";
 import { Today } from "./Today";
 import type { Game } from "./types";
 
-const PAGES = { today: Today, pulls: Pulls, roster: Roster, planner: Planner, team: Team, backlog: Backlog, leaks: Leaks };
+const PAGES = { today: Today, pulls: Pulls, roster: Roster, bag: Bag, planner: Planner, team: Team, backlog: Backlog, leaks: Leaks };
 type PageId = keyof typeof PAGES;
 
 /** The frame every game shares: its scene, its name and the pages it has. */
@@ -19,6 +20,7 @@ export function GamePage({ game, children }: { game: Game; children?: ComponentC
     today: "Today",
     ...(c.pulls && { pulls: c.pulls.many }),
     ...(c.roster && { roster: c.roster.many }),
+    ...(c.bag && { bag: c.bag.name }),
     ...(c.planner && { planner: "Planner" }),
     ...(c.team && { team: "Team" }),
     ...(c.backlog && { backlog: "Backlog" }),

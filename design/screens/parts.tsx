@@ -98,6 +98,11 @@ export function Toggle({ id, label, on, change }: { id: string; label: string; o
   );
 }
 
+/** Several things to switch on side by side. */
+export function Chips({ label, items, change }: { label: string; items: { id: string; name: string; on: boolean }[]; change: (id: string, on: boolean) => void }) {
+  return <div class="chips many" role="group" aria-label={label}>{items.map((i) => <button key={i.id} type="button" aria-pressed={i.on} onClick={() => change(i.id, !i.on)}>{i.name}</button>)}</div>;
+}
+
 export function Scene({ game }: { game: Game }) {
   return <img class="scene" src={game.skin.scene} alt="" style={{ objectPosition: `${game.skin.focus}% 40%` }} />;
 }

@@ -37,15 +37,17 @@ function EditAccount({ store, connector, pack, account, last, close }: { store: 
         const f = new FormData(e.currentTarget);
         const name = String(f.get("name")).trim();
         const server = String(f.get("server"));
+        const uid = String(f.get("uid") ?? "").replace(/\D/g, "");
         if (!name) return;
-        if (account) void store.do({ do: "editAccount", accountId: account.id, name, server });
-        else void store.do({ do: "addAccount", account: { id: `${pack.id}-${Date.now().toString(36)}`, packId: pack.id, name, server } });
+        if (account) void store.do({ do: "editAccount", accountId: account.id, name, server, uid });
+        else void store.do({ do: "addAccount", account: { id: `${pack.id}-${Date.now().toString(36)}`, packId: pack.id, name, server, uid } });
         close();
       }}>
         <label for="acc-name">Name</label>
         <input id="acc-name" name="name" maxLength={40} required autocomplete="off" defaultValue={account?.name} />
         <label for="acc-server">Server</label>
         <select id="acc-server" name="server" defaultValue={account?.server ?? homeServer(pack)}>{pack.servers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
+        {pack.connections.some((c) => connector.kind(c.id).needsUid) && <><label for="acc-uid">UID, only needed for your public profile</label><input id="acc-uid" name="uid" inputMode="numeric" maxLength={12} autocomplete="off" defaultValue={account?.uid} /></>}
         <div class="buttons"><button type="submit">{account ? "Save" : "Add"}</button><button type="button" class="quiet" onClick={close}>Cancel</button></div>
       </form>
       {account && !last && (sure

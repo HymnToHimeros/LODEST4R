@@ -36,6 +36,8 @@ export interface Reading {
   /** New pulls by banner. */
   pulls?: Record<string, PullRecord[]>;
   about?: About;
+  /** `about` holds only some of what the account owns. */
+  some?: true;
   /** The server the account turned out to be on, if it isn't the one that was picked. */
   server?: string;
 }
@@ -47,11 +49,20 @@ export interface Job {
   /** Waits a moment, so a website isn't asked too fast. */
   pause: (ms: number) => Promise<unknown>;
   goals: Goal[];
+  uid?: string;
   /** The newest pull already saved for a banner. */
   newest: (banner: string) => string | undefined;
 }
 
 export interface Connection {
+  /** Websites it asks without any login. */
+  open?: string[];
+  /** Needs the account's number typed in first. */
+  needsUid?: true;
+  /** The small program that fetches it. What it finds goes through `readFile`. */
+  helper?: string;
+  /** It reads a file the person picks, instead of asking a website. */
+  readFile?(text: string): Reading;
   /** Matches the connection id a game piece lists. */
   id: string;
   /** Missing for a connection that needs no login. */
@@ -62,7 +73,8 @@ export interface Connection {
   untilDone?: string;
   /** Also runs as soon as a goal changes. */
   forGoals?: true;
-  run(job: Job): Promise<Reading>;
+  /** Missing if it never asks a website. */
+  run?(job: Job): Promise<Reading>;
 }
 
 /** Only the person can fix this. Trying again by itself would not help. */
