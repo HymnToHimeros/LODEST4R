@@ -1,0 +1,56 @@
+{
+  "id": "lyney",
+  "name": "Lyney",
+  "element": "pyro",
+  "weapon": "bow",
+  "rarity": 5,
+  "ups": ["normal", "burst"],
+  "cost": "combat3.5",
+  "moves": {
+    "prop": {
+      "time": 1.85,
+      "hits": [
+        {"at": 1.88, "mv": [{"is": "combat1.11", "of": "atk"}], "el": "pyro", "type": "charged"},
+        {"at": 2.58, "mv": [{"is": "combat1.16", "of": "atk", "times": 0.33}], "el": "pyro", "type": "charged", "gauge": 0},
+        {"at": 5.9, "mv": [{"is": "combat1.15", "of": "atk"},{"is": 0.8, "of": "atk"}], "el": "pyro", "type": "charged"}
+      ],
+      "energy": [{"to": "self", "is": {"is": 3}}]
+    },
+    "skill": {
+      "time": 0.68,
+      "cd": 15,
+      "hits": [{"at": 0.3, "mv": [{"is": "combat2.1", "of": "atk"},{"is": "combat2.2", "of": "atk", "times": 4}], "el": "pyro", "type": "skill"}],
+      "particles": 5
+    },
+    "burst": {
+      "time": 1.68,
+      "cd": 15,
+      "hits": [
+        {"at": 1.87, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "pyro", "type": "burst"},
+        {"at": 4.8, "mv": [{"is": "combat3.2", "of": "atk"}], "el": "pyro", "type": "burst"},
+        {"at": 9, "mv": [{"is": "combat1.15", "of": "atk"}], "el": "pyro", "type": "charged"}
+      ]
+    }
+  },
+  "always": [
+    {"id": "Lyney's bonus on burning enemies", "ifTeam": "same:0", "to": "self", "stat": "dmg", "amount": {"is": 0.6}},
+    {"id": "Lyney's bonus on burning enemies", "ifTeam": "same:1", "to": "self", "stat": "dmg", "amount": {"is": 0.8}},
+    {"id": "Lyney's bonus on burning enemies", "ifTeam": "same:2", "to": "self", "stat": "dmg", "amount": {"is": 1}},
+    {"id": "Lyney's bonus on burning enemies", "ifTeam": "same:3", "to": "self", "stat": "dmg", "amount": {"is": 1}}
+  ],
+  "unsure": ["He gets his big bonus only on enemies with Pyro on them. It's taken as always there, which is right for teams without Hydro."],
+  "builds": [
+    {
+      "id": "props",
+      "name": "Hat trick",
+      "role": "Main damage",
+      "weapon": "scionoftheblazingsun",
+      "sets": "marechausseehunter",
+      "main": ["atk", "pyro", "cd"],
+      "subs": ["er", "cr", "cd", "atk"],
+      "order": 9,
+      "prepare": [],
+      "field": {"moves": ["prop", "prop", "prop", "burst", "skill"], "fill": "prop"}
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "id": "wriothesley",
+  "name": "Wriothesley",
+  "element": "cryo",
+  "weapon": "catalyst",
+  "rarity": 5,
+  "ups": ["normal", "burst"],
+  "cost": "combat3.4",
+  "moves": {
+    "skill": {"time": 0.1, "cd": 16, "buffs": [{"id": "Wriothesley's attack while boxing", "after": 1, "lasts": 10, "to": "self", "stat": "atk", "amount": {"is": 0.3}}]},
+    "fists": {
+      "time": 3.44,
+      "normals": [0.37,0.64,1.05,1.67,2.72],
+      "hits": [
+        {"at": 0.37, "mv": [{"is": "combat1.1", "of": "atk", "by": "combat2.1"}], "el": "cryo", "type": "normal", "icd": "normal"},
+        {"at": 0.64, "mv": [{"is": "combat1.2", "of": "atk", "by": "combat2.1"}], "el": "cryo", "type": "normal", "icd": "normal"},
+        {"at": 1.05, "mv": [{"is": "combat1.3", "of": "atk", "by": "combat2.1"}], "el": "cryo", "type": "normal", "icd": "normal"},
+        {"at": 1.67, "mv": [{"is": "combat1.4", "of": "atk", "by": "combat2.1"}], "el": "cryo", "type": "normal", "icd": "normal"},
+        {"at": 1.9, "mv": [{"is": "combat1.5", "of": "atk", "by": "combat2.1"}], "el": "cryo", "type": "normal", "icd": "normal"},
+        {"at": 2.72, "mv": [{"is": "combat1.6", "of": "atk", "by": "combat2.1"}], "el": "cryo", "type": "normal", "icd": "normal"},
+        {"at": 3.3, "mv": [{"is": "combat1.7", "of": "atk"}], "el": "cryo", "type": "charged"}
+      ],
+      "particles": 1.5
+    },
+    "plain": {
+      "time": 3.44,
+      "normals": [0.37,0.64,1.05,1.67,2.72],
+      "hits": [
+        {"at": 0.37, "mv": [{"is": "combat1.1", "of": "atk"}], "el": "cryo", "type": "normal", "icd": "normal"},
+        {"at": 0.64, "mv": [{"is": "combat1.2", "of": "atk"}], "el": "cryo", "type": "normal", "icd": "normal"},
+        {"at": 1.05, "mv": [{"is": "combat1.3", "of": "atk"}], "el": "cryo", "type": "normal", "icd": "normal"},
+        {"at": 1.67, "mv": [{"is": "combat1.4", "of": "atk"}], "el": "cryo", "type": "normal", "icd": "normal"},
+        {"at": 1.9, "mv": [{"is": "combat1.5", "of": "atk"}], "el": "cryo", "type": "normal", "icd": "normal"},
+        {"at": 2.72, "mv": [{"is": "combat1.6", "of": "atk"}], "el": "cryo", "type": "normal", "icd": "normal"},
+        {"at": 3.3, "mv": [{"is": "combat1.7", "of": "atk"}], "el": "cryo", "type": "charged"}
+      ]
+    },
+    "burst": {
+      "time": 1.57,
+      "cd": 15,
+      "hits": [
+        {"at": 1.65, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "cryo", "type": "burst", "icd": "burst"},
+        {"at": 1.73, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "cryo", "type": "burst", "icd": "burst"},
+        {"at": 1.82, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "cryo", "type": "burst", "icd": "burst"},
+        {"at": 1.9, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "cryo", "type": "burst", "icd": "burst"},
+        {"at": 1.98, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "cryo", "type": "burst", "icd": "burst"},
+        {"at": 2.67, "mv": [{"is": "combat3.2", "of": "atk"}], "el": "cryo", "type": "burst", "gauge": 0}
+      ]
+    }
+  },
+  "always": [
+    {
+      "id": "Wriothesley's strong uppercut",
+      "to": "self",
+      "stat": "dmg",
+      "type": ["charged"],
+      "amount": {"is": 0.35},
+      "guess": "50% extra once every 5 seconds. An average is used."
+    }
+  ],
+  "unsure": ["His strongest punches need more than half his health. Two of three combos are counted as strong."],
+  "builds": [
+    {
+      "id": "fists",
+      "name": "Boxer",
+      "role": "Main damage",
+      "weapon": "flowingpurity",
+      "sets": "marechausseehunter",
+      "main": ["atk", "cryo", "cd"],
+      "subs": ["er", "cr", "cd", "atk", "em"],
+      "order": 9,
+      "prepare": [],
+      "field": {"moves": ["burst", "skill", "fists", "fists", "plain"], "fill": "plain"}
+    }
+  ]
+}

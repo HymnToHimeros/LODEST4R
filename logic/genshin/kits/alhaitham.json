@@ -1,0 +1,127 @@
+{
+  "id": "alhaitham",
+  "name": "Alhaitham",
+  "element": "dendro",
+  "weapon": "sword",
+  "rarity": 5,
+  "ups": ["skill", "burst"],
+  "cost": "combat3.8",
+  "moves": {
+    "skill": {
+      "time": 0.55,
+      "cd": 18,
+      "hits": [{"at": 0.32, "mv": [{"is": "combat2.1", "of": "atk"},{"is": "combat2.2", "of": "em"}], "el": "dendro", "type": "skill"}],
+      "summons": [
+        {
+          "id": "Projection Attack",
+          "after": 0.35,
+          "lasts": 4,
+          "every": 1.6,
+          "on": "normal",
+          "hits": [
+            [
+              {"at": 0.1, "mv": [{"is": "combat2.4", "of": "atk"},{"is": "combat2.5", "of": "em"}], "el": "dendro", "type": "skill", "icd": "mirror", "icdRule": [2.5,2]},
+              {"at": 0.25, "mv": [{"is": "combat2.4", "of": "atk"},{"is": "combat2.5", "of": "em"}], "el": "dendro", "type": "skill", "icd": "mirror", "icdRule": [2.5,2]},
+              {"at": 0.4, "mv": [{"is": "combat2.4", "of": "atk"},{"is": "combat2.5", "of": "em"}], "el": "dendro", "type": "skill", "icd": "mirror", "icdRule": [2.5,2]}
+            ]
+          ]
+        },
+        {
+          "id": "Projection Attack, 2 mirrors left",
+          "after": 4.35,
+          "lasts": 4,
+          "every": 1.6,
+          "on": "normal",
+          "hits": [
+            [
+              {"at": 0.1, "mv": [{"is": "combat2.4", "of": "atk"},{"is": "combat2.5", "of": "em"}], "el": "dendro", "type": "skill", "icd": "mirror", "icdRule": [2.5,2]},
+              {"at": 0.25, "mv": [{"is": "combat2.4", "of": "atk"},{"is": "combat2.5", "of": "em"}], "el": "dendro", "type": "skill", "icd": "mirror", "icdRule": [2.5,2]}
+            ]
+          ]
+        },
+        {
+          "id": "Projection Attack, 1 mirrors left",
+          "after": 8.35,
+          "lasts": 4,
+          "every": 1.6,
+          "on": "normal",
+          "hits": [[{"at": 0.1, "mv": [{"is": "combat2.4", "of": "atk"},{"is": "combat2.5", "of": "em"}], "el": "dendro", "type": "skill", "icd": "mirror", "icdRule": [2.5,2]}]]
+        }
+      ],
+      "particles": 2.5
+    },
+    "burst": {
+      "time": 1.45,
+      "cd": 18,
+      "hits": [
+        {"at": 1.57, "mv": [{"is": "combat3.1", "of": "atk"},{"is": "combat3.2", "of": "em"}], "el": "dendro", "type": "burst", "icd": "burst"},
+        {"at": 1.92, "mv": [{"is": "combat3.1", "of": "atk"},{"is": "combat3.2", "of": "em"}], "el": "dendro", "type": "burst", "icd": "burst"},
+        {"at": 2.27, "mv": [{"is": "combat3.1", "of": "atk"},{"is": "combat3.2", "of": "em"}], "el": "dendro", "type": "burst", "icd": "burst"},
+        {"at": 2.62, "mv": [{"is": "combat3.1", "of": "atk"},{"is": "combat3.2", "of": "em"}], "el": "dendro", "type": "burst", "icd": "burst"}
+      ],
+      "summons": [
+        {
+          "id": "Projection Attack",
+          "after": 3.4,
+          "lasts": 4,
+          "every": 1.6,
+          "on": "normal",
+          "hits": [
+            [
+              {"at": 0.1, "mv": [{"is": "combat2.4", "of": "atk"},{"is": "combat2.5", "of": "em"}], "el": "dendro", "type": "skill", "icd": "mirror", "icdRule": [2.5,2]},
+              {"at": 0.25, "mv": [{"is": "combat2.4", "of": "atk"},{"is": "combat2.5", "of": "em"}], "el": "dendro", "type": "skill", "icd": "mirror", "icdRule": [2.5,2]},
+              {"at": 0.4, "mv": [{"is": "combat2.4", "of": "atk"},{"is": "combat2.5", "of": "em"}], "el": "dendro", "type": "skill", "icd": "mirror", "icdRule": [2.5,2]}
+            ]
+          ]
+        },
+        {
+          "id": "Projection Attack, 2 mirrors left",
+          "after": 7.4,
+          "lasts": 4,
+          "every": 1.6,
+          "on": "normal",
+          "hits": [
+            [
+              {"at": 0.1, "mv": [{"is": "combat2.4", "of": "atk"},{"is": "combat2.5", "of": "em"}], "el": "dendro", "type": "skill", "icd": "mirror", "icdRule": [2.5,2]},
+              {"at": 0.25, "mv": [{"is": "combat2.4", "of": "atk"},{"is": "combat2.5", "of": "em"}], "el": "dendro", "type": "skill", "icd": "mirror", "icdRule": [2.5,2]}
+            ]
+          ]
+        },
+        {
+          "id": "Projection Attack, 1 mirrors left",
+          "after": 11.4,
+          "lasts": 4,
+          "every": 1.6,
+          "on": "normal",
+          "hits": [[{"at": 0.1, "mv": [{"is": "combat2.4", "of": "atk"},{"is": "combat2.5", "of": "em"}], "el": "dendro", "type": "skill", "icd": "mirror", "icdRule": [2.5,2]}]]
+        }
+      ]
+    },
+    "slash": {
+      "time": 1.67,
+      "normals": [0.18,0.55,1.03],
+      "hits": [
+        {"at": 0.18, "mv": [{"is": "combat1.1", "of": "atk"}], "el": "dendro", "type": "normal", "icd": "normal"},
+        {"at": 0.55, "mv": [{"is": "combat1.2", "of": "atk"}], "el": "dendro", "type": "normal", "icd": "normal"},
+        {"at": 1.03, "mv": [{"is": "combat1.3", "of": "atk"}], "el": "dendro", "type": "normal", "icd": "normal"},
+        {"at": 1.27, "mv": [{"is": "combat1.4", "of": "atk"}], "el": "dendro", "type": "normal", "icd": "normal"}
+      ]
+    }
+  },
+  "always": [{"id": "Alhaitham's mirrors from mastery", "to": "self", "stat": "dmg", "type": ["skill", "burst"], "amount": {"is": 0.001, "of": "em", "cap": 1}}],
+  "unsure": ["He is taken to gain his third mirror right after his skill, with a charged attack in between."],
+  "builds": [
+    {
+      "id": "mirrors",
+      "name": "Mirror swordsman",
+      "role": "Main damage",
+      "weapon": "ironsting",
+      "sets": "gildeddreams",
+      "main": ["em", "dendro", "cr"],
+      "subs": ["er", "cr", "cd", "em", "atk"],
+      "order": 9,
+      "prepare": [],
+      "field": {"moves": ["burst", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "skill", "slash", "slash"], "fill": "slash"}
+    }
+  ]
+}

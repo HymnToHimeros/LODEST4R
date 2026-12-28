@@ -1,0 +1,69 @@
+{
+  "id": "tighnari",
+  "name": "Tighnari",
+  "element": "dendro",
+  "weapon": "bow",
+  "rarity": 5,
+  "ups": ["burst", "skill"],
+  "cost": "combat3.4",
+  "moves": {
+    "skill": {"time": 0.33, "cd": 12, "hits": [{"at": 0.33, "mv": [{"is": "combat2.1", "of": "atk"}], "el": "dendro", "type": "skill"}], "particles": 3.5},
+    "wreath": {
+      "time": 0.7,
+      "hits": [
+        {"at": 0.72, "mv": [{"is": "combat1.7", "of": "atk"}], "el": "dendro", "type": "charged", "icd": "charged"},
+        {"at": 1.2999999999999998, "mv": [{"is": "combat1.8", "of": "atk"}], "el": "dendro", "type": "charged", "icd": "cluster", "icdRule": [0.5,99]},
+        {"at": 1.2999999999999998, "mv": [{"is": "combat1.8", "of": "atk"}], "el": "dendro", "type": "charged", "icd": "cluster", "icdRule": [0.5,99]},
+        {"at": 1.2999999999999998, "mv": [{"is": "combat1.8", "of": "atk"}], "el": "dendro", "type": "charged", "icd": "cluster", "icdRule": [0.5,99]},
+        {"at": 1.2999999999999998, "mv": [{"is": "combat1.8", "of": "atk"}], "el": "dendro", "type": "charged", "icd": "cluster", "icdRule": [0.5,99]}
+      ]
+    },
+    "slow": {
+      "time": 3.05,
+      "hits": [
+        {"at": 3.07, "mv": [{"is": "combat1.7", "of": "atk"}], "el": "dendro", "type": "charged", "icd": "charged"},
+        {"at": 3.65, "mv": [{"is": "combat1.8", "of": "atk"}], "el": "dendro", "type": "charged", "icd": "cluster", "icdRule": [0.5,99]},
+        {"at": 3.65, "mv": [{"is": "combat1.8", "of": "atk"}], "el": "dendro", "type": "charged", "icd": "cluster", "icdRule": [0.5,99]},
+        {"at": 3.65, "mv": [{"is": "combat1.8", "of": "atk"}], "el": "dendro", "type": "charged", "icd": "cluster", "icdRule": [0.5,99]},
+        {"at": 3.65, "mv": [{"is": "combat1.8", "of": "atk"}], "el": "dendro", "type": "charged", "icd": "cluster", "icdRule": [0.5,99]}
+      ]
+    },
+    "burst": {
+      "time": 1.6,
+      "cd": 12,
+      "hits": [
+        {"at": 1.57, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "dendro", "type": "burst", "icd": "burst"},
+        {"at": 1.65, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "dendro", "type": "burst", "icd": "burst"},
+        {"at": 1.7, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "dendro", "type": "burst", "icd": "burst"},
+        {"at": 1.72, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "dendro", "type": "burst", "icd": "burst"},
+        {"at": 1.8, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "dendro", "type": "burst", "icd": "burst"},
+        {"at": 1.83, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "dendro", "type": "burst", "icd": "burst"},
+        {"at": 2.15, "mv": [{"is": "combat3.2", "of": "atk"}], "el": "dendro", "type": "burst", "icd": "burst"},
+        {"at": 2.25, "mv": [{"is": "combat3.2", "of": "atk"}], "el": "dendro", "type": "burst", "icd": "burst"},
+        {"at": 2.37, "mv": [{"is": "combat3.2", "of": "atk"}], "el": "dendro", "type": "burst", "icd": "burst"},
+        {"at": 2.38, "mv": [{"is": "combat3.2", "of": "atk"}], "el": "dendro", "type": "burst", "icd": "burst"},
+        {"at": 2.55, "mv": [{"is": "combat3.2", "of": "atk"}], "el": "dendro", "type": "burst", "icd": "burst"},
+        {"at": 2.62, "mv": [{"is": "combat3.2", "of": "atk"}], "el": "dendro", "type": "burst", "icd": "burst"}
+      ]
+    }
+  },
+  "always": [
+    {"id": "Tighnari's mastery after an arrow", "to": "self", "stat": "em", "amount": {"is": 50}},
+    {"id": "Tighnari's damage from mastery", "to": "self", "stat": "dmg", "type": ["charged", "burst"], "amount": {"is": 0.0006, "of": "em", "cap": 0.6}}
+  ],
+  "unsure": ["Every arrow is taken as a hit on a weak point for his weapon."],
+  "builds": [
+    {
+      "id": "arrows",
+      "name": "Wreath arrows",
+      "role": "Main damage",
+      "weapon": "prototypecrescent",
+      "sets": "wandererstroupe",
+      "main": ["em", "dendro", "cr"],
+      "subs": ["cr", "cd", "em", "atk"],
+      "order": 9,
+      "prepare": [],
+      "field": {"moves": ["skill", "wreath", "wreath", "wreath", "burst", "slow", "slow", "slow", "skill", "wreath", "wreath", "wreath"], "fill": "slow"}
+    }
+  ]
+}

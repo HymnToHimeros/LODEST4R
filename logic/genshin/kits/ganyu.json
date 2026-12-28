@@ -1,0 +1,92 @@
+{
+  "id": "ganyu",
+  "name": "Ganyu",
+  "element": "cryo",
+  "weapon": "bow",
+  "rarity": 5,
+  "ups": ["burst", "skill"],
+  "cost": "combat3.4",
+  "moves": {
+    "skill": {
+      "time": 0.45,
+      "cd": 10,
+      "hits": [
+        {"at": 0.22, "mv": [{"is": "combat2.2", "of": "atk"}], "el": "cryo", "type": "skill"},
+        {"at": 6.22, "mv": [{"is": "combat2.2", "of": "atk"}], "el": "cryo", "type": "skill"}
+      ],
+      "particles": 4
+    },
+    "burst": {
+      "time": 2.03,
+      "cd": 15,
+      "summons": [
+        {
+          "id": "Celestial Shower",
+          "after": 2.17,
+          "lasts": 14,
+          "every": 0.8,
+          "hits": [[{"at": 0, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "cryo", "type": "burst", "icd": "burst"}]],
+          "snapshot": true
+        }
+      ],
+      "buffs": [{"id": "Ganyu's Cryo bonus in the field", "after": 2, "lasts": 15, "to": "active", "stat": "dmg", "el": "cryo", "amount": {"is": 0.2}}]
+    },
+    "arrow": {
+      "time": 1.88,
+      "hits": [
+        {"at": 1.88, "mv": [{"is": "combat1.9", "of": "atk"}], "el": "cryo", "type": "charged"},
+        {"at": 2.18, "mv": [{"is": "combat1.10", "of": "atk"}], "el": "cryo", "type": "charged"}
+      ]
+    }
+  },
+  "always": [
+    {
+      "id": "Ganyu's crit on following arrows",
+      "to": "self",
+      "stat": "cr",
+      "type": ["charged"],
+      "amount": {"is": 0.2},
+      "guess": "The first arrow of a series doesn't have it."
+    }
+  ],
+  "unsure": ["Every arrow is taken as a hit on a weak point for her weapon, which needs a big or slow enemy."],
+  "builds": [
+    {
+      "id": "melt",
+      "name": "Melting arrows",
+      "role": "Main damage",
+      "needs": ["pyro"],
+      "weapon": "prototypecrescent",
+      "sets": "wandererstroupe",
+      "main": ["atk", "cryo", "cr"],
+      "subs": ["cr", "cd", "atk", "em"],
+      "order": 9,
+      "prepare": [],
+      "field": {"moves": ["skill", "burst"], "fill": "arrow"}
+    },
+    {
+      "id": "freeze",
+      "name": "Freezing arrows",
+      "role": "Main damage",
+      "needs": ["hydro"],
+      "weapon": "prototypecrescent",
+      "sets": "blizzardstrayer",
+      "main": ["atk", "cryo", "cd"],
+      "subs": ["cr", "cd", "atk"],
+      "order": 9,
+      "prepare": [],
+      "field": {"moves": ["skill", "burst"], "fill": "arrow"}
+    },
+    {
+      "id": "off-field",
+      "name": "Frost rain",
+      "role": "Off-field damage",
+      "weapon": "favoniuswarbow",
+      "sets": "noblesseoblige",
+      "main": ["atk", "cryo", "cr"],
+      "subs": ["er", "cr", "cd", "atk"],
+      "order": 4,
+      "prepare": ["skill", "burst"]
+    }
+  ]
+}

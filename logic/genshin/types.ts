@@ -28,7 +28,7 @@ export interface Hit extends Only {
   /** Seconds after the move starts. */
   at: number;
   /** Share of a stat. Several are added up. */
-  mv?: { is: Num; of: "atk" | "hp" | "em" | "def"; times?: number }[];
+  mv?: { is: Num; of: "atk" | "hp" | "em" | "def"; times?: number; /** Another number to multiply with, such as "160% of normal attack damage". */ by?: Num }[];
   el: Element;
   /** How much of the element it leaves: 1 weak, 2 strong, 4 very strong, 0 none. */
   gauge?: number;
@@ -66,6 +66,8 @@ export interface Buff extends Only {
   /** Missing means always. */
   after?: number;
   lasts?: Num;
+  /** Each one it helps can use it on this many hits. */
+  uses?: Num;
   to: "self" | "active" | "others" | "team" | "enemy" | "next";
   /** "shred" lowers the enemy's resistance. "add" is flat damage on a hit. "react" makes reactions stronger. */
   stat: StatId | "shred" | "add" | "react" | "amp";

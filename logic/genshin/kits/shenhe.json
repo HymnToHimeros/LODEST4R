@@ -1,0 +1,60 @@
+{
+  "id": "shenhe",
+  "name": "Shenhe",
+  "element": "cryo",
+  "weapon": "polearm",
+  "rarity": 5,
+  "ups": ["skill", "burst"],
+  "cost": "combat3.6",
+  "moves": {
+    "skill": {
+      "time": 0.35,
+      "cd": 10,
+      "hits": [{"at": 0.07, "mv": [{"is": "combat2.1", "of": "atk"}], "el": "cryo", "type": "skill"}],
+      "particles": 3,
+      "buffs": [
+        {"id": "Icy Quill", "after": 0.05, "lasts": "combat2.4", "uses": "combat2.6", "to": "team", "stat": "add", "el": "cryo", "amount": {"is": "combat2.3", "of": "atk"}},
+        {"id": "Shenhe's skill and burst bonus", "after": 0.05, "lasts": 10, "to": "team", "stat": "dmg", "type": ["skill", "burst"], "amount": {"is": 0.15}}
+      ]
+    },
+    "burst": {
+      "time": 1.3,
+      "cd": 20,
+      "hits": [{"at": 1.3, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "cryo", "type": "burst"}],
+      "summons": [
+        {
+          "id": "Talisman Spirit",
+          "after": 2.15,
+          "lasts": 11.8,
+          "every": 1.97,
+          "hits": [
+            [
+              {"at": 0, "mv": [{"is": "combat3.3", "of": "atk"}], "el": "cryo", "type": "burst", "icd": "burst"},
+              {"at": 0.5, "mv": [{"is": "combat3.3", "of": "atk"}], "el": "cryo", "type": "burst", "icd": "burst"}
+            ]
+          ],
+          "snapshot": true
+        }
+      ],
+      "buffs": [
+        {"id": "Shenhe's field lowers Cryo resistance", "after": 0.8, "lasts": "combat3.4", "to": "enemy", "stat": "shred", "el": "cryo", "amount": {"is": "combat3.2"}},
+        {"id": "Shenhe's field lowers Physical resistance", "after": 0.8, "lasts": "combat3.4", "to": "enemy", "stat": "shred", "el": "physical", "amount": {"is": "combat3.2"}},
+        {"id": "Shenhe's Cryo bonus in the field", "after": 0.8, "lasts": "combat3.4", "to": "active", "stat": "dmg", "el": "cryo", "amount": {"is": 0.15}}
+      ]
+    }
+  },
+  "unsure": ["Only the short version of her skill is used. The long one suits fighters who live off normal attacks."],
+  "builds": [
+    {
+      "id": "support",
+      "name": "Quill giver",
+      "role": "Flat Cryo damage for the team",
+      "weapon": "favoniuslance",
+      "sets": "noblesseoblige",
+      "main": ["atk", "atk", "atk"],
+      "subs": ["er", "atk"],
+      "order": 7,
+      "prepare": ["burst", "skill"]
+    }
+  ]
+}

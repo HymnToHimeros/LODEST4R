@@ -1,0 +1,44 @@
+{
+  "id": "beidou",
+  "name": "Beidou",
+  "element": "electro",
+  "weapon": "claymore",
+  "rarity": 4,
+  "ups": ["skill", "burst"],
+  "cost": "combat3.6",
+  "moves": {
+    "skill": {"time": 0.55, "cd": 7.5, "hits": [{"at": 0.38, "mv": [{"is": "combat2.3", "of": "atk"}], "el": "electro", "type": "skill", "gauge": 2}], "particles": 2},
+    "burst": {
+      "time": 0.87,
+      "cd": 20,
+      "hits": [{"at": 0.47, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "electro", "type": "burst", "gauge": 4}],
+      "summons": [
+        {
+          "id": "Lightning discharge",
+          "after": 0.6,
+          "lasts": 14.8,
+          "every": 1,
+          "on": "normal",
+          "hits": [[{"at": 0.05, "mv": [{"is": "combat3.2", "of": "atk"}], "el": "electro", "type": "burst"}]],
+          "snapshot": true
+        }
+      ],
+      "buffs": [{"id": "Beidou lowers Electro resistance, C6", "con": 6, "after": 0.5, "lasts": 15, "to": "enemy", "stat": "shred", "el": "electro", "amount": {"is": 0.15}}]
+    }
+  },
+  "comfort": ["resists"],
+  "unsure": ["Her counterattack, which hits much harder, isn't counted because it needs good timing. With two or more enemies she is far stronger than shown."],
+  "builds": [
+    {
+      "id": "off-field",
+      "name": "Lightning on every hit",
+      "role": "Off-field damage",
+      "weapon": "akuoumaru",
+      "sets": "emblemofseveredfate",
+      "main": ["er", "electro", "cr"],
+      "subs": ["er", "cr", "cd", "atk"],
+      "order": 5,
+      "prepare": ["burst", "skill"]
+    }
+  ]
+}

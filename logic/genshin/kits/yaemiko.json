@@ -1,0 +1,64 @@
+{
+  "id": "yaemiko",
+  "name": "Yae Miko",
+  "element": "electro",
+  "weapon": "catalyst",
+  "rarity": 5,
+  "ups": ["skill", "burst"],
+  "cost": "combat3.4",
+  "moves": {
+    "totems": {
+      "time": 1.57,
+      "cd": 12,
+      "summons": [
+        {
+          "id": "Sesshou Sakura 1",
+          "after": 2.02,
+          "lasts": 11.98,
+          "every": 2.93,
+          "hits": [[{"at": 0, "mv": [{"is": "combat2.3", "of": "atk"}], "el": "electro", "type": "skill", "icd": "sakura"}]],
+          "particles": 1
+        },
+        {
+          "id": "Sesshou Sakura 2",
+          "after": 2.63,
+          "lasts": 11.370000000000001,
+          "every": 2.93,
+          "hits": [[{"at": 0, "mv": [{"is": "combat2.3", "of": "atk"}], "el": "electro", "type": "skill", "icd": "sakura"}]]
+        },
+        {
+          "id": "Sesshou Sakura 3",
+          "after": 3.25,
+          "lasts": 10.75,
+          "every": 2.93,
+          "hits": [[{"at": 0, "mv": [{"is": "combat2.3", "of": "atk"}], "el": "electro", "type": "skill", "icd": "sakura"}]]
+        }
+      ]
+    },
+    "burst": {
+      "time": 1.9,
+      "cd": 22,
+      "hits": [
+        {"at": 1.67, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "electro", "type": "burst"},
+        {"at": 2.57, "mv": [{"is": "combat3.2", "of": "atk"}], "el": "electro", "type": "burst"},
+        {"at": 2.97, "mv": [{"is": "combat3.2", "of": "atk"}], "el": "electro", "type": "burst"},
+        {"at": 3.37, "mv": [{"is": "combat3.2", "of": "atk"}], "el": "electro", "type": "burst"}
+      ]
+    }
+  },
+  "always": [{"id": "Yae's totems from mastery", "to": "self", "stat": "dmg", "type": ["skill"], "amount": {"is": 0.0015, "of": "em"}}],
+  "unsure": ["Other fox totems on the field are taken to stand close together, at their highest usual level."],
+  "builds": [
+    {
+      "id": "off-field",
+      "name": "Fox totems",
+      "role": "Off-field damage",
+      "weapon": "flowingpurity",
+      "sets": "goldentroupe",
+      "main": ["atk", "electro", "cr"],
+      "subs": ["er", "cr", "cd", "atk", "em"],
+      "order": 3,
+      "prepare": ["totems", "burst", "totems"]
+    }
+  ]
+}

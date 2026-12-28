@@ -1,0 +1,55 @@
+{
+  "id": "tartaglia",
+  "name": "Tartaglia",
+  "element": "hydro",
+  "weapon": "bow",
+  "rarity": 5,
+  "ups": ["skill", "burst"],
+  "cost": "combat3.6",
+  "moves": {
+    "skill": {"time": 0.32, "cd": 21, "hits": [{"at": 0.27, "mv": [{"is": "combat2.1", "of": "atk"}], "el": "hydro", "type": "skill", "gauge": 2}]},
+    "blades": {
+      "time": 2.22,
+      "normals": [0.13,0.36,0.81],
+      "particles": 1.2,
+      "hits": [
+        {"at": 0.13, "mv": [{"is": "combat2.2", "of": "atk"}], "el": "hydro", "type": "normal", "icd": "normal"},
+        {"at": 0.36, "mv": [{"is": "combat2.3", "of": "atk"}], "el": "hydro", "type": "normal", "icd": "normal"},
+        {"at": 0.81, "mv": [{"is": "combat2.4", "of": "atk"}], "el": "hydro", "type": "normal", "icd": "normal"},
+        {"at": 0.15, "mv": [{"is": "combat2.11", "of": "atk"}], "el": "hydro", "type": "skill"},
+        {"at": 1.6, "mv": [{"is": "combat2.11", "of": "atk"}], "el": "hydro", "type": "skill"},
+        {"at": 1.53, "mv": [{"is": "combat2.9", "of": "atk"}], "el": "hydro", "type": "charged", "icd": "normal"},
+        {"at": 1.75, "mv": [{"is": "combat2.10", "of": "atk"}], "el": "hydro", "type": "charged", "icd": "normal"}
+      ]
+    },
+    "burst": {
+      "time": 1.5,
+      "cd": 15,
+      "hits": [
+        {"at": 0.75, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "hydro", "type": "burst", "gauge": 2},
+        {"at": 0.77, "mv": [{"is": "combat3.2", "of": "atk"}], "el": "hydro", "type": "burst"}
+      ]
+    },
+    "leave": {"time": 0.3},
+    "wait": {"time": 0.5}
+  },
+  "unsure": [
+    "After his melee form he has to wait, longer the longer he used it. Three combos per round keep that short.",
+    "He raises everybody's normal attacks by one level. That isn't counted yet.",
+    "With several enemies his Riptide hits far harder than shown."
+  ],
+  "builds": [
+    {
+      "id": "blades",
+      "name": "Water blades",
+      "role": "Main damage",
+      "weapon": "blackcliffwarbow",
+      "sets": "heartofdepth",
+      "main": ["atk", "hydro", "cr"],
+      "subs": ["er", "cr", "cd", "atk", "em"],
+      "order": 9,
+      "prepare": [],
+      "field": {"moves": ["skill", "blades", "blades", "blades", "burst", "leave"], "fill": "wait"}
+    }
+  ]
+}

@@ -46,6 +46,8 @@ const SWAP_WAIT = 1;
 const PICKUP = 1.7;
 const SWING = 0.5;
 
+const BRITTLE: Buff = { id: "Superconduct", lasts: 12, to: "enemy", stat: "shred", el: "physical", amount: { is: 0.4 }, single: true };
+
 type Aura = { left: number; rate: number };
 
 export function holds(o: Only, m: Member, facts: Set<string>): boolean {
@@ -62,6 +64,7 @@ function teamFacts(team: Member[], me: number): Set<string> {
   // "electro" means somebody else brings it.
   team.forEach((m, i) => { if (i !== me) f.add(m.kit.element); });
   f.add(`kinds:${new Set(team.map((m) => m.kit.element)).size}`);
+  f.add(`same:${team.filter((m, i) => i !== me && m.kit.element === team[me]!.kit.element).length}`);
   const c = new Set(team.flatMap((m) => m.kit.comfort ?? []));
   if (c.has("heals team")) f.add("heals team");
   else if (c.has("heals active")) f.add("heals active only");
@@ -111,6 +114,7 @@ export function play(team: Member[]): Fight {
   const running: Running[] = [];
   const ids = new Map<string, number>();
   const until: number[] = [];
+  const used = new Map<number, number[]>();
   const known = (buff: Buff, from: number, el?: Element) => {
     // A stand-alone bonus such as Noblesse is one entry whoever wears it.
     const key = `${buff.id}|${buff.stat}|${buff.single ? "" : from}|${el ?? ""}`;
@@ -120,7 +124,13 @@ export function play(team: Member[]): Fight {
   };
   const start = (buff: Buff, from: number, t: number, el?: Element) => {
     const n = known(buff, from, el);
+    if (buff.uses !== undefined) used.set(n, team.map(() => 0));
     until[n] = Math.max(until[n]!, buff.lasts === undefined ? Infinity : t + lasting(buff.lasts, from));
+  };
+  /** Some bonuses run out after a number of hits. */
+  const spare = (n: number, who: number) => {
+    const u = used.get(n);
+    return !u || u[who]!++ < lasting(running[n]!.buff.uses!, running[n]!.from);
   };
   const lasting = (n: number | string, who: number) => { const m = team[who]!; return read(n, m.kit.id, m.level, m.gear); };
 
@@ -216,6 +226,7 @@ export function play(team: Member[]): Fight {
   const recent = new Map<string, { since: number; n: number }>();
   const boom = (who: number, kind: Reaction, el: Element, t: number) => {
     if (inside(t)) reactions[kind] = (reactions[kind] ?? 0) + 1;
+    if (kind === "superconduct") start(BRITTLE, who, t);
     const key = `${who}${kind}${el}`, r = recent.get(key);
     if (r && t - r.since < 0.5) { if (r.n >= 2) return; r.n++; } else recent.set(key, { since: t, n: 1 });
     const b = bonuses(who, t).filter((n) => fits(running[n]!, undefined, who, el, kind) && ["em", "react", "shred"].includes(running[n]!.buff.stat));
@@ -344,7 +355,7 @@ export function play(team: Member[]): Fight {
     const kind = react.amp?.kind ?? react.add;
     if (h.mv) {
       const mine = kept ? [...kept, ...now.filter((n) => running[n]!.buff.to === "enemy")] : now;
-      note({ who, hit: h, el, ...(react.amp && { amp: react.amp }), ...(react.add && { add: react.add }), buffs: mine.filter((n) => fits(running[n]!, h, who, el, kind)), label }, t);
+      note({ who, hit: h, el, ...(react.amp && { amp: react.amp }), ...(react.add && { add: react.add }), buffs: mine.filter((n) => fits(running[n]!, h, who, el, kind) && spare(n, who)), label }, t);
       if (whoAt(t) === who) answer("hit", t, who);
     }
     if (react.any) answer("reaction", t, who);

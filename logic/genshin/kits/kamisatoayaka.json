@@ -1,0 +1,76 @@
+{
+  "id": "kamisatoayaka",
+  "name": "Ayaka",
+  "element": "cryo",
+  "weapon": "sword",
+  "rarity": 5,
+  "ups": ["burst", "skill"],
+  "cost": "combat3.5",
+  "moves": {
+    "skill": {
+      "time": 0.5,
+      "cd": 10,
+      "hits": [{"at": 0.55, "mv": [{"is": "combat2.1", "of": "atk"}], "el": "cryo", "type": "skill", "gauge": 2}],
+      "particles": 4.5,
+      "buffs": [{"id": "Ayaka's attacks after her skill", "lasts": 6, "to": "self", "stat": "dmg", "type": ["normal", "charged"], "amount": {"is": 0.3}}]
+    },
+    "sprint": {
+      "time": 0.6,
+      "hits": [{"at": 0.33, "el": "cryo", "type": "normal"}],
+      "buffs": [{"id": "Ayaka's Cryo bonus after sprinting", "after": 0.33, "lasts": 10, "to": "self", "stat": "dmg", "el": "cryo", "amount": {"is": 0.18}}]
+    },
+    "burst": {
+      "time": 1.88,
+      "cd": 20,
+      "hits": [
+        {"at": 1.73, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "cryo", "type": "burst", "icd": "burst"},
+        {"at": 1.98, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "cryo", "type": "burst", "icd": "burst"},
+        {"at": 2.23, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "cryo", "type": "burst", "icd": "burst"},
+        {"at": 2.48, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "cryo", "type": "burst", "icd": "burst"},
+        {"at": 2.73, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "cryo", "type": "burst", "icd": "burst"},
+        {"at": 2.98, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "cryo", "type": "burst", "icd": "burst"},
+        {"at": 3.23, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "cryo", "type": "burst", "icd": "burst"},
+        {"at": 3.48, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "cryo", "type": "burst", "icd": "burst"},
+        {"at": 3.73, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "cryo", "type": "burst", "icd": "burst"},
+        {"at": 3.98, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "cryo", "type": "burst", "icd": "burst"},
+        {"at": 4.23, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "cryo", "type": "burst", "icd": "burst"},
+        {"at": 4.48, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "cryo", "type": "burst", "icd": "burst"},
+        {"at": 4.73, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "cryo", "type": "burst", "icd": "burst"},
+        {"at": 4.98, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "cryo", "type": "burst", "icd": "burst"},
+        {"at": 5.23, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "cryo", "type": "burst", "icd": "burst"},
+        {"at": 5.48, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "cryo", "type": "burst", "icd": "burst"},
+        {"at": 5.73, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "cryo", "type": "burst", "icd": "burst"},
+        {"at": 5.98, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "cryo", "type": "burst", "icd": "burst"},
+        {"at": 6.23, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "cryo", "type": "burst", "icd": "burst"},
+        {"at": 6.73, "mv": [{"is": "combat3.2", "of": "atk"}], "el": "cryo", "type": "burst", "icd": "burst"}
+      ]
+    },
+    "slash": {
+      "time": 1.92,
+      "normals": [0.72,1],
+      "hits": [
+        {"at": 0.33, "el": "cryo", "type": "normal"},
+        {"at": 0.72, "mv": [{"is": "combat1.1", "of": "atk"}], "el": "cryo", "type": "normal", "icd": "normal"},
+        {"at": 1, "mv": [{"is": "combat1.2", "of": "atk"}], "el": "cryo", "type": "normal", "icd": "normal"},
+        {"at": 1.72, "mv": [{"is": "combat1.8", "of": "atk"}], "el": "cryo", "type": "charged", "icd": "charged"},
+        {"at": 1.82, "mv": [{"is": "combat1.8", "of": "atk"}], "el": "cryo", "type": "charged", "icd": "charged"},
+        {"at": 1.92, "mv": [{"is": "combat1.8", "of": "atk"}], "el": "cryo", "type": "charged", "icd": "charged"}
+      ]
+    }
+  },
+  "unsure": ["All 19 cuts of her storm are taken as hits. Enemies that move or get pushed away take fewer."],
+  "builds": [
+    {
+      "id": "storm",
+      "name": "Snowstorm",
+      "role": "Main damage",
+      "weapon": "amenomakageuchi",
+      "sets": "blizzardstrayer",
+      "main": ["atk", "cryo", "cd"],
+      "subs": ["er", "cr", "cd", "atk"],
+      "order": 9,
+      "prepare": [],
+      "field": {"moves": ["skill", "sprint", "burst", "slash", "slash", "slash", "slash", "skill"], "fill": "slash"}
+    }
+  ]
+}

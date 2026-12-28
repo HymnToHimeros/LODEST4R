@@ -1,0 +1,74 @@
+{
+  "id": "rosaria",
+  "name": "Rosaria",
+  "element": "cryo",
+  "weapon": "polearm",
+  "rarity": 4,
+  "ups": ["skill", "burst"],
+  "cost": "combat3.6",
+  "moves": {
+    "skill": {
+      "time": 0.7,
+      "cd": 6,
+      "hits": [
+        {"at": 0.4, "mv": [{"is": "combat2.1", "of": "atk"}], "el": "cryo", "type": "skill"},
+        {"at": 0.7, "mv": [{"is": "combat2.2", "of": "atk"}], "el": "cryo", "type": "skill"}
+      ],
+      "particles": 3
+    },
+    "burst": {
+      "time": 1.02,
+      "cd": 15,
+      "hits": [
+        {"at": 0.25, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "cryo", "type": "burst"},
+        {"at": 1, "mv": [{"is": "combat3.2", "of": "atk"}], "el": "cryo", "type": "burst"}
+      ],
+      "summons": [
+        {
+          "id": "Ice Lance",
+          "con": 2,
+          "after": 3,
+          "lasts": 11.9,
+          "every": 2,
+          "hits": [[{"at": 0, "mv": [{"is": "combat3.3", "of": "atk"}], "el": "cryo", "type": "burst"}]],
+          "snapshot": true
+        },
+        {
+          "id": "Ice Lance",
+          "belowCon": 2,
+          "after": 3,
+          "lasts": 7.9,
+          "every": 2,
+          "hits": [[{"at": 0, "mv": [{"is": "combat3.3", "of": "atk"}], "el": "cryo", "type": "burst"}]],
+          "snapshot": true
+        }
+      ],
+      "buffs": [
+        {
+          "id": "Rosaria shares crit rate",
+          "after": 0.3,
+          "lasts": 10,
+          "to": "others",
+          "stat": "cr",
+          "amount": {"is": 0.1},
+          "guess": "15% of her own crit rate. About 65% crit rate is assumed."
+        },
+        {"id": "Rosaria lowers Physical resistance, C6", "con": 6, "after": 1, "lasts": 10, "to": "enemy", "stat": "shred", "el": "physical", "amount": {"is": 0.2}}
+      ]
+    }
+  },
+  "unsure": ["Her crit bonus for hitting from behind isn't counted."],
+  "builds": [
+    {
+      "id": "off-field",
+      "name": "Ice Lance",
+      "role": "Off-field damage and crit rate",
+      "weapon": "favoniuslance",
+      "sets": "noblesseoblige",
+      "main": ["atk", "cryo", "cr"],
+      "subs": ["er", "cr", "cd", "atk"],
+      "order": 6,
+      "prepare": ["skill", "burst"]
+    }
+  ]
+}

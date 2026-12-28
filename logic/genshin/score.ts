@@ -95,7 +95,7 @@ export class Scorer {
     const stat = { atk: s.atkBase * (1 + atk) + atkF, hp: s.hpBase * (1 + hp) + hpF, def: s.defBase * (1 + def) + defF, em };
     const m = this.team[b.who]!, h = b.hit!;
     let base = flat;
-    for (const p of h.mv!) base += read(p.is, m.kit.id, m.level, m.gear) * (p.times ?? 1) * stat[p.of];
+    for (const p of h.mv!) base += read(p.is, m.kit.id, m.level, m.gear) * (p.times ?? 1) * (p.by ? read(p.by, m.kit.id, m.level, m.gear) : 1) * stat[p.of];
     if (h.perStack) base += read(h.perStack, m.kit.id, m.level) * this.stacks(b.who) * stat.atk;
     if (b.add) base += (b.add === "aggravate" ? 1.15 : 1.25) * REACTION * (1 + (5 * em) / (1200 + em) + react);
     const amp = b.amp ? b.amp.by * (1 + (2.78 * em) / (1400 + em) + react) : 1;

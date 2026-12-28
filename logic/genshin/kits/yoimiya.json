@@ -1,0 +1,69 @@
+{
+  "id": "yoimiya",
+  "name": "Yoimiya",
+  "element": "pyro",
+  "weapon": "bow",
+  "rarity": 5,
+  "ups": ["skill", "burst"],
+  "cost": "combat3.6",
+  "moves": {
+    "skill": {
+      "time": 0.37,
+      "cd": 18,
+      "buffs": [
+        {
+          "id": "Yoimiya's Pyro bonus while shooting",
+          "after": 1,
+          "lasts": 11,
+          "to": "self",
+          "stat": "dmg",
+          "el": "pyro",
+          "amount": {"is": 0.17},
+          "guess": "It climbs from 2% to 20% with every hit."
+        }
+      ]
+    },
+    "blazing": {
+      "time": 3.27,
+      "normals": [0.35,1,1.5,1.95,2.8],
+      "particles": 3,
+      "hits": [
+        {"at": 0.41, "mv": [{"is": "combat1.1", "of": "atk", "by": "combat2.4"}], "el": "pyro", "type": "normal", "icd": "normal"},
+        {"at": 0.56, "mv": [{"is": "combat1.1", "of": "atk", "by": "combat2.4"}], "el": "pyro", "type": "normal", "icd": "normal"},
+        {"at": 1.03, "mv": [{"is": "combat1.2", "of": "atk", "by": "combat2.4"}], "el": "pyro", "type": "normal", "icd": "normal"},
+        {"at": 1.6, "mv": [{"is": "combat1.3", "of": "atk", "by": "combat2.4"}], "el": "pyro", "type": "normal", "icd": "normal"},
+        {"at": 2.01, "mv": [{"is": "combat1.4", "of": "atk", "by": "combat2.4"}], "el": "pyro", "type": "normal", "icd": "normal"},
+        {"at": 2.26, "mv": [{"is": "combat1.4", "of": "atk", "by": "combat2.4"}], "el": "pyro", "type": "normal", "icd": "normal"},
+        {"at": 2.85, "mv": [{"is": "combat1.5", "of": "atk", "by": "combat2.4"}], "el": "pyro", "type": "normal", "icd": "normal"}
+      ]
+    },
+    "plain": {
+      "time": 2.68,
+      "normals": [0.35,1,1.5,1.95,2.6],
+      "hits": [
+        {"at": 0.42, "mv": [{"is": "combat1.1", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 0.57, "mv": [{"is": "combat1.1", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 1.03, "mv": [{"is": "combat1.2", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 1.6, "mv": [{"is": "combat1.3", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 2.02, "mv": [{"is": "combat1.4", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 2.27, "mv": [{"is": "combat1.4", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 2.85, "mv": [{"is": "combat1.5", "of": "atk"}], "el": "physical", "type": "normal"}
+      ]
+    }
+  },
+  "unsure": ["Her burst is left out. It only pays off when somebody else fights after her."],
+  "builds": [
+    {
+      "id": "arrows",
+      "name": "Fire arrows",
+      "role": "Main damage",
+      "weapon": "rust",
+      "sets": "shimenawasreminiscence",
+      "main": ["atk", "pyro", "cr"],
+      "subs": ["cr", "cd", "atk", "em"],
+      "order": 9,
+      "prepare": [],
+      "field": {"moves": ["skill", "blazing", "blazing", "blazing"], "fill": "plain"}
+    }
+  ]
+}

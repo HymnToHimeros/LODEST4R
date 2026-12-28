@@ -1,0 +1,65 @@
+{
+  "id": "xiao",
+  "name": "Xiao",
+  "element": "anemo",
+  "weapon": "polearm",
+  "rarity": 5,
+  "ups": ["skill", "burst"],
+  "cost": "combat3.5",
+  "moves": {
+    "skill": {
+      "time": 0.5,
+      "cd": 5,
+      "hits": [{"at": 0.07, "mv": [{"is": "combat2.1", "of": "atk"}], "el": "anemo", "type": "skill"}],
+      "particles": 3,
+      "buffs": [{"id": "Xiao's repeated skill", "after": 0.2, "lasts": 7, "to": "self", "stat": "dmg", "type": ["skill"], "amount": {"is": 0.15}}]
+    },
+    "burst": {
+      "time": 1,
+      "cd": 18,
+      "buffs": [
+        {"id": "Xiao's mask", "after": 0.9, "lasts": "combat3.3", "to": "self", "stat": "dmg", "type": ["normal", "charged", "plunge"], "amount": {"is": "combat3.1"}},
+        {
+          "id": "Xiao's growing damage",
+          "after": 0.9,
+          "lasts": "combat3.3",
+          "to": "self",
+          "stat": "dmg",
+          "amount": {"is": 0.17},
+          "guess": "It climbs from 5% to 25%. The average is used."
+        }
+      ]
+    },
+    "plunge": {"time": 1.18, "hits": [{"at": 0.9, "mv": [{"is": "combat1.13", "of": "atk"}], "el": "anemo", "type": "plunge"}]},
+    "plain": {
+      "time": 2.5,
+      "normals": [0.07,0.75,1.2,1.7,2.5],
+      "hits": [
+        {"at": 0.07, "mv": [{"is": "combat1.1", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 0.28, "mv": [{"is": "combat1.2", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 0.75, "mv": [{"is": "combat1.3", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 1.2, "mv": [{"is": "combat1.4", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 1.7, "mv": [{"is": "combat1.5", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 2.02, "mv": [{"is": "combat1.6", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 2.5, "mv": [{"is": "combat1.7", "of": "atk"}], "el": "physical", "type": "normal"}
+      ]
+    }
+  },
+  "builds": [
+    {
+      "id": "plunge",
+      "name": "Plunging attacks",
+      "role": "Main damage",
+      "weapon": "deathmatch",
+      "sets": "vermillionhereafter",
+      "main": ["atk", "anemo", "cr"],
+      "subs": ["er", "cr", "cd", "atk"],
+      "order": 9,
+      "prepare": [],
+      "field": {
+        "moves": ["skill", "skill", "burst", "plunge", "plunge", "plunge", "plunge", "plunge", "plunge", "plunge", "plunge", "plunge", "plunge", "plunge", "plunge"],
+        "fill": "plain"
+      }
+    }
+  ]
+}

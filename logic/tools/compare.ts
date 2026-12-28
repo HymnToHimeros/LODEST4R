@@ -16,10 +16,13 @@ export const TEAMS = [
   "nahida:driver+xingqiu+kukishinobu+yelan", "nahida+xingqiu+kukishinobu:hyperbloom-driver+yelan", "arlecchino+bennett+xingqiu+zhongli", "arlecchino+bennett+yelan+kaedeharakazuha",
   "sucrose:driver+fischl+xingqiu+bennett", "sucrose:driver+xiangling+xingqiu+bennett", "neuvillette+fischl+kukishinobu:healer+kaedeharakazuha", "raidenshogun+yelan+xingqiu+nahida", "hutao+xingqiu+zhongli+sucrose", "neuvillette+furina+nahida+zhongli",
 ];
-const NAME: Record<string, string> = { raidenshogun: "raiden", kaedeharakazuha: "kazuha", kujousara: "sara", kukishinobu: "kuki" };
+const NAME: Record<string, string> = { raidenshogun: "raiden", kaedeharakazuha: "kazuha", kujousara: "sara", kukishinobu: "kuki", kamisatoayaka: "ayaka", kamisatoayato: "ayato", sangonomiyakokomi: "kokomi", aratakiitto: "itto", shikanoinheizou: "heizou", yumemizukimizuki: "mizuki" };
 /** Our moves in gcsim's words. */
 const DO: Record<string, string> = {
   "raidenshogun.sword": "attack:3, charge", "raidenshogun.spear": "attack:5", "kaedeharakazuha.skill": "skill, high_plunge", "sucrose.normals": "attack:4", "nahida.normals": "attack:4", "kukishinobu.normals": "attack:4",
+  "ganyu.arrow": "aim[weakspot=1]", "kamisatoayaka.sprint": "dash", "kamisatoayaka.slash": "dash, attack:2, charge", "sangonomiyakokomi.normals": "attack:3", "yaemiko.totems": "skill:3", "tighnari.wreath": "aim[weakspot=1]", "tighnari.slow": "aim[hold=2, weakspot=1]", "alhaitham.slash": "attack:3, dash",
+  "cyno.rite": "skill", "cyno.judged": "skill", "cyno.claws": "attack:5", "cyno.plain": "attack:4", "yoimiya.blazing": "attack:5", "yoimiya.plain": "attack:5", "xiao.plunge": "jump, high_plunge", "xiao.plain": "attack:5", "wanderer.air": "attack:2, charge", "wanderer.plain": "attack:3",
+  "kamisatoayato.cuts": "attack:3", "kamisatoayato.plain": "attack:5", "lyney.prop": "aim[weakspot=1]", "wriothesley.fists": "attack:5, charge", "wriothesley.plain": "attack:5, charge", "eula.hold": "skill[hold=1]", "eula.swings": "attack:4", "tartaglia.blades": "attack:3, charge", "tartaglia.leave": "skill",
   "neuvillette.judgment": "charge", "hutao.spear": "attack, charge, jump", "hutao.plain": "attack:4", "arlecchino.absorb": "charge", "arlecchino.spear": "attack:6", "zhongli.skill": "skill[hold=1]", "kujousara.arrow": "aim[weakspot=0]",
 };
 const STAT: Record<string, string> = { atk: "atk%", hp: "hp%", def: "def%", em: "em", er: "er", cr: "cr", cd: "cd" };
@@ -31,7 +34,7 @@ export function config(team: Member[], r: Result): string {
   team.forEach((m, i) => {
     const s = r.setups[i]!, t = [m.level("combat1"), m.level("combat2"), m.level("combat3")].map((x) => Math.min(x, 9));
     out.push(`${n(m)} char lvl=90/90 cons=${m.con} talent=${t.join()};`, `${n(m)} add weapon="${m.gear.weapon}" refine=${m.gear.rank} lvl=90/90;`, `${n(m)} add set="${m.build.sets}" count=4;`);
-    const main = [s.sands, s.goblet, s.circlet].map((x) => (MAIN[x] ? `${STAT[x]}=${MAIN[x]}` : `${x}%=0.466`)).join(" ");
+    const main = [s.sands, s.goblet, s.circlet].map((x) => (MAIN[x] ? `${STAT[x]}=${MAIN[x]}` : x === "physical" ? "phys%=0.583" : `${x}%=0.466`)).join(" ");
     out.push(`${n(m)} add stats hp=4780 atk=311 ${main};`);
     out.push(`${n(m)} add stats hp=${GIVEN * 253.94} atk=${GIVEN * 16.54} def=${GIVEN * 19.68} ${Object.keys(ROLL).map((k) => `${STAT[k]}=${ROLL[k]! * (GIVEN + ((s.rolls as Record<string, number>)[k] ?? 0))}`).join(" ")};`);
   });
@@ -41,7 +44,7 @@ export function config(team: Member[], r: Result): string {
     const m = team[o.who]!, who = n(m), what = DO[`${m.kit.id}.${o.move}`] ?? o.move;
     // Energy is handed out freely unless REAL_ENERGY is set, so that this compares damage and not luck with particles.
     // Fischl calls Oz with whichever is ready, the way people play her.
-    out.push(who === "fischl" ? `if .fischl.skill.ready { fischl skill; } else if .fischl.burst.ready { fischl burst; }` : o.move === "burst" ? `if .${who}.burst.ready { ${who} burst; }` : `${who} ${what};`);
+    out.push(o.move === "wait" ? `delay(${Math.round(m.kit.moves.wait!.time * 60)});` : who === "fischl" ? `if .fischl.skill.ready { fischl skill; } else if .fischl.burst.ready { fischl burst; }` : o.move === "burst" ? `if .${who}.burst.ready { ${who} burst; }` : `${who} ${what};`);
   }
   out.push(`let left = ${Math.round(r.fight.seconds * 60)} - (f() - start);`, `if left > 0 { delay(left); }`, `}`);
   return out.join("\n");

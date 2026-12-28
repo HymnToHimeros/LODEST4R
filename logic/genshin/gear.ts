@@ -15,6 +15,15 @@ export const weapons: Record<string, Gear> = {
   prototypeamber: { flat: 18 },
   dragonsbane: { buffs: [{ id: "Dragon's Bane", ifTeam: "wetOrBurning", to: "self", stat: "dmg", amount: { is: "w.0" } }] },
   deathmatch: { buffs: [{ id: "Deathmatch", to: "self", stat: "atk", amount: { is: "w.2" } }] },
+  favoniuslance: { energy: 3 }, favoniusgreatsword: { energy: 3 }, favoniuscodex: { energy: 3 },
+  prototypecrescent: { buffs: [{ id: "Prototype Crescent", to: "self", stat: "atk", amount: { is: "w.0" }, guess: "Taken as always active. It needs hits on weak points." }] },
+  amenomakageuchi: { flat: 24 },
+  flowingpurity: { buffs: [{ id: "Flowing Purity", to: "self", stat: "dmg", amount: { is: "w.0" }, guess: "Without the extra from clearing its Bond of Life. Not for Physical." }] },
+  akuoumaru: { buffs: [{ id: "Akuoumaru", to: "self", stat: "dmg", type: ["burst"], amount: { is: "w.0", times: 270, cap: 0.8 }, guess: "Depends on the energy costs of the whole team. 270 is used." }] },
+  rust: { buffs: [{ id: "Rust", to: "self", stat: "dmg", type: ["normal"], amount: { is: "w.0" } }] },
+  scionoftheblazingsun: { buffs: [{ id: "Scion of the Blazing Sun", to: "self", stat: "dmg", type: ["charged"], amount: { is: "w.1" } }], note: "Its extra arrow isn't counted." },
+  serpentspine: { buffs: [{ id: "Serpent Spine", to: "self", stat: "dmg", amount: { is: "w.0", times: 5 }, guess: "Taken as fully stacked. Hits taken lower it." }] },
+  blackclifflongsword: {}, blackcliffwarbow: {}, blackcliffpole: {}, blackcliffslasher: {}, blackcliffagate: {},
   thestringless: { buffs: [{ id: "The Stringless", to: "self", stat: "dmg", type: ["skill", "burst"], amount: { is: "w.0" } }] },
 };
 
@@ -28,6 +37,14 @@ export const sets: Record<string, Gear & { name: string }> = {
   goldentroupe: { name: "Golden Troupe", buffs: [{ id: "Golden Troupe", to: "self", stat: "dmg", type: ["skill"], amount: { is: 0.45 } }, { id: "Golden Troupe, off the field", away: true, to: "self", stat: "dmg", type: ["skill"], amount: { is: 0.25 } }] },
   marechausseehunter: { name: "Marechaussee Hunter", buffs: [{ id: "Marechaussee, 2 pieces", to: "self", stat: "dmg", type: ["normal", "charged"], amount: { is: 0.15 } }, { id: "Marechaussee Hunter", to: "self", stat: "cr", amount: { is: 0.36 }, guess: "Taken as fully stacked." }] },
   tenacityofthemillelith: { name: "Tenacity of the Millelith", buffs: [{ id: "Tenacity, 2 pieces", to: "self", stat: "hp", amount: { is: 0.2 } }, { id: "Tenacity of the Millelith", from: "skill", lasts: 19, to: "team", stat: "atk", amount: { is: 0.2 }, single: true, guess: "Needs the skill to keep hitting. Taken as active while it lasts." }] },
+  blizzardstrayer: { name: "Blizzard Strayer", buffs: [{ id: "Blizzard, 2 pieces", to: "self", stat: "dmg", el: "cryo", amount: { is: 0.15 } }, { id: "Blizzard Strayer", ifTeam: "hydro", to: "self", stat: "cr", amount: { is: 0.4 }, guess: "Taken as always frozen. Bosses can't be frozen, then it is half." }, { id: "Blizzard Strayer", notTeam: "hydro", to: "self", stat: "cr", amount: { is: 0.2 } }] },
+  wandererstroupe: { name: "Wanderer's Troupe", buffs: [{ id: "Wanderer's Troupe, 2 pieces", to: "self", stat: "em", amount: { is: 80 } }, { id: "Wanderer's Troupe", to: "self", stat: "dmg", type: ["charged"], amount: { is: 0.35 } }] },
+  heartofdepth: { name: "Heart of Depth", buffs: [{ id: "Heart of Depth, 2 pieces", to: "self", stat: "dmg", el: "hydro", amount: { is: 0.15 } }, { id: "Heart of Depth", from: "skill", lasts: 15, to: "self", stat: "dmg", type: ["normal", "charged"], amount: { is: 0.3 } }] },
+  gildeddreams: { name: "Gilded Dreams", buffs: [{ id: "Gilded Dreams, 2 pieces", to: "self", stat: "em", amount: { is: 80 } }, ...[[2, 100], [3, 125], [4, 150]].map(([kinds, em]) => ({ id: "Gilded Dreams", ifTeam: `kinds:${kinds}`, to: "self" as const, stat: "em" as const, amount: { is: em! }, guess: "Depends on how many partners share an element. An average is used." }))] },
+  shimenawasreminiscence: { name: "Shimenawa's Reminiscence", buffs: [{ id: "Shimenawa, 2 pieces", to: "self", stat: "atk", amount: { is: 0.18 } }, { id: "Shimenawa's Reminiscence", from: "skill", lasts: 10, to: "self", stat: "dmg", type: ["normal", "charged", "plunge"], amount: { is: 0.5 } }] },
+  vermillionhereafter: { name: "Vermillion Hereafter", buffs: [{ id: "Vermillion, 2 pieces", to: "self", stat: "atk", amount: { is: 0.18 } }, { id: "Vermillion Hereafter", from: "burst", lasts: 16, to: "self", stat: "atk", amount: { is: 0.44 }, guess: "Grows from 8% to 48% as health drops." }] },
+  desertpavilionchronicle: { name: "Desert Pavilion Chronicle", buffs: [{ id: "Desert Pavilion, 2 pieces", to: "self", stat: "dmg", el: "anemo", amount: { is: 0.15 } }, { id: "Desert Pavilion Chronicle", to: "self", stat: "dmg", type: ["normal", "charged", "plunge"], amount: { is: 0.4 } }] },
+  paleflame: { name: "Pale Flame", buffs: [{ id: "Pale Flame, 2 pieces", to: "self", stat: "dmg", el: "physical", amount: { is: 0.25 } }, { id: "Pale Flame", to: "self", stat: "dmg", el: "physical", amount: { is: 0.2 }, guess: "Active most of the time while the skill keeps hitting." }, { id: "Pale Flame attack", to: "self", stat: "atk", amount: { is: 0.15 }, guess: "Active most of the time while the skill keeps hitting." }] },
   fragmentofharmonicwhimsy: { name: "Fragment of Harmonic Whimsy", buffs: [{ id: "Harmonic Whimsy, 2 pieces", to: "self", stat: "atk", amount: { is: 0.18 } }, { id: "Fragment of Harmonic Whimsy", to: "self", stat: "dmg", amount: { is: 0.54 }, guess: "Taken as fully stacked." }] },
 };
 

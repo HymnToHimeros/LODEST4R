@@ -1,0 +1,99 @@
+{
+  "id": "sangonomiyakokomi",
+  "name": "Kokomi",
+  "element": "hydro",
+  "weapon": "catalyst",
+  "rarity": 5,
+  "ups": ["burst", "skill"],
+  "cost": "combat3.8",
+  "moves": {
+    "skill": {
+      "time": 0.4,
+      "cd": 20,
+      "summons": [
+        {
+          "id": "Bake-Kurage",
+          "after": 0.4,
+          "lasts": 12.5,
+          "every": 2.05,
+          "hits": [[{"at": 0, "mv": [{"is": "combat2.3", "of": "atk"}], "el": "hydro", "type": "skill"}]],
+          "particles": 0.6
+        }
+      ]
+    },
+    "burst": {
+      "time": 1.27,
+      "cd": 18,
+      "hits": [{"at": 0.82, "mv": [{"is": "combat3.1", "of": "hp"}], "el": "hydro", "type": "burst", "gauge": 2}],
+      "summons": [
+        {
+          "id": "Bake-Kurage",
+          "after": 0.9,
+          "lasts": 12,
+          "every": 2.05,
+          "hits": [[{"at": 0, "mv": [{"is": "combat2.3", "of": "atk"}], "el": "hydro", "type": "skill"}]],
+          "particles": 0.6
+        }
+      ],
+      "buffs": [
+        {
+          "id": "Kokomi's normal attacks from health",
+          "after": 0.8,
+          "lasts": "combat3.6",
+          "to": "self",
+          "stat": "add",
+          "type": ["normal"],
+          "amount": {"is": "combat3.4", "of": "hp"}
+        },
+        {
+          "id": "Kokomi's normal attacks from healing bonus",
+          "after": 0.8,
+          "lasts": "combat3.6",
+          "to": "self",
+          "stat": "add",
+          "type": ["normal"],
+          "amount": {"is": 0.0375, "of": "hp"}
+        },
+        {"id": "Kokomi's jellyfish from health", "after": 0.8, "lasts": "combat3.6", "to": "self", "stat": "add", "type": ["skill"], "amount": {"is": "combat3.9", "of": "hp"}}
+      ]
+    },
+    "normals": {
+      "time": 1.82,
+      "normals": [0.2,0.55,1.33],
+      "hits": [
+        {"at": 0.2, "mv": [{"is": "combat1.1", "of": "atk"}], "el": "hydro", "type": "normal", "icd": "normal"},
+        {"at": 0.55, "mv": [{"is": "combat1.2", "of": "atk"}], "el": "hydro", "type": "normal", "icd": "normal"},
+        {"at": 1.33, "mv": [{"is": "combat1.3", "of": "atk"}], "el": "hydro", "type": "normal", "icd": "normal"}
+      ]
+    }
+  },
+  "always": [{"id": "Kokomi can't crit", "to": "self", "stat": "cr", "amount": {"is": -1}}],
+  "comfort": ["heals team"],
+  "unsure": ["She heals the whole team only while she fights herself. Off the field she heals one character at a time."],
+  "builds": [
+    {
+      "id": "healer",
+      "name": "Healer",
+      "role": "Healing and Hydro",
+      "weapon": "thrillingtalesofdragonslayers",
+      "sets": "tenacityofthemillelith",
+      "main": ["hp", "hp", "hp"],
+      "subs": ["hp", "er"],
+      "order": 5,
+      "prepare": ["skill"]
+    },
+    {
+      "id": "driver",
+      "name": "On-field healer",
+      "role": "On-field Hydro and healing",
+      "weapon": "prototypeamber",
+      "sets": "heartofdepth",
+      "main": ["hp", "hydro", "hp"],
+      "subs": ["er", "hp", "atk"],
+      "order": 5,
+      "early": ["skill"],
+      "prepare": [],
+      "field": {"moves": ["burst"], "fill": "normals"}
+    }
+  ]
+}

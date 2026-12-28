@@ -1,0 +1,79 @@
+{
+  "id": "kamisatoayato",
+  "name": "Ayato",
+  "element": "hydro",
+  "weapon": "sword",
+  "rarity": 5,
+  "ups": ["skill", "burst"],
+  "cost": "combat3.5",
+  "moves": {
+    "skill": {
+      "time": 0.35,
+      "cd": 12,
+      "hits": [{"at": 0.62, "mv": [{"is": "combat2.6", "of": "atk"}], "el": "hydro", "type": "skill"}],
+      "buffs": [
+        {
+          "id": "Ayato's stacks from health",
+          "after": 0.4,
+          "lasts": 6.3,
+          "to": "self",
+          "stat": "add",
+          "el": "hydro",
+          "type": ["normal"],
+          "amount": {"is": "combat2.5", "of": "hp", "times": 4}
+        }
+      ]
+    },
+    "cuts": {
+      "time": 1.25,
+      "normals": [0.12,0.53,0.95],
+      "particles": 1.4,
+      "hits": [
+        {"at": 0.12, "mv": [{"is": "combat2.1", "of": "atk"}], "el": "hydro", "type": "normal", "icd": "normal"},
+        {"at": 0.53, "mv": [{"is": "combat2.2", "of": "atk"}], "el": "hydro", "type": "normal", "icd": "normal"},
+        {"at": 0.95, "mv": [{"is": "combat2.3", "of": "atk"}], "el": "hydro", "type": "normal", "icd": "normal"}
+      ]
+    },
+    "burst": {
+      "time": 2,
+      "cd": 20,
+      "summons": [
+        {
+          "id": "Bloomwater Blades",
+          "after": 2.32,
+          "lasts": 16.8,
+          "every": 0.95,
+          "hits": [[{"at": 0, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "hydro", "type": "burst", "icd": "burst"}]],
+          "snapshot": true
+        }
+      ],
+      "buffs": [{"id": "Ayato's normal attack bonus", "after": 2, "lasts": "combat3.3", "to": "active", "stat": "dmg", "type": ["normal"], "amount": {"is": "combat3.2"}}]
+    },
+    "plain": {
+      "time": 2.67,
+      "normals": [0.2,0.65,1.23,1.9,2.67],
+      "hits": [
+        {"at": 0.2, "mv": [{"is": "combat1.1", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 0.65, "mv": [{"is": "combat1.2", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 1.23, "mv": [{"is": "combat1.3", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 1.9, "mv": [{"is": "combat1.4", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 1.95, "mv": [{"is": "combat1.4", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 2.67, "mv": [{"is": "combat1.5", "of": "atk"}], "el": "physical", "type": "normal"}
+      ]
+    }
+  },
+  "builds": [
+    {
+      "id": "cuts",
+      "name": "Water blade",
+      "role": "Main damage",
+      "weapon": "blackclifflongsword",
+      "sets": "heartofdepth",
+      "main": ["atk", "hydro", "cr"],
+      "subs": ["er", "cr", "cd", "atk"],
+      "order": 9,
+      "prepare": [],
+      "field": {"moves": ["burst", "skill", "cuts", "cuts", "cuts", "cuts", "cuts"], "fill": "plain"}
+    }
+  ]
+}

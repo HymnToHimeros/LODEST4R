@@ -1,0 +1,61 @@
+{
+  "id": "eula",
+  "name": "Eula",
+  "element": "cryo",
+  "weapon": "claymore",
+  "rarity": 5,
+  "ups": ["burst", "skill"],
+  "cost": "combat3.6",
+  "moves": {
+    "skill": {"time": 0.65, "cd": 4, "hits": [{"at": 0.33, "mv": [{"is": "combat2.1", "of": "atk"}], "el": "cryo", "type": "skill"}], "particles": 1.5},
+    "hold": {
+      "time": 1.35,
+      "cd": 10,
+      "hits": [
+        {"at": 0.82, "mv": [{"is": "combat2.2", "of": "atk"}], "el": "cryo", "type": "skill"},
+        {"at": 1.32, "mv": [{"is": "combat2.3", "of": "atk"}], "el": "cryo", "type": "skill", "icd": "brand"},
+        {"at": 1.72, "mv": [{"is": "combat2.3", "of": "atk"}], "el": "cryo", "type": "skill", "icd": "brand"},
+        {"at": 2, "mv": [{"is": "combat3.2", "of": "atk", "times": 0.5}], "el": "physical", "type": "burst"}
+      ],
+      "particles": 2.5,
+      "buffs": [
+        {"id": "Eula lowers Physical resistance", "after": 0.9, "lasts": "combat2.6", "to": "enemy", "stat": "shred", "el": "physical", "amount": {"is": "combat2.4"}},
+        {"id": "Eula lowers Cryo resistance", "after": 0.9, "lasts": "combat2.6", "to": "enemy", "stat": "shred", "el": "cryo", "amount": {"is": "combat2.5"}}
+      ]
+    },
+    "burst": {
+      "time": 2,
+      "cd": 20,
+      "hits": [
+        {"at": 1.67, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "cryo", "type": "burst", "gauge": 2},
+        {"at": 10, "mv": [{"is": "combat3.2", "of": "atk"},{"is": "combat3.3", "of": "atk", "times": 13}], "el": "physical", "type": "burst"}
+      ]
+    },
+    "swings": {
+      "time": 2.87,
+      "normals": [0.5,1.03,1.92,2.87],
+      "hits": [
+        {"at": 0.5, "mv": [{"is": "combat1.1", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 1.03, "mv": [{"is": "combat1.2", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 1.92, "mv": [{"is": "combat1.3", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 2.2, "mv": [{"is": "combat1.3", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 2.87, "mv": [{"is": "combat1.4", "of": "atk"}], "el": "physical", "type": "normal"}
+      ]
+    }
+  },
+  "unsure": ["Her sword is taken to collect 13 charges before it falls. She has no other source of luck in it."],
+  "builds": [
+    {
+      "id": "sword",
+      "name": "Falling sword",
+      "role": "Main damage",
+      "weapon": "serpentspine",
+      "sets": "paleflame",
+      "main": ["atk", "physical", "cr"],
+      "subs": ["er", "cr", "cd", "atk"],
+      "order": 9,
+      "prepare": [],
+      "field": {"moves": ["skill", "burst", "swings", "hold", "swings", "swings"], "fill": "swings"}
+    }
+  ]
+}
