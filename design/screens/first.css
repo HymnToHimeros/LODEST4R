@@ -72,3 +72,5 @@
 }
 
 .helper > .report { margin-bottom: 70px; } .helper > .by-hand + .panels { margin-top: 54px; }
+/* One line on every poster, so the names stand at one height. */
+@container app (max-width: 1010px) and (min-width: 761px) { .worlds:is(.n5, .n6) .world-more > :last-child { font-size: clamp(11px, 1.3cqw, 14px); line-height: 22px; white-space: nowrap; } }

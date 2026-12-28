@@ -3,7 +3,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { awayOf } from "../app/core/away";
 import { asideKey, firstOf } from "../app/core/first";
-import { habitOf, sourcesOf, wayTo } from "../app/core/goal";
+import { runKey } from "../app/core/calc";
+import { curveOf, habitOf, sourcesOf, wantable, wayTo, wishesOf } from "../app/core/goal";
 import { reportOf } from "../app/core/report";
 import { act, emptyData, newState, readState, type Action } from "../app/core/state";
 import type { AppState, GamePack } from "../app/core/types";
@@ -215,5 +216,29 @@ describe("what there will be by a day", () => {
     expect(c.pulls!.ahead!.find((a) => a.name === "Version 1.1" && a.what === "second half")!.iso).toBe("2027-02-06");
     // No lost chance here, so a hundred pulls are certain.
     expect(contentOf(aimed, silver, aimed.accounts[0]!, T).pulls!.way).toMatchObject({ name: "Red Rose", need: 100 });
+  });
+});
+
+describe("the chance on a later banner", () => {
+  const field = load("endfield");
+  const [b] = field.banners, c = b!.counters.find((x) => x.featured)!;
+  const at = `${b!.id}/${c.id}`;
+  const s = structuredClone(run(newState(), T, { do: "addPack", pack: field, server: field.servers[0]!.id }));
+  const mine = s.accounts[0]!, d = (s.data[mine.id] ??= emptyData());
+  d.counters[at] = 41;
+  d.counters[runKey(b!)] = 100;
+  const running = [{ name: "Banner", ends: T + 5 * DAY, prizes: ["Now"] }];
+  const aimed = (name: string) => ({ ...d, about: { ...d.about, running }, aim: { name, odds: 1 } });
+  it("begins again where it only counts on one banner", () => {
+    expect(wayTo(field, mine, aimed("Now"), T, {})!.need).toBe(20);
+    expect(wayTo(field, mine, aimed("Later"), T, {})!.need).toBe(120);
+    // The count towards any 6-star goes along, so it is likelier than from nothing.
+    expect(wayTo(field, mine, aimed("Later"), T, {})!.chance(99)).toBeCloseTo(0.71, 1);
+  });
+  it("says certain once it is", () => {
+    for (const g of ["silver-palace", "wuthering-waves", "endfield", "genshin"]) {
+      const p = load(g), n = run(newState(), T, { do: "addPack", pack: p, server: p.servers[0]!.id });
+      expect(curveOf(p, wishesOf(n.data[n.accounts[0]!.id] ?? emptyData(), wantable(p))).at(-1), g).toBe(1);
+    }
   });
 });
