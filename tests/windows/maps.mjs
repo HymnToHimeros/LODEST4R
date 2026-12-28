@@ -30,7 +30,7 @@ export async function checkMaps({ main, over, out, desk, args, shot, check, wait
     const there = await open(game);
     await wait(6000);
     shot(`16-map-${file(game)}`);
-    check(`the map of ${game} has pins`, there && (await left()) > 0, there ? `${await left()} left` : (await main.locator(".map-wait").allInnerTexts()).join(" "));
+    check(`the map of ${game} has pins`, there && Number(await main.getAttribute(".map-pins", "data-pins")) > 0, there ? `${await left()} left` : (await main.locator(".map-wait").allInnerTexts()).join(" "));
   }
   for (const game of OWN) {
     const there = await open(game);

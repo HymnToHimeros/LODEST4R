@@ -275,7 +275,7 @@ export function MapView({ content: c, act, live, over, close, choose, shortcut, 
 
   return (
     <div class={`map-view is-${phase} ${over ? "over-game" : "in-app"}`} ref={root} onPointerDown={press} onPointerMove={move} onPointerUp={lift} onPointerCancel={lift} onContextMenu={quick}>
-      <div class="map-pins" ref={sheetEl} role="img" aria-label={`${left} pins left. The Pins and Areas buttons list them.`} />
+      <div class="map-pins" ref={sheetEl} role="img" data-pins={shown.length} aria-label={`${left} pins left. The Pins and Areas buttons list them.`} />
       <p class="map-tip" ref={tip} hidden />
 
       {spot && !ask && (

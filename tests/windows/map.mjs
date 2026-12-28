@@ -127,9 +127,11 @@ export async function checkMap({ main, over, home, out, desk, args, shot, check,
     check("the pins end where the dragged map does", good(dragged), dragged);
     const way = await over.evaluate(() => window.seen);
     const gaps = way.slice(1).map((w, i) => w[0] - way[i][0]).sort((a, b) => a - b);
-    const jump = Math.max(0, ...way.slice(1).map((w, i) => Math.hypot(w[2] - way[i][2], w[3] - way[i][3])));
-    check("the pins go along while the map is dragged", way.length > 25, `${way.length} steps, half of them within ${Math.round(gaps[gaps.length >> 1] ?? 0)} ms, the largest ${Math.round(jump * dots)} px`);
-    log("on the way", way.map((w, i) => `${Math.round(w[0] - way[0][0])}:${Math.round(w[2] * dots)},${Math.round(w[3] * dots)}`).join(" "));
+    // Where one spot of the map is on the screen. The map itself begins far outside.
+    const spot = way.map(([t, s, x, y]) => { const k = first.s / (s * dots); return [t, width / 2 - (width / 2 - x * dots) * k, height / 2 - (height / 2 - y * dots) * k]; });
+    const jump = Math.max(0, ...spot.slice(1).map((w, i) => Math.hypot(w[1] - spot[i][1], w[2] - spot[i][2])));
+    log("on the way", spot.map((w) => `${Math.round(w[0] - spot[0][0])}:${Math.round(w[1] - spot[0][1])},${Math.round(w[2] - spot[0][2])}`).join(" "));
+    check("the pins go along while the map is dragged", way.length > 25 && jump < 45, `${way.length} steps, half of them within ${Math.round(gaps[gaps.length >> 1] ?? 0)} ms, the largest ${Math.round(jump)} px`);
     await try1("following is right again after that", first, 15000);
     desk("move", ...empty.map((n) => String(Math.round(n))));
     await until(() => !holds(), 3000);

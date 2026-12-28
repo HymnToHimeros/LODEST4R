@@ -240,7 +240,7 @@ pub fn look_follow(app: AppHandle, on: bool, was: Option<Lay>, part: Part, small
                         last = Some(lay);
                         size = Some(lay.s);
                     }
-                    drag.lock().unwrap().saw(taken, lay, moved < 1.5);
+                    drag.lock().unwrap().saw(taken, lay, moved < 1.5, (r.width as f32 / 2.0, r.height as f32 / 2.0));
                     tell("on");
                     // The game needs its power more than the pins do.
                     wait = BUSY;
