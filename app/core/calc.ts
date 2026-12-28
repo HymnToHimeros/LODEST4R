@@ -63,6 +63,9 @@ function around(r: ResetDef, serverOffset: number, now: number): [number, number
 
 export const nextReset = (r: ResetDef, utcOffset: number, now: number) => around(r, utcOffset, now)[1];
 
+/** A round that has begun, but can't be played yet. */
+export const notOpen = (r: ResetDef, utcOffset: number, now: number) => r.opens !== undefined && now < around(r, utcOffset, now)[0] + r.opens * DAY;
+
 /** How far through the current day, week or month it is, 0 to 1. */
 export function resetShare(r: ResetDef, utcOffset: number, now: number): number {
   const [from, to] = around(r, utcOffset, now);

@@ -122,10 +122,12 @@ export function readAreas(d: Index): NonNullable<About["areas"]> {
   });
 }
 
-/** The two challenges that stand on the checklist. */
+/** The three challenges that stand on the checklist. */
 export const readCleared = (c: Calendar): NonNullable<Reading["done"]> => (c.fixed_act_list ?? []).flatMap((a) =>
   a.tower_detail ? cleared("abyss", Math.min(a.tower_detail.max_star, a.tower_detail.total_star), 36)
-    : a.role_combat_detail ? cleared("theater", a.role_combat_detail.max_round_id, a.role_combat_detail.max_round_id > 10 ? 12 : 10) : []);
+    : a.role_combat_detail ? cleared("theater", a.role_combat_detail.max_round_id, a.role_combat_detail.max_round_id > 10 ? 12 : 10)
+      // The first three levels hold everything that pays pulls.
+      : a.hard_challenge_detail ? cleared("stygian", Math.min(a.hard_challenge_detail.difficulty, 3), 3) : []);
 
 export function readCalendar(c: Calendar, now: number): Pick<About, "events" | "trials" | "running"> {
   const ends = (x: { countdown_seconds: number }) => now + x.countdown_seconds * 1000;

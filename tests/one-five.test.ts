@@ -89,6 +89,15 @@ describe("the way to somebody", () => {
     expect(both.map((x) => x.kind).sort()).toEqual(["help", "keeps"]);
     expect(both.reduce((n, x) => n + x.times!, 0)).toBe(mine.reduce((n, x) => n + x.times!, 0));
   });
+  it("knows that Stygian Onslaught opens late, and that three levels hold everything", () => {
+    const one = (s: AppState, t: number) => sourcesOf(pack, 1, data(s), t, t + 20 * DAY).find((x) => x.id === "stygian" || x.id === "stygian-later");
+    expect(one(fresh(), T)).toMatchObject({ kind: "once", gives: { primogems: 450 }, ends: Date.UTC(2027, 0, 26, 3) });
+    expect(one(fresh(), Date.UTC(2026, 11, 20))).toMatchObject({ kind: "keeps" });
+    expect(firstOf(pack, fresh().accounts[0]!, data(fresh()), Date.UTC(2026, 11, 20)).some((x) => x.id === "stygian")).toBe(false);
+    const at = (done: number) => one(with_(fresh(), (d) => { d.about.trials = [{ name: "Stygian Onslaught", ends: T + 9 * DAY, done, of: 6, unit: "levels" }]; }), T);
+    expect(at(1)!.gives.primogems).toBeCloseTo(300);
+    expect(at(4)?.kind).not.toBe("once");
+  });
   it("takes a lazy habit into account once it is known", () => {
     let s = fresh(T - 10 * DAY);
     for (const back of [10, 8, 6, 4, 2]) s = run(s, T - back * DAY, { do: "check", accountId: id, itemId: "commissions", count: 1 });

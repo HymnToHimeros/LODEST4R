@@ -24,11 +24,12 @@ function middles(n: number, wide: boolean): [number, number][] {
 }
 
 /** The oldest star stands in the middle, and every new one further out joins the nearest that was there before. */
-export function place(parts: SkyPart[], w: number, h: number): Placed[] {
+export function place(parts: SkyPart[], w: number, tall: number, /** Kept free for words. */ top = 0, bottom = 0): Placed[] {
+  const h = Math.max(tall * 0.4, tall - top - bottom);
   const wide = w >= h;
   const spots = middles(parts.length, wide);
   const room = parts.length === 1 ? 0.4 : parts.length === 2 ? 0.34 : 0.215;
-  const reach = Math.min(w, h * 1.9) * (wide ? 1 : 1.35);
+  const reach = Math.min(w, h * (top ? 2.7 : 1.9)) * (wide ? 1 : 1.35);
   return parts.flatMap(({ game, stars }, part) => {
     const rnd = seeded(game.content.id);
     const [mx, my] = spots[part % spots.length]!;
@@ -37,7 +38,8 @@ export function place(parts: SkyPart[], w: number, h: number): Placed[] {
     stars.forEach((s, i) => {
       const far = Math.sqrt(i + 0.35) * scale * (0.86 + rnd() * 0.32), a = lean + i * TURN + (rnd() - 0.5) * 0.7;
       const [px, py] = [Math.cos(a) * far * 1.32, Math.sin(a) * far * 0.86];
-      const x = mx * w + px, y = my * h + py;
+      const inside = (n: number, most: number) => Math.max(most * 0.03, Math.min(most * 0.97, n));
+      const x = inside(mx * w + px, w), y = top + inside(my * h + py, h);
       let to: number | undefined, best = Infinity;
       out.forEach((o, k) => { const dist = Math.hypot(o.x - x, o.y - y); if (dist < best) { best = dist; to = k; } });
       // The fewer pulls it took, the brighter.

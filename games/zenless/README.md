@@ -53,7 +53,7 @@ Zenless Zone Zero belongs to HoYoverse. This is free, non-commercial and unoffic
 
 ## What things pay
 
-For savings that keep count (`rewards`). Errands 60, Membership 90, bounties 160, Ridu Weekly 60, Shiyu Defense 780, Deadly Assault 300. From [GachaCalculator](https://gachacalculator.com/games/zenless-zone-zero/guides/polychrome-per-version) and [TimeSaver](https://timesaver.gg/blog/zzz-polychrome-farming), looked up on 28 December 2026. For the endgame it is what a full clear pays, a rule of thumb.
+For savings that keep count (`rewards`). Errands 60, Membership 90, bounties 160, Ridu Weekly 60, Shiyu Defense 780 (720 before it went from seven stages to five in version 2.5; checked again on 28 December 2026 with [GachaFans](https://gachafans.com/zzz/guides/shiyu-defense-guide)), Deadly Assault 300. From [GachaCalculator](https://gachacalculator.com/games/zenless-zone-zero/guides/polychrome-per-version) and [TimeSaver](https://timesaver.gg/blog/zzz-polychrome-farming), looked up on 28 December 2026. For the endgame it is what a full clear pays, a rule of thumb.
 
 ## Redeeming codes
 

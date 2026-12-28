@@ -13,7 +13,8 @@ import type { AwayView, Energy, Game, GameContent } from "./types";
 export const spendFirst = (e: Energy, hours: number) => (e.now === null || !e.fills ? 0 : Math.min(e.now, Math.max(0, Math.ceil((hours - e.fills.hours) * e.fills.perHour - 1e-6))));
 
 const BREAKS = [4, 8, 10, 12, 24];
-const rounds = (spend: number, e: Energy) => { const least = Math.min(...e.spends); const n = Math.ceil(spend / least); return n === 1 ? `one run of ${least}` : `${n} runs of ${least}`; };
+/** Nobody can spend 19 where a run costs 40, so it is always whole runs. */
+const whole = (spend: number, e: Energy) => { const least = Math.min(...e.spends); if (!Number.isFinite(least)) return { all: spend }; const n = Math.ceil(spend / least); return { all: n * least, runs: n === 1 ? "in one go" : `${n} times ${least}` }; };
 /** For the moment before bed or work: which game still needs a visit. */
 function Break({ games }: { games: Game[] }) {
   const [hours, set] = useKept("home/break", 8);
@@ -23,11 +24,11 @@ function Break({ games }: { games: Game[] }) {
   return (
     <section class="panel break">
       <header class="panel-head"><h2>Before a break</h2><div class="chips hours" role="group" aria-label="How long you are away">{BREAKS.map((h) => <button key={h} type="button" aria-pressed={h === hours} onClick={() => set(h)}>{h} h</button>)}</div></header>
-      {busy.length ? <ul class="spend">{busy.map(({ game, e, spend }) => (
+      {busy.length ? <ul class="spend">{busy.map(({ game, e, spend }) => { const { all, runs } = whole(spend, e); return (
         <li key={game.content.id} class={`skin-${game.skin.id}`} title={game.content.name}>
-          <Glyph game={game} of={e.id} size={38} /><b>{spend}</b><p>{e.short} to spend first{e.spends.length > 0 && <small>{rounds(spend, e)}</small>}</p>
+          <Glyph game={game} of={e.id} size={38} /><b>{all}</b><p>{e.short} to spend first{runs && <small>{runs}</small>}</p>
         </li>
-      ))}</ul> : <p class="note">Nothing fills up in {hours} hours. You can go.</p>}
+      ); })}</ul> : <p class="note">Nothing fills up in {hours} hours. You can go.</p>}
     </section>
   );
 }

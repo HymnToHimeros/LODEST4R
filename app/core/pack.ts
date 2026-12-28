@@ -44,7 +44,8 @@ export function checkPack(raw: unknown): { pack: GamePack } | { problems: string
   const resets = list("resets", "reset", (r) => {
     const hourOk = isNum(r.hour) && r.hour >= 0 && r.hour < 24;
     const dayOk = r.every === "day" || (r.every === "days" && isNum(r.days) && Number.isInteger(r.days) && r.days >= 1 && isText(r.from) && /^\d{4}-\d{2}-\d{2}$/.test(r.from) && !Number.isNaN(Date.parse(r.from))) || (r.every === "month" && isNum(r.day) && Number.isInteger(r.day) && r.day >= 1 && r.day <= 28) || (r.every === "week" && isNum(r.weekday) && r.weekday >= 0 && r.weekday <= 6);
-    return hourOk && dayOk;
+    const opensOk = r.opens === undefined || (r.every === "days" && isNum(r.opens) && r.opens > 0 && r.opens < (r.days as number));
+    return hourOk && dayOk && opensOk;
   });
   const checklist = list("checklist", "checklist", (c) =>
     (isNum(c.cooldownHours) ? c.cooldownHours > 0 && c.reset === undefined : resets.some((r) => r.id === c.reset)) &&
@@ -118,7 +119,7 @@ export function checkPack(raw: unknown): { pack: GamePack } | { problems: string
   if (inc !== undefined && !(Array.isArray(inc) && inc.every((i) => isBag(i) && isId(i.id) && isText(i.name) && isNum(i.perDay) && i.perDay > 0))) bad.push("Something in the income list is incomplete.");
 
   const rew = raw.rewards;
-  if (rew !== undefined && !(Array.isArray(rew) && rew.every((r) => isBag(r) && isId(r.id) && isText(r.name) && sure(r.sure) && isBag(r.gives) &&
+  if (rew !== undefined && !(Array.isArray(rew) && rew.every((r) => isBag(r) && isId(r.id) && isText(r.name) && sure(r.sure) && isBag(r.gives) && (r.paid === undefined || (isNum(r.paid) && r.paid > 0)) &&
     Object.entries(r.gives).every(([c, n]) => (raw.currencies as Bag[]).some((x) => x.id === c) && isNum(n) && n > 0) && (r.id === "events") === (Object.keys(r.gives).length === 0) &&
     (r.id === "events" || (r.reset === undefined ? checklist.some((c) => c.id === r.id && c.reset !== undefined) : (raw.resets as Bag[]).some((x) => x.id === r.reset))) &&
     (r.income === undefined || (Array.isArray(inc) && inc.some((i) => isBag(i) && i.id === r.income)))))) bad.push("Something in the list of rewards is incomplete.");
