@@ -415,6 +415,7 @@ ol.last li { grid-template-columns: minmax(0, 1.4fr) minmax(40px, 1fr) 44px; }
   .app > main { padding-top: 24px; }
   .lead-scene, .cover { margin-top: -24px; margin-inline: -18px; padding-inline: 18px; }
   .app > nav button { flex: 1 0 auto; white-space: nowrap; padding: 4px 9px; font-size: 12px; }
-  .whose, .switcher { display: none; }
+  .whose, .switcher button:not(:first-child) { display: none; }
+  .switcher { display: contents; }
 }
 @media (prefers-reduced-motion: reduce) { :is(.app, .over-stage) :is(*, *::before, *::after) { transition: none !important; animation: none !important; } }
