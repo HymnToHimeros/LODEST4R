@@ -1,10 +1,10 @@
 # The map
 
-Built 28 December 2026 after Himeros approved the design. Not tried over the real game yet. Items are marked **Checked**, **Reported** (other people say so) or **Unchecked**.
+Built 28 December 2026 after Himeros approved the design. The first version was tried over the real game the same night: slow, Mondstadt wrongly counted as finished, the automatic extras did nothing and the handling was awkward. This is the second version. It has not been tried over the real game yet. Items are marked **Checked**, **Reported** (other people say so) or **Unchecked**.
 
 ## What it does
 - **Alt+4** lays pins over your own in-game map: waypoints, chests, oculi, puzzles and, if you want, plants and other things that grow back.
-- Tap a pin to mark it found or "check this later". Add your own pins with a name. Every mark can be changed again, and the last change can be undone.
+- Click a pin to mark it found or "check this later". Click it with the other mouse button to mark it found at once. Add your own pins with a name. Every mark can be changed again, and the last change can be undone.
 - When an area is at 100%, its waypoints, chests, oculi and puzzles count as found by themselves. These have a dashed ring, so you can tell them from what you marked. What you say yourself always wins, and "Go by the area" takes your own word back.
 - The same map and the same marks are also a page inside the app.
 
@@ -14,10 +14,14 @@ Built 28 December 2026 after Himeros approved the design. Not tried over the rea
 - Things that grow back, enemies and quests are never counted from a percentage.
 - The percentage comes from HoYoLAB or is typed in. An import never overwrites a typed one without asking.
 
-## Lining up
-- The pins lie on a see-through sheet. Pull one waypoint onto the same one on your map. If the zoom changed too, pull a second one: that sets the size. Tested on the preview: two waypoints make every pin fit.
-- While the pins show, the layer takes the mouse. "Move my map" puts the pins away and gives the mouse to the game. **Alt+4** takes it back, and the pins are lined up again. While the mouse belongs to the game, nothing on the layer can be clicked.
+## Handling
+- The first time, the map asks how the pins should find your map: by themselves, or lined up by hand.
+- The mouse belongs to the game, so you drag and zoom your own map as always. Only on a pin, a button or a card does LODEST4R take the mouse. Scrolling on top of a pin gives it back to the game.
+- By hand: the website's map lies half see-through over yours. Drag it, scroll to change its size, or pull a waypoint onto the same one on your map. A second waypoint sets the size. Then "It fits". After moving your map, "Line up again".
+- While following is on but no map is in sight, the pins hide and the bar says what it is waiting for.
+- Shown at first: waypoints, chests and oculi that are still open. Puzzles, plants and found ones can be switched on under "Pins".
 - The app never moves, reads or clicks the game's map.
+- The pins are drawn as one picture instead of hundreds of buttons. **Checked** in a 1920 by 1080 window without a graphics card: a typical drag or zoom step takes one screen refresh (17 ms), the slowest 59 ms.
 
 ## Automatic extras
 **Decided by Himeros, 28 December 2026.** Lining up by hand is the base and always works. On top come two extras, each with its own switch, off until switched on, with a warning first:
@@ -33,14 +37,16 @@ Rules for both:
 - While one of them is on, Windows leaves our overlay out of pictures of the screen, so that the app never mistakes its own pins for the game. Side effect: the overlay is also missing from recordings and streams.
 - No overlay is approved by HoYoverse, so no one can promise it is free of risk.
 
-How following works: a picture of the screen, only while the map layer is open, is compared with the website's map picture. One step takes about 45 ms on our machine, a first search 0.2 to 4 seconds. **Checked** on two real screenshots from other projects (found on both, and correctly unsure on a picture of normal play). If it can't find the map, it says so and the pins can still be laid by hand.
+How following works: a picture of the screen, only while the map layer is open, is compared with the website's map picture. Once the map is found, only the middle of the screen is looked at. Looking everywhere is heavy, so it happens only when the picture stands still, not again until the picture changes, and always after the game's own work. The map says whether it is following, looking or waiting.
+- Why the first version did nothing: it only knew maps zoomed out to 0.0018 dots per map unit for each dot of screen height. **Checked** on a real picture of the game's map: 0.0022. It now goes up to 0.0034.
+- **Checked** on real pictures: it finds the ones of the main map in 1 to 3 seconds, and never took any of 48 pictures of normal play for a map.
 
-How marking works: a part of the screen is read with Windows' own text reader about once a second. When a chest's name appears, the round map in the corner tells where the person stands. When the reward shows up, the nearest open chest of that type within 30 map units is marked. Two that are equally near are both left open.
-- **Checked** on three real screenshots: the round map always fits best at the same size, 0.000545 dots per map unit for each dot of screen height, and one place stands out clearly (0.54 to 0.77 against 0.33 to 0.40 for the next best).
+How marking works: a part of the screen is read with Windows' own text reader about once a second. When a chest's name appears, the round map in the corner tells where the person stands. When the name goes away while the person stands still, or the reward shows up, the nearest open chest of that type within 30 map units is marked. Walking on marks nothing. Two that are equally near are both left open. Each mark is announced in a few words, and "Automatic" shows what it did last, or why it left something open.
+- **Checked** on three real screenshots: the round map always fits best at the same size, 0.000545 dots per map unit for each dot of screen height.
 - **Checked** on 84 random photos that players attached to chest pins on the official map: 13 gave a place, and all 13 were within 54 map units of the chest in the photo, 9 of them within 20 (players often stand back for a photo). It was never sure of a wrong place. The other 71 were left open. Most of those show no round map at all; some come from phones, open sea, cities or underground, where it doesn't work.
 - **Checked** on the same photos: beside a chest the game shows its name ("Exquisite Chest"), right of the middle, where the app reads.
-- **Unchecked:** which words show the reward afterwards. It needs the game in English and the round map facing north. One 4K photo had a smaller round map, which the app would not recognise.
-- Two finds of the same kind within a moment, or a chest that gives neither Adventure EXP nor Primogems, can be missed.
+- **Checked** on one of them: after opening, a list headed "Obtained" appears at the left. It needs the game in English and the round map facing north. One 4K photo had a smaller round map, which the app would not recognise.
+- Two finds of the same kind within a moment can be missed. If something else makes the name go away while you stand still for a second, such as a fight starting, a chest can be marked too early. "Take back" and Undo are there for that.
 
 ## Where the pins come from
 - **Checked 27 December 2026:** the official HoYoLAB interactive map answers without a login. It sent 90,473 pins (about 22 MB), newest dated 25 December 2026, with Snezhnaya included. Among them: 3,600 chests in five types, 1,550 oculi, 822 waypoints, statues and domains.
@@ -51,6 +57,8 @@ How marking works: a part of the screen is read with Windows' own text reader ab
 ## Percentages
 - **Reported** by genshin.py's code: HoYoLAB gives a percentage per area, and for some areas per smaller part. Not yet seen with a real account.
 - **Problem to solve:** the pins only say which nation they are in (eight of them), while percentages are for smaller areas such as Dragonspine. So `connections/hoyolab-map/borders.ts` has borders for Dragonspine, the Chasm and Chenyu Vale, drawn by eye. A pin close to a border counts only when both sides are at 100%.
+- **Land that was added later** is listed by the website under the old nation, so Mondstadt at 100% also ticked Dornman Port. Now Windrest Peak with Dornman Port, Easybreeze Holiday Resort, Dunanna Pit, Voidsea Outlook and Nokovitezhgrad stand alone. They stay open until the account names them or a percentage is typed in. **Unchecked:** how HoYoLAB names them in the percentages.
+- Two safety nets for the future: pins outside the land known on 28 December 2026 never count by themselves, and if the account reports an unfinished part that this map can't place, nothing in that nation counts.
 
 ## For the backlog
 The map saves what is left per area and per kind, chests by type, beside the marks (`map.left`). It is filled in the first time the map is opened. The pin list holds no Primogem amounts, so pulls worked out from it would need a separate source.

@@ -1,20 +1,20 @@
 import type { ComponentChildren } from "preact";
 import { memo } from "preact/compat";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
+import type { Live } from "./live";
 import { isDone, marker } from "./marks";
+import { Grid, Painter, under, type Scene } from "./pins";
 import { slide, stretch, toMap, toScreen, zoom } from "./sheet";
-import type { Area, Auto, Kind, Lay, MapActions, MapContent, Mark, More, Place, Spot } from "./types";
+import type { Area, Auto, Following, Kind, Lay, MapActions, MapContent, Mark, More, Place, Spot, Watching } from "./types";
 
-export type Phase = "ready" | "moving" | "lining" | "placing";
+export type Phase = "ready" | "lining" | "placing";
+export type DrawGround = (g: CanvasRenderingContext2D, lay: Lay, w: number, h: number, dots: number) => void;
 interface Props {
   content: MapContent;
   act: MapActions;
-  lay: Lay;
-  setLay: (l: Lay) => void;
+  live: Live;
   /** Over the game the map underneath is the game's own. In the app it is ours and can simply be dragged. */
   over: boolean;
-  /** Lets the mouse through to the game while the person moves their map. */
-  letThrough?: (on: boolean) => void;
   close?: () => void;
   shortcut?: string;
   /** Several maps to choose from, such as places below the ground. */
@@ -26,16 +26,21 @@ interface Props {
   picture?: (url: string) => Promise<string>;
   /** Nothing can be typed over the game, because the game keeps the keyboard. */
   canType?: boolean;
-  /** Start by lining up, when that was never done. */
-  start?: Phase;
   watch?: (p: Phase) => void;
-  /** Whether the game has the mouse right now. The shortcut takes it back. */
-  passes?: boolean;
-  /** Following is on, but the game's map isn't found at the moment. */
-  lost?: boolean;
   /** Which extras this place can offer. */
   autos?: Auto[];
-  children?: ComponentChildren;
+  /** Over the game: how following is doing. Left out when it is off. */
+  following?: Following;
+  /** What "Mark what I open" last did. */
+  watching?: Watching;
+  /** The person hasn't said yet how the pins should find their map. */
+  ask?: (follow: boolean) => void;
+  /** Tells where the mouse is, also while the game has it. */
+  mouse?: (cb: (at: Spot) => void) => () => void;
+  /** Takes the mouse from the game, or gives it back. */
+  hold?: (on: boolean) => void;
+  /** Draws the map picture under the pins. It gets told how to ask for another go when more of it has arrived. */
+  ground?: (again: () => void) => DrawGround;
 }
 
 const SAID: Record<Mark, string> = { open: "Not found yet", want: "On your list", found: "Found", seen: "Marked by the app", assumed: "Counted as found" };
@@ -57,221 +62,278 @@ function usePicture(url: string | undefined, load: Load) {
   return src;
 }
 
-/** Pins that would lie on top of each other become one, with a number. */
-function gather(places: Place[], s: number, crowd: number): Place[][] {
-  const cells = new Map<string, Place[]>();
-  for (const p of places) {
-    const key = `${p.area} ${Math.floor((p.x * s) / crowd)} ${Math.floor((p.y * s) / crowd)}`;
-    const cell = cells.get(key);
-    if (cell) cell.push(p);
-    else cells.set(key, [p]);
-  }
-  return [...cells.values()];
-}
+const FLOATS = ".map-bar, .map-card, .map-panel, .map-note, .map-size";
 
-const ROOMY = 26;
-const CROWD = 62;
-const MOST = 260;
-
-export function MapView({ content: c, act, lay, setLay, over, letThrough, close, shortcut, sheets, sheet, setSheet, more, picture, canType = true, start = "ready", watch, passes, lost = false, autos = [], children }: Props) {
+export function MapView({ content: c, act, live, over, close, shortcut, sheets, sheet, setSheet, more, picture, canType = true, watch, autos = [], following, watching, ask, mouse, hold, ground }: Props) {
   const root = useRef<HTMLDivElement>(null);
-  const [phase, setPhase] = useState<Phase>(start);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const tip = useRef<HTMLParagraphElement>(null);
+  const [phase, setPhase] = useState<Phase>("ready");
   const [picked, pick] = useState<string[]>([]);
   const [panel, setPanel] = useState<"" | "show" | "areas" | "auto">("");
   const [fresh, setFresh] = useState<Spot | null>(null);
   const [held, setHeld] = useState<string | null>(null);
-  const [note, setNote] = useState("");
   useEffect(() => watch?.(phase), [phase]);
   const kinds = useMemo(() => new Map(c.kinds.map((k) => [k.id, k])), [c.kinds]);
   const kind = (id: string) => kinds.get(id);
+  const byId = useMemo(() => new Map(c.places.map((p) => [p.id, p])), [c.places]);
 
   const mark = useMemo(() => marker(c), [c.said, c.seen, c.areas, c.kinds, c.assume]);
-  const wanted = useMemo(() => c.places.filter((p) => mark(p) === "want" || !c.hidden.has(p.kind)), [c.places, c.hidden, mark]);
+  const wanted = useMemo(() => c.places.filter((p) => !c.hidden.has(p.kind) || c.said[p.id] === "want"), [c.places, c.hidden, c.said]);
   const lining = phase === "lining";
-  const shown = useMemo(() => (lining ? c.places.filter((p) => kinds.get(p.kind)?.landmark) : wanted.filter((p) => c.showDone || !isDone(mark(p)) || picked.includes(p.id))), [lining, wanted, kinds, c.places, c.showDone, mark, picked]);
-  const w = root.current?.clientWidth ?? innerWidth;
-  const h = root.current?.clientHeight ?? innerHeight;
-  const inside = (p: Place) => { const x = p.x * lay.s + lay.x; const y = p.y * lay.s + lay.y; return x > -90 && y > -90 && x < w + 90 && y < h + 90; };
-  const roomy = useMemo(() => gather(shown, lay.s, ROOMY), [shown, lay.s]);
-  const crowded = useMemo(() => gather(shown, lay.s, CROWD), [shown, lay.s]);
-  let groups = roomy.filter((g) => inside(g[0]!));
-  if (lining) groups = groups.map((g) => [g[0]!]);
-  else if (groups.length > MOST) groups = crowded.filter((g) => inside(g[0]!));
+  // Without the game's map underneath, pins would lie on nothing.
+  const blind = over && phase === "ready" && (Boolean(ask) || (following !== undefined && following !== "on"));
+  const shown = useMemo(() => (lining ? c.places.filter((p) => kinds.get(p.kind)?.landmark) : wanted.filter((p) => c.showDone || !isDone(mark(p)) || picked.includes(p.id))), [lining, wanted, kinds, c.showDone, lining ? null : mark, lining ? null : picked]);
+  const grid = useMemo(() => new Grid(blind ? [] : shown), [shown, blind]);
   const { left, want } = useMemo(() => {
-    const m = wanted.map(mark);
-    return { left: m.filter((x) => !isDone(x)).length, want: m.filter((x) => x === "want").length };
+    let left = 0;
+    let want = 0;
+    for (const p of wanted) { const m = mark(p); if (!isDone(m)) left++; if (m === "want") want++; }
+    return { left, want };
   }, [wanted, mark]);
 
-  const go = (next: Phase) => {
-    setPhase(next); pick([]); setPanel(""); setFresh(null); setHeld(null); setNote("");
-    letThrough?.(next === "moving");
-  };
-  const passed = useRef(passes);
-  useEffect(() => {
-    if (passed.current && !passes && phase === "moving") go(c.auto.follow ? "ready" : "lining");
-    passed.current = passes;
-  }, [passes]);
+  const scene: Scene = { grid, mark, kind, picked: useMemo(() => new Set(picked), [picked]), lining, held };
+  const now = useRef(scene);
+  now.current = scene;
+
+  // Drawn once per frame at most, straight from where the sheet lies, without going through the screens.
+  const again = useRef(() => {});
+  useLayoutEffect(() => {
+    const el = canvas.current!;
+    const g = el.getContext("2d")!;
+    let due = 0;
+    const paint = () => {
+      due = 0;
+      const dots = devicePixelRatio;
+      const [w, h] = [root.current!.clientWidth, root.current!.clientHeight];
+      const [wide, high] = [Math.round(w * dots), Math.round(h * dots)];
+      if (el.width !== wide || el.height !== high) { el.width = wide; el.height = high; }
+      g.clearRect(0, 0, wide, high);
+      const l = live.now();
+      if (!over || now.current.lining) land?.(g, l, w, h, dots);
+      pins.draw(g, l, w, h, dots, now.current);
+      // Read by the checks, which can't see into a drawing.
+      el.dataset.lay = `${l.s} ${l.x} ${l.y}`;
+    };
+    const soon = () => { due ||= requestAnimationFrame(paint); };
+    const pins = new Painter(root.current!, picture, soon);
+    const land = ground?.(soon);
+    again.current = soon;
+    const off = live.watch(soon);
+    const size = new ResizeObserver(soon);
+    size.observe(root.current!);
+    soon();
+    return () => { off(); size.disconnect(); cancelAnimationFrame(due); };
+  }, [live, ground, picture, over]);
+  useLayoutEffect(() => again.current());
+
+  const go = (next: Phase) => { setPhase(next); pick([]); setPanel(""); setFresh(null); setHeld(null); };
   const escape = () => (picked.length || fresh || panel ? (pick([]), setFresh(null), setPanel("")) : phase !== "ready" ? go("ready") : close?.());
   useEffect(() => {
     const key = (e: KeyboardEvent) => e.key === "Escape" && escape();
     addEventListener("keydown", key);
     return () => removeEventListener("keydown", key);
   });
-  useEffect(() => {
-    if (!note) return;
-    const t = setTimeout(() => setNote(""), 3500);
-    return () => clearTimeout(t);
-  }, [note]);
 
-  const at = (e: PointerEvent | WheelEvent): Spot => {
+  const hits = (at: Spot) => under(now.current, live.now(), at);
+  const name = (at: Spot | null) => {
+    const el = tip.current!;
+    const p = at && !lining ? hits(at) : [];
+    el.hidden = !p.length;
+    if (!p.length) return false;
+    el.textContent = p.length > 1 ? `${p.length} pins here` : p[0]!.name;
+    el.style.transform = `translate(${at!.x + 16}px, ${at!.y + 14}px)`;
+    return true;
+  };
+
+  // Over the game the mouse belongs to the game, except on a pin or on something of ours.
+  const always = phase !== "ready" || Boolean(ask);
+  const wheeled = useRef<Spot | null>(null);
+  useEffect(() => {
+    if (!mouse || !hold) return;
+    let holds = always;
+    let last: Spot = { x: -1, y: -1 };
+    hold(holds);
+    const settle = (on: boolean) => { if (on !== holds) hold(holds = on); };
+    const off = mouse((at) => {
+      last = at;
+      if (always) return;
+      // Someone who turns the wheel wants to zoom their map, not touch the pin that happens to be there.
+      const w = wheeled.current;
+      if (w && Math.hypot(w.x - at.x, w.y - at.y) < 14) return settle(false);
+      wheeled.current = null;
+      const ours = document.elementFromPoint(at.x, at.y)?.closest(FLOATS);
+      const pin = !ours && name(at);
+      if (ours) name(null);
+      settle(Boolean(ours || pin));
+    });
+    const wheel = (e: WheelEvent) => {
+      if (always || (e.target as HTMLElement).closest(FLOATS)) return;
+      wheeled.current = last;
+      settle(false);
+    };
+    root.current!.addEventListener("wheel", wheel, { passive: true });
+    const el = root.current!;
+    return () => { off(); el.removeEventListener("wheel", wheel); };
+  }, [mouse, hold, always]);
+
+  const at = (e: MouseEvent): Spot => {
     const r = root.current!.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   };
 
-  // Fingers or the mouse on the empty map, or on a landmark while lining up.
-  const now = useRef(lay);
-  now.current = lay;
-  const put = (l: Lay) => { now.current = l; setLay(l); };
+  // Fingers or the mouse on the map, or on a landmark while lining up.
   const down = useRef(new Map<number, Spot>());
   const grip = useRef<{ place?: Place; from: Spot; far: boolean } | null>(null);
-  const free = !over || phase === "lining";
+  const free = !over || lining;
   const press = (e: PointerEvent) => {
-    const el = e.target as HTMLElement;
-    const pin = el.closest<HTMLElement>("[data-pin]");
-    if (phase === "moving" || (el.closest("button, form, .map-card, .map-panel, .map-bar") && !(phase === "lining" && pin))) return;
+    if (e.button || (e.target as HTMLElement).closest(FLOATS)) return;
     down.current.set(e.pointerId, at(e));
-    grip.current = { place: pin ? c.places.find((p) => p.id === pin.dataset.pin) : undefined, from: at(e), far: false };
+    grip.current = { place: lining ? hits(at(e))[0] : undefined, from: at(e), far: false };
     root.current!.setPointerCapture(e.pointerId);
   };
   const move = (e: PointerEvent) => {
     const was = down.current.get(e.pointerId);
-    if (!was) return;
+    if (!was) {
+      if (!mouse && e.pointerType === "mouse") root.current!.classList.toggle("on-pin", !(e.target as HTMLElement).closest(FLOATS) && name(at(e)));
+      return;
+    }
     const p = at(e);
     const g = grip.current!;
     if (Math.hypot(p.x - g.from.x, p.y - g.from.y) > 5) g.far = true;
     const other = [...down.current].find(([id]) => id !== e.pointerId)?.[1];
     down.current.set(e.pointerId, p);
     if (!g.far || !free) return;
-    const l = now.current;
-    const pinned = held && c.places.find((x) => x.id === held);
-    if (other) put(zoom({ ...l, x: l.x + (p.x - was.x) / 2, y: l.y + (p.y - was.y) / 2 }, Math.hypot(p.x - other.x, p.y - other.y) / (Math.hypot(was.x - other.x, was.y - other.y) || 1), other));
-    else if (g.place && pinned && pinned !== g.place) put(stretch(l, pinned, g.place, p));
-    else if (g.place) put(slide(l, g.place, p));
-    else put({ ...l, x: l.x + p.x - was.x, y: l.y + p.y - was.y });
+    name(null);
+    const l = live.now();
+    const pinned = held && byId.get(held);
+    if (other) live.put(zoom({ ...l, x: l.x + (p.x - was.x) / 2, y: l.y + (p.y - was.y) / 2 }, Math.hypot(p.x - other.x, p.y - other.y) / (Math.hypot(was.x - other.x, was.y - other.y) || 1), other));
+    else if (g.place && pinned && pinned !== g.place) live.put(stretch(l, pinned, g.place, p));
+    else if (g.place) live.put(slide(l, g.place, p));
+    else live.put({ ...l, x: l.x + p.x - was.x, y: l.y + p.y - was.y });
   };
   const lift = (e: PointerEvent) => {
     if (!down.current.delete(e.pointerId)) return;
     const g = grip.current!;
-    if (phase === "lining") { if (g.place && g.far && !held) setHeld(g.place.id); return; }
-    if (g.far) { if (!free) setNote("Your map is held still while the pins are on it. Press Move my map first."); return; }
-    if (e.type === "pointercancel") return;
-    if (phase === "placing") { setFresh(toMap(lay, at(e))); return; }
-    pick([]); setPanel("");
+    if (lining) { if (g.place && g.far && !held) setHeld(g.place.id); return; }
+    if (g.far || e.type === "pointercancel") return;
+    if (phase === "placing") { setFresh(toMap(live.now(), at(e))); return; }
+    const hit = hits(at(e)).map((p) => p.id);
+    setPanel(""); setFresh(null);
+    pick(hit.length && hit.join() !== picked.join() ? hit : []);
+  };
+  /** The quick way: the other mouse button marks a pin found, or takes that back. */
+  const quick = (e: MouseEvent) => {
+    e.preventDefault();
+    if (phase !== "ready" || (e.target as HTMLElement).closest(FLOATS)) return;
+    const p = hits(at(e))[0];
+    if (p) act.say([p.id], isDone(mark(p)) ? "open" : "found");
   };
   useEffect(() => {
     const el = root.current!;
     const wheel = (e: WheelEvent) => {
       if (!free || (e.target as HTMLElement).closest(".map-panel, .map-card")) return;
       e.preventDefault();
-      const pinned = held && c.places.find((x) => x.id === held);
-      put(zoom(now.current, Math.exp(-e.deltaY * 0.0012), pinned ? toScreen(now.current, pinned) : at(e)));
+      const pinned = held && byId.get(held);
+      live.put(zoom(live.now(), Math.exp(-e.deltaY * 0.0012), pinned ? toScreen(live.now(), pinned) : at(e)));
     };
     el.addEventListener("wheel", wheel, { passive: false });
     return () => el.removeEventListener("wheel", wheel);
   });
   const size = (by: number) => {
     const r = root.current!;
-    const pinned = held && c.places.find((x) => x.id === held);
-    put(zoom(lay, by, pinned ? toScreen(lay, pinned) : { x: r.clientWidth / 2, y: r.clientHeight / 2 }));
+    const pinned = held && byId.get(held);
+    live.put(zoom(live.now(), by, pinned ? toScreen(live.now(), pinned) : { x: r.clientWidth / 2, y: r.clientHeight / 2 }));
   };
 
-  const card = picked.map((id) => c.places.find((p) => p.id === id)!).filter(Boolean);
-  const spot = fresh ?? (card[0] && { x: avg(card, "x"), y: avg(card, "y") });
+  const card = picked.map((id) => byId.get(id)!).filter(Boolean);
+  const spot = blind ? null : fresh ?? (card[0] && { x: avg(card, "x"), y: avg(card, "y") });
+  const toggle = (p: "show" | "areas" | "auto") => { pick([]); setPanel(panel === p ? "" : p); };
 
   return (
-    <div class={`map-view is-${phase} ${over ? "over-game" : "in-app"}`} ref={root} onPointerDown={press} onPointerMove={move} onPointerUp={lift} onPointerCancel={lift}>
-      {children}
-      {(phase !== "moving" || (c.auto.follow && !lost)) && (
-        <div class="map-pins" style={{ transform: `translate(${lay.x}px, ${lay.y}px)` }}>
-          {groups.map((g) => {
-            const p = g[0]!;
-            const x = (g.length > 1 ? avg(g, "x") : p.x) * lay.s;
-            const y = (g.length > 1 ? avg(g, "y") : p.y) * lay.s;
-            const open = g.filter((x) => !isDone(mark(x)));
-            const m = g.length > 1 ? (g.some((x) => mark(x) === "want") ? "want" : open.length ? "open" : "found") : mark(p);
-            const on = picked.includes(p.id);
-            return (
-              <button key={p.id} type="button" data-pin={p.id} class={`map-pin ${m} ${g.length > 1 ? "many" : ""} ${held === p.id ? "held" : ""}`} aria-pressed={on} style={{ transform: `translate(${x}px, ${y}px)` }}
-                aria-label={g.length > 1 ? `${g.length} pins, ${open.length} left` : `${p.name}, ${SAID[m]}`}
-                onClick={() => phase !== "lining" && (setPanel(""), setFresh(null), pick(on ? [] : g.map((x) => x.id)))}>
-                <i>{g.length > 1 ? open.length || "✓" : <Sign of={kind(p.kind)} load={picture} />}</i>
-              </button>
-            );
-          })}
-        </div>
-      )}
+    <div class={`map-view is-${phase} ${over ? "over-game" : "in-app"}`} ref={root} onPointerDown={press} onPointerMove={move} onPointerUp={lift} onPointerCancel={lift} onContextMenu={quick}>
+      <canvas class="map-pins" ref={canvas} role="img" aria-label={`${left} pins left. The Pins and Areas buttons list them.`} />
+      <p class="map-tip" ref={tip} hidden />
 
-      {spot && (
-        <Anchored root={root.current} at={toScreen(lay, spot)}>
+      {spot && !ask && (
+        <Anchored root={root.current} live={live} spot={spot}>
           {fresh ? <NewPin canType={canType} add={(name) => { act.add(fresh, name); go("ready"); }} cancel={() => setFresh(null)} />
             : card.length === 1 ? <One place={card[0]!} more={more} load={picture} mark={mark(card[0]!)} said={c.said[card[0]!.id]} area={c.areas.find((a) => a.id === card[0]!.area)} kind={kind(card[0]!.kind)} act={act} close={() => pick([])} />
             : <Many places={card} mark={mark} kind={kind} act={act} load={picture} pick={(id) => pick([id])} />}
         </Anchored>
       )}
 
-      <div class="map-bar" role="toolbar" aria-label="Map">
-        {phase === "ready" && lost && <><p>Looking for your map.</p><button type="button" onClick={() => go("lining")}>Line up by hand</button></>}
-        {phase === "ready" && <>
-          <p><b>{left}</b> left{want > 0 && <span> <b>{want}</b> on your list</span>}</p>
-          <button type="button" aria-pressed={panel === "show"} onClick={() => (pick([]), setPanel(panel === "show" ? "" : "show"))}>Pins</button>
-          <button type="button" aria-pressed={panel === "areas"} onClick={() => (pick([]), setPanel(panel === "areas" ? "" : "areas"))}>Areas</button>
-          <button type="button" onClick={() => go("placing")}>Add a pin</button>
-          {autos.length > 0 && <button type="button" aria-pressed={panel === "auto"} onClick={() => (pick([]), setPanel(panel === "auto" ? "" : "auto"))}>Automatic</button>}
-          {over && <button type="button" class="main" onClick={() => go("moving")}>Move my map</button>}
-        </>}
-        {phase === "moving" && c.auto.follow && <><p>{lost ? "Looking for your map. Keep it open and still for a moment." : "The pins follow your map."}</p>{passes ? <p>Press <kbd>{shortcut}</kbd> to mark pins.</p> : <button type="button" class="main" onClick={() => go("ready")}>Mark pins</button>}</>}
-        {phase === "moving" && !c.auto.follow && <><p>The pins are put away. Drag and zoom your own map.</p>{passes ? <p>Then press <kbd>{shortcut}</kbd>.</p> : <button type="button" class="main" onClick={() => go("lining")}>Line up the pins</button>}</>}
-        {phase === "lining" && <>
-          <p>{held ? "Does everything fit? If not, pull a second waypoint into place." : "Lay this map over yours: drag it, scroll to change its size, or pull a waypoint onto the same one."}</p>
-          <span class="map-size"><button type="button" aria-label="Pins closer together" onClick={() => size(1 / 1.03)}>−</button><button type="button" aria-label="Pins further apart" onClick={() => size(1.03)}>+</button></span>
-          {held && <button type="button" onClick={() => setHeld(null)}>Start over</button>}
-          <button type="button" class="main" onClick={() => go("ready")}>It fits</button>
-        </>}
-        {phase === "placing" && <><p>Tap the spot where your pin should go.</p><button type="button" onClick={() => go("ready")}>Cancel</button></>}
-      </div>
-      {sheets && sheets.length > 1 && setSheet && phase !== "moving" && (
-        <label class="map-sheet"><span>Map</span><select id="map-sheet" value={sheet} onChange={(e) => { pick([]); setSheet(e.currentTarget.value); }}>{sheets.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+      {ask ? <Ask choose={(follow) => { ask(follow); if (!follow) go("lining"); }} close={close} /> : (
+        <div class="map-bar" role="toolbar" aria-label="Map">
+          {phase === "ready" && <>
+            {following && <p class={`map-state ${following}`}>{following === "on" ? "Following your map" : following === "looking" ? "Looking for your map. Keep it still for a moment." : "Open your map in the game. The pins appear on it."}</p>}
+            {blind ? <button type="button" onClick={() => go("lining")}>Line up by hand</button> : <p><b>{left.toLocaleString("en-GB")}</b> left{want > 0 && <span> <b>{want}</b> on your list</span>}</p>}
+            {!blind && <button type="button" aria-pressed={panel === "show"} onClick={() => toggle("show")}>Pins</button>}
+            {!blind && <button type="button" aria-pressed={panel === "areas"} onClick={() => toggle("areas")}>Areas</button>}
+            {!blind && <button type="button" onClick={() => go("placing")}>Add a pin</button>}
+            {over && !following && <button type="button" onClick={() => go("lining")}>Line up again</button>}
+            {autos.length > 0 && <button type="button" aria-pressed={panel === "auto"} onClick={() => toggle("auto")}>Automatic</button>}
+            {close && <button type="button" onClick={close}>Close{shortcut && <kbd>{shortcut}</kbd>}</button>}
+          </>}
+          {lining && <>
+            <p>{held ? "Does everything fit? If not, pull a second waypoint into place." : "Lay this map over yours: drag it, scroll to change its size, or pull a waypoint onto the same one."}</p>
+            <span class="map-steps"><button type="button" aria-label="Pins closer together" onClick={() => size(1 / 1.03)}>−</button><button type="button" aria-label="Pins further apart" onClick={() => size(1.03)}>+</button></span>
+            {held && <button type="button" onClick={() => setHeld(null)}>Start over</button>}
+            <button type="button" class="main" onClick={() => go("ready")}>It fits</button>
+          </>}
+          {phase === "placing" && <><p>Tap the spot where your pin should go.</p><button type="button" onClick={() => go("ready")}>Cancel</button></>}
+        </div>
       )}
-      {phase === "ready" && close && <button type="button" class="map-close" onClick={close}>Close map{shortcut && <kbd>{shortcut}</kbd>}</button>}
-      {!over && <span class="map-size alone"><button type="button" aria-label="Closer" onClick={() => size(1.3)}>+</button><button type="button" aria-label="Further away" onClick={() => size(1 / 1.3)}>−</button></span>}
+      {!over && <span class="map-size"><button type="button" aria-label="Closer" onClick={() => size(1.3)}>+</button><button type="button" aria-label="Further away" onClick={() => size(1 / 1.3)}>−</button></span>}
 
-      {panel === "show" && <Show c={c} mark={mark} act={act} load={picture} canType={canType} />}
-      {panel === "auto" && <Automatic c={c} act={act} autos={autos} />}
+      {panel === "show" && <Show c={c} mark={mark} act={act} load={picture} canType={canType}>
+        {sheets && sheets.length > 1 && setSheet && <label class="map-sheet"><span>Map</span><select id="map-sheet" value={sheet} onChange={(e) => { pick([]); setSheet(e.currentTarget.value); }}>{sheets.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>}
+      </Show>}
+      {panel === "auto" && <Automatic c={c} act={act} autos={autos} following={following} watching={watching} over={over} />}
       {panel === "areas" && <Areas c={c} mark={mark} act={act} canType={canType} />}
-      {(note || act.undo) && phase === "ready" && !card.length && <p class="map-note" role="status">{note || <>Saved. <button type="button" onClick={act.undo}>Undo</button></>}</p>}
+      {act.undo && phase === "ready" && !card.length && !blind && <p class="map-note" role="status">Saved. <button type="button" onClick={act.undo}>Undo</button></p>}
     </div>
   );
 }
 
 const avg = (l: Place[], k: "x" | "y") => l.reduce((n, p) => n + p[k], 0) / l.length;
 
-/** Keeps a card beside its pin and inside the screen. */
-function Anchored({ root, at, children }: { root: HTMLElement | null; at: Spot; children: ComponentChildren }) {
+/** Keeps a card beside its pin and inside the screen, also while the map moves. */
+function Anchored({ root, live, spot, children }: { root: HTMLElement | null; live: Live; spot: Spot; children: ComponentChildren }) {
   const el = useRef<HTMLDivElement>(null);
-  const [box, setBox] = useState({ w: 280, h: 220 });
-  // The card grows when a hint or a picture arrives.
   useLayoutEffect(() => {
-    const look = new ResizeObserver(() => el.current && setBox({ w: el.current.offsetWidth, h: el.current.offsetHeight }));
+    const put = () => {
+      const card = el.current;
+      if (!card) return;
+      const at = toScreen(live.now(), spot);
+      const [W, H, w, h] = [root?.clientWidth ?? 800, root?.clientHeight ?? 600, card.offsetWidth, card.offsetHeight];
+      const right = at.x + 26 + w < W - 10;
+      const left = at.x - 26 - w > 10;
+      const x = right ? at.x + 26 : left ? at.x - 26 - w : (W - w) / 2;
+      const y = right || left ? at.y - 40 : at.y + 28 + h < H - 90 ? at.y + 28 : at.y - 28 - h;
+      card.style.transform = `translate(${Math.max(12, x)}px, ${Math.max(12, Math.min(H - h - 90, y))}px)`;
+    };
+    put();
+    // The card grows when a hint or a picture arrives.
+    const look = new ResizeObserver(put);
     look.observe(el.current!);
-    return () => look.disconnect();
-  }, []);
-  const W = root?.clientWidth ?? 800;
-  const H = root?.clientHeight ?? 600;
-  const right = at.x + 26 + box.w < W - 10;
-  const x = right ? at.x + 26 : at.x - 26 - box.w > 10 ? at.x - 26 - box.w : (W - box.w) / 2;
-  const beside = right || at.x - 26 - box.w > 10;
-  const y = beside ? at.y - 40 : at.y + 28 + box.h < H - 90 ? at.y + 28 : at.y - 28 - box.h;
-  return <div class="map-card" ref={el} style={{ transform: `translate(${x}px, ${Math.max(64, Math.min(H - box.h - 90, y))}px)` }}>{children}</div>;
+    const off = live.watch(put);
+    return () => { look.disconnect(); off(); };
+  }, [root, live, spot.x, spot.y]);
+  return <div class="map-card" ref={el}>{children}</div>;
+}
+
+/** Asked once, because the pins can't do anything useful before it is settled. */
+function Ask({ choose, close }: { choose: (follow: boolean) => void; close?: () => void }) {
+  return (
+    <section class="map-panel map-first" aria-label="First time">
+      <h2>How should the pins find your map?</h2>
+      <button type="button" class="map-way" onClick={() => choose(true)}><b>By themselves</b><small>Open your map and the pins lie down on it. They stay on it while you drag and zoom.</small><small>For this, LODEST4R looks at pictures of your screen while the pins are open. They stay on your PC and are not kept. The game itself is never touched, but its makers haven't approved this, so nobody can promise it is free of risk.</small></button>
+      <button type="button" class="map-way" onClick={() => choose(false)}><b>I line them up by hand</b><small>No pictures of your screen. You line the pins up again whenever you move or zoom your map.</small></button>
+      <p><small>You can change this later under Automatic.</small></p>
+      {close && <div class="map-choice"><button type="button" onClick={close}>Not now</button></div>}
+    </section>
+  );
 }
 
 function Tick({ on, change, children }: { on: boolean; change: (on: boolean) => void; children: ComponentChildren }) {
@@ -320,7 +382,7 @@ function Many({ places, mark, kind, act, load, pick }: { places: Place[]; mark: 
 interface PanelProps { c: MapContent; mark: (p: Place) => Mark; act: MapActions; canType: boolean }
 
 /** Which pins to see. Families open up, because there are hundreds of kinds. */
-function Show({ c, mark, act, load, canType }: PanelProps & { load?: Load }) {
+function Show({ c, mark, act, load, canType, children }: PanelProps & { load?: Load; children?: ComponentChildren }) {
   const [open, setOpen] = useState<string[]>(() => { const g = [...new Set(c.kinds.map((k) => k.group))]; return g.length < 5 ? g : []; });
   const [find, setFind] = useState("");
   const tally = useMemo(() => {
@@ -338,6 +400,8 @@ function Show({ c, mark, act, load, canType }: PanelProps & { load?: Load }) {
   return (
     <section class="map-panel" aria-label="Pins">
       <h2>Pins</h2>
+      {children}
+      <Tick on={c.showDone} change={act.setShowDone}><span>Show found ones too</span></Tick>
       {canType && c.kinds.length > 12 && <input id="find-kind" type="search" aria-label="Find a kind of pin" placeholder="Find, such as Windwheel" value={find} onInput={(e) => setFind(e.currentTarget.value)} />}
       <ul>
         {[...new Set(kinds.map((k) => k.group))].map((g) => {
@@ -352,7 +416,6 @@ function Show({ c, mark, act, load, canType }: PanelProps & { load?: Load }) {
           );
         })}
       </ul>
-      <Tick on={c.showDone} change={act.setShowDone}><span>Keep found ones in sight</span></Tick>
     </section>
   );
 }
@@ -377,11 +440,11 @@ function Areas({ c, mark, act, canType }: PanelProps) {
               <button type="button" aria-expanded={edit === a.id} onClick={() => setEdit(edit === a.id ? "" : a.id)}>
                 <span>{a.name}</span><b>{a.percent === null ? "–" : `${a.percent}%`}</b>
                 <i style={{ "--at": (a.percent ?? 0) / 100 }} />
-                <small>{open.length ? `${open.length} of ${once.length} pins left` : "Every pin is done"}</small>
+                <small>{open.length ? `${open.length} of ${once.length} pins left` : "Every pin is done"}{a.unsure && `. ${a.unsure}`}</small>
               </button>
               {edit === a.id && (
                 <form onSubmit={(e) => { e.preventDefault(); const v = (e.currentTarget.elements.namedItem("percent") as HTMLInputElement).value; if (v !== "") act.setPercent(a.id, Math.max(0, Math.min(100, Number(v)))); }}>
-                  <label for={`percent-${a.id}`}>{a.percent === null ? "No percentage yet." : `Explored, ${a.from === "website" ? "read from the website" : "typed in by you"}.`}{!canType && " You can type it in the app window."}</label>
+                  <label for={`percent-${a.id}`}>{a.percent === null ? "The website gives no percentage for this one, so its pins stay open." : `Explored, ${a.from === "website" ? "read from the website" : "typed in by you"}.`}{!canType && " You can type it in the app window."}</label>
                   {canType && <div class="map-choice"><input id={`percent-${a.id}`} name="percent" type="number" inputMode="decimal" min="0" max="100" step="0.1" defaultValue={String(a.percent ?? "")} /><button type="submit">Set</button></div>}
                   <div class="map-choice">
                     {open.length > 0 && <button type="button" onClick={() => act.say(open.map((p) => p.id), "found")}>Mark all found</button>}
@@ -399,13 +462,20 @@ function Areas({ c, mark, act, canType }: PanelProps) {
 }
 
 const EXTRAS: { id: Auto; name: string; gives: string; catch: string }[] = [
-  { id: "follow", name: "Follow my map", gives: "The pins move along when you drag or zoom.", catch: "It compares pictures of your screen with a map while your map is open. That takes some computer power, and it can slip." },
-  { id: "collect", name: "Mark what I open", gives: "Chests get marked while you play.", catch: "It reads the chest's name off your screen and marks the nearest one of that type. It can pick the wrong one, so check now and then. This runs while you play, not only on the map." },
+  { id: "follow", name: "Follow my map", gives: "The pins find your in-game map by themselves and stay on it.", catch: "It compares pictures of your screen with a map while the pins are open. That takes some computer power." },
+  { id: "collect", name: "Mark what I open", gives: "Open a chest while you play, and its pin gets marked.", catch: "While you play, it reads the chest's name beside you and finds the spot from the small round map. It can pick the wrong one, so check now and then." },
 ];
+const HOW: Record<Following, string> = { on: "Working. The pins are on your map.", looking: "Looking for your map right now.", waiting: "Waiting. It can't see your in-game map." };
 
-/** The two extras that look at the screen. Each asks before it is switched on. */
-function Automatic({ c, act, autos }: { c: MapContent; act: MapActions; autos: Auto[] }) {
+/** The two extras that look at the screen. Each asks before it is switched on, and says how it is doing. */
+function Automatic({ c, act, autos, following, watching, over }: { c: MapContent; act: MapActions; autos: Auto[]; following?: Following; watching?: Watching; over: boolean }) {
   const [asking, ask] = useState<Auto | "">("");
+  const state = (id: Auto) => {
+    if (!c.auto[id]) return "Off.";
+    if (!over) return "On. It works over the running game.";
+    if (id === "follow") return following ? HOW[following] : "Doesn't work on this map, only on the main one.";
+    return watching?.text ?? "Ready. It starts as soon as you walk up to a chest.";
+  };
   return (
     <section class="map-panel" aria-label="Automatic">
       <h2>Automatic</h2>
@@ -413,17 +483,18 @@ function Automatic({ c, act, autos }: { c: MapContent; act: MapActions; autos: A
         {EXTRAS.filter((x) => autos.includes(x.id)).map((x) => (
           <li key={x.id}>
             <Tick on={c.auto[x.id]} change={(on) => (on ? ask(x.id) : (ask(""), act.setAuto(x.id, false)))}><span>{x.name}<small>{x.gives}</small></span></Tick>
-            {asking === x.id && !c.auto[x.id] && (
+            {asking === x.id && !c.auto[x.id] ? (
               <div class="map-ask">
                 <p>{x.catch}</p>
                 <p>The pictures stay on your PC and are not kept. The game itself is never touched, but its makers haven't approved this, so nobody can promise it is free of risk.</p>
                 <div class="map-choice"><button type="button" class="main" onClick={() => { act.setAuto(x.id, true); ask(""); }}>Switch on</button><button type="button" onClick={() => ask("")}>Leave off</button></div>
               </div>
-            )}
+            ) : <p class={`map-how ${c.auto[x.id] ? "on" : ""}`} role="status">{state(x.id)}</p>}
           </li>
         ))}
       </ul>
-      {c.seen.size > 0 ? <button type="button" onClick={act.forgetSeen}>Take back all {c.seen.size} automatic marks</button> : <p><small>Both are off until you switch them on. What you mark yourself always wins.</small></p>}
+      <p><small>"Mark what I open" needs the game in English, and its small round map with north at the top. It doesn't work underground. What you mark yourself always wins.</small></p>
+      {c.seen.size > 0 && <button type="button" onClick={act.forgetSeen}>Take back all {c.seen.size} automatic marks</button>}
     </section>
   );
 }

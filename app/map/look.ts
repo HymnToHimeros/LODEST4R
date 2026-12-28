@@ -1,12 +1,15 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { Lay, Place } from "../../design/map/types";
+import { useEffect, useState } from "preact/hooks";
+import type { Following, Lay, Place, Spot, Watching } from "../../design/map/types";
 import type { Look, MapData } from "./source";
 
 // The two extras that look at the screen. The Windows side does the looking, in app/shell/src/look.
 
-interface Follows { lay: Lay | null; lost: boolean }
-interface Opened { word: string; x: number; y: number }
+interface Follows { lay: Lay | null; how: Following }
+export interface Opened { word: string; x: number; y: number }
+/** What the watching side sees on its way to an opened chest. */
+export interface Step { word: string; step: "beside" | "nowhere" | "left" }
 
 /** The map picture as one piece, so that the screen can be compared with it. */
 async function fetchWhole(d: MapData, look: Look) {
@@ -37,7 +40,7 @@ export function follow(d: MapData, look: Look, was: Lay | null, tell: (f: Follow
   const by = (l: Lay | null, n: number) => l && { s: l.s * n, x: l.x * n, y: l.y * n };
   return whileOn(async (gone, onEnd) => {
     await fetchWhole(d, look);
-    onEnd(await listen<Follows>("map-follows", (e) => gone() || tell({ lost: e.payload.lost, lay: by(e.payload.lay, 1 / devicePixelRatio) })));
+    onEnd(await listen<Follows>("map-follows", (e) => gone() || tell({ how: e.payload.how, lay: by(e.payload.lay, 1 / devicePixelRatio) })));
     if (gone()) return;
     await invoke("look_follow", { on: true, was: by(was, devicePixelRatio), part: look.part, smallest: look.smallest, largest: look.largest });
     onEnd(() => void invoke("look_follow", { on: false, was: null, part: look.part, smallest: 0, largest: 0 }));
@@ -45,11 +48,12 @@ export function follow(d: MapData, look: Look, was: Lay | null, tell: (f: Follow
 }
 
 /** Tells which chest was opened, once for each. */
-export function collect(load: () => Promise<MapData>, look: Look, tell: (d: MapData, o: Opened) => void, failed: (e: string) => void) {
+export function collect(load: () => Promise<MapData>, look: Look, tell: (d: MapData, o: Opened) => void, step: (s: Step) => void, failed: (e: string) => void) {
   return whileOn(async (gone, onEnd) => {
     const d = await load();
     await fetchWhole(d, look);
     onEnd(await listen<Opened>("map-opened", (e) => gone() || tell(d, e.payload)));
+    onEnd(await listen<Step>("map-step", (e) => gone() || step(e.payload)));
     onEnd(await listen<string>("map-trouble", (e) => gone() || failed(e.payload)));
     if (gone()) return;
     await invoke("look_collect", { on: true, signs: look.signs });
@@ -65,4 +69,24 @@ export function nearest(d: MapData, o: Opened, done: (p: Place) => boolean): Pla
   const kinds = new Set(d.kinds.filter((k) => k.name === o.word).map((k) => k.id));
   const near = d.places.filter((p) => kinds.has(p.kind) && !done(p)).map((p) => ({ p, far: Math.hypot(p.x - o.x, p.y - o.y) })).filter((n) => n.far < REACH).sort((a, b) => a.far - b.far);
   return near[1] && near[1].far - near[0]!.far < 8 ? undefined : near[0]?.p;
+}
+
+/** Where the mouse is over this window, also while the game has it. */
+export function mouse(cb: (at: Spot) => void) {
+  const off = listen<Spot>("map-mouse", (e) => cb({ x: e.payload.x / devicePixelRatio, y: e.payload.y / devicePixelRatio }));
+  return () => void off.then((f) => f());
+}
+export const hold = (on: boolean) => void invoke("overlay_hold", { on });
+
+// What "Mark what I open" last did. Kept outside the screens, because they come and go with the game.
+let last: Watching | undefined;
+const listeners = new Set<(w: Watching | undefined) => void>();
+export function say(text: string) {
+  last = { text };
+  for (const cb of listeners) cb(last);
+}
+export function useWatching() {
+  const [w, set] = useState(last);
+  useEffect(() => { listeners.add(set); set(last); return () => void listeners.delete(set); }, []);
+  return w;
 }

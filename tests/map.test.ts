@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { changeMap, noMarks, withoutAuto } from "../app/core/map";
+import { changeMap, noMarks, withFreshCounts, withoutAuto } from "../app/core/map";
 import { nearest } from "../app/map/look";
 import type { MapData } from "../app/map/source";
+import { percents } from "../app/map/useMap";
 import { areaAt } from "../connections/hoyolab-map/borders";
 import { read } from "../connections/hoyolab-map/map";
 import { marker } from "../design/map/marks";
@@ -58,6 +59,30 @@ describe("marks", () => {
   });
 });
 
+describe("what the account says about an area", () => {
+  const areas = [{ id: "1", name: "Mondstadt" }, { id: "new", name: "Windrest Peak", also: ["Dornman Port"] }];
+  const of = (known: Parameters<typeof percents>[1]) => Object.fromEntries(percents(areas, known).map((a) => [a.id, a]));
+  it("finds an area under the name of one of its parts, and goes by the least explored", () => {
+    const a = of([{ id: "a", name: "Dornman Port", share: 0.2 }, { id: "b", name: "Windrest Peak", share: 1 }]);
+    expect(a.new!.percent).toBe(20);
+    expect(a["1"]!.percent).toBeNull();
+  });
+  it("counts nothing where an unfinished part can't be placed", () => {
+    const known = [{ id: "m", name: "Mondstadt", share: 1 }, { id: "x", name: "Somewhere New", share: 0.4, parent: "m" }];
+    const a = of(known)["1"]!;
+    expect(a.unsure).toContain("Somewhere New");
+    const p = content.places.find((p) => p.area === "mondstadt" && p.kind === "chest")!;
+    const with1 = (x: typeof a) => ({ ...content, said: {}, areas: [{ ...x, id: "mondstadt" }] });
+    expect(markOf(with1(a), p)).toBe("open");
+    expect(markOf(with1(of([known[0]!])["1"]!), p)).toBe("assumed");
+  });
+  it("throws old counts away when the borders changed", () => {
+    const old = { map: { ...noMarks(), left: { Mondstadt: {} as Record<string, [number, number]> }, said: { 1: "found" as const } } };
+    expect(withFreshCounts(old).map!.left).toEqual({});
+    expect(withFreshCounts(old).map!.said).toEqual({ 1: "found" });
+  });
+});
+
 describe("saved marks", () => {
   it("keeps the app's own marks apart and never over the person's word", () => {
     const said = changeMap(noMarks(), { map: "say", ids: ["1"], what: "open" });
@@ -89,6 +114,18 @@ describe("the pins of the official map", () => {
   });
   it("gives every pin an area", () => expect(d.places.every((p) => p.area)).toBe(true));
   it("knows only the nation far away from any drawn border", () => expect(areaAt("1", 0, 0).near).toBeUndefined());
+  it("keeps land that came later apart from its nation", () => {
+    expect(areaAt("1", -100, -1500)).toEqual({ area: "windrest-peak" });
+    expect(areaAt("1", -800, -300)).toEqual({ area: "mondstadt" });
+    expect(areaAt("11", -15000, 290).area).toBe("easybreeze");
+  });
+  it("never counts pins on land nobody had seen when the borders were drawn", () => {
+    const chest = d.places[0]!;
+    const c = (at: { area: string; near?: string }) => markOf({ ...content, said: {}, seen: new Set(), kinds: d.kinds, areas: [{ id: "mondstadt", name: "Mondstadt", percent: 100, from: "website" }] }, { ...chest, near: undefined, ...at });
+    expect(c(areaAt("1", 0, 0))).toBe("assumed");
+    expect(c(areaAt("1", 3000, 0))).toBe("open");
+    expect(c(areaAt("1", -100, -1500))).toBe("open");
+  });
   const open = () => false;
   it("marks the chest beside the person", () => expect(nearest(d, { word: "Common Chest", x: 98, y: 3 }, open)?.id).toBe("3"));
   it("leaves both open when it can't tell two apart", () => expect(nearest(d, { word: "Common Chest", x: 10, y: 0 }, open)).toBeUndefined());
