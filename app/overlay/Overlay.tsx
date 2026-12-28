@@ -11,13 +11,13 @@ import { dress, openGames } from "../ui/games";
 import { useNow, useStore } from "../ui/hooks";
 
 /** Draws nothing at all unless a slotted-in game is in front, or the person wants it on the desktop too. */
-export function Overlay({ store, mode, done, letThrough }: { store: Store; mode: OverlayMode; done: () => void; letThrough?: (on: boolean) => void }) {
+export function Overlay({ store, mode, done, inGame }: { store: Store; mode: OverlayMode; done: () => void; /** On Windows. The preview page can't reach a map. */ inGame?: boolean }) {
   const state = useStore(store);
   const now = useNow(mode.game !== null);
   const game = mode.game === null ? undefined : openGames(store, state, now).find((g) => mode.game === "" || g.pack.windowTitles.includes(mode.game!));
   if (!game) return null;
   const look = dress(state, game);
-  const source = letThrough && mapFor(game.pack.id);
+  const source = inGame && mapFor(game.pack.id);
   // Never on the desktop: only while the game itself is in front.
   const collects = source && mode.game && <Collect store={store} accountId={game.account.id} source={source} />;
 
@@ -35,7 +35,7 @@ export function Overlay({ store, mode, done, letThrough }: { store: Store; mode:
   if (mode.map && source) {
     return (
       <div class={`overlay map ${look.class}`} data-style={look["data-style"]}>
-        <MapOver key={game.account.id} store={store} state={state} accountId={game.account.id} source={source} letThrough={letThrough} passes={mode.passes} close={done} />
+        <MapOver key={game.account.id} store={store} state={state} accountId={game.account.id} source={source} close={done} />
         {collects}
       </div>
     );

@@ -20,12 +20,11 @@ pub struct Lay {
     pub y: f32,
 }
 
-/// `score` is how alike the two are, 0 to 1. `sure` compares that with what luck could give: above 1 is no luck.
+/// `sure` compares how alike the two are with what luck could give: above 1 is no luck.
 /// `lead` is how much better this spot is than the next best one within reach.
 #[derive(Clone, Copy, Debug)]
 pub struct Found {
     pub lay: Lay,
-    pub score: f32,
     pub sure: f32,
     pub lead: f32,
 }
@@ -33,7 +32,7 @@ pub struct Found {
 impl Found {
     fn new(lay: Lay, score: f32, lead: f32, dots: f32) -> Self {
         // The fewer dots there are to compare, the better two unlike pictures can match.
-        Found { lay, score, lead, sure: score / (0.2 + 9.0 / dots.max(1.0).sqrt()) }
+        Found { lay, lead, sure: score / (0.2 + 9.0 / dots.max(1.0).sqrt()) }
     }
 
     pub fn is_it(&self) -> bool {
@@ -108,6 +107,34 @@ impl Gray {
         }
         out
     }
+}
+
+/// How far `now` has moved against `before`, in dots, and how alike the two are. Only for small round pictures of the same size.
+pub fn moved(before: &Gray, now: &Gray) -> Option<(f32, f32)> {
+    const REACH: i32 = 12;
+    if (before.w, before.h) != (now.w, now.h) || before.w < 60 {
+        return None;
+    }
+    let (a, b) = (before.crisp(), now.crisp());
+    let (w, h) = (a.w as i32, a.h as i32);
+    let ring: Vec<(i32, i32)> = (REACH..h - REACH).flat_map(|y| (REACH..w - REACH).map(move |x| (x, y))).filter(|(x, y)| { let d = (*x as f32 / w as f32 - 0.5).hypot(*y as f32 / h as f32 - 0.5); d > 0.1 && d < 0.46 }).collect();
+    let mut best = (0.0, f32::MIN);
+    for dy in -REACH..=REACH {
+        for dx in -REACH..=REACH {
+            let (mut ab, mut aa, mut bb) = (0.0f32, 1.0f32, 1.0f32);
+            for (x, y) in &ring {
+                let (p, q) = (a.px[(y * w + x) as usize], b.px[((y + dy) * w + x + dx) as usize]);
+                ab += p * q;
+                aa += p * p;
+                bb += q * q;
+            }
+            let score = ab / (aa * bb).sqrt();
+            if score > best.1 {
+                best = ((dx as f32).hypot(dy as f32), score);
+            }
+        }
+    }
+    Some(best)
 }
 
 fn weights(from: usize, to: usize) -> Vec<(usize, Vec<f32>)> {
@@ -325,7 +352,7 @@ pub type Mask<'a> = &'a (dyn Fn(f32, f32) -> bool + Sync);
 
 const FEW: usize = 230;
 /// A place this sure needs no comparing with others.
-const CLEAR: f32 = 1.35;
+const CLEAR: f32 = 1.55;
 
 impl Map {
     pub fn new(g: Gray, unit: f32, x: f32, y: f32) -> Self {
@@ -358,7 +385,7 @@ impl Map {
     }
 
     /// Looks everywhere, for a screen that nothing is known about. `stop` is asked now and then.
-    pub fn search(&self, screen: &Gray, mask: Mask, smallest: f32, largest: f32, first: Option<f32>, stop: &(dyn Fn() -> bool + Sync)) -> Option<Found> {
+    pub fn search(&self, screen: &Gray, mask: Mask, smallest: f32, largest: f32, first: Option<f32>, begin: fn(), stop: &(dyn Fn() -> bool + Sync)) -> Option<Found> {
         const STEP: f32 = 1.07;
         let steps = ((largest / smallest).ln() / STEP.ln()).ceil() as usize;
         // From the size it had last time outwards, or else from the middle.
@@ -392,7 +419,10 @@ impl Map {
         };
         std::thread::scope(|t| {
             for _ in 1..hands {
-                t.spawn(work);
+                t.spawn(|| {
+                    begin();
+                    work();
+                });
             }
             work();
         });
@@ -544,7 +574,7 @@ mod tests {
         let map = Map::new(g.clone(), 8.0, 0.0, 0.0);
         let all: Mask = &|x, _| x > 0.17;
         let first = Lay { s: 0.45, x: -1700.0, y: -1300.0 };
-        let f = map.search(&screen(&g, 8.0, first, 1280, 720), all, 0.25, 1.0, None, &|| false).unwrap();
+        let f = map.search(&screen(&g, 8.0, first, 1280, 720), all, 0.25, 1.0, None, || {}, &|| false).unwrap();
         assert!(f.is_it() && worst(f.lay, first, 1280.0, 720.0) < 6.0, "{f:?}");
         let next = Lay { s: 0.49, x: -2150.0, y: -1290.0 };
         let f = map.near(&screen(&g, 8.0, next, 1280, 720), all, f.lay, &[0.87, 0.93, 1.0, 1.07, 1.15], 0.5).unwrap();
@@ -565,11 +595,22 @@ mod tests {
     }
 
     #[test]
+    fn tells_standing_still_from_walking() {
+        let g = land(700, 500);
+        let small = |x: f32| drawn(&g, 8.0, Lay { s: 0.6, x: -1500.0 * 0.6 - x, y: -900.0 }, 188, 188);
+        let (far, score) = moved(&small(0.0), &small(0.4)).unwrap();
+        assert!(far < 1.1 && score > 0.9, "{far} {score}");
+        let (far, score) = moved(&small(0.0), &small(5.0)).unwrap();
+        assert!((far - 5.0).abs() < 0.6 && score > 0.9, "{far} {score}");
+        assert!(moved(&small(0.0), &small(400.0)).unwrap().1 < 0.6);
+    }
+
+    #[test]
     fn is_not_sure_about_something_else() {
         let map = Map::new(land(1400, 1100), 8.0, 0.0, 0.0);
         let mut other = land(700, 420);
         other.px.reverse();
-        let f = map.search(&other.sized(1280, 720), &|_, _| true, 0.25, 1.0, None, &|| false);
+        let f = map.search(&other.sized(1280, 720), &|_, _| true, 0.25, 1.0, None, || {}, &|| false);
         assert!(!f.is_some_and(|f| f.is_it()), "{f:?}");
     }
 
@@ -594,7 +635,7 @@ mod tests {
             let s = open(p);
             let h = s.h as f32;
             let t = std::time::Instant::now();
-            let f = map.search(&s, &|x, y| y > 0.08 && y < 0.9 && x > 0.2, h * 2.8e-4, h * 3.4e-3, None, &|| false);
+            let f = map.search(&s, &|x, y| y > 0.08 && y < 0.9 && x > 0.2, h * 2.8e-4, h * 3.4e-3, None, || {}, &|| false);
             println!("{p}: {f:?} sure {} in {:?}", f.is_some_and(|f| f.is_it()), t.elapsed());
             if let Some(f) = f {
                 let t = std::time::Instant::now();

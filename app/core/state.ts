@@ -1,5 +1,5 @@
 import { comesBack, countOf, mergePulls, staminaNow } from "./calc";
-import { changeMap, withoutAuto, type MapChange } from "./map";
+import { changeMap, withFreshCounts, withoutAuto, type MapChange } from "./map";
 import { checkPack, isNewer } from "./pack";
 import { STYLE_IDS } from "./types";
 import type {
@@ -445,7 +445,7 @@ export function readState(text: string): AppState | null {
     const fresh = newState();
     // A game piece from an older version that no longer fits is taken out. What was typed for it stays.
     const packs = Object.fromEntries(Object.entries(v.packs).filter(([, p]) => "pack" in checkPack(p?.pack)));
-    const data = Object.fromEntries(Object.entries(v.data ?? {}).map(([id, d]) => [id, { ...emptyData(), ...d }]));
+    const data = Object.fromEntries(Object.entries(v.data ?? {}).map(([id, d]) => [id, withFreshCounts({ ...emptyData(), ...d })]));
     // A look that no longer exists falls back to the standard one.
     const style = STYLE_IDS.includes(v.settings.style) ? v.settings.style : fresh.settings.style;
     return { ...fresh, ...v, packs, data, settings: { ...fresh.settings, ...v.settings, style, hotkeys: { ...fresh.settings.hotkeys, ...v.settings.hotkeys }, cards: { ...fresh.settings.cards, ...v.settings.cards } } };

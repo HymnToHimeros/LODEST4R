@@ -28,8 +28,8 @@ struct Shell {
     deck_open: bool,
     moving: bool,
     map_open: bool,
-    /// The person is moving the game's own map, so the mouse belongs to the game.
-    map_passes: bool,
+    /// The mouse is on a pin or a button of the map layer. Everywhere else it belongs to the game.
+    map_holds: bool,
     /// Show the overlay on the empty desktop too, when no game is in front.
     on_desktop: bool,
     /// What the overlay lies over: a game's title, or no title for the desktop.
@@ -43,7 +43,6 @@ struct OverlayMode {
     deck: bool,
     moving: bool,
     map: bool,
-    passes: bool,
 }
 
 #[derive(Deserialize)]
@@ -63,17 +62,17 @@ fn from_main(w: &WebviewWindow) -> Result<(), String> {
 
 fn overlay_mode(s: &Shell) -> OverlayMode {
     let game = if s.hidden_by_person && !s.deck_open && !s.map_open { None } else { s.front.as_ref().map(|(t, _)| t.clone()) };
-    OverlayMode { deck: s.deck_open && game.is_some(), moving: s.moving && game.is_some(), map: s.map_open && game.is_some(), passes: s.map_passes, game }
+    OverlayMode { deck: s.deck_open && game.is_some(), moving: s.moving && game.is_some(), map: s.map_open && game.is_some(), game }
 }
 
 /// Shows or hides the overlay and decides whether clicks pass through to the game.
 fn refresh_overlay(app: &AppHandle) {
-    let (mode, at, map_catches) = {
+    let (mode, at, map_holds) = {
         let shell = app.state::<Mutex<Shell>>();
         let s = shell.lock().unwrap();
-        (overlay_mode(&s), s.front.as_ref().map(|(_, r)| *r), !s.map_passes)
+        (overlay_mode(&s), s.front.as_ref().map(|(_, r)| *r), s.map_holds)
     };
-    overlay::place(app, at.filter(|_| mode.game.is_some()), mode.deck || mode.moving || (mode.map && map_catches));
+    overlay::place(app, at.filter(|_| mode.game.is_some()), mode.deck || mode.moving || (mode.map && map_holds));
     let _ = app.emit_to(overlay::LABEL, "overlay-mode", mode);
 }
 
@@ -89,16 +88,42 @@ fn overlay_done(app: AppHandle, shell: Shared) {
         s.deck_open = false;
         s.moving = false;
         s.map_open = false;
-        s.map_passes = false;
+        s.map_holds = false;
     }
     refresh_overlay(&app);
 }
 
-/// Hands the mouse to the game while the map stays open, or takes it back.
+/// Takes the mouse from the game while it is on something of ours, or gives it back.
 #[tauri::command]
-fn overlay_pass(app: AppHandle, shell: Shared, on: bool) {
-    shell.lock().unwrap().map_passes = on;
-    refresh_overlay(&app);
+fn overlay_hold(app: AppHandle, shell: Shared, on: bool) {
+    let mode = {
+        let mut s = shell.lock().unwrap();
+        s.map_holds = on;
+        overlay_mode(&s)
+    };
+    overlay::hold(&app, mode.deck || mode.moving || (mode.map && on));
+}
+
+/// While the map layer is open, tells it where the mouse is, because it doesn't notice by itself while the game has the mouse.
+fn watch_mouse(app: AppHandle) {
+    let mut last = (i32::MIN, 0);
+    loop {
+        let over = {
+            let shell = app.state::<Mutex<Shell>>();
+            let s = shell.lock().unwrap();
+            s.front.as_ref().filter(|_| s.map_open).map(|(_, r)| *r)
+        };
+        let Some(r) = over else {
+            last.0 = i32::MIN;
+            std::thread::sleep(Duration::from_millis(150));
+            continue;
+        };
+        if let Some(at) = overlay::mouse().filter(|at| *at != last) {
+            last = at;
+            let _ = app.emit_to(overlay::LABEL, "map-mouse", serde_json::json!({ "x": at.0 - r.x, "y": at.1 - r.y }));
+        }
+        std::thread::sleep(Duration::from_millis(15));
+    }
 }
 
 #[tauri::command]
@@ -160,9 +185,8 @@ fn set_hotkeys(app: AppHandle, window: WebviewWindow, keys: Hotkeys) -> Result<(
                         }
                         1 => s.hidden_by_person = !s.hidden_by_person,
                         3 => {
-                            // While the game has the mouse, nothing on the map can be clicked. The shortcut takes it back first.
-                            s.map_open = !s.map_open || s.map_passes;
-                            s.map_passes = false;
+                            s.map_open = !s.map_open;
+                            s.map_holds = false;
                             s.moving = false;
                             s.deck_open = false;
                         }
@@ -289,8 +313,8 @@ fn watch_front(app: AppHandle) {
             if s.front.is_none() {
                 s.deck_open = false;
                 s.moving = false;
-                s.map_open = false;
-                s.map_passes = false;
+                // The map stays open, so it is still there after a look at another window.
+                s.map_holds = false;
             }
         }
         refresh_overlay(&app);
@@ -314,7 +338,7 @@ fn main() {
         .manage(helper::Shared::default())
         .manage(Mutex::new(link::Link::default()))
         .invoke_handler(tauri::generate_handler![
-            load_state, save_state, set_titles, set_hotkeys, overlay_mode_now, overlay_done, overlay_pass, kept,
+            load_state, save_state, set_titles, set_hotkeys, overlay_mode_now, overlay_done, overlay_hold, kept,
             look::look_map, look::look_follow, look::look_collect,
             login_open, login_look, login_close, login_ask, login_forget, browser_forget,
             open_ask, helper_start, helper_look, helper_stop, link_set
@@ -357,7 +381,9 @@ fn main() {
                 .build(app)?;
 
             let handle = app.handle().clone();
+            let mouse = handle.clone();
             std::thread::spawn(move || watch_front(handle));
+            std::thread::spawn(move || watch_mouse(mouse));
             Ok(())
         })
         .run(tauri::generate_context!())

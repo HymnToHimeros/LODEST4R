@@ -28,7 +28,5 @@ export const shellHost: Host = {
 export const overlayMode = {
   now: () => invoke<OverlayMode>("overlay_mode_now"),
   onChange: (cb: (m: OverlayMode) => void) => void listen<OverlayMode>("overlay-mode", (e) => cb(e.payload)),
-  /** Hands the mouse to the game while the map stays open. */
-  letThrough: (on: boolean) => invoke<void>("overlay_pass", { on }),
   done: () => invoke<void>("overlay_done"),
 };

@@ -42,7 +42,8 @@ export function read(sheet: string, tree: Label[], points: Point[]): Pick<MapDat
       // The kinds everyone looks for wear LODEST4R's own signs. The other few hundred need their pictures to be told apart.
       ...(k.icon && !(k.id in WAYPOINTS) && !oculus && g.id !== FAMILY.chests && { icon: k.icon }),
       once: counts || g.id === FAMILY.special || g.id === FAMILY.experience || g.id === FAMILY.waypoints,
-      counts, first: counts, ...(k.id in WAYPOINTS && { landmark: true }),
+      // Hundreds of kinds of puzzles would bury everything else.
+      counts, first: k.id in WAYPOINTS || oculus || g.id === FAMILY.chests, ...(k.id in WAYPOINTS && { landmark: true }),
     };
   }));
   const names = new Map(kinds.map((k) => [k.id, k.name]));
@@ -57,8 +58,8 @@ const look: MapSource["look"] = {
   sheet: "2",
   halved: 3,
   part: { left: 0.05, top: 0.08, right: 0.95, bottom: 0.92 },
-  smallest: 2.5e-4,
-  largest: 1.8e-3,
+  smallest: 2.8e-4,
+  largest: 3.4e-3,
   signs: {
     words: ["Common Chest", "Exquisite Chest", "Precious Chest", "Luxurious Chest", "Remarkable Chest"],
     part: { left: 0.52, top: 0.3, right: 0.88, bottom: 0.75 },
