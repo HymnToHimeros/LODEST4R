@@ -558,5 +558,116 @@
   "codes": {
     "how": "In the game: Settings, Account, Redeem Code. From Adventure Rank 10.",
     "page": "https://genshin.hoyoverse.com/en/gift?code={code}"
+  },
+  "pages": {
+    "guide": {
+      "name": "Guide",
+      "topics": [
+        {
+          "id": "pulls",
+          "name": "Wishes",
+          "notes": [
+            {
+              "title": "How sure a 5-star is",
+              "text": "Character Event Wish: 0.6% each time, certain on wish 90.\nWeapon Event Wish: 0.7% each time, certain on wish 80.\nCounting what comes early, that is 1.6% and 1.85% on average.",
+              "sure": "exact",
+              "from": "Published by the game"
+            },
+            {
+              "title": "When the odds rise",
+              "text": "From about wish 74 for characters and 63 for weapons, each wish is much likelier than the one before. Until then every wish is as good as the last.",
+              "sure": "estimated",
+              "from": "Counted by players over millions of wishes"
+            },
+            {
+              "title": "Losing to somebody else",
+              "text": "The featured character comes in about 55% of cases, Capturing Radiance counted in. After somebody else came, the next 5-star is certainly the featured one. That promise and your count go on to the next banner of the same kind.",
+              "sure": "estimated",
+              "from": "From player guides that quote the publisher"
+            }
+          ]
+        },
+        {
+          "id": "resin",
+          "name": "Resin",
+          "notes": [
+            {
+              "title": "How long until it is full",
+              "text": "1 Resin every 8 minutes, 200 at most. From empty to full takes 26 hours and 40 minutes.",
+              "sure": "estimated",
+              "from": "From player guides"
+            },
+            {
+              "title": "What 20 Resin brings",
+              "text": "Talent books worth about 10 of the lowest kind, or weapon materials worth about 17, or 122,500 character EXP, or 60,000 Mora.\nAn ordinary boss costs 40 and gives about 2.6 of its material.",
+              "sure": "rule of thumb",
+              "from": "Averages players collected, from the Genshin Impact Wiki"
+            },
+            {
+              "title": "Weekly bosses",
+              "text": "The first three each week cost 30 Resin instead of 60. They come before everything else.",
+              "sure": "estimated",
+              "from": "From player guides"
+            }
+          ]
+        },
+        {
+          "id": "days",
+          "name": "Days and resets",
+          "notes": [
+            {
+              "title": "When a new day begins",
+              "text": "At 04:00 on your server's clock. A new week begins on Monday at the same time.\nHoYoLAB's daily check-in is something else: its day begins at midnight in China, UTC+8.",
+              "sure": "estimated",
+              "from": "From player guides, the check-in from HoYoLAB's own rules"
+            },
+            {
+              "title": "Challenges",
+              "text": "Spiral Abyss starts again on the 16th of each month, Imaginarium Theater on the 1st.",
+              "sure": "estimated",
+              "from": "From player guides"
+            },
+            {
+              "title": "Fates in the shop",
+              "text": "Paimon's Bargains has new Fates for Stardust on the 1st of each month, at 04:00.",
+              "sure": "estimated",
+              "from": "From a player guide and the wiki"
+            }
+          ]
+        },
+        {
+          "id": "explore",
+          "name": "Exploring",
+          "notes": [
+            {
+              "title": "What chests give",
+              "text": "At least this many Primogems: Common 2, Exquisite 5, Precious 10, Luxurious 10.\nIn Mondstadt and Liyue: Common 0, Exquisite 2, Precious 5, Luxurious 10.",
+              "sure": "estimated",
+              "from": "From the Genshin Impact Wiki (CC BY-SA)"
+            },
+            {
+              "title": "See what is left",
+              "text": "Mark what you find on the map. The Explore page then adds up what still lies in chests and names the areas where most of it is.",
+              "sure": "rule of thumb",
+              "from": "Our own advice"
+            }
+          ]
+        }
+      ],
+      "links": [
+        {
+          "name": "Theory and character guides",
+          "by": "KQM",
+          "url": "https://keqingmains.com/",
+          "note": "Long and exact, written by players who count everything."
+        },
+        {
+          "name": "Genshin Impact Wiki",
+          "by": "its players",
+          "url": "https://genshin-impact.fandom.com/wiki/Genshin_Impact_Wiki",
+          "note": "Good for quests, places and items."
+        }
+      ]
+    }
   }
 }

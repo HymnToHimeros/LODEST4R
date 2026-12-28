@@ -38,6 +38,8 @@ export interface Sheet {
   name: string;
   /** The world or region it is a part of, if there are many. */
   group?: string;
+  /** The world it is counted under, if that isn't the group. */
+  world?: string;
   /** Which storey of a place with several. */
   floor?: string;
 }

@@ -58,6 +58,18 @@ export function leftOf(data: Pick<MapData, "kinds" | "areas" | "places">, c: Par
   return left;
 }
 
+/** Which region or world each area belongs to, by name. */
+export function regionsOf(data: Pick<MapData, "areas">, sheet?: Sheet): Record<string, string> {
+  const byId = new Map(data.areas.map((a) => [a.id, a]));
+  const world = sheet?.world ?? sheet?.group;
+  return Object.fromEntries(data.areas.filter((a) => !a.spot).flatMap((a) => {
+    let top = a;
+    while (top.parent && byId.has(top.parent)) top = byId.get(top.parent)!;
+    const home = world ?? top.name;
+    return home === a.name ? [] : [[a.name, home]];
+  }));
+}
+
 /** The same thing as before if nothing in it changed. Saving anything reads everything anew, and sorting all pins again is slow. */
 function useSame<T>(value: T): T {
   const kept = useRef(value);
@@ -153,10 +165,10 @@ export function useMap(store: Store, state: AppState, accountId: string, source:
     if (!data) return;
     const t = setTimeout(() => {
       const left = leftOf(data, content);
-      if (Object.entries(left).some(([a, l]) => JSON.stringify(l) !== JSON.stringify(old.current[a]))) void change({ map: "left", left });
+      if (Object.entries(left).some(([a, l]) => JSON.stringify(l) !== JSON.stringify(old.current[a]))) void change({ map: "left", left, within: regionsOf(data, sheets.find((s) => s.id === sheet)) });
     }, 1500);
     return () => clearTimeout(t);
-  }, [data, content.areas, content.said, content.seen, content.assume, change]);
+  }, [data, content.areas, content.said, content.seen, content.assume, change, sheets, sheet]);
 
   const more = useMemo(() => source.more && ((p: Place) => source.more!(getText, sheet, p)), [source, sheet]);
   return { data, own, problem, retry: () => again(tries + 1), content, act, change, more, picture: getPicture, marks: { ...m, lay: all.lay } };
@@ -170,8 +182,8 @@ export function useCounts(store: Store, accountId: string, source: MapSource, sh
     let here = true;
     const marks = () => ({ ...noMarks(), ...store.state.data[accountId]?.map });
     void (async () => {
-      let found: MapMarks["left"] = {};
-      const save = () => { if (Object.keys(found).length) void store.do({ do: "map", accountId, change: { map: "left", left: found } }); found = {}; };
+      let found: MapMarks["left"] = {}, within: Record<string, string> = {};
+      const save = () => { if (Object.keys(found).length) void store.do({ do: "map", accountId, change: { map: "left", left: found, within } }); found = {}; within = {}; };
       let missed = 0;
       for (const s of sheets) {
         if (!here || missed > 4) break;
@@ -180,6 +192,7 @@ export function useCounts(store: Store, accountId: string, source: MapSource, sh
         const data = await count(getText, s.id).catch(() => null);
         missed = data ? 0 : missed + 1;
         const m = marks();
+        if (data) Object.assign(within, regionsOf(data, s));
         if (data) Object.assign(found, leftOf(data, { said: m.said, seen: new Set(m.seen), assume: false, areas: [], kinds: data.kinds }));
         if (Object.keys(found).length >= 12) save();
         await new Promise((r) => setTimeout(r, 300));

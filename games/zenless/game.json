@@ -621,6 +621,103 @@
         "S-rank",
         "A-rank"
       ]
+    },
+    "guide": {
+      "name": "Guide",
+      "topics": [
+        {
+          "id": "pulls",
+          "name": "Signal Searches",
+          "notes": [
+            {
+              "title": "How sure an S-rank is",
+              "text": "Exclusive Channel: 0.6% each time, certain on search 90.\nW-Engine Channel: 1% each time, certain on search 80.\nBangboo Channel: 1% each time, certain on search 80, and always the one you picked.",
+              "sure": "estimated",
+              "from": "From player guides that quote the publisher"
+            },
+            {
+              "title": "When the odds rise",
+              "text": "From about search 74 for Agents and 65 for W-Engines and Bangboo, each search is much likelier than the one before.",
+              "sure": "estimated",
+              "from": "Counted by players"
+            },
+            {
+              "title": "Losing to somebody else",
+              "text": "The featured Agent comes in 50% of cases, the featured W-Engine in 75%. After something else came, the next S-rank is certainly the featured one.",
+              "sure": "estimated",
+              "from": "From player guides that quote the publisher"
+            },
+            {
+              "title": "Rescreening and Reverberation",
+              "text": "They have counters of their own. The first S-rank of each period is the one you chose. That promise ends with the period. The first ten searches cost 8 tapes, once.",
+              "sure": "exact",
+              "from": "Published on the game's website"
+            }
+          ]
+        },
+        {
+          "id": "battery",
+          "name": "Battery Charge",
+          "notes": [
+            {
+              "title": "How long until it is full",
+              "text": "1 every 6 minutes, 240 at most. From empty to full takes 24 hours.",
+              "sure": "estimated",
+              "from": "From player guides"
+            },
+            {
+              "title": "What 20 Battery brings",
+              "text": "About 16 chips, 13 seals or 19 components of the lowest kind, or 12,600 Agent EXP, or 16,200 W-Engine EXP, or 25,000 Dennies.",
+              "sure": "rule of thumb",
+              "from": "From the Zenless Zone Zero Wiki, one enemy card at level 50"
+            },
+            {
+              "title": "Notorious Hunt",
+              "text": "The first three each week cost no Battery. Do those before anything that does.",
+              "sure": "estimated",
+              "from": "From player guides"
+            }
+          ]
+        },
+        {
+          "id": "days",
+          "name": "Days and resets",
+          "notes": [
+            {
+              "title": "When a new day begins",
+              "text": "At 04:00 on your server's clock. A new week begins on Monday at the same time.\nHoYoLAB's daily check-in is something else: its day begins at midnight in China, UTC+8.",
+              "sure": "estimated",
+              "from": "From player guides, the check-in from HoYoLAB's own rules"
+            },
+            {
+              "title": "Challenges",
+              "text": "Shiyu Defense and Deadly Assault each start again every 14 days, in turn. A new version can move a start by a day or two.",
+              "sure": "rule of thumb",
+              "from": "Worked out from the last ones"
+            },
+            {
+              "title": "The Signal Shop",
+              "text": "It restocks on the 1st of each month.",
+              "sure": "estimated",
+              "from": "From player guides"
+            }
+          ]
+        }
+      ],
+      "links": [
+        {
+          "name": "Agents and teams",
+          "by": "Prydwen",
+          "url": "https://www.prydwen.gg/zenless/",
+          "note": "Builds and teams, kept up to date."
+        },
+        {
+          "name": "Zenless Zone Zero Wiki",
+          "by": "its players",
+          "url": "https://zenless-zone-zero.fandom.com/wiki/Zenless_Zone_Zero_Wiki",
+          "note": "Good for commissions and items."
+        }
+      ]
     }
   },
   "codes": {

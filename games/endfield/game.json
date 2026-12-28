@@ -470,7 +470,14 @@
     },
     "openDays": [],
     "stats": {},
-    "firstStats": []
+    "firstStats": [],
+    "finds": {
+      "Storage Crate I": 15,
+      "Storage Crate II": 30,
+      "Storage Crate III": 60,
+      "Storage Crate IV": 150,
+      "Sealed Crate": 100
+    }
   },
   "pages": {
     "workshop": {

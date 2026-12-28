@@ -166,12 +166,21 @@ describe("what the pages get", () => {
     const s = structuredClone(base);
     s.data[id]!.map = { left: { Here: { "Exquisite Chest": [100, 200], "Common Chest": [50, 60] }, There: { "Exquisite Chest": [900, 900] } } } as never;
     expect(show(base).backlog!.chests).toBeUndefined();
-    expect(show(s).backlog!.chests).toEqual({ pulls: 3, worth: "600 Primogems" });
+    expect(show(s).backlog!.chests).toMatchObject({ pulls: 3, worth: "600 Primogems" });
     // The two oldest regions give less.
     const old = run(fresh, { do: "setArea", accountId: id, name: "Mondstadt", share: 0.5 });
     const there = structuredClone(old);
     there.data[id]!.map = { left: { Mondstadt: { "Exquisite Chest": [100, 200], "Common Chest": [50, 60] } } } as never;
-    expect(show(there).backlog!.chests).toEqual({ pulls: 1, worth: "200 Primogems" });
+    expect(show(there).backlog!.chests).toMatchObject({ pulls: 1, worth: "200 Primogems" });
+  });
+  it("says how far a region is by the marks alone, and where most is left", () => {
+    const s = structuredClone(run(fresh, { do: "map", accountId: id, change: { map: "forgetSeen" } }));
+    s.data[id]!.map = { left: { "First, 1": { "Exquisite Chest": [10, 40] }, Second: { "Common Chest": [200, 200] }, Far: { "Common Chest": [9, 9] } }, within: { "First, 1": "World", Second: "World" } } as never;
+    const got = show(s).backlog!;
+    expect(got.areas).toEqual([{ name: "World", share: 1 - 210 / 240, note: "30 of 240 marked on your map" }]);
+    expect(got.chests).toEqual({ pulls: 2, worth: "450 Primogems", best: [{ name: "Second", worth: "400 Primogems" }, { name: "First, 1", worth: "50 Primogems" }] });
+    // A number typed in for the same region wins.
+    expect(show(run(s, { do: "setArea", accountId: id, name: "World", share: 0.4 })).backlog!.areas).toMatchObject([{ name: "World", share: 0.4, typed: true }]);
   });
 });
 

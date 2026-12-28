@@ -548,7 +548,6 @@
       "Havoc": "#e0608f"
     },
     "openDays": [],
-    "areas": false,
     "stats": {
       "Crit. Rate%": 10.5,
       "Crit. DMG%": 21,
@@ -567,7 +566,13 @@
     "firstStats": [
       "Crit. Rate%",
       "Crit. DMG%"
-    ]
+    ],
+    "finds": {
+      "Basic Supply Chest": 5,
+      "Standard Supply Chest": 10,
+      "Advanced Supply Chest": 20,
+      "Premium Supply Chest": 40
+    }
   },
   "pages": {
     "album": {
@@ -584,6 +589,103 @@
         "name": "boosted drops left this week",
         "note": "The big ones drop more often until these are used. They come back on Monday at 04:00."
       }
+    },
+    "guide": {
+      "name": "Guide",
+      "topics": [
+        {
+          "id": "pulls",
+          "name": "Convenes",
+          "notes": [
+            {
+              "title": "How sure a 5-star is",
+              "text": "0.8% each time, certain on pull 80, about 1.8% on average.",
+              "sure": "exact",
+              "from": "Published by the game"
+            },
+            {
+              "title": "When the odds rise",
+              "text": "From about pull 66, each pull is much likelier than the one before.",
+              "sure": "estimated",
+              "from": "Counted by players over millions of pulls"
+            },
+            {
+              "title": "Losing to somebody else",
+              "text": "The featured Resonator comes in 50% of cases. After somebody else came, the next 5-star is certainly the featured one. A featured weapon is always the featured one.",
+              "sure": "estimated",
+              "from": "From player guides and the game's rules"
+            },
+            {
+              "title": "Collab and Reverb banners",
+              "text": "Both count for themselves. A Reverb count goes with you to the next Reverb banner. A collab count only stays within the same collab.",
+              "sure": "exact",
+              "from": "From Kuro's announcements"
+            }
+          ]
+        },
+        {
+          "id": "plates",
+          "name": "Waveplates",
+          "notes": [
+            {
+              "title": "How long until they are full",
+              "text": "1 every 6 minutes, 240 at most. From empty to full takes 24 hours.\nAfter that, 1 Waveplate Crystal comes every 12 minutes, up to 480.",
+              "sure": "estimated",
+              "from": "From player guides"
+            }
+          ]
+        },
+        {
+          "id": "days",
+          "name": "Days and resets",
+          "notes": [
+            {
+              "title": "When a new day begins",
+              "text": "At 04:00 on your server's clock. A new week begins on Monday at the same time.",
+              "sure": "estimated",
+              "from": "From player guides"
+            },
+            {
+              "title": "Challenges",
+              "text": "Tower of Adversity and Whimpering Wastes each start again every 28 days, two weeks apart.",
+              "sure": "rule of thumb",
+              "from": "Worked out from the dates of version 4.0"
+            }
+          ]
+        },
+        {
+          "id": "explore",
+          "name": "Exploring",
+          "notes": [
+            {
+              "title": "What Supply Chests give",
+              "text": "Basic 5 Astrite, Standard 10, Advanced 20, Premium 40. Tidal Supply Chests give a Lustrous Tide.",
+              "sure": "estimated",
+              "from": "From the Wuthering Waves Wiki on wiki.gg"
+            },
+            {
+              "title": "See what is left",
+              "text": "The game shows how far an area is explored on its own map. Type that in on the Explore page, or mark what you find on the map here: then the page also adds up what is left and names the areas where most of it is.",
+              "sure": "rule of thumb",
+              "from": "Our own advice"
+            }
+          ]
+        }
+      ],
+      "links": [
+        {
+          "name": "Resonators and teams",
+          "by": "Prydwen",
+          "url": "https://www.prydwen.gg/wuthering-waves/",
+          "note": "Builds and teams, kept up to date."
+        },
+        {
+          "name": "Wuthering Waves Wiki",
+          "by": "its players",
+          "url": "https://wutheringwaves.wiki.gg/",
+          "note": "Good for quests, places and items."
+        }
+      ]
     }
   },
   "connections": [

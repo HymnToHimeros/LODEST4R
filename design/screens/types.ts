@@ -321,15 +321,13 @@ export interface GameContent {
     others: { name: string; score: number }[];
   };
   backlog?: {
-    /** True if areas have no share to show, so there is no page for them. */
-    noAreas?: boolean;
     /** Null when nothing is known yet. */
     pulls: number | null;
     /** What `pulls` counts. */
     what?: string;
     parts: { name: string; pulls: number }[];
     /** At least this much still lies around, by the marks on the map. */
-    chests?: { pulls: number; worth: string };
+    chests?: { pulls: number; worth: string; best: { name: string; worth: string }[] };
     areas: { id?: string; name: string; share: number; note?: string; pulls?: number; typed?: boolean }[];
     events: { name: string; ends: string; pulls?: number; worth?: string }[];
     read?: string;

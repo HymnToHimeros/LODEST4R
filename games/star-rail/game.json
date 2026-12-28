@@ -501,7 +501,12 @@
         ]
       }
     ],
-    "areas": false
+    "finds": {
+      "Basic Treasure": 5,
+      "Bountiful Treasure": 20,
+      "Precious Treasure": 30,
+      "Warp Trotter": 60
+    }
   },
   "connections": [
     {
@@ -625,5 +630,122 @@
   "codes": {
     "how": "In the game: open the phone, press the three dots beside your name, Redemption Code.",
     "page": "https://hsr.hoyoverse.com/gift?code={code}"
+  },
+  "pages": {
+    "guide": {
+      "name": "Guide",
+      "topics": [
+        {
+          "id": "pulls",
+          "name": "Warps",
+          "notes": [
+            {
+              "title": "How sure a 5-star is",
+              "text": "Character Event Warp: certain on warp 90, 1.6% on average.\nLight Cone Event Warp: certain on warp 80, 1.87% on average.",
+              "sure": "exact",
+              "from": "Published in the game"
+            },
+            {
+              "title": "When the odds rise",
+              "text": "From about warp 74 for characters and 66 for Light Cones, each warp is much likelier than the one before.",
+              "sure": "estimated",
+              "from": "Counted by players over about a billion warps"
+            },
+            {
+              "title": "Losing to somebody else",
+              "text": "The featured character comes in about 56% of cases, the featured Light Cone in about 78%. After something else came, the next 5-star is certainly the featured one.",
+              "sure": "estimated",
+              "from": "Worked out from the averages the game publishes"
+            },
+            {
+              "title": "Collaboration Warps",
+              "text": "The Fate collaboration counts for itself. Warps there don't bring you closer on the ordinary banners, nor the other way round.",
+              "sure": "exact",
+              "from": "From the game's own rules"
+            }
+          ]
+        },
+        {
+          "id": "power",
+          "name": "Trailblaze Power",
+          "notes": [
+            {
+              "title": "How long until it is full",
+              "text": "1 every 6 minutes, 300 at most. From empty to full takes 30 hours.\nAfter that, 1 Reserved Trailblaze Power comes every 18 minutes, up to 2,400.",
+              "sure": "exact",
+              "from": "From the game's own files"
+            },
+            {
+              "title": "What it brings",
+              "text": "10 Power: 24,000 Credits or 45,000 character EXP.\n30 Power: 5 or 6 pieces from a Stagnant Shadow.",
+              "sure": "rule of thumb",
+              "from": "From the Honkai: Star Rail Wiki"
+            },
+            {
+              "title": "Echo of War",
+              "text": "It pays three times a week. Do those first, because nothing else gives these materials for sure.",
+              "sure": "exact",
+              "from": "The three times come from the game's own files"
+            }
+          ]
+        },
+        {
+          "id": "days",
+          "name": "Days and resets",
+          "notes": [
+            {
+              "title": "When a new day begins",
+              "text": "At 04:00 on your server's clock. A new week begins on Monday at the same time.\nHoYoLAB's daily check-in is something else: its day begins at midnight in China, UTC+8.",
+              "sure": "estimated",
+              "from": "From player guides, the check-in from HoYoLAB's own rules"
+            },
+            {
+              "title": "Challenges",
+              "text": "Memory of Chaos, Pure Fiction and Apocalyptic Shadow each last 42 days and begin on different days. The Today page shows when each one ends.",
+              "sure": "rule of thumb",
+              "from": "Announced until early 2027, worked out after that"
+            },
+            {
+              "title": "Passes in the shop",
+              "text": "The Embers Exchange has new passes on the 1st of each month.",
+              "sure": "estimated",
+              "from": "From a player guide"
+            }
+          ]
+        },
+        {
+          "id": "explore",
+          "name": "Exploring",
+          "notes": [
+            {
+              "title": "What treasures give",
+              "text": "Basic Treasure 5 Stellar Jade, Bountiful Treasure 20, Precious Treasure 30. A Warp Trotter gives at least 60.",
+              "sure": "estimated",
+              "from": "From the Honkai: Star Rail Wiki and guides on HoYoLAB"
+            },
+            {
+              "title": "See what is left",
+              "text": "The game counts treasures for each map in its top left corner. Mark what you find on the map here, and the Explore page adds up what is left and names the maps where most of it is.",
+              "sure": "rule of thumb",
+              "from": "Our own advice"
+            }
+          ]
+        }
+      ],
+      "links": [
+        {
+          "name": "Characters and teams",
+          "by": "Prydwen",
+          "url": "https://www.prydwen.gg/star-rail/",
+          "note": "Builds and teams, kept up to date."
+        },
+        {
+          "name": "Honkai: Star Rail Wiki",
+          "by": "its players",
+          "url": "https://honkai-star-rail.fandom.com/wiki/Honkai:_Star_Rail_Wiki",
+          "note": "Good for quests, places and items."
+        }
+      ]
+    }
   }
 }

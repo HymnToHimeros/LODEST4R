@@ -146,8 +146,6 @@ export interface CollectionDef {
   finds?: Record<string, number>;
   /** The same for areas where the kinds give something else, by the area's name. */
   findsIn?: Record<string, Record<string, number>>;
-  /** False if nobody can say how far an area is explored, so there is no page for it. */
-  areas?: false;
   /** The groups of weekdays some places are open on, 0 is Sunday. */
   openDays: number[][];
   /** A colour for each element. */

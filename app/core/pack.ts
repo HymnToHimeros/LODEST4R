@@ -80,7 +80,6 @@ export function checkPack(raw: unknown): { pack: GamePack } | { problems: string
     (col.leads === undefined || (Array.isArray(col.leads) && col.leads.every((l) => isBag(l) && isText(l.has) && Array.isArray(l.wants) && l.wants.every((n) => isText(n) && n in (col.stats as Bag))))) &&
     (col.finds === undefined || (isBag(col.finds) && Object.values(col.finds).every((n) => isNum(n) && n >= 0))) &&
     (col.findsIn === undefined || (isBag(col.finds) && isBag(col.findsIn) && Object.values(col.findsIn).every((f) => isBag(f) && Object.values(f).every((n) => isNum(n) && n >= 0)))) &&
-    (col.areas === undefined || col.areas === false) &&
     (col.maxSkill === undefined || (isNum(col.maxSkill) && col.maxSkill > 0)) &&
     (col.rarities === undefined || (isBag(col.rarities) && Object.values(col.rarities).every(isText))) &&
     (col.pieceLevels === undefined || (isBag(col.pieceLevels) && [col.pieceLevels.max, col.pieceLevels.step].every((n) => isNum(n) && n > 0))) &&
