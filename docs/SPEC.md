@@ -60,6 +60,16 @@ The app link opens for use after 2a.
 ### Step 4: Star Rail, then Zenless
 Reuse the HoYoLAB connection. Own rules, team logic and gear logic.
 
+**Star Rail (built 28 December 2026, not yet tried with a real account):**
+- `games/star-rail` holds the numbers, with where each one comes from. `tests/star-rail.test.ts` checks the odds against the averages the game publishes.
+- **A stamina can wait for another** (`after`): the Reserve only fills while Power is full. Spending Power first settles what the Reserve has gained.
+- **A prize can be either** (`featured.either`): some characters can be the featured one or a lost chance, so the name alone doesn't tell. The history then leaves it open, unless the one before was lost, because the next is always the featured one.
+- **HoYoLAB** (`connections/hoyolab/star-rail.ts`): Power, Reserve, Daily Training, Echo of War and weekly points; check-in; warp history, with the Fate collaboration from its own list; characters, events, running warps and the endgame. Full stars tick the endgame off. HoYoLAB sends relics without the name of their set, so that comes from Enka.Network's public list, asked without the login.
+- **What goals need** (`connections/star-rail/needs.ts`): HoYoLAB has no such calculator for Star Rail. Prices come from Nanoka, only from the version it marks as live. Not counted: experience items, small stat traces and bonus abilities. Someone standing exactly at a level where an ascension is due counts as not ascended. HoYoLAB's trace levels may include the extra levels from Eidolons, so a little too little can be shown for them.
+- **Public profile:** tried against 17 real public profiles with 66 characters, every name and stat was recognised.
+- **File from another tool:** version 4 of the format Reliquary Archiver and HSR Scanner share. Written from their source code, not yet tried with a real file. It also fills Stellar Jade and passes, and asks first if those were typed in.
+- **Not built:** listening to the game's traffic from within LODEST4R. Reliquary Archiver does it, and its file can be read.
+
 Zenless (built 28 December 2026, not tried with a real account): facts, sources and decisions are in `games/zenless/README.md`.
 
 ### Step 5: Wuthering Waves, Endfield, Silver Palace

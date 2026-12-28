@@ -35,6 +35,17 @@ These need a PC and your own HoYoLAB account.
 19. **Other apps.** Checked by the build on GitHub.
 20. **It forgets.** Turn everything off, then turn one on again. It should ask you to sign in.
 
+## Star Rail
+
+Add Star Rail in Settings, Games first. Its login is separate from Genshin's, so it asks once more.
+
+- **Live Power.** Turn it on and compare Power, Reserve, Daily Training and Echo of War with the game.
+- **Check-in.** Turn on Daily check-in. HoYoLAB's Star Rail page should show today as collected.
+- **Warp history.** Turn it on. The last 5-stars and the counter should match the game's own history, for characters and for Light Cones.
+- **Characters, events and endgame.** Turn it on. Compare one character's relics and traces, one event and your stars in Memory of Chaos.
+- **What your goals need.** Set a goal on a character's page and look at the Planner after a minute. Compare one material with the game.
+- **Over the game.** With Star Rail in front, the overlay should show Star Rail's numbers. The window title it looks for hasn't been checked.
+
 ## Zenless Zone Zero
 
 These need Zenless and your own HoYoLAB account. Add Zenless in Settings, Games first. Everything below is on its Connections page. It has its own sign-in, apart from Genshin's.

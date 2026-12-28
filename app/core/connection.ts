@@ -1,4 +1,4 @@
-import type { About, GamePack, Goal, Owned, PullRecord } from "./types";
+import type { About, Bag, GamePack, Goal, Owned, PullRecord } from "./types";
 
 /** A question for a website. The shell adds the login itself, so nothing here ever sees it. */
 export interface Ask {
@@ -55,6 +55,8 @@ export interface Job {
   goals: Goal[];
   /** The characters already known. */
   owned: Owned[];
+  /** What is in the bag, if anything ever read it. */
+  bag?: Bag;
   uid?: string;
   /** The newest pull already saved for a banner. */
   newest: (banner: string) => string | undefined;

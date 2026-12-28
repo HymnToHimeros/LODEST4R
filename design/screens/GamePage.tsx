@@ -19,7 +19,7 @@ export function pagesOf(c: GameContent): { id: string; name: string }[] {
     ...(c.team ? [{ id: "team", name: "Team" }] : []),
     ...(c.pulls ? [{ id: "pulls", name: c.pulls.many }] : []),
     ...(c.planner ? [{ id: "planner", name: "Planner" }] : []),
-    ...(c.backlog ? [{ id: "explore", name: "Explore" }] : []),
+    ...(c.backlog && !c.backlog.noAreas ? [{ id: "explore", name: "Explore" }] : []),
     ...(c.bag ? [{ id: "bag", name: c.bag.name }] : []),
   ];
 }

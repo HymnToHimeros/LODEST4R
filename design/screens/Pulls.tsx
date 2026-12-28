@@ -30,7 +30,7 @@ export function Pulls({ game, offer }: PageProps) {
             <Panel title="Running now" wide>
               <ul class="running">{p.running.map((r) => (
                 <li key={r.name + r.prizes.map((x) => x.name).join()}>
-                  <Picture of={r.prizes.find((x) => x.art)?.art} {...(game.skin.standing ? { width: 300, height: 476, class: "art standing" } : { width: 420, height: 190, class: "art" })} />
+                  {r.prizes.some((x) => x.card) ? <span class="cards">{r.prizes.filter((x) => x.card).slice(0, 2).map((x) => <Picture key={x.name} of={x.card} width={250} height={340} />)}</span> : <Picture of={r.prizes.find((x) => x.art)?.art} {...(game.skin.standing ? { width: 300, height: 476, class: "art standing" } : { width: 420, height: 190, class: "art" })} />}
                   {!r.prizes.some((x) => x.art) && <span class="pair">{r.prizes.map((x) => <Picture key={x.name} of={x.pic} width={84} />)}</span>}
                   <p><strong>{r.prizes.map((x) => x.name).join(", ") || r.name}</strong><small>{r.name}, {r.ends}</small></p>
                 </li>

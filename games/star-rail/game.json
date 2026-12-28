@@ -1,0 +1,544 @@
+{
+  "schema": 1,
+  "id": "star-rail",
+  "version": "1.0.0",
+  "name": "Honkai: Star Rail",
+  "shortName": "Star Rail",
+  "badge": "SR",
+  "windowTitles": [
+    "Honkai: Star Rail",
+    "崩坏：星穹铁道"
+  ],
+  "servers": [
+    {
+      "id": "europe",
+      "name": "Europe",
+      "utcOffset": 1
+    },
+    {
+      "id": "america",
+      "name": "America",
+      "utcOffset": -5
+    },
+    {
+      "id": "asia",
+      "name": "Asia",
+      "utcOffset": 8
+    },
+    {
+      "id": "tw-hk-mo",
+      "name": "TW, HK, MO",
+      "utcOffset": 8
+    }
+  ],
+  "features": {
+    "stamina": "supported",
+    "checklist": "supported",
+    "resets": "supported",
+    "pulls": "supported"
+  },
+  "stamina": [
+    {
+      "id": "power",
+      "name": "Trailblaze Power",
+      "shortName": "Power",
+      "cap": 300,
+      "secondsPerPoint": 360,
+      "spends": [
+        30,
+        40,
+        60
+      ]
+    },
+    {
+      "id": "reserve",
+      "name": "Reserved Trailblaze Power",
+      "shortName": "Reserve",
+      "cap": 2400,
+      "secondsPerPoint": 1080,
+      "after": "power"
+    }
+  ],
+  "resets": [
+    {
+      "id": "daily",
+      "name": "Daily reset",
+      "every": "day",
+      "hour": 4
+    },
+    {
+      "id": "weekly",
+      "name": "Weekly reset",
+      "every": "week",
+      "hour": 4,
+      "weekday": 1
+    },
+    {
+      "id": "chaos",
+      "name": "Memory of Chaos",
+      "every": "days",
+      "days": 42,
+      "from": "2026-12-14",
+      "hour": 4
+    },
+    {
+      "id": "fiction",
+      "name": "Pure Fiction",
+      "every": "days",
+      "days": 42,
+      "from": "2026-11-30",
+      "hour": 4
+    },
+    {
+      "id": "shadow",
+      "name": "Apocalyptic Shadow",
+      "every": "days",
+      "days": 42,
+      "from": "2026-12-28",
+      "hour": 4
+    },
+    {
+      "id": "shop",
+      "name": "Embers Exchange",
+      "every": "month",
+      "hour": 4,
+      "day": 1
+    },
+    {
+      "id": "hoyolab",
+      "name": "HoYoLAB",
+      "every": "day",
+      "hour": 0,
+      "utcOffset": 8,
+      "listed": false
+    }
+  ],
+  "checklist": [
+    {
+      "id": "training",
+      "name": "Daily Training",
+      "reset": "daily",
+      "times": 5
+    },
+    {
+      "id": "echo",
+      "name": "Echo of War",
+      "reset": "weekly",
+      "times": 3
+    },
+    {
+      "id": "points",
+      "name": "Weekly Points in the Simulated Universe, Divergent Universe or Currency Wars",
+      "reset": "weekly"
+    },
+    {
+      "id": "synchronicity",
+      "name": "Synchronicity Points in the Divergent Universe",
+      "reset": "weekly"
+    },
+    {
+      "id": "honor",
+      "name": "Nameless Honor weekly missions",
+      "reset": "weekly"
+    },
+    {
+      "id": "chaos",
+      "name": "Clear Memory of Chaos",
+      "reset": "chaos"
+    },
+    {
+      "id": "fiction",
+      "name": "Clear Pure Fiction",
+      "reset": "fiction"
+    },
+    {
+      "id": "shadow",
+      "name": "Clear Apocalyptic Shadow",
+      "reset": "shadow"
+    },
+    {
+      "id": "embers",
+      "name": "Buy the 10 passes in the Embers Exchange",
+      "reset": "shop"
+    },
+    {
+      "id": "check-in",
+      "name": "HoYoLAB check-in",
+      "reset": "hoyolab"
+    },
+    {
+      "id": "assignments",
+      "name": "Claim the Assignments before they're full",
+      "cooldownHours": 30
+    }
+  ],
+  "currencies": [
+    {
+      "id": "jade",
+      "name": "Stellar Jade"
+    },
+    {
+      "id": "special-pass",
+      "name": "Star Rail Special Passes"
+    },
+    {
+      "id": "pass",
+      "name": "Star Rail Passes"
+    }
+  ],
+  "income": [
+    {
+      "id": "training",
+      "name": "Daily Training",
+      "perDay": 60
+    },
+    {
+      "id": "supply",
+      "name": "Express Supply Pass",
+      "perDay": 90
+    }
+  ],
+  "pullWords": [
+    "warp",
+    "warps"
+  ],
+  "banners": [
+    {
+      "id": "character",
+      "name": "Character",
+      "pays": [
+        {
+          "currency": "jade",
+          "perPull": 160
+        },
+        {
+          "currency": "special-pass",
+          "perPull": 1
+        }
+      ],
+      "counters": [
+        {
+          "id": "five",
+          "name": "5-star character",
+          "base": 0.006,
+          "softFrom": 74,
+          "softStep": 0.06,
+          "hard": 90,
+          "certainty": "estimated",
+          "featured": {
+            "name": "the featured one",
+            "share": 0.5625,
+            "standard": [
+              "Bailu",
+              "Bronya",
+              "Clara",
+              "Gepard",
+              "Himeko",
+              "Welt",
+              "Yanqing"
+            ],
+            "either": [
+              "Argenti",
+              "Blade",
+              "Fu Xuan",
+              "Seele",
+              "Silver Wolf",
+              "Yunli"
+            ]
+          },
+          "note": "The chance for the featured one, 56.25%, is worked out from the average the game itself publishes. The game's own setting says 50%. The Zenless Zone Zero characters of version 4.8 count here too."
+        }
+      ]
+    },
+    {
+      "id": "light-cone",
+      "name": "Light Cone",
+      "pays": [
+        {
+          "currency": "jade",
+          "perPull": 160
+        },
+        {
+          "currency": "special-pass",
+          "perPull": 1
+        }
+      ],
+      "counters": [
+        {
+          "id": "five",
+          "name": "5-star Light Cone",
+          "base": 0.008,
+          "softFrom": 66,
+          "softStep": 0.07,
+          "hard": 80,
+          "certainty": "estimated",
+          "featured": {
+            "name": "the featured one",
+            "share": 0.78125,
+            "standard": [
+              "But the Battle Isn't Over",
+              "In the Name of the World",
+              "Moment of Victory",
+              "Night on the Milky Way",
+              "Sleep Like the Dead",
+              "Something Irreplaceable",
+              "Time Waits for No One"
+            ]
+          },
+          "note": "The chance for the featured one, 78.1%, is worked out from the average the game itself publishes. The game's own setting says 75%."
+        }
+      ]
+    },
+    {
+      "id": "stellar",
+      "name": "Stellar",
+      "pays": [
+        {
+          "currency": "jade",
+          "perPull": 160
+        },
+        {
+          "currency": "pass",
+          "perPull": 1
+        }
+      ],
+      "counters": [
+        {
+          "id": "five",
+          "name": "5-star",
+          "base": 0.006,
+          "softFrom": 74,
+          "softStep": 0.06,
+          "hard": 90,
+          "certainty": "estimated",
+          "note": "After 300 of these warps you can also pick one standard character, once. That isn't counted here."
+        }
+      ]
+    },
+    {
+      "id": "fate-character",
+      "name": "Fate Character",
+      "pays": [
+        {
+          "currency": "jade",
+          "perPull": 160
+        },
+        {
+          "currency": "special-pass",
+          "perPull": 1
+        }
+      ],
+      "counters": [
+        {
+          "id": "five",
+          "name": "5-star character",
+          "base": 0.006,
+          "softFrom": 74,
+          "softStep": 0.06,
+          "hard": 90,
+          "certainty": "estimated",
+          "featured": {
+            "name": "the featured one",
+            "share": 0.5625,
+            "standard": [
+              "Bailu",
+              "Bronya",
+              "Clara",
+              "Gepard",
+              "Himeko",
+              "Welt",
+              "Yanqing"
+            ],
+            "either": [
+              "Argenti",
+              "Blade",
+              "Fu Xuan",
+              "Seele",
+              "Silver Wolf",
+              "Yunli"
+            ]
+          },
+          "note": "The Fate collaboration has a counter of its own. It isn't shared with any other warp."
+        }
+      ]
+    },
+    {
+      "id": "fate-light-cone",
+      "name": "Fate Light Cone",
+      "pays": [
+        {
+          "currency": "jade",
+          "perPull": 160
+        },
+        {
+          "currency": "special-pass",
+          "perPull": 1
+        }
+      ],
+      "counters": [
+        {
+          "id": "five",
+          "name": "5-star Light Cone",
+          "base": 0.008,
+          "softFrom": 66,
+          "softStep": 0.07,
+          "hard": 80,
+          "certainty": "estimated",
+          "featured": {
+            "name": "the featured one",
+            "share": 0.78125,
+            "standard": [
+              "But the Battle Isn't Over",
+              "In the Name of the World",
+              "Moment of Victory",
+              "Night on the Milky Way",
+              "Sleep Like the Dead",
+              "Something Irreplaceable",
+              "Time Waits for No One"
+            ]
+          },
+          "note": "The Fate collaboration has a counter of its own. It isn't shared with any other warp."
+        }
+      ]
+    }
+  ],
+  "collection": {
+    "one": "Character",
+    "many": "Characters",
+    "rank": "E",
+    "maxRank": 6,
+    "maxLevel": 80,
+    "gear": "Light Cone",
+    "gearRank": "S",
+    "pieces": "Relics",
+    "skills": "Traces",
+    "bag": "Bag",
+    "tones": {
+      "Physical": "#c9c9d2",
+      "Fire": "#e2705d",
+      "Ice": "#62b9e0",
+      "Lightning": "#b07ce0",
+      "Wind": "#62c7a5",
+      "Quantum": "#8a7be6",
+      "Imaginary": "#dfc25a"
+    },
+    "openDays": [],
+    "pieceLevels": {
+      "max": 15,
+      "step": 3
+    },
+    "stats": {
+      "CRIT Rate%": 3.24,
+      "CRIT DMG%": 6.48,
+      "SPD": 2.6,
+      "ATK%": 4.32,
+      "HP%": 4.32,
+      "DEF%": 5.4,
+      "Break Effect%": 6.48,
+      "Effect Hit Rate%": 4.32,
+      "Effect RES%": 4.32,
+      "ATK": 21.16,
+      "HP": 42.33,
+      "DEF": 21.16
+    },
+    "firstStats": [
+      "CRIT Rate%",
+      "CRIT DMG%"
+    ],
+    "areas": false
+  },
+  "connections": [
+    {
+      "id": "star-rail-notes",
+      "name": "Live Power",
+      "short": "Power and Reserve that are right with the game closed, updated every 10 minutes. Ticks off Daily Training, Echo of War and the weekly points too.",
+      "pages": [
+        "today"
+      ],
+      "risk": "medium",
+      "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password.",
+      "sentTo": "Only HoYoLAB and HoYoverse's own servers (hoyolab.com and mihoyo.com).",
+      "couldGoWrong": "This isn't an official way in, so it can break or ask you to prove you're human. HoYoverse could object to it. Anyone who stole the cookie could use your HoYoLAB account.",
+      "gives": "Power and Reserve that are right even with the game closed, updated every 10 minutes while LODEST4R runs. It also ticks off Daily Training, Echo of War and the weekly points. If Real-Time Notes is off in HoYoLAB, this switches it on for you.",
+      "instead": "Type your Power and Reserve in. They count up by themselves from there."
+    },
+    {
+      "id": "star-rail-check-in",
+      "name": "Daily check-in",
+      "short": "Collects the daily HoYoLAB reward once a day.",
+      "risk": "medium",
+      "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password. If Live Power is on, the same sign-in is used.",
+      "sentTo": "Only HoYoLAB's own servers (hoyolab.com and mihoyo.com).",
+      "couldGoWrong": "This isn't an official way in, so it can break or ask you to prove you're human. HoYoverse could object to it. Anyone who stole the cookie could use your HoYoLAB account. This one also does something in your name: it presses the check-in button.",
+      "gives": "The daily HoYoLAB reward for Star Rail, collected once a day while LODEST4R runs.",
+      "instead": "Check in on HoYoLAB yourself and tick it off here."
+    },
+    {
+      "id": "star-rail-account",
+      "name": "Characters, events and endgame",
+      "short": "Characters with their relics and traces, events, warps and the endgame, updated every hour.",
+      "pages": [
+        "people"
+      ],
+      "risk": "medium",
+      "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password. The same sign-in as Live Power.",
+      "sentTo": "Only HoYoLAB and HoYoverse's own servers (hoyolab.com and mihoyo.com). The names of the relic sets come from a public list on GitHub, which never gets your login.",
+      "couldGoWrong": "This isn't an official way in, so it can break or ask you to prove you're human. HoYoverse could object to it. Anyone who stole the cookie could use your HoYoLAB account.",
+      "gives": "Your characters with their Light Cones, traces and relics, running events and warps, and how far you are in Memory of Chaos, Pure Fiction, Apocalyptic Shadow and Anomaly Arbitration. Updated every hour while LODEST4R runs.",
+      "instead": "Add your characters on the Characters page by hand and tick off the endgame yourself."
+    },
+    {
+      "id": "star-rail-warps",
+      "name": "Warp history",
+      "short": "Every warp HoYoverse still remembers. Sets your counters and guarantee, and keeps the warps from then on.",
+      "pages": [
+        "pulls"
+      ],
+      "risk": "high",
+      "uses": "The same HoYoLAB sign-in, but with one more cookie, your account cookie. HoYoverse needs it to hand out a key to your warp history that works for about a day. LODEST4R never sees your password.",
+      "sentTo": "Only HoYoverse's own servers (hoyoverse.com and mihoyo.com).",
+      "couldGoWrong": "This isn't an official way in, so it can break, and HoYoverse could object to it. The account cookie can do more than the one for Power, so anyone who stole it could do more harm. It is stored encrypted, apart from the other one.",
+      "gives": "Every warp HoYoverse still remembers. LODEST4R keeps them after that, so nothing gets lost. Your counters and guarantee are then set from it.",
+      "instead": "Type in how many warps it has been since your last 5-star."
+    },
+    {
+      "id": "star-rail-needs",
+      "name": "What your goals need",
+      "short": "The materials your goals still need, less what is in your bag. No login.",
+      "pages": [
+        "planner"
+      ],
+      "risk": "low",
+      "uses": "The names and levels of the characters you set goals for. No login.",
+      "sentTo": "Nanoka (nanoka.cc), a fan website with the game's own numbers. It only sees which characters are looked up, not whose they are.",
+      "couldGoWrong": "The website is run by fans, so it can be down or be late after a game update.",
+      "gives": "The materials your goals on the Planner page still need. What is in your bag is taken off if a file filled it. Traveler's Guides and other experience items, the small stat traces and the bonus abilities are not counted.",
+      "instead": "Type the materials you need into the Planner by hand."
+    },
+    {
+      "id": "star-rail-profile",
+      "name": "Public profile",
+      "short": "The characters you put on display in the game. Needs your UID, no login.",
+      "risk": "low",
+      "uses": "Your UID, the number the game shows in the corner. No login.",
+      "sentTo": "Enka.Network, a fan website that anyone can look players up on. The names come from its public list on GitHub.",
+      "couldGoWrong": "Enka.Network keeps the UIDs people look up. It is run by fans, so it can be down after a game update.",
+      "gives": "The characters you put on display in the game, with their Light Cones, traces and relics. Useful if you don't want to use HoYoLAB.",
+      "instead": "Add your characters on the Characters page by hand."
+    },
+    {
+      "id": "star-rail-file",
+      "name": "File from another tool",
+      "short": "Characters, relics, Light Cones and savings from a file that Reliquary Archiver or HSR Scanner wrote.",
+      "pages": [
+        "bag"
+      ],
+      "risk": "low",
+      "uses": "A file you pick, in the format the Fribbels optimizer reads. Reliquary Archiver and HSR Scanner write one.",
+      "sentTo": "Nowhere. It is read on this computer.",
+      "couldGoWrong": "Nothing by reading the file. If the file is old, so are the numbers. The tools that make such files carry a risk of their own: HoYoverse doesn't approve of them.",
+      "gives": "Your characters and everything in your bag: relics, Light Cones and, if the tool saves them, materials, Stellar Jade and passes.",
+      "instead": "Add your characters on the Characters page by hand."
+    }
+  ]
+}

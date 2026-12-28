@@ -35,7 +35,7 @@ export function Roster({ game, offer }: PageProps) {
             {shown.filter((p) => p.rarity === n).map((p) => (
               <li key={p.id}>
                 <button type="button" class="person" style={{ "--tone": p.tone }} onClick={() => open(p.id)}>
-                  <Picture of={p.art} {...(game.skin.standing ? { width: 300, height: 476, class: "art standing" } : { width: 250, height: 340, class: "art" })} />
+                  <Picture of={p.card ?? p.art} {...(game.skin.standing && !p.card ? { width: 300, height: 476, class: "art standing" } : { width: 250, height: 340, class: p.card ? "art upright" : "art" })} />
                   {Sign && p.group && <Sign of={p.group} />}
                   <span class="plaque"><strong>{p.name}</strong><small>Level {p.level}<i />{p.rank}</small></span>
                 </button>

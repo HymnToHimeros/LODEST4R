@@ -69,7 +69,7 @@ function Preview() {
         <div class="play">
           <div class="stage">
             <img src={skinFor(current?.id ?? "").scene} alt="A drawn scene, standing in for the running game" />
-            {current ? <Overlay store={store} mode={overlay} done={() => setMode("play")} /> : <p class="none">No game is switched on, so the overlay draws nothing. Add one in My games.</p>}
+            {current ? <Overlay store={store} mode={overlay} done={() => setMode("play")} /> : <p class="none">No game is switched on, so the overlay draws nothing. Add one in Settings, Games.</p>}
           </div>
           <footer>
             <button type="button" disabled={!current} onClick={() => setMode(mode === "deck" ? "play" : "deck")}>Full-screen view</button>
