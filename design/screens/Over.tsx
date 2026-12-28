@@ -9,7 +9,7 @@ export function Strip({ game: { skin, content: c } }: { game: Game }) {
     <div class="strip">
       <span class="pin"><skin.Mark /></span>
       {e && <span>{e.short} <b>{e.now ?? "–"}/{e.cap}</b></span>}
-      {e && e.now !== null && <span>{e.full ? <>Full in <b>{e.full}</b></> : <b>Full</b>}</span>}
+      {e && e.now !== null && <span>{e.full ? <>Full in <b>{e.full}</b></> : e.now < e.cap ? <>Not filling yet</> : <b>Full</b>}</span>}
       {more.map((x) => <span class="more" key={x.id}>{x.short} <b>{x.now ?? "–"}/{x.cap}</b></span>)}
       {c.timers[0] && <span class="more">{c.timers[0].name} <b>{c.timers[0].left}</b></span>}
     </div>

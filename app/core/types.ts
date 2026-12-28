@@ -95,6 +95,8 @@ export interface CollectionDef {
   bag: string;
   /** The extra stats a piece can have, with the most one roll can add on a piece of the highest rarity. A name ends in % if the stat does. */
   stats: Record<string, number>;
+  /** The highest level a skill can be raised to. 10 if missing. */
+  maxSkill?: number;
   /** What the game calls each rarity, if it doesn't count stars. */
   rarities?: Record<number, string>;
   /** The highest level of a piece, and how many levels lie between two upgrades. 20 and 4 if missing. */
@@ -118,6 +120,10 @@ export interface ConnectionDef {
   couldGoWrong: string;
   gives: string;
   instead: string;
+  /** The same as `gives` in a line, for lists. */
+  short?: string;
+  /** The pages it can fill. The first connection for a page is offered there. */
+  pages?: string[];
 }
 
 export interface GamePack {
@@ -302,6 +308,8 @@ export const CARDS: CardId[] = ["stamina", "resets", "checklist", "pulls"];
 export interface Settings {
   style: StyleId;
   showLeaks: boolean;
+  /** Fetches pictures of characters and items from the web. */
+  pictures: boolean;
   /** Lets approved apps on this computer read what they were granted. */
   link: boolean;
   bar: boolean;

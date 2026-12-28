@@ -46,11 +46,11 @@ export const content: GameContent = {
   roster: {
     one: "Character", many: "Characters", gear: "Weapon", pieces: "Artifacts", skills: "Talents", maxLevel: 100, maxRank: 6,
     people: [
-      { id: "a", name: "Main damage", rarity: 5, level: 90, rank: "C1", kind: "Pyro, Polearm", tone: "#e0714f", gear: { name: "Sample spear", note: "Level 90, R1, 5 stars" }, skills: [{ name: "Normal attack", level: 10 }, { name: "Skill", level: 10 }, { name: "Burst", level: 8 }], sets: ["4 of Sample Set"], score: "64%", stats: [{ id: "a", name: "CRIT Rate%", on: true }, { id: "b", name: "ATK%", on: false }],
+      { id: "a", name: "Main damage", rarity: 5, level: 90, rank: "C1", kind: "Pyro, Polearm", tone: "#e0714f", group: "Pyro", ranks: [], gear: { name: "Sample spear", note: "Level 90, R1, 5 stars" }, skills: [{ name: "Normal attack", level: 10 }, { name: "Skill", level: 10 }, { name: "Burst", level: 8 }], sets: ["4 of Sample Set"], score: "64%", stats: [{ id: "a", name: "CRIT Rate%", on: true }, { id: "b", name: "ATK%", on: false }],
         pieces: ["Flower", "Plume", "Sands", "Goblet", "Circlet"].map((slot, i) => ({ slot, name: `Sample ${slot}`, level: 20, main: ["HP 4,780", "ATK 311", "HP 46.6%", "Pyro DMG 46.6%", "CRIT Rate 31.1%"][i]!, subs: ["CRIT DMG 21.0%", "ATK 5.8%", "Energy Recharge 11.0%", "DEF 23"], score: "64%" })) },
-      { id: "b", name: "Off-field damage", rarity: 4, level: 80, rank: "C6", kind: "Hydro, Sword", tone: "#4aa6dc", skills: [], sets: [], pieces: [], stats: [] },
-      { id: "c", name: "Support", rarity: 4, level: 80, rank: "C4", kind: "Anemo, Catalyst", tone: "#5fc9ab", skills: [], sets: [], pieces: [], stats: [] },
-      { id: "d", name: "Shield", rarity: 5, level: 70, rank: "C0", kind: "Geo, Polearm", tone: "#d9ae4f", skills: [], sets: [], pieces: [], stats: [] },
+      { id: "b", name: "Off-field damage", rarity: 4, level: 80, rank: "C6", kind: "Hydro, Sword", tone: "#4aa6dc", ranks: [], skills: [], sets: [], pieces: [], stats: [] },
+      { id: "c", name: "Support", rarity: 4, level: 80, rank: "C4", kind: "Anemo, Catalyst", tone: "#5fc9ab", ranks: [], skills: [], sets: [], pieces: [], stats: [] },
+      { id: "d", name: "Shield", rarity: 5, level: 70, rank: "C0", kind: "Geo, Polearm", tone: "#d9ae4f", ranks: [], skills: [], sets: [], pieces: [], stats: [] },
     ],
   },
   leaksOn: true,

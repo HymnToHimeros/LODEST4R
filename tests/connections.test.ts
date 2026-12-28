@@ -305,7 +305,7 @@ describe("HoYoLAB", () => {
     expect(c.backlog!.areas).toMatchObject([{ name: "Big place", share: 0.905, note: "Least explored: Small place, 40%" }, { name: "done place", share: 0.5, typed: true }]);
     expect(c.backlog).toMatchObject({ pulls: 2, events: [{ name: "Fair", worth: "420 Primogems" }] });
     expect(c.trials).toMatchObject([{ name: "Abyss", done: 33, of: 36 }]);
-    expect(c.pulls!.running).toMatchObject([{ prizes: ["New Star"] }]);
+    expect(c.pulls!.running).toMatchObject([{ prizes: [{ name: "New Star" }] }]);
   });
   it("works out what a goal still needs, as soon as the goal changes", async () => {
     const { connector, account, asked, store } = await setup({ "sync/avatar/list": [{ retcode: -502002 }] });

@@ -1,5 +1,6 @@
 import type { ComponentChildren } from "preact";
 import type { Skin } from "../../screens/types";
+import { Sign } from "./Sign";
 import scene from "./scene.svg?url&inline";
 import "./skin.css";
 
@@ -30,4 +31,4 @@ function Dial({ share, children }: { share: number; children?: ComponentChildren
   );
 }
 
-export const skin: Skin = { id: "genshin", order: 1, scene, focus: 72, Dial, Mark };
+export const skin: Skin = { id: "genshin", order: 1, scene, focus: 72, Dial, Mark, Sign };

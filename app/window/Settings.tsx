@@ -4,18 +4,25 @@ import { backupText } from "../core/state";
 import { CARDS, SCOPES, type AppState, type CardId, type LinkScope, type StyleId } from "../core/types";
 import { version } from "../../package.json";
 import { plain } from "../../design/skins";
+import { Head, useKept } from "../../design/screens/parts";
+import type { Connector } from "../ui/connections";
 import { Dialog, Switch } from "../ui/parts";
+import { Games } from "./Games";
 
 export const STYLES: [StyleId, string][] = [["own", "Game colours"], ["midnight", "Midnight"], ["porcelain", "Porcelain"], ["emerald", "Emerald"]];
 export const CARD_NAMES: Record<CardId, string> = { stamina: "Stamina", resets: "Resets", checklist: "Checklist", pulls: "Pulls" };
 const KEYS = [["deck", "Full-screen view"], ["overlay", "Show or hide the overlay"], ["move", "Move the cards"], ["map", "Exploration map"]] as const;
 
-export function SettingsPage({ store, state }: { store: Store; state: AppState }) {
+const TABS: [string, string][] = [["look", "Look"], ["over", "Over the game"], ["games", "Games"], ["apps", "Other apps"], ["backup", "Backup"]];
+
+export function SettingsPage({ store, state, connector }: { store: Store; state: AppState; connector: Connector }) {
+  const [tab, open] = useKept("settings", "look");
   const [backup, setBackup] = useState(false);
   const s = state.settings;
   return (
     <>
-      <h1>Settings</h1>
+      <Head title="Settings" tabs={TABS} at={tab} go={open} />
+      {tab === "look" && <>
       <section>
         <h2>Look</h2>
         <div class="styles" role="radiogroup" aria-label="Look">
@@ -23,11 +30,16 @@ export function SettingsPage({ store, state }: { store: Store; state: AppState }
         </div>
       </section>
       <section>
-        <h2>Leaks</h2>
-        <ul class="rows"><li><span>Show leaks everywhere</span><Switch id="leaks-on" on={s.showLeaks} label="Show leaks" onChange={(showLeaks) => store.do({ do: "settings", change: { showLeaks } })} /></li></ul>
+        <h2>What it shows</h2>
+        <ul class="rows">
+          <li><span>Pictures of characters and items<small>Fetched from Enka.Network and kept on this computer</small></span><Switch id="pictures-on" on={s.pictures} label="Pictures" onChange={(pictures) => store.do({ do: "settings", change: { pictures } })} /></li>
+          <li><span>Leaks<small>Always marked as leaked and unconfirmed</small></span><Switch id="leaks-on" on={s.showLeaks} label="Show leaks" onChange={(showLeaks) => store.do({ do: "settings", change: { showLeaks } })} /></li>
+        </ul>
       </section>
+      </>}
+      {tab === "over" && <>
       <section>
-        <h2>Over the game</h2>
+        <h2>What floats there</h2>
         <ul class="rows">
           <li><span>Thin bar</span><Switch id="bar-on" on={s.bar} label="Thin bar" onChange={(bar) => store.do({ do: "settings", change: { bar } })} /></li>
           <li><span>Show it on the desktop too, without a game</span><Switch id="desktop-on" on={s.onDesktop} label="Show it on the desktop too" onChange={(onDesktop) => store.do({ do: "settings", change: { onDesktop } })} /></li>
@@ -46,11 +58,15 @@ export function SettingsPage({ store, state }: { store: Store; state: AppState }
           <button type="submit">Save shortcuts</button>
         </form>
       </section>
-      <OtherApps store={store} state={state} />
+      </>}
+      {tab === "games" && <Games store={store} state={state} connector={connector} />}
+      {tab === "apps" && <OtherApps store={store} state={state} />}
+      {tab === "backup" && (
       <section>
-        <h2>Backup</h2>
+        <p class="note">Your games, accounts and numbers as one piece of text. Never a login.</p>
         <button type="button" onClick={() => setBackup(true)}>Back up or restore</button>
       </section>
+      )}
       <p class="source">LODEST4R {version}</p>
       {backup && <Backup store={store} state={state} close={() => setBackup(false)} />}
     </>
@@ -69,7 +85,6 @@ function OtherApps({ store, state }: { store: Store; state: AppState }) {
   const packs = Object.values(state.packs).filter((p) => p.enabled).map((p) => p.pack);
   return (
     <section>
-      <h2>Other apps</h2>
       <p>Other programs on this computer can read the numbers you choose. They can't change anything, and they never see a login. Nothing is reachable from outside this computer.</p>
       <ul class="rows">
         <li><span>Let other apps connect</span><Switch id="link-on" on={state.settings.link} label="Let other apps connect" onChange={(link) => store.do({ do: "settings", change: { link } })} /></li>
