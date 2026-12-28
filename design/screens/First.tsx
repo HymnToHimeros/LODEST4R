@@ -10,7 +10,7 @@ export const todosOf = (games: Game[]): Todo[] => games.flatMap((game) => (game.
 export const openTodos = (games: Game[]) => todosOf(games).filter((x) => !x.aside);
 
 const keyOf = (x: Todo) => `${x.game.content.id}/${x.id}`;
-const about = (n: number) => (n < 0.75 ? "" : n < 60 ? `about ${Math.max(1, Math.round(n))} min` : `about ${Math.round(n / 30) / 2} h`);
+const about = (n: number) => (n < 0.75 ? "" : n < 60 ? `About ${Math.max(1, Math.round(n))} min.` : `About ${Math.round(n / 30) / 2} h.`);
 const WHEN = { day: "Today", week: "This week", later: "Later" } as const;
 
 /** The few to begin with. No game takes more than two of the places as long as another one has something. */
@@ -111,7 +111,7 @@ export function FirstHome({ games, go, children }: { games: Game[]; go: (game: s
   const rest = few.open.length - Math.min(3, few.open.length);
   if (!all.length) return null;
   return (
-    <section class="first" id="first">
+    <section class="firsts" id="first">
       <header class="first-head"><h2>{few.open.length ? "Start here" : "Everything is done"}</h2>{few.open.length > 0 ? <p>What would be lost soonest or pays most. <small class="certain">Rule of thumb</small></p> : <p>Nothing is left that would be lost by waiting.</p>}</header>
       {open ? <FirstAll list={every} all={all} go={go} named /> : <FirstThree list={few} go={go} named />}
       {(rest > 0 || open) && <button type="button" class="quiet more" aria-expanded={open} onClick={() => set(!open)}>{open ? "Only the first three" : `Show the other ${rest}`}<Icon of="on" /></button>}

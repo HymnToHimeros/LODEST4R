@@ -16,7 +16,7 @@ export function everything(games: Game[], own: { id: string; name: string; what?
       return [
         it(n, "Game", "today", { icon: "game", words: c.short }),
         ...pagesOf(game).flatMap((p) => [p, ...(p.rooms ?? [])]).map((p) => it(p.name, "Page", p.id, { icon: p.id })),
-        ...(c.pulls ? [["past", "history"], ["save", "saving"], ["next", "coming up"], ["try", "rehearsal"]].map(([id, name]) => it(`${c.pulls!.many}, ${name}`, "Page", "pulls", { icon: "pulls", opens: [[`${n}/pulls`, id!]] })) : []),
+        ...(c.pulls ? [["past", "history"], ["save", "the way to somebody"], ["next", "coming up"], ["try", "rehearsal"]].map(([id, name]) => it(`${c.pulls!.many}, ${name}`, "Page", "pulls", { icon: "pulls", opens: [[`${n}/pulls`, id!]] })) : []),
         ...(c.roster?.people ?? []).map((p) => it(p.name, `${c.roster!.one}, level ${p.level}, ${p.rank}`, "people", { opens: [[`${n}/person`, p.id]], pic: p.face, words: `${p.kind} ${p.gear?.name ?? ""} ${p.sets.join(" ")}` })),
         ...(c.pulls?.running ?? []).flatMap((r) => r.prizes.map((x) => it(x.name, `${r.name}, ${r.ends}`, "pulls", { opens: [[`${n}/pulls`, "now"]], pic: x.pic ?? x.card, words: "banner" }))),
         ...(c.planner?.goals ?? []).map((g) => it(g.name, `Goal: ${g.text}`, "planner", { pic: g.face })),
@@ -24,6 +24,7 @@ export function everything(games: Game[], own: { id: string; name: string; what?
         ...(c.bag?.weapons ?? []).map((w) => it(w.name, `${c.bag!.gear}, ${w.note}`, "bag", { opens: [[`${n}/bag`, "gear"]], pic: w.pic })),
         ...(c.bag?.things ?? []).map((t) => it(t.name, `${t.count.toLocaleString("en-GB")} in the ${c.bag!.name.toLowerCase()}`, "bag", { opens: [[`${n}/bag`, "things"]], pic: t.pic })),
         ...(c.bag?.sets ?? []).map((s) => it(s, c.bag!.pieces, "bag", { opens: [[`${n}/bag`, `pieces/set:${s}`]], pic: c.bag!.items.find((i) => i.set === s)?.pic })),
+        ...(c.helper ? [it("Account manager", c.report?.verdict ?? "Page", "today", { icon: "today", opens: [[`${c.id}/door`, "helper"]], words: "report somebody else missed list to send" })] : []),
         ...(c.codes ? [it("Gift codes", "Page", "today", { icon: "add", opens: [[`${c.id}/door`, "codes"]] })] : []),
         ...(c.codes?.open ?? []).map((x) => it(x.code, `Gift code. ${x.gives}`, "today", { icon: "add", opens: [[`${c.id}/door`, "codes"]], words: "code" })),
         ...(c.guide?.topics ?? []).flatMap((t) => t.notes.map((x) => it(x.title, `${c.guide!.name}, ${t.name}`, "guide", { icon: "guide", opens: [[`${n}/guide`, t.id]], words: x.text }))),

@@ -135,7 +135,7 @@ export function sourcesOf(pack: GamePack, offset: number, d: AccountData, now: n
     out.push({ id, name: e.name, kind: "once", gives: { [e.pays.currency]: e.pays.amount }, sure: e.guess ? "estimated" : "exact", ends: e.ends, ...off(id) });
   }
   if (lying > 0) out.push({ id: "chests", name: "Chests still on your map", kind: "once", gives: { [first.pays[0]!.currency]: lying }, sure: "rule of thumb", ...off("chests") });
-  if (d.plan.extra > 0) out.push({ id: "extra", name: "Extra you expect", kind: "once", gives: { [first.pays[0]!.currency]: d.plan.extra }, sure: "estimated", ...off("extra") });
+  if (d.plan.extra > 0) out.push({ id: "extra", name: "Extra you expect", kind: "keeps", gives: { [first.pays[0]!.currency]: d.plan.extra }, sure: "estimated", ...off("extra") });
   return out;
 }
 
@@ -165,7 +165,9 @@ export function wayTo(pack: GamePack, account: Pick<Account, "server">, d: Accou
   const day = d.plan.until ? endOf(d.plan.until, pack, offset) : undefined;
   const until = running?.ends ?? (day && day > now ? day : undefined);
   const odds = d.aim.odds ?? NINE;
-  const need = pullsFor(curve, odds), most = curve.length - 1;
+  const most = curve.length - 1;
+  // The very last bit of the curve is lost in rounding.
+  const need = odds >= 1 ? most : pullsFor(curve, odds);
   const have = (more: Source[]) => affordable(first, more.filter((s) => !s.off).reduce((w, s) => add(w, s.gives), { ...wallet }));
   const sources = until ? sourcesOf(pack, offset, d, now, until, lying) : [];
   const saved = affordable(first, wallet), kept = have(sources.filter((s) => s.kind !== "once")), sum = have(sources);

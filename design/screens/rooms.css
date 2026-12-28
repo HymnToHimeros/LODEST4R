@@ -260,7 +260,7 @@
 .app:has(.opening) .world { animation: unfold .8s calc(2.1s + var(--i) * .07s) cubic-bezier(.2, .7, .2, 1) both; } @keyframes unfold { from { clip-path: inset(0 50%); } to { clip-path: inset(0 0); } }
 
 /* The next day */
-.ahead { padding: 20px var(--side) 22px; } .app .ahead > h2 { margin-bottom: 14px; font-size: 23px; }
+.ahead { padding: 20px var(--side) 22px; }
 .sky { position: relative; height: 78px; } .sky > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; } .sky path { vector-effect: non-scaling-stroke; }
 .sky .way { stroke: var(--metal); stroke-width: 1.5; opacity: .75; } .sky .lead { stroke: color-mix(in oklab, var(--light), var(--ink) 45%); stroke-width: 1.2; opacity: .6; }
 .sky .hour { position: absolute; translate: -50% -26px; color: var(--soft); font-size: 14px; line-height: 1; } .sky .hour::after { content: ""; position: absolute; left: 50%; top: 20px; width: 1px; height: 12px; background: var(--hair-2); }
@@ -287,13 +287,13 @@
 .app .rundown button { display: grid; grid-template-columns: 104px minmax(0, 1fr); align-items: baseline; gap: 0 14px; width: 100%; min-height: 50px; padding: 9px 0; border: 0; background: none; color: var(--soft); text-align: start; font-size: 16px; line-height: 1.25; } .app .rundown button:hover { color: var(--ink); } .rundown strong { font: 400 20px/1.15 var(--display); color: var(--ink); } .rundown small { grid-column: 2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .app .hall-text .enter { margin-top: 16px; }
 
-@media (max-height: 800px) { .wall { min-height: 560px; } .app .wall .day { padding-block: 16px 12px; } .app .day h1 { font-size: 28px; } .ahead { padding-block: 24px 10px; } .ahead > h2 { display: none; } .world-text { padding-bottom: 16px; } .stage.lobby { --clock: clamp(200px, calc(var(--high) * .42), 340px); } .app .rundown button { min-height: 40px; padding: 5px 0; } .app .hall-text h1 { font-size: 40px; margin-bottom: 0; } }
+@media (max-height: 800px) { .wall { min-height: 560px; } .app .wall .day { padding-block: 16px 12px; } .app .day h1 { font-size: 28px; } .ahead { padding-block: 24px 10px; } .app .ahead > header { margin-bottom: 0; } .app .ahead > header h2 { font-size: 19px; } .world-text { padding-bottom: 16px; } .stage.lobby { --clock: clamp(200px, calc(var(--high) * .42), 340px); } .app .rundown button { min-height: 40px; padding: 5px 0; } .app .hall-text h1 { font-size: 40px; margin-bottom: 0; } }
 @container app (max-width: 1000px) { .worlds:is(.n5, .n6) .world-more { display: none; } .app .worlds .world-name { font-size: 19px; } .app .worlds .world-now b { font-size: 34px; } }
 @container app (max-width: 760px) {
   .wall { height: auto; } .wall .worlds { flex-direction: column; } .app .worlds .world:nth-child(n) { flex: none; height: 230px; }
   .world .art-at:not(.placed) > .art { left: auto; right: -46%; translate: none; width: 620px; height: auto; top: var(--world-low, -30px); bottom: -50px; } .world.stands .art-at:not(.placed) > .art { right: -24%; width: 420px; bottom: -190px; top: 0; }
   .world::after { inset: 0; background: linear-gradient(90deg, color-mix(in oklab, var(--bg), var(--light) 8%) 12%, transparent 72%); } .world-text { padding: 0 20px 20px; width: 62%; } .world-more { min-height: 0; } .app .worlds .world-now b { font-size: 46px; } .app .worlds .world-name { font-size: 24px; }
-  .sky { display: none; } .ahead > h2 { display: block; } .ahead ol { grid-auto-flow: row; } .app .ahead li button { grid-template-columns: 36px 62px minmax(0, 1fr); justify-items: start; align-items: center; gap: 14px; padding: 9px 0; text-align: start; font-size: 16px; } .app .ahead li time { margin: 0; }
+  .sky { display: none; }  .ahead ol { grid-auto-flow: row; } .app .ahead li button { grid-template-columns: 36px 62px minmax(0, 1fr); justify-items: start; align-items: center; gap: 14px; padding: 9px 0; text-align: start; font-size: 16px; } .app .ahead li time { margin: 0; }
   .rundown { text-align: start; } .hall > .wake { left: 50%; top: 0; translate: -50% 0; }
 }
 /* Over the game the bar and cards come up softly once, when the game comes to the front. */

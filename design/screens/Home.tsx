@@ -56,7 +56,6 @@ export function Home({ games, day, date, open: enter, route, away, read, childre
       <div class={`wall ${away ? "with-news" : ""}`}>
         <header class="day">
           <h1>{day}<small>{date}</small></h1>
-          {first ? <button type="button" class="first-line" onClick={() => document.getElementById("first")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}><Glyph game={first.game} of="game" size={30} /><span>First <strong>{first.name}</strong></span>{open.length > 1 && <small>and {open.length - 1} more</small>}</button> : <p>Everything is done</p>}
           {route && <button type="button" class="quiet with-time" onClick={() => move(route.open)}><Icon of="route" />{route.going ? "Go on with my route" : "I have 20 minutes"}</button>}
         </header>
         {away && <Away away={away} games={games} read={() => read?.()} open={(to) => enter(to)} />}
@@ -79,7 +78,9 @@ export function Home({ games, day, date, open: enter, route, away, read, childre
             );
           })}
         </div>
-        {next.length > 0 && <NextDay all={next.slice(0, ON_PATH)} light={light} open={(to) => show(to)} />}
+        <NextDay all={next.slice(0, ON_PATH)} light={light} open={(to) => show(to)}>
+          {first ? <button type="button" class="first-line" onClick={() => document.getElementById("first")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}><Glyph game={first.game} of="game" size={30} /><span>First <strong>{first.name}</strong></span>{open.length > 1 && <small>and {open.length - 1} more</small>}<Icon of="on" /></button> : <p>Everything is done</p>}
+        </NextDay>
       </div>
       {children}
       <FirstHome games={games} go={(to, page) => move(() => enter(to, page))}><Break games={games} /></FirstHome>
@@ -88,7 +89,7 @@ export function Home({ games, day, date, open: enter, route, away, read, childre
 }
 
 /** The coming day as a low orbit from now to the same time tomorrow. Every star stands at its true hour, with a line down to what happens then. */
-function NextDay({ all, light, open }: { all: (GameContent["next"][number] & { game: Game })[]; light: (id: string) => void; open: (id: string) => void }) {
+function NextDay({ all, light, open, children }: { children: ComponentChildren; all: (GameContent["next"][number] & { game: Game })[]; light: (id: string) => void; open: (id: string) => void }) {
   const now = new Date();
   const first = 6 - ((now.getHours() + now.getMinutes() / 60) % 6);
   const hours = [0, 6, 12, 18].map((h) => first + h).filter((h) => h < 23);
@@ -97,8 +98,8 @@ function NextDay({ all, light, open }: { all: (GameContent["next"][number] & { g
   const spot = (i: number) => ((i + 0.5) / all.length) * 100;
   return (
     <section class="ahead">
-      <h2>The next day</h2>
-      <div class="sky">
+      <header><h2>The next day</h2>{children}</header>
+      {all.length > 0 && <div class="sky">
         <svg viewBox="0 0 100 78" preserveAspectRatio="none" aria-hidden="true">
           <path class="way" pathLength="1" d={`M2 34Q50 -18 98 34`} />
           {all.map((n, i) => <path key={i} class={`lead skin-${n.game.skin.id}`} style={{ "--i": i }} d={`M${x(n.hours)} ${y(n.hours)}C${x(n.hours)} ${y(n.hours) + 24} ${spot(i)} ${y(n.hours) + 20} ${spot(i)} 78`} />)}
@@ -106,7 +107,7 @@ function NextDay({ all, light, open }: { all: (GameContent["next"][number] & { g
         {hours.map((h) => <span key={h} class="hour" style={{ left: `${x(h)}%`, top: `${y(h)}px` }}>{new Date(now.getTime() + h * 3600e3).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }).slice(0, 2)}:00</span>)}
         <span class="now" style={{ left: "2%", top: "34px" }}><Star /></span>
         {all.map((n, i) => <i key={i} class={`bead skin-${n.game.skin.id}`} style={{ left: `${x(n.hours)}%`, top: `${y(n.hours)}px`, "--i": i }} />)}
-      </div>
+      </div>}
       <ol>{all.map((n, i) => (
         <li key={n.game.content.id + n.what} class={`skin-${n.game.skin.id}`} style={{ "--i": i }}>
           <button type="button" title={n.game.content.name} onPointerEnter={() => light(n.game.content.id)} onPointerLeave={() => light("")} onFocus={() => light(n.game.content.id)} onBlur={() => light("")} onClick={() => open(n.game.content.id)}>

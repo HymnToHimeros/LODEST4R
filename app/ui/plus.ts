@@ -92,7 +92,7 @@ export function plusActions(store: Store, pack: GamePack, accountId: string): Pi
 const since = (from: number, now: number) => {
   const days = Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(from).setHours(0, 0, 0, 0)) / DAY), h = new Date(from).getHours();
   const part = h < 5 ? "night" : h < 12 ? "morning" : h < 18 ? "afternoon" : "evening";
-  return days === 0 ? `this ${part}` : days === 1 ? `yesterday ${part}` : days < 7 ? `${new Date(from).toLocaleDateString("en-GB", { weekday: "long" })} ${part}` : dayText(from, now);
+  return h < 5 && days < 2 ? (days ? "the night before last" : "last night") : days === 0 ? `this ${part}` : days === 1 ? `yesterday ${part}` : days < 7 ? `${new Date(from).toLocaleDateString("en-GB", { weekday: "long" })} ${part}` : dayText(from, now);
 };
 
 /** Nothing if nobody was away, or if nothing happened. */
@@ -109,7 +109,7 @@ export function awayView(state: AppState, games: { pack: GamePack; account: Acco
     const say = (x: News): Omit<AwayView["games"][number]["news"][number], "id" | "sure"> => {
       switch (x.kind) {
         case "code": return { text: `Gift code ${x.name} was redeemed`, gives: sums(x.gives) };
-        case "help": return { text: `${x.who ?? "Somebody else"} did ${x.name}`, note: count(x.n!, "time", "times"), gives: sums(x.gives) };
+        case "help": return { text: `${x.who ?? "Somebody else"} did ${x.name}`, note: x.n! > 1 ? `${x.n} times` : undefined, gives: sums(x.gives) };
         case "came": return { text: x.name || "Came in, by the game's own record", gives: sums(x.gives) };
         case "pulls": return { text: `${count(x.n!, one, many)} on ${x.name}` };
         case "new": return { text: x.id.startsWith("prize") ? `${x.name} came` : `${x.name} began`, note: x.id.startsWith("prize") && x.n ? `after ${count(x.n, one, many)}` : undefined, face: x.id.startsWith("prize") ? pics?.person(x.name)?.face ?? pics?.gear(x.name) : undefined };
@@ -125,9 +125,8 @@ export function awayView(state: AppState, games: { pack: GamePack; account: Acco
   const all = parts.flatMap((p) => p.news), n = (test: (id: string) => boolean) => all.filter((x) => test(x.id)).length;
   const codes = n((id) => id.startsWith("code ")), full = n((id) => id.startsWith("full ")), prizes = all.filter((x) => x.id.startsWith("prize "));
   const line = [
-    ...prizes.slice(0, 1).map((x) => x.text), codes && `${count(codes, "gift code", "gift codes")} redeemed`,
+    ...prizes.slice(0, 1).map((x) => x.text), full && (full === 1 ? all.find((x) => x.id.startsWith("full "))!.text : `${full} staminas ran full`), codes && `${count(codes, "gift code", "gift codes")} redeemed`,
     ...parts.filter((p) => p.pulls && p.pulls.now > p.pulls.was).slice(0, 2).map((p) => `${p.pulls!.now - p.pulls!.was} more ${p.pulls!.now - p.pulls!.was === 1 ? games.find((g) => g.pack.id === p.game)!.pack.pullWords[0] : games.find((g) => g.pack.id === p.game)!.pack.pullWords[1]}`),
-    full && (full === 1 ? all.find((x) => x.bad)!.text : `${full} staminas ran full`),
   ].filter(Boolean).slice(0, 3) as string[];
   return { since: since(from, now), line: line.length ? line.join(", ") : count(all.length, "thing happened", "things happened"), games: parts };
 }

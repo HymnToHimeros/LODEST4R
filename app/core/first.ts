@@ -1,4 +1,5 @@
 import { affordable, duration } from "./calc";
+import { flowOf, offsetOf } from "./flow";
 import { wayTo } from "./goal";
 import { choresOf } from "./route";
 import type { Account, AccountData, Chore, GamePack } from "./types";
@@ -26,7 +27,7 @@ const whenOf = (left: number): First["when"] => (left <= DAY ? "day" : left <= 7
 
 /** The one somebody saves for is about to leave. */
 function leaving(pack: GamePack, account: Account, d: AccountData, now: number): First[] {
-  const way = wayTo(pack, account, d, now);
+  const way = wayTo(pack, account, d, now, flowOf(pack, offsetOf(pack, account), d, now).wallet);
   if (!way?.runs || way.until! - now > 7 * DAY || !pack.banners[0]) return [];
   const many = (n: number) => `${n} ${pack.pullWords[n === 1 ? 0 : 1]}`;
   const saved = affordable(pack.banners[0], way.wallet);
@@ -48,12 +49,4 @@ export function firstOf(pack: GamePack, account: Account, d: AccountData, now: n
 }
 
 export const order = (all: First[]) => [...all].sort((a, b) => b.worth - a.worth || a.ends - b.ends || a.name.localeCompare(b.name));
-
-/** The few to begin with. No game takes more than two of the places as long as another one has something. */
-export function top(all: First[], most = 3): First[] {
-  const got: First[] = [];
-  for (const x of order(all)) if (got.length < most && got.filter((y) => y.packId === x.packId).length < 2) got.push(x);
-  for (const x of order(all)) if (got.length < most && !got.includes(x)) got.push(x);
-  return order(got);
-}
 

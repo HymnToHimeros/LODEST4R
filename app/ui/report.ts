@@ -34,7 +34,7 @@ export function reportView(pack: GamePack, account: Account, d: AccountData, now
     who, days,
     rows: r.days.map((x) => row(x, (_, i) => days[i]!.name)),
     rounds: r.rounds.map((x) => row(x, (m) => `Until ${day(m.ends)}`)),
-    verdict: !known ? "Nothing seen yet" : !r.missed ? "Nothing missed" : `${count(r.missed, "thing", "things")} missed`,
+    verdict: !known ? "Nothing seen yet" : !r.missed ? (r.unknown > known ? "Too little seen to tell" : "Nothing missed") : `${count(r.missed, "thing", "things")} missed`,
     more: [
       known ? `${amount(r.done)} of ${amount(known)} that could be checked ${r.done === 1 ? "was" : "were"} done.` : "It fills by itself once a login or listening reads what was done. Turn one on under Connections.",
       worst && worst.n > 1 && `Missed most: ${worst.x.name}.`,

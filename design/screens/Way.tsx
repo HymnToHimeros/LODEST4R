@@ -43,7 +43,7 @@ function Going({ game, w, change }: { game: Game; w: WayView; change: () => void
     <section class={`way-to panel wide is-${w.state}`} style={w.tone && { "--tone": w.tone }}>
       <header>
         <Picture of={w.face} width={124} class="round" />
-        <div><p class="for">Saving for <strong>{w.name}</strong>{w.day && <>, {w.runs ? "here until" : "by"} {w.day}</>}</p><h2>{w.verdict}</h2><p>{w.more}</p></div>
+        <div><p class="way-for">Saving for <strong>{w.name}</strong>{w.day && <>, {w.runs ? "here until" : "by"} {w.day}</>}</p><h2>{w.verdict}</h2><p>{w.more}</p></div>
         <button type="button" class="quiet small" onClick={change}>Somebody else</button>
       </header>
       <figure class="way-bar" aria-label={`${w.saved} saved, ${w.kept - w.saved} keep coming, ${w.all - w.kept} open now, ${w.need} needed`}>
