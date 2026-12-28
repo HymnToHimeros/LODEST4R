@@ -107,7 +107,10 @@ function dotsOf(img: HTMLImageElement, width: number): Dots {
   pen.drawImage(img, 0, 0, width, height);
   return pen.getImageData(0, 0, width, height);
 }
-const loaded = (src: string) => new Promise<HTMLImageElement>((done, failed) => { const i = new Image(); i.onload = () => done(i); i.onerror = () => failed(new Error("no picture")); i.src = src; });
+export const loaded = (src: string) => new Promise<HTMLImageElement>((done, failed) => { const i = new Image(); i.onload = () => done(i); i.onerror = () => failed(new Error("no picture")); i.src = src; });
+
+/** What was found before, without waiting. */
+export const framed = (url: string) => known.get(url);
 
 /** Looked for once for each artwork, then remembered while the window is open. */
 export async function framingOf(url: string, img: HTMLImageElement, portrait?: () => Promise<string>): Promise<Framing> {

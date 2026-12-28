@@ -16,6 +16,8 @@ export function move(change: () => void, from?: Element | null, kind = "") {
     // The new screen is drawn a moment after it was asked for.
     await new Promise((done) => setTimeout(done, 0));
     await new Promise((done) => setTimeout(done, 0));
+    // The large pictures have to be there before the new screen is taken, or they jump in afterwards. Nobody waits long for one.
+    await Promise.race([Promise.allSettled([...document.querySelectorAll<HTMLImageElement>(".art-at img")].map((i) => i.decode())), new Promise((done) => setTimeout(done, 150))]);
     deep--;
     if (from instanceof HTMLElement) from.style.viewTransitionName = "";
   });

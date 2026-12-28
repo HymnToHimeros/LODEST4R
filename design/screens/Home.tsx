@@ -6,7 +6,7 @@ import { FirstHome, openTodos } from "./First";
 import { Icon } from "./Icons";
 import { move } from "./move";
 import { Star } from "./Orbit";
-import { Clock, Cover, Glyph, Scene, useKept } from "./parts";
+import { Clock, Cover, Glyph, Scene, useKept, useWarm } from "./parts";
 import type { AwayView, Energy, Game, GameContent } from "./types";
 
 /** What to spend before a break of so many hours, so that nothing is lost while nobody plays. */
@@ -122,6 +122,7 @@ function NextDay({ all, light, open, children }: { children: ComponentChildren; 
 /** One game in its own light: its clock, and the few things worth knowing before going in. */
 function Rundown({ game: g, games, look, enter, back }: { game: Game; games: Game[]; look: (id: string) => void; enter: (id: string, page?: string) => void; back?: () => void }) {
   const { id, name, short, energies: [energy], pulls, lists, soon, challenges, timers } = g.content;
+  useWarm(g);
   const cover = g.content.covers ? g.content.covers.start : g.content.cover;
   const today = lists.filter((l) => l.daily).flatMap((l) => l.items), open = today.filter((i) => (i.done ?? 0) < (i.times ?? 1));
   const b = pulls?.banners[0], ends = soon?.toSorted((x, y) => x.hours - y.hours)[0], hard = challenges?.find((c) => !c.ticked && c.left && !ends?.what.startsWith(c.name));

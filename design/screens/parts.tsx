@@ -2,8 +2,8 @@ import type { ComponentChildren } from "preact";
 import { useContext, useEffect, useRef, useState } from "preact/hooks";
 import { Icon } from "./Icons";
 import { move } from "./move";
-import { framingOf, type Framing } from "./face";
-import { Picture, PictureLoader } from "./Picture";
+import { framed, framingOf, loaded, type Framing } from "./face";
+import { keyOf, Picture, PictureLoader, remember, type LoadPicture } from "./Picture";
 import type { ArtAt, Energy, Game, Item, Place } from "./types";
 
 const kept = new Map<string, unknown>();
@@ -200,18 +200,41 @@ export function Chips({ label, items, change }: { label: string; items: { id: st
   return <div class="chips many" role="group" aria-label={label}>{items.map((i) => <button key={i.id} type="button" aria-pressed={i.on} onClick={() => change(i.id, !i.on)}>{i.name}</button>)}</div>;
 }
 
+const ART = 800;
 /** Somebody's artwork, large enough to stand on a stage, framed by where the face is. `at` is where the person put it, and then that counts. */
 export function Art({ of, face, at }: { of?: string; face?: string; at?: ArtAt }) {
   const load = useContext(PictureLoader);
-  const [is, frame] = useState<Framing | null>(null);
+  const [is, frame] = useState<Framing | null>(() => (of && framed(of)) || null);
   const style = at ? { "--x": `${at.x}%`, "--y": `${at.y}%`, "--zoom": at.zoom }
     : is ? { "--fx": is.x, "--fy": is.y, "--fw": is.size, "--tall": is.tall, "--cut-top": Number(is.cut.top), "--cut-foot": Number(is.cut.bottom) } : undefined;
   const sides = is && !at ? `${is.cut.left ? "cut-left" : ""} ${is.cut.right ? "cut-right" : ""}` : "";
   return (
     <span class={`art-at ${at ? "placed" : "framed"} ${sides}`} style={style}>
-      <Picture of={of} width={800} height={0} class="art" ready={at || !of ? undefined : async (img) => frame(await framingOf(of, img, face && load ? () => load(face, 96, 96) : undefined))} />
+      <Picture of={of} width={ART} height={0} class="art" ready={at || !of ? undefined : async (img) => frame(await framingOf(of, img, face && load ? () => load(face, 96, 96) : undefined))} />
     </span>
   );
+}
+
+/** Fetches and frames an artwork before anybody opens the page it stands on. */
+async function warm(load: LoadPicture, of: string, face?: string) {
+  if (framed(of)) return;
+  const src = await load(of, ART * 2, 0);
+  await framingOf(of, await loaded(src), face ? () => load(face, 96, 96) : undefined);
+  remember(keyOf(of, ART, 0), src);
+}
+
+/** Gets the large pictures of a game ready while its first page is being looked at, one after the other. */
+export function useWarm(game: Game) {
+  const load = useContext(PictureLoader);
+  const { cover, covers, pulls, roster } = game.content;
+  const all = [covers?.today ?? cover, covers?.pulls, roster?.people[0], ...(pulls?.running?.flatMap((r) => r.prizes) ?? [])].filter((x) => !!x?.art).map((x) => [x!.art!, x!.face] as const);
+  const key = all.map(([art]) => art).join(" ");
+  useEffect(() => {
+    if (!load) return;
+    let here = true;
+    const t = setTimeout(async () => { for (const [art, face] of all) if (here) await warm(load, art, face).catch(() => {}); }, 900);
+    return () => { here = false; clearTimeout(t); };
+  }, [load, key]);
 }
 
 /** Whoever was chosen for this page, standing in the scene on the right. */

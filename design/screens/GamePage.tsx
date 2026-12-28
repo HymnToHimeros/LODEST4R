@@ -4,7 +4,7 @@ import { Bag } from "./Bag";
 import { Explore } from "./Explore";
 import { Icon } from "./Icons";
 import { move } from "./move";
-import { Crumbs, Scene } from "./parts";
+import { Crumbs, Scene, useWarm } from "./parts";
 import { Guide } from "./Guide";
 import { Manager } from "./Helper";
 import { Planner } from "./Planner";
@@ -70,6 +70,7 @@ function World({ game, go, rooms }: { game: Game; go: (page: string) => void; ro
 /** One page of a game. `offer` is shown on top, `map` is a page that lives elsewhere. */
 export function GamePage({ game, page, go, map, offer }: { game: Game; page: string; go: (page: string) => void; map?: () => ComponentChildren; offer?: ComponentChildren }) {
   const Page = PAGES[page as PageId] ?? Today;
+  useWarm(game);
   const world = pagesOf(game).find((p) => p.id === "world")?.rooms;
   if (page === "world" && world) return <div class={`game-page skin-${game.skin.id}`}><World game={game} go={go} rooms={world} /></div>;
   const behind = world?.some((r) => r.id === page);

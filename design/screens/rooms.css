@@ -131,9 +131,8 @@
 
 /* ---- Movement: what stays glides to its new place, the rest fades over ---- */
 .hall > .dial, .halls > .energy:first-child > .dial { view-transition-name: clock; }
-.stage:is(.lobby, .daily) > .art-at > .art { view-transition-name: who; }
+/* The artwork never moves as a piece of its own: it would be drawn above the words for as long as that takes. */
 .pages button[aria-current]::after, .doors button[aria-pressed="true"]::after { view-transition-name: here; } .doors button[aria-pressed="true"]::after { view-transition-name: door; }
-.top { view-transition-name: top; } .app > .rail { view-transition-name: rail; }
 ::view-transition-group(*) { animation-duration: .5s; animation-timing-function: cubic-bezier(.3, .7, .1, 1); }
 /* The new screen comes up over the old one, so it never gets dark in between. */
 ::view-transition-image-pair(root) { isolation: auto; } ::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; }
@@ -265,9 +264,11 @@
 .ahead ol { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 .app .ahead li button { display: grid; justify-items: center; align-content: start; gap: 3px; width: 100%; padding: 4px 6px; border: 0; background: none; color: var(--soft); font-size: 15px; line-height: 1.2; white-space: normal; text-wrap: balance; } .ahead li .glyph { border-radius: 9px; overflow: hidden; } .app .ahead li time { margin-top: 5px; font: 400 22px/1.1 var(--display); color: var(--ink); }
 
-/* From a poster into its game and back: the poster itself grows until it is the window. */
-.stage.lobby { view-transition-name: none; } [data-move^="poster"] .stage.lobby, [data-move="poster-back"] .world.last { view-transition-name: poster; }
-[data-move^="poster"] :is(.lobby .hall > .dial, .stage.lobby > .art-at > .art) { view-transition-name: none; }
+/* From a poster into its game: the poster itself grows until it is the window. On the way back the posters simply come forward again,
+   because a poster blown up to the size of the window is only a blur. */
+[data-move="poster-back"]::view-transition-new(root) { animation: forth .5s cubic-bezier(.3, .6, .2, 1) both; } @keyframes forth { from { opacity: 0; scale: 1.02; } }
+.stage.lobby { view-transition-name: none; } [data-move="poster"] .stage.lobby { view-transition-name: poster; }
+[data-move^="poster"] .lobby .hall > .dial { view-transition-name: none; }
 ::view-transition-group(poster) { animation-duration: .75s; animation-timing-function: cubic-bezier(.5, .05, .15, 1); overflow: hidden; z-index: 2; }
 ::view-transition-image-pair(poster) { isolation: auto; } ::view-transition-old(poster), ::view-transition-new(poster) { height: 100%; width: 100%; object-fit: cover; mix-blend-mode: normal; }
 ::view-transition-old(poster) { animation: stay .7s both; } ::view-transition-new(poster) { animation: come .34s .06s both; }
