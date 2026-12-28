@@ -151,11 +151,17 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
   const events = still(d.about.events).filter((e) => !e.done);
   const left = events.reduce((n, e) => n + (e.pays && e.pays.currency === price?.currency ? e.pays.amount : 0), 0);
   const areas = d.about.areas ?? [];
+  /** Only once something there was marked, because an untouched map says nothing. */
+  const unmarked = (area: string) => {
+    const kinds = Object.values(d.map?.left[area] ?? {});
+    const n = kinds.reduce((sum, [left]) => sum + left, 0);
+    return n > 0 && n < kinds.reduce((sum, [, all]) => sum + all, 0) ? `${amount(n)} left on your map` : "";
+  };
   const backlog = (): GameContent["backlog"] => ({
     pulls: d.about.events && price ? Math.floor(left / price.perPull) : null, what: "left in the events running now", parts: [],
     areas: areas.filter((a) => !areas.some((p) => p.id === a.parent)).sort((a, b) => Number(a.share >= 1) - Number(b.share >= 1) || b.share - a.share).map((a) => {
       const low = areas.filter((x) => x.parent === a.id && x.share < 1).sort((x, y) => x.share - y.share)[0];
-      return { id: a.id, name: a.name, share: a.share, typed: a.typed, note: a.typed ? `${Math.round(a.share * 100)}%, typed in` : a.share >= 1 ? "Finished" : low ? `Least explored: ${low.name}, ${Math.floor(low.share * 100)}%` : "Explored" };
+      return { id: a.id, name: a.name, share: a.share, typed: a.typed, note: [a.typed ? `${Math.round(a.share * 100)}%, typed in` : a.share >= 1 ? "Finished" : low ? `Least explored: ${low.name}, ${Math.floor(low.share * 100)}%` : "Explored", unmarked(a.name)].filter(Boolean).join(". ") };
     }),
     events: events.map((e) => ({ name: e.name, ends: `${duration(e.ends - now)} left`, worth: e.pays ? `${amount(e.pays.amount)} ${pack.currencies.find((c) => c.id === e.pays!.currency)?.name ?? ""}` : "" })),
     ...read("events", "areas"),

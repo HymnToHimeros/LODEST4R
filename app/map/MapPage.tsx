@@ -19,7 +19,7 @@ export function MapPage({ store, state, accountId, source }: { store: Store; sta
   const [lay, setLay] = useState<Lay | null>(null);
   useEffect(() => setLay(null), [sheet]);
   useEffect(() => {
-    const look = new ResizeObserver(() => setSize({ w: frame.current!.clientWidth, h: frame.current!.clientHeight }));
+    const look = new ResizeObserver(() => frame.current && setSize({ w: frame.current.clientWidth, h: frame.current.clientHeight }));
     look.observe(frame.current!);
     return () => look.disconnect();
   }, []);

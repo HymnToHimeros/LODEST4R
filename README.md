@@ -2,7 +2,7 @@
 
 A companion app and overlay for games. It shows stamina, reset timers, checklists and pull odds, either in a normal window or as a thin bar and small cards over the game.
 
-**Where it stands:** the skeleton is built, with two made-up games to try things with. The first three games are designed. Genshin Impact works with everything typed in by hand. Live Resin and the daily check-in through HoYoLAB are built, and version 0.2.0 has been tried on a real PC. Versions 0.3.0 and 0.4.0 add wish history, characters, exploration, events, the endgame, a planner, an artifact checker, three more ways to import, and a connection for other apps. Genshin Impact comes first, then Honkai: Star Rail, Zenless Zone Zero, Wuthering Waves, Arknights: Endfield and Silver Palace.
+**Where it stands:** the skeleton is built, with two made-up games to try things with. The first three games are designed. Genshin Impact works with everything typed in by hand. Live Resin and the daily check-in through HoYoLAB are built, and version 0.2.0 has been tried on a real PC. Versions 0.3.0 and 0.4.0 add wish history, characters, exploration, events, the endgame, a planner, an artifact checker, three more ways to import, an exploration map to lay over the game's own, and a connection for other apps. Genshin Impact comes first, then Honkai: Star Rail, Zenless Zone Zero, Wuthering Waves, Arknights: Endfield and Silver Palace.
 
 ## What is where
 
@@ -34,6 +34,6 @@ Needs Node 22 and Rust. `npm ci`, then `npm test`, `npm run tauri dev`, or `npm 
 
 Inspired by [Astral Relay](https://github.com/Mehdi-n-China/AstralRelay). No code or art is taken from it.
 
-The traffic import was learned from [Irminsul](https://github.com/konkers/irminsul) (MIT, Copyright (c) 2025 Erik Gilling) and uses the same MIT-licensed parts and its published keys. Public profiles come from [Enka.Network](https://enka.network). HoYoLAB request rules follow [genshin.py](https://github.com/thesadru/genshin.py) (MIT). The shared file format is GOOD, from [Genshin Optimizer](https://github.com/frzyc/genshin-optimizer) (MIT).
+The traffic import was learned from [Irminsul](https://github.com/konkers/irminsul) (MIT, Copyright (c) 2025 Erik Gilling) and uses the same MIT-licensed parts and its published keys. Public profiles come from [Enka.Network](https://enka.network). Map pins are fetched from HoYoverse's own interactive map on HoYoLAB. HoYoLAB request rules follow [genshin.py](https://github.com/thesadru/genshin.py) (MIT). The shared file format is GOOD, from [Genshin Optimizer](https://github.com/frzyc/genshin-optimizer) (MIT).
 
 Free, non-commercial and unofficial. The games' names, characters and images belong to their owners: Genshin Impact, Honkai: Star Rail and Zenless Zone Zero to HoYoverse, Wuthering Waves to Kuro Games, Arknights: Endfield to Hypergryph (published worldwide by Gryphline), and Silver Palace to Elementa.
