@@ -132,7 +132,7 @@
 
 /* ---- Movement: what stays glides to its new place, the rest fades over ---- */
 .hall > .dial, .halls > .energy:first-child > .dial { view-transition-name: clock; }
-.stage > .art-at > .art { view-transition-name: who; }
+.stage:is(.lobby, .daily) > .art-at > .art { view-transition-name: who; }
 .pages button[aria-current]::after, .doors button[aria-pressed="true"]::after { view-transition-name: here; } .doors button[aria-pressed="true"]::after { view-transition-name: door; }
 .top { view-transition-name: top; } .app > .rail { view-transition-name: rail; }
 ::view-transition-group(*) { animation-duration: .5s; animation-timing-function: cubic-bezier(.3, .7, .1, 1); }
