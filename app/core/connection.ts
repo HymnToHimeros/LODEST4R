@@ -1,4 +1,4 @@
-import type { About, Bag, GamePack, Goal, Owned, PullRecord } from "./types";
+import type { About, Bag, Earned, GamePack, Goal, Owned, PullRecord } from "./types";
 
 /**
  * A question for a website. The shell adds the login itself, so nothing here ever sees it.
@@ -62,6 +62,8 @@ export interface Reading {
   found?: string[];
   /** What is saved up, by currency. */
   wallet?: Record<string, number>;
+  /** What came in each month, written like 2026-12, as the game's own record has it. */
+  earned?: Record<string, Earned[]>;
   about?: About;
   /** When somebody last played, where the game itself says so. */
   played?: { from: number; to: number; sign: string };

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "endfield",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "name": "Arknights: Endfield",
   "shortName": "Endfield",
   "badge": "EF",
@@ -336,7 +336,7 @@
       }
     },
     {
-      "id": "basic",
+      "id": "basic", "apart": true,
       "name": "Basic",
       "pays": [
         {
@@ -374,7 +374,7 @@
       }
     },
     {
-      "id": "beginner",
+      "id": "beginner", "apart": true,
       "name": "New Horizons",
       "pays": [
         {
@@ -395,7 +395,7 @@
       ]
     },
     {
-      "id": "arsenal",
+      "id": "arsenal", "apart": true,
       "name": "Arsenal",
       "pays": [
         {
@@ -960,5 +960,6 @@
   ],
   "codes": {
     "how": "Only in the game: Settings, Platform & Account, Exchange Code. What it gives comes by mail."
-  }
+  },
+  "time": {"start": 2, "runs": {"sanity": 2}, "items": {"activity": 10, "stock": 3, "routine": 0, "sign-in": 0.5}, "outside": ["sign-in"]}
 }

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "genshin",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "name": "Genshin Impact",
   "shortName": "Genshin",
   "badge": "GI",
@@ -297,7 +297,7 @@
       ]
     },
     {
-      "id": "standard",
+      "id": "standard", "apart": true,
       "name": "Standard",
       "pays": [
         {
@@ -492,6 +492,20 @@
       "instead": "Type the materials you need into the Planner by hand."
     },
     {
+      "id": "hoyolab-diary",
+      "name": "Monthly savings record",
+      "short": "Primogems earned each month and what they came from. Fills in the last months too.",
+      "risk": "medium",
+      "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password. The other HoYoLAB connections use the same sign-in.",
+      "sentTo": "Only HoYoLAB and HoYoverse's own servers (hoyolab.com and mihoyo.com).",
+      "couldGoWrong": "This isn't an official way in, so it can break or ask you to prove you're human. HoYoverse could object to it. Anyone who stole the cookie could use your HoYoLAB account.",
+      "gives": "How much came in each month and from where, for the months HoYoLAB still remembers. LODEST4R keeps them after that. Fates from shops and events are not in it.",
+      "instead": "Type in what you earned each month on the Savings page.",
+      "pages": [
+        "savings"
+      ]
+    },
+    {
       "id": "hoyolab-wishes",
       "name": "Wish history",
       "short": "Every wish of about the last year. Sets your counters and guarantee, and keeps the wishes from then on.",
@@ -670,5 +684,6 @@
         }
       ]
     }
-  }
+  },
+  "time": {"start": 2, "runs": {"resin": 1.5}, "items": {"commissions": 10, "bosses": 3, "reputation": 12, "battle-pass": 0, "abyss": 30, "theater": 30, "starglitter": 1, "check-in": 0.5, "expeditions": 1, "realm": 2, "transformer": 2}, "outside": ["check-in"]}
 }

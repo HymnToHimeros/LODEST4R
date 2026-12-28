@@ -91,6 +91,8 @@ export interface BannerDef {
   pays: { currency: string; perPull: number }[];
   /** A game may count several things at once, each with its own guarantee. */
   counters: CounterDef[];
+  /** Paid with tickets of its own, so it says nothing about what is saved for the others. */
+  apart?: true;
   /** All pulls made on one banner, for what comes after so many of them. Unlike a counter, a prize doesn't set it back. */
   run?: RunDef;
 }
@@ -208,6 +210,20 @@ export interface GamePack {
   codes?: { how: string; page?: string };
   /** Pages only some games have. */
   pages?: PagesDef;
+  /** About how long things take. */
+  time?: TimeDef;
+}
+
+/** Minutes, as a rule of thumb. The person's own pace takes their place once it is known. */
+export interface TimeDef {
+  /** From starting the game until one can play. */
+  start: number;
+  /** One run of the smallest amount a stamina is spent in, by stamina. */
+  runs: Record<string, number>;
+  /** Doing a checklist item once. 0 for what comes about by itself while playing. */
+  items: Record<string, number>;
+  /** Items that don't need the game to run. */
+  outside?: string[];
 }
 
 export interface PagesDef {
@@ -369,6 +385,15 @@ export type Kept = { id: string; name: string } & Record<string, string | number
 /** A sign that somebody played: it happened after `from` and before `to`. Both are the same where the game itself says when. */
 export interface Play { id: number; from: number; to: number; signs: string[]; /** The game wasn't open on this computer in all that time. */ away?: true; /** The game itself says when, so this one is no guess. */ known?: true }
 
+/** What the game's own record says came in. `parts` say from where. `name` if it holds more than the one currency. */
+export interface Earned { currency: string; amount: number; name?: string; parts?: [name: string, amount: number][] }
+export interface LogMonth {
+  read?: Earned[];
+  /** Pulls typed in by hand. They count instead of anything read. */
+  earned?: number;
+  spent?: number;
+}
+
 export interface AccountData {
   /** Pulls by banner, oldest first. */
   pulls: Record<string, PullRecord[]>;
@@ -417,6 +442,10 @@ export interface AccountData {
   walletRead: Record<string, true>;
   /** Savings a connection found, waiting because the person typed something else. */
   walletPending: Record<string, number>;
+  /** What came in and went out, by month, written like 2026-12. */
+  log?: Record<string, LogMonth>;
+  /** What was saved at the end of each day anything changed, by day. */
+  purse?: Record<string, Record<string, number>>;
   /** Marks on the exploration map. Missing until it was used. */
   map?: MapMarks;
   /** Imports waiting for the person to choose, because they typed something else. */
@@ -461,6 +490,54 @@ export interface Settings {
   hotkeys: { deck: string; overlay: string; move: string; map: string; desk: string };
 }
 
+/** One thing to do in the time there is. */
+export interface Chore {
+  /** The same thing has the same id every day. */
+  id: string;
+  packId: string;
+  accountId: string;
+  what: "stamina" | "item" | "event" | "trial" | "codes";
+  name: string;
+  why: string;
+  /** For all of `count` together. */
+  minutes: number;
+  /** The minutes are this person's own, from the times before. */
+  own?: true;
+  count: number;
+  /** How many of the stamina it uses up. */
+  spends?: number;
+  worth: number;
+  /** When the chance is gone. */
+  ends: number;
+  /** Doesn't need the game to run. */
+  outside?: true;
+}
+/** A way through the games that was begun. `at` is the step one is on, since `since`. */
+export interface Route { began: number; minutes: number; steps: (Chore & { done?: "yes" | "left"; took?: number })[]; at: number; since: number; ended?: number }
+
+/** What an account looked like when somebody began to play. */
+export interface Before {
+  stamina: Record<string, StaminaEntry>;
+  wallet: Record<string, number>;
+  owned: { id: string; name: string; level: number; rank: number; gear?: number; skills: number }[];
+  areas: Record<string, number>;
+  trials: { name: string; ends: number; done: number }[];
+  /** Events that were still open. */
+  open: string[];
+  things?: Record<string, number>;
+}
+export interface Gain { kind: "pulls" | "prize" | "spent" | "new" | "level" | "copy" | "gear" | "skill" | "area" | "trial" | "event" | "done" | "money" | "thing"; name: string; n?: number; from?: number; to?: number; sure: Certainty }
+/** One time somebody played. `minutes` is how long the game was in front. */
+export interface Session {
+  id: string; packId: string; accountId: string; from: number; to: number; minutes: number;
+  /** Kept until everything had time to arrive, then `got` takes its place. */
+  was?: Before;
+  got?: Gain[];
+  /** Written down by hand. */
+  typed?: true;
+  note?: string;
+}
+
 export interface AppState {
   schema: 1;
   rev: number;
@@ -476,4 +553,10 @@ export interface AppState {
   settings: Settings;
   /** Reminders already given for what is true right now. */
   told?: string[];
+  /** The way through the games somebody is on. */
+  route?: Route;
+  /** How many minutes things took the last times, newest first, by "game/chore". */
+  pace?: Record<string, number[]>;
+  /** Every time somebody played, oldest first. */
+  journal?: Session[];
 }
