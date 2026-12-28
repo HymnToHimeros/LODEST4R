@@ -27,6 +27,8 @@ const whenOf = (left: number): First["when"] => (left <= DAY ? "day" : left <= 7
 
 /** The one somebody saves for is about to leave. */
 function leaving(pack: GamePack, account: Account, d: AccountData, now: number): First[] {
+  // Most of the time nobody is about to leave, and then nothing has to be worked out.
+  if (!d.aim || !d.about.running?.some((r) => r.ends > now && r.ends - now <= 7 * DAY)) return [];
   const way = wayTo(pack, account, d, now, flowOf(pack, offsetOf(pack, account), d, now).wallet);
   if (!way?.runs || way.until! - now > 7 * DAY || !pack.banners[0]) return [];
   const many = (n: number) => `${n} ${pack.pullWords[n === 1 ? 0 : 1]}`;

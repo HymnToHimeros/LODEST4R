@@ -43,13 +43,14 @@ const TICKED = new Set(["item", "event", "trial"]);
 /** Whatever was just done stays where it was, so nothing jumps and a slip can be taken back. */
 export function useDone(all: Todo[], few?: number) {
   const [held, hold] = useState<Todo[]>([]);
-  const still = (h: Todo) => { const x = all.find((y) => keyOf(y) === keyOf(h)); return !x || x.aside || (x.done ?? 0) > (h.done ?? 0); };
+  const still = (h: Todo) => { const x = all.find((y) => keyOf(y) === keyOf(h)); return !x || x.aside; };
   const done = held.filter(still);
   const open = all.filter((x) => !x.aside && !done.some((h) => keyOf(h) === keyOf(x)));
   const shown = [...(few ? topOf(open, few) : open), ...done].sort((a, b) => b.worth - a.worth || a.until - b.until);
   return { shown, open, isDone: (x: Todo) => done.some((h) => keyOf(h) === keyOf(x)), press: (x: Todo, go: (page: string) => void) => {
     if (done.some((h) => keyOf(h) === keyOf(x))) { hold(held.filter((h) => keyOf(h) !== keyOf(x))); return undo(x); }
-    if (TICKED.has(x.kind)) hold([...held, x]);
+    // One of three isn't done yet.
+    if (TICKED.has(x.kind) && (x.done ?? 0) + 1 >= (x.of ?? 1)) hold([...held, x]);
     finish(x, go);
   } };
 }

@@ -172,9 +172,9 @@ export function wayTo(pack: GamePack, account: Pick<Account, "server">, d: Accou
   const sources = until ? sourcesOf(pack, offset, d, now, until, lying) : [];
   const saved = affordable(first, wallet), kept = have(sources.filter((s) => s.kind !== "once")), sum = have(sources);
 
-  // The first day on which what keeps coming is enough. Two years ahead says nothing any more.
+  // The first day on which what keeps coming is enough. Two years ahead says nothing any more, and nobody has to know if the day is made.
   let when: number | undefined;
-  if (saved < need) {
+  if (saved < need && (!until || sum < need)) {
     const enough = (days: number) => have(sourcesOf(pack, offset, d, now, now + days * DAY, lying)) >= need;
     if (enough(730)) { let low = 0, high = 730; while (high - low > 1) { const mid = (low + high) >> 1; if (enough(mid)) high = mid; else low = mid; } when = now + high * DAY; }
   }

@@ -98,7 +98,7 @@ function NextDay({ all, light, open, children }: { children: ComponentChildren; 
   const spot = (i: number) => ((i + 0.5) / all.length) * 100;
   return (
     <section class="ahead">
-      <header><h2>The next day</h2>{children}</header>
+      <header><h2>{all.length ? "The next day" : "To begin with"}</h2>{children}</header>
       {all.length > 0 && <div class="sky">
         <svg viewBox="0 0 100 78" preserveAspectRatio="none" aria-hidden="true">
           <path class="way" pathLength="1" d={`M2 34Q50 -18 98 34`} />
