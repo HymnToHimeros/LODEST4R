@@ -1,3 +1,4 @@
+import "./own.css";
 import { useState } from "preact/hooks";
 import { Head, TypeIn, type PageProps } from "./parts";
 import { Picture } from "./Picture";
@@ -12,7 +13,7 @@ export function Needs({ game, group }: { game: Game; group: Group }) {
     <ul class="needs">
       {group.items.map((n) => (
         <li key={n.id}>
-          <Picture of={n.pic} width={52} class="tile" />
+          {n.pic ? <Picture of={n.pic} width={52} class="tile" /> : <span class="picture tile plain"><game.skin.Mark /></span>}
           <p><strong>{n.name}</strong><small>{n.note}</small></p>
           {n.typed ? <button type="button" class="quiet small" aria-label={`Got some ${n.name}, ${n.left} left`} onClick={() => count(counting === n.id ? "" : n.id)}>{n.left}</button> : <b>{n.left.toLocaleString("en-GB")}</b>}
           {counting === n.id && <TypeIn label="How many did you get?" max={99999} set={(x) => game.act.gotNeed(n.id, x)} close={() => count("")} />}

@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
 import { Chips, Form, Head, Panel, Sure, useKept, type PageProps } from "./parts";
+import "./own.css";
 import { Picture } from "./Picture";
 import type { Game, Person } from "./types";
 
@@ -55,6 +56,12 @@ export function Roster({ game, offer }: PageProps) {
   );
 }
 
+/** A picture, or the skin's own sign for that place while there is none. */
+function Tile({ game, of, sign, width }: { game: Game; of?: string; sign: string; width: number }) {
+  const { Sign } = game.skin;
+  return !of && Sign ? <span class="picture tile"><Sign of={sign} /></span> : <Picture of={of} width={width} class="tile" />;
+}
+
 function Sheet({ game, p, back }: { game: Game; p: Person; back: () => void }) {
   const r = game.content.roster!;
   const { Sign } = game.skin;
@@ -72,14 +79,27 @@ function Sheet({ game, p, back }: { game: Game; p: Person; back: () => void }) {
         </div>
       </header>
       <div class="panels">
-        {p.gear && <Panel title={r.gear}><div class="thing"><Picture of={p.gear.pic} width={84} class="tile" /><p><strong>{p.gear.name}</strong><small>{p.gear.note}</small></p></div></Panel>}
+        {p.gear && <Panel title={r.gear}><div class="thing"><Tile game={game} of={p.gear.pic} sign={r.gear} width={84} /><p><strong>{p.gear.name}</strong><small>{p.gear.note}</small></p></div></Panel>}
         {p.skills.length > 0 && <Panel title={r.skills}><ul class="talents">{p.skills.map((s) => <li key={s.name}>{s.pic && <Picture of={s.pic} width={44} class="round" />}<b>{s.level}</b><small>{s.name}</small></li>)}</ul></Panel>}
+        {p.kit && (
+          <Panel title={p.kit.name} side={p.kit.side} wide>
+            <ul class="kit">
+              {p.kit.slots.map((s) => (
+                <li key={s.slot} class={s.have ? "" : "missing"}>
+                  <Tile game={game} of={s.pic} sign={s.slot} width={84} />
+                  <p><small>{s.slot}</small><strong>{s.name}</strong><small>{s.note}</small></p>
+                </li>
+              ))}
+            </ul>
+            {p.kit.note && <p class="note">{p.kit.note}</p>}
+          </Panel>
+        )}
         {p.pieces.length > 0 && (
           <Panel title={r.pieces} side={p.sets.join(", ")} wide>
             <ul class="pieces">
               {p.pieces.map((x) => (
                 <li key={x.slot}>
-                  <Picture of={x.pic} width={64} class="tile" />
+                  <Tile game={game} of={x.pic} sign={x.slot} width={64} />
                   <div><small>{x.slot}, +{x.level}</small><strong>{x.main}</strong></div>
                   <ul>{x.subs.map((s) => <li key={s}>{s}</li>)}</ul>
                   {x.score && <b class="score">{x.score}</b>}

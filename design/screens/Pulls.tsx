@@ -1,8 +1,9 @@
 import { useState } from "preact/hooks";
 import { Head, Line, Panel, Sure, Toggle, TypeIn, useKept, type PageProps } from "./parts";
+import "./own.css";
 import { Leaks } from "./Leaks";
 import { Picture } from "./Picture";
-import type { Banner, Game, Saving } from "./types";
+import type { Banner, Count, Game, Saving } from "./types";
 
 export function Pity({ game, banner: b }: { game: Game; banner: Banner }) {
   return <Line game={game} at={b.since / b.hard} soft={b.soft === undefined ? undefined : b.soft / b.hard} />;
@@ -16,7 +17,7 @@ export function Pulls({ game, offer }: PageProps) {
   if (!p || !b) return null;
   return (
     <>
-      <Head title={p.many} tabs={[["now", "Counter"], ["past", "History"], ["save", "Saving"], ["next", "Coming up"]]} at={view} go={show} />
+      <Head title={p.title ?? p.many} tabs={[["now", "Counter"], ["past", "History"], ["save", "Saving"], ["next", "Coming up"]]} at={view} go={show} />
       {view !== "next" && offer}
       {view !== "next" && p.banners.length > 1 && (
         <div class="chips" role="group" aria-label="Banner">
@@ -106,15 +107,38 @@ function Later({ game, b, s }: { game: Game; b: Banner; s: Saving }) {
 
 const word = (p: { one: string; many: string }, n: number) => (n === 1 ? p.one : p.many).toLowerCase();
 
+const Gifts = ({ items }: { items: (Count & { got?: boolean })[] }) => (
+  <ul class="gifts">
+    {items.map((g) => (
+      <li key={g.id} class={g.got ? "got" : ""}>
+        <b>{g.got ? "Yours" : <>{g.at}<span>/{g.of}</span></>}</b>
+        <span class="track" style={{ "--at": g.got ? 1 : g.at / g.of }} />
+        <strong>{g.name}</strong><small>{g.note}</small>
+      </li>
+    ))}
+  </ul>
+);
+
 function Counter({ game, b }: { game: Game; b: Banner }) {
   const { act, content } = game;
   const [asking, ask] = useState<"" | "type" | "which">("");
   const got = (featured: boolean) => { ask(""); act.gotOne(b.id, featured); };
   return (
     <section class="panel wide pity">
-      <p class="huge">{b.since}<span>{word(content.pulls!, b.since)} since the last {b.prize}</span></p>
-      <Pity game={game} banner={b} />
-      <p class="scale">{b.soft !== undefined && `Better odds from about ${b.soft}, `}certain at {b.hard}</p>
+      <div class={b.also ? "counts" : undefined}>
+        <div>
+          <p class="huge">{b.since}<span>{word(content.pulls!, b.since)} since the last {b.prize}</span></p>
+          <Pity game={game} banner={b} />
+          <p class="scale">{b.soft !== undefined && `Better odds from about ${b.soft}, `}certain at {b.hard}</p>
+        </div>
+        {b.also?.map((c) => (
+          <div key={c.id}>
+            <p class="huge">{c.at}<span>{c.name}</span></p>
+            <Line game={game} at={c.at / c.of} />
+            <p class="scale">{c.note}</p>
+          </div>
+        ))}
+      </div>
       {b.other && (
         <div class="ask">
           <p>Your history says <strong>{b.other.since}</strong>{b.other.sure !== undefined && `, and the next one ${b.other.sure ? "is" : "isn't"} guaranteed`}. You typed something else, so nothing was replaced.</p>
@@ -139,6 +163,7 @@ function Counter({ game, b }: { game: Game; b: Banner }) {
       )}
       {asking === "type" && <TypeIn label={`${content.pulls!.many} since the last one`} max={b.hard - 1} set={(n) => act.setPity(b.id, n)} close={() => ask("")} />}
       {b.sure !== undefined && <Toggle id={`sure-${b.id}`} label={`The next one is guaranteed to be ${b.featured}`} on={b.sure} change={(on) => act.setSure(b.id, on)} />}
+      {b.gifts && <Gifts items={b.gifts} />}
       {b.note && <p class="note">{b.note}</p>}
     </section>
   );
