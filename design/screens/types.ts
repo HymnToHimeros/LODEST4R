@@ -384,7 +384,7 @@ export interface GameContent {
     parts: { name: string; pulls: number }[];
     /** At least this much still lies around, by the marks on the map. */
     chests?: { pulls: number; worth: string; best: { name: string; worth: string }[] };
-    areas: { id?: string; name: string; share: number; note?: string; pulls?: number; typed?: boolean }[];
+    areas: { id?: string; name: string; share: number; note?: string; pulls?: number; typed?: boolean; /** Every part of it is finished too. */ full?: boolean; /** Stands in the dial where a percentage would mislead. */ tally?: [done: number, of: number]; parts?: { name: string; share?: number; note: string }[] }[];
     events: { name: string; ends: string; pulls?: number; worth?: string }[];
     read?: string;
   };

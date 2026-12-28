@@ -307,7 +307,7 @@ describe("HoYoLAB", () => {
     expect(c.roster!.people[0]).toMatchObject({ rank: "C2", kind: "Pyro, Polearm", sets: ["2 of Fine Set"], skills: [{ name: "Poke", level: 9 }], gear: { name: "Long Spear" } });
     expect(c.roster!.people[0]!.pieces[0]).toMatchObject({ main: "ATK 311", subs: ["CRIT Rate 10.5%"] });
     // A typed area stays as typed.
-    expect(c.backlog!.areas).toMatchObject([{ name: "Big place", share: 0.905, note: "Least explored: Small place, 40%" }, { name: "done place", share: 0.5, typed: true }]);
+    expect(c.backlog!.areas).toMatchObject([{ name: "done place", share: 0.5, typed: true }, { name: "Big place", share: 0.905, note: "Least explored: Small place, 40%" }]);
     expect(c.backlog).toMatchObject({ pulls: 2, events: [{ name: "Fair", worth: "420 Primogems" }] });
     expect(c.challenges!.find((x) => x.name === "Abyss")).toMatchObject({ done: 33, of: 36 });
     expect(c.pulls!.running).toMatchObject([{ prizes: [{ name: "New Star" }] }]);

@@ -6,22 +6,23 @@ import { MapView, type Phase } from "../../design/map/MapView";
 import type { Following, Lay, Sheet } from "../../design/map/types";
 import type { Store } from "../core/host";
 import type { AppState } from "../core/types";
+import type { Region } from "../core/explored";
 import { groundOf } from "./ground";
 import { follow, hold, mouse, useWatching } from "./look";
 import { middle } from "./place";
 import { autosOf, type MapSource } from "./source";
 import { useMap, useSheets } from "./useMap";
 
-interface Props { store: Store; state: AppState; accountId: string; source: MapSource; close: () => void }
+interface Props { store: Store; state: AppState; accountId: string; source: MapSource; /** The regions of the game, as its file gives them. */ regions?: Region[]; close: () => void }
 
 /** The layer over the running game. The game's own map is underneath. */
 export function MapOver(p: Props) {
-  const { sheets, sheet, setSheet, problem, retry } = useSheets(p.store, p.state, p.accountId, p.source);
-  return sheets && sheet ? <Over key={sheet} {...p} sheets={sheets} sheet={sheet} setSheet={setSheet} /> : <Waiting problem={problem} retry={retry} close={p.close} />;
+  const { sheets, sheet, setSheet, fresh, problem, retry } = useSheets(p.store, p.state, p.accountId, p.source);
+  return sheets && sheet ? <Over key={sheet} {...p} sheets={sheets} sheet={sheet} setSheet={setSheet} fresh={fresh} /> : <Waiting problem={problem} retry={retry} close={p.close} />;
 }
 
-function Over({ store, state, accountId, source, close, sheets, sheet, setSheet }: Props & { sheets: Sheet[]; sheet: string; setSheet: (id: string) => void }) {
-  const map = useMap(store, state, accountId, source, sheets, sheet);
+function Over({ store, state, accountId, source, regions, close, sheets, sheet, setSheet, fresh }: Props & { fresh: boolean; sheets: Sheet[]; sheet: string; setSheet: (id: string) => void }) {
+  const map = useMap(store, state, accountId, source, sheets, sheet, regions);
   const { data, marks, change } = map;
   const [phase, setPhase] = useState<Phase>("ready");
   const at = useMemo(() => data && live(marks.lay[sheet] ?? middle(data, innerWidth, innerHeight, map.own)), [data, sheet]);
@@ -65,7 +66,7 @@ function Over({ store, state, accountId, source, close, sheets, sheet, setSheet 
   return (
     <>
       <MapView key={sheet} over content={map.content} act={map.act} live={at} close={close} shortcut={state.settings.hotkeys.map}
-        sheets={sheets} sheet={sheet} setSheet={setSheet} words={source.words} more={map.more} picture={map.picture} canType={false} watch={step} ground={ground}
+        sheets={sheets} sheet={sheet} setSheet={setSheet} choose={fresh} words={source.words} more={map.more} picture={map.picture} canType={false} watch={step} ground={ground}
         autos={autosOf(look)} following={follows ? how : undefined} watching={watching} ask={ask} mouse={mouse} hold={hold} />
       {trouble && follows && <p class="map-trouble" role="status">{trouble}</p>}
     </>

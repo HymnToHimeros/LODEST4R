@@ -128,7 +128,7 @@ export function App({ store, host }: { store: Store; host: Host }) {
         {parts && at.page === "connections" && <Connections key={parts.account.id} {...parts} />}
         {game && parts && !own && (
           <GamePage key={`${game.account.id} ${jump}`} game={game} page={at.page} go={(page) => go({ game: game.pack.id, page })}
-            map={source && (() => <MapPage store={store} state={state} accountId={game.account.id} source={source} />)}
+            map={source && (() => <MapPage store={store} state={state} accountId={game.account.id} source={source} regions={game.pack.collection?.regions} />)}
             offer={<Offer page={at.page} all={() => go({ game: game.pack.id, page: "connections" })} {...parts} />} />
         )}
         {at.page === "home" && (games.length ? (

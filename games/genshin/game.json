@@ -424,6 +424,18 @@
         ]
       }
     ],
+    "regions": [
+      {"name": "Mondstadt", "alone": [{"name": "Dragonspine"}, {"name": "Windrest Peak", "also": ["Dornman Port"]}]},
+      {"name": "Liyue", "alone": [{"name": "The Chasm"}, {"name": "The Chasm: Underground Mines"}, {"name": "Chenyu Vale: Upper Vale"}, {"name": "Chenyu Vale: Southern Mountain"}, {"name": "Mt. Laixin"}]},
+      {"name": "Inazuma", "alone": [{"name": "Enkanomiya"}]},
+      {"name": "Sumeru"},
+      {"name": "Fontaine", "alone": [{"name": "Sea of Bygone Eras"}]},
+      {"name": "Natlan", "alone": [{"name": "Easybreeze Holiday Resort"}, {"name": "Ancient Sacred Mountain"}]},
+      {"name": "Nod-Krai", "alone": [{"name": "Dunanna Pit"}, {"name": "Ashveil Peak"}, {"name": "Wavechaser Plain"}, {"name": "Voidsea Outlook"}]},
+      {"name": "Snezhnaya", "alone": [{"name": "Novokitezhgrad"}, {"name": "Wingspan Peak"}]},
+      {"name": "Temple of Space"},
+      {"name": "Frost Moon"}
+    ],
     "finds": {
       "Common Chest": 2,
       "Exquisite Chest": 5,

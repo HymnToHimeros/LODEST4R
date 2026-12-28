@@ -1,6 +1,8 @@
 //! The see-through window that lies over the game.
 //! Windows likes to give every window a title bar and a place in the taskbar. This takes both away for good.
 
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+
 use tauri::{AppHandle, Manager, WebviewWindow};
 
 use crate::front::Rect;
@@ -9,6 +11,7 @@ pub const LABEL: &str = "overlay";
 
 /// Puts the overlay over `at`, or takes it off the screen. `clicks` decides whether it catches the mouse.
 pub fn place(app: &AppHandle, at: Option<Rect>, clicks: bool) {
+    HELD.store(clicks, Relaxed);
     let Some(w) = app.get_webview_window(LABEL) else { return };
     // Window changes belong on the thread that owns the window.
     let _ = app.run_on_main_thread(move || imp::place(&w, at, clicks));
@@ -18,8 +21,12 @@ pub fn prepare(w: &WebviewWindow) {
     imp::prepare(w);
 }
 
+/// Whether the overlay has the mouse right now.
+static HELD: AtomicBool = AtomicBool::new(false);
+
 /// Only changes who gets the mouse. Much lighter than placing the window again.
 pub fn hold(app: &AppHandle, on: bool) {
+    HELD.store(on, Relaxed);
     let Some(w) = app.get_webview_window(LABEL) else { return };
     let _ = app.run_on_main_thread(move || imp::hold(&w, on));
 }
@@ -27,6 +34,11 @@ pub fn hold(app: &AppHandle, on: bool) {
 /// Where the mouse is on the screen.
 pub fn mouse() -> Option<(i32, i32)> {
     imp::mouse()
+}
+
+/// Whether the main mouse button is down, and not on something of ours. Reads the mouse, never the game.
+pub fn pulling() -> bool {
+    !HELD.load(Relaxed) && imp::button()
 }
 
 /// Leaves the overlay out of every picture of the screen. The person still sees it.
@@ -113,6 +125,12 @@ mod imp {
         unsafe { GetCursorPos(&mut p) }.ok().map(|()| (p.x, p.y))
     }
 
+    pub fn button() -> bool {
+        use windows::Win32::UI::{Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_RBUTTON}, WindowsAndMessaging::{GetSystemMetrics, SM_SWAPBUTTON}};
+        // SAFETY: only reads whether a button is down.
+        unsafe { GetAsyncKeyState(i32::from(if GetSystemMetrics(SM_SWAPBUTTON) != 0 { VK_RBUTTON } else { VK_LBUTTON }.0)) < 0 }
+    }
+
     pub fn place(w: &WebviewWindow, at: Option<Rect>, clicks: bool) {
         let Ok(h) = w.hwnd() else { return };
         // SAFETY: plain window calls on our own window, on its own thread.
@@ -142,6 +160,9 @@ mod imp {
     pub fn hold(_: &WebviewWindow, _: bool) {}
     pub fn mouse() -> Option<(i32, i32)> {
         None
+    }
+    pub fn button() -> bool {
+        false
     }
     pub fn place(_: &WebviewWindow, _: Option<Rect>, _: bool) {}
 }

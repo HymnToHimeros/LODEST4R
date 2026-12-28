@@ -1,6 +1,7 @@
 //! Extras that look at the screen. Everything that does so is in this folder, and nothing here runs until it is switched on.
 //! It looks at the picture on the screen, only while a game is in front, and never at the game's program.
 
+mod drag;
 mod find;
 mod screen;
 
@@ -13,6 +14,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::{front::Rect, kept, overlay, store, Shell};
+use drag::Drag;
 use find::{Gray, Lay, Map};
 
 #[derive(Default)]
@@ -119,12 +121,20 @@ fn apart(a: &Gray, b: &Gray) -> f32 {
 }
 
 /// The middle of the screen is enough to keep up, and much quicker to look at than all of it.
-fn middle(r: Rect) -> (Rect, f32, f32) {
-    const PART: f32 = 0.66;
-    let (width, height) = ((r.width as f32 * PART) as u32, (r.height as f32 * PART) as u32);
+fn middle(r: Rect, share: f32) -> (Rect, f32, f32) {
+    let (width, height) = ((r.width as f32 * share) as u32, (r.height as f32 * share) as u32);
     let (dx, dy) = ((r.width - width) as i32 / 2, (r.height - height) as i32 / 2);
     (Rect { x: r.x + dx, y: r.y + dy, width, height }, dx as f32, dy as f32)
 }
+
+/// Small enough to look at all the time.
+fn piece_of(r: Rect) -> Rect {
+    let (width, height) = (r.width.min(260), r.height.min(180));
+    Rect { x: r.x + (r.width - width) as i32 / 2, y: r.y + (r.height - height) as i32 / 2, width, height }
+}
+
+/// Between two pictures while the map moves.
+const BUSY: Duration = Duration::from_millis(25);
 
 /// Keeps the pins on the game's map while it is dragged and zoomed. Only while the map layer is open.
 #[tauri::command]
@@ -134,53 +144,105 @@ pub fn look_follow(app: AppHandle, on: bool, was: Option<Lay>, part: Part, small
     if !on {
         return;
     }
+    let drag = Arc::new(Mutex::new(Drag::default()));
+    // The pins follow the mouse by themselves. This only adds a few numbers, so it can be quick.
+    let (app2, drag2) = (app.clone(), drag.clone());
+    std::thread::spawn(move || {
+        let mut told: Option<Lay> = None;
+        while app2.state::<Looking>().follow.load(Relaxed) == me {
+            let now = {
+                let mut d = drag2.lock().unwrap();
+                if let Some(at) = overlay::mouse() {
+                    d.pull(at, overlay::pulling());
+                }
+                d.now()
+            };
+            if now != told {
+                told = now;
+                if now.is_some() {
+                    let _ = app2.emit_to(overlay::LABEL, "map-follows", Follows { lay: now, how: "on" });
+                }
+            }
+            std::thread::sleep(Duration::from_millis(if now.is_some() { 8 } else { 60 }));
+        }
+    });
     std::thread::spawn(move || {
         screen::step_back();
         let shows = move |x: f32, y: f32| x > part.left && x < part.right && y > part.top && y < part.bottom;
         let all = |_: f32, _: f32| true;
         let stopped = || app.state::<Looking>().follow.load(Relaxed) != me;
         let mut said = "";
-        let mut tell = |lay: Option<Lay>, how: &'static str| {
-            if lay.is_some() || how != said {
+        let mut tell = |how: &'static str| {
+            if how != said {
                 said = how;
-                let _ = app.emit_to(overlay::LABEL, "map-follows", Follows { lay, how });
+                // Where it is comes from the mouse's side.
+                if how != "on" {
+                    let _ = app.emit_to(overlay::LABEL, "map-follows", Follows { lay: None, how });
+                }
             }
         };
         let mut last = was;
         let mut size = was.map(|l| l.s);
-        let mut on_it = false;
+        // Some places have too little in the small part. Then a larger one is taken until the map is zoomed.
+        let mut wide: Option<f32> = None;
         let (mut still, mut missed) = (0u32, 0u32);
+        // The middle of the screen when the map was last found there without having moved.
+        let mut same: Option<(Gray, Instant)> = None;
         // The last picture in which no map was found, and when that was.
         let mut empty: Option<(Gray, Instant)> = None;
         let mut wait = Duration::ZERO;
         loop {
-            std::thread::sleep(wait);
+            // A drag that begins ends the rest.
+            let until = Instant::now() + wait;
+            while Instant::now() < until && !(last.is_some() && wait > BUSY && overlay::pulling()) {
+                std::thread::sleep(until.saturating_duration_since(Instant::now()).min(Duration::from_millis(10)));
+            }
             if stopped() {
                 return;
             }
             wait = Duration::from_millis(300);
             let (Some(map), Some(r)) = (map_of(&app), front(&app)) else { continue };
             if let Some(l) = last {
-                let (part, dx, dy) = middle(r);
+                // As long as a small piece in the middle looks the same, the map hasn't moved, and nothing needs comparing.
+                let pulling = overlay::pulling();
+                let piece = if still > 0 && !pulling { screen::take(piece_of(r)).map(|p| p.gray()) } else { None };
+                if let (Some(now), Some((before, at))) = (&piece, &same) {
+                    if at.elapsed() < Duration::from_millis(500) && before.px.len() == now.px.len() && apart(before, now) < 1.5 {
+                        wait = Duration::from_millis(60);
+                        continue;
+                    }
+                }
+                let l = drag.lock().unwrap().now().unwrap_or(l);
+                let big = missed > 0 || wide.is_some_and(|s| (s / l.s - 1.0).abs() < 0.1);
+                let (part, dx, dy) = middle(r, if big { 0.66 } else { 0.45 });
+                let pulled = drag.lock().unwrap().pulled();
                 let Some(g) = screen::take(part).map(|p| p.gray()) else { continue };
                 let here = Lay { x: l.x - dx, y: l.y - dy, ..l };
                 let good = |f: &find::Found| f.sure > 1.0;
-                let found = map.near(&g, &all, here, &[1.0], 0.12).filter(good)
+                // The size stays the same while it is dragged, so then the quick way is enough.
+                let found = (if pulling { map.step(&g, &all, here, 0.12).filter(good) } else { None })
+                    .or_else(|| map.near(&g, &all, here, &[1.0], 0.12).filter(good))
                     .or_else(|| map.near(&g, &all, here, &[0.88, 0.94, 1.0, 1.06, 1.13], 0.4).filter(good))
                     .or_else(|| map.near(&g, &all, here, &[0.7, 0.78, 1.25, 1.4], 0.3).filter(good));
                 if let Some(f) = found {
                     let lay = Lay { x: f.lay.x + dx, y: f.lay.y + dy, ..f.lay };
                     // What the corners of the screen would move by.
                     let moved = [0.0, r.width as f32].iter().flat_map(|x| [0.0, r.height as f32].map(|y| (((x - l.x) / l.s * lay.s + lay.x - x).abs()).max(((y - l.y) / l.s * lay.s + lay.y - y).abs()))).fold(0.0, f32::max);
+                    if big {
+                        wide = Some(lay.s);
+                    }
                     missed = 0;
+                    same = piece.map(|p| (p, Instant::now()));
                     still = if moved < 1.5 { still + 1 } else { 0 };
-                    if moved >= 1.5 || !on_it {
+                    let mut d = drag.lock().unwrap();
+                    if moved >= 1.5 || d.now().is_none() {
                         last = Some(lay);
                         size = Some(lay.s);
-                        on_it = true;
-                        tell(last, "on");
+                        d.saw(lay, pulled);
                     }
-                    wait = Duration::from_millis(if still > 40 { 90 } else { 8 });
+                    tell("on");
+                    // The game needs its power more than the pins do.
+                    wait = BUSY;
                     continue;
                 }
                 // The map fades for a moment when it closes or changes.
@@ -190,7 +252,7 @@ pub fn look_follow(app: AppHandle, on: bool, was: Option<Lay>, part: Part, small
                     continue;
                 }
                 last = None;
-                on_it = false;
+                drag.lock().unwrap().lost();
                 missed = 0;
             }
             // Looking everywhere is a lot of work, so not while the picture moves: then it is the game, or the map is being dragged.
@@ -200,13 +262,13 @@ pub fn look_follow(app: AppHandle, on: bool, was: Option<Lay>, part: Part, small
             let Some(g) = glance() else { continue };
             let now = g.sized(96, 54);
             if apart(&first, &now) > 1.6 {
-                tell(None, "waiting");
+                tell("waiting");
                 continue;
             }
             if empty.as_ref().is_some_and(|(e, at)| apart(e, &now) < 6.0 && at.elapsed() < Duration::from_secs(12)) {
                 continue;
             }
-            tell(None, "looking");
+            tell("looking");
             let h = r.height as f32;
             match map.search(&g, &shows, smallest * h, largest * h, size, screen::step_back, &stopped).filter(find::Found::is_it) {
                 Some(f) => {
@@ -217,7 +279,7 @@ pub fn look_follow(app: AppHandle, on: bool, was: Option<Lay>, part: Part, small
                 }
                 None => {
                     empty = Some((now, Instant::now()));
-                    tell(None, "waiting");
+                    tell("waiting");
                 }
             }
         }

@@ -2,13 +2,15 @@ import type { ComponentChildren } from "preact";
 import { memo } from "preact/compat";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { Live } from "./live";
+import { Chunks } from "./chunks";
 import { fullName, isDone, marker } from "./marks";
 import { Grid, Painter, under, type Scene } from "./pins";
 import { slide, stretch, toMap, toScreen, zoom } from "./sheet";
 import type { Area, Auto, Following, Kind, Lay, MapActions, MapContent, Mark, More, Place, Sheet, Spot, Watching, Words } from "./types";
 
 export type Phase = "ready" | "lining" | "placing";
-export type DrawGround = (g: CanvasRenderingContext2D, lay: Lay, w: number, h: number, dots: number) => void;
+/** Says whether a part of the picture is still on its way. */
+export type DrawGround = (g: OffscreenCanvasRenderingContext2D, lay: Lay, w: number, h: number, dots: number) => boolean;
 interface Props {
   content: MapContent;
   act: MapActions;
@@ -33,6 +35,8 @@ interface Props {
   autos?: Auto[];
   /** Over the game: how following is doing. Left out when it is off. */
   following?: Following;
+  /** No map was ever picked, so the list opens by itself where there are many. */
+  choose?: boolean;
   /** What "Mark what I open" last did. */
   watching?: Watching;
   /** The person hasn't said yet how the pins should find their map. */
@@ -65,16 +69,16 @@ function usePicture(url: string | undefined, load: Load) {
   return src;
 }
 
-const FLOATS = ".map-bar, .map-floors, .map-card, .map-panel, .map-note, .map-size";
+const FLOATS = ".map-name, .map-bar, .map-floors, .map-card, .map-panel, .map-note, .map-size";
 
-export function MapView({ content: c, act, live, over, close, shortcut, sheets, sheet, setSheet, words, more, picture, canType = true, watch, autos = [], following, watching, ask, mouse, hold, ground }: Props) {
+export function MapView({ content: c, act, live, over, close, choose, shortcut, sheets, sheet, setSheet, words, more, picture, canType = true, watch, autos = [], following, watching, ask, mouse, hold, ground }: Props) {
   const w = { ...PLAIN, ...words };
   const root = useRef<HTMLDivElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const sheetEl = useRef<HTMLDivElement>(null);
   const tip = useRef<HTMLParagraphElement>(null);
   const [phase, setPhase] = useState<Phase>("ready");
   const [picked, pick] = useState<string[]>([]);
-  const [panel, setPanel] = useState<"" | "show" | "areas" | "auto">("");
+  const [panel, setPanel] = useState<"" | "show" | "areas" | "auto" | "maps">(choose && sheets && sheets.length > 12 ? "maps" : "");
   const [fresh, setFresh] = useState<Spot | null>(null);
   const [held, setHeld] = useState<string | null>(null);
   useEffect(() => watch?.(phase), [phase]);
@@ -96,40 +100,43 @@ export function MapView({ content: c, act, live, over, close, shortcut, sheets, 
     return { left, want };
   }, [wanted, mark]);
 
-  const scene: Scene = { grid, mark, kind, picked: useMemo(() => new Set(picked), [picked]), lining, held };
+  // The same object as long as nothing on the map looks different, because a new one means painting everything again.
+  const scene = useMemo<Scene>(() => ({ grid, mark, kind: (id) => kinds.get(id), picked: new Set(picked), lining, held }), [grid, mark, kinds, picked, lining, held]);
   const now = useRef(scene);
   now.current = scene;
 
-  // Drawn once per frame at most, straight from where the sheet lies, without going through the screens.
+  // Moved once per frame at most, straight from where the sheet lies, without going through the screens.
   const again = useRef(() => {});
   useLayoutEffect(() => {
-    const el = canvas.current!;
-    const g = el.getContext("2d")!;
+    const [el, view] = [sheetEl.current!, root.current!];
     let due = 0;
-    const paint = () => {
+    let slow: ReturnType<typeof setTimeout> | undefined;
+    let [w, h] = [view.clientWidth, view.clientHeight];
+    const step = () => {
       due = 0;
-      const dots = devicePixelRatio;
-      const [w, h] = [root.current!.clientWidth, root.current!.clientHeight];
-      const [wide, high] = [Math.round(w * dots), Math.round(h * dots)];
-      if (el.width !== wide || el.height !== high) { el.width = wide; el.height = high; }
-      g.clearRect(0, 0, wide, high);
       const l = live.now();
-      if (!over || now.current.lining) land?.(g, l, w, h, dots);
-      pins.draw(g, l, w, h, dots, now.current);
       // Read by the checks, which can't see into a drawing.
       el.dataset.lay = `${l.s} ${l.x} ${l.y}`;
+      if (chunks.frame(l, w, h, devicePixelRatio, now.current)) soon();
     };
-    const soon = () => { due ||= requestAnimationFrame(paint); };
-    const pins = new Painter(root.current!, picture, soon);
-    const land = ground?.(soon);
+    const soon = () => { due ||= requestAnimationFrame(step); };
+    // Pictures arrive by the dozen, so they are waited for a moment and painted together.
+    const arrived = (all: boolean) => { slow ??= setTimeout(() => { slow = undefined; chunks.arrived(all); soon(); }, all ? 30 : 90); };
+    const pins = new Painter(view, picture, () => arrived(true));
+    const land = ground?.(() => arrived(false));
+    const chunks = new Chunks(el, (g, l, side, dots) => {
+      const lacks = (!over || now.current.lining) && land ? land(g, l, side, side, dots) : false;
+      pins.draw(g, l, side, side, dots, now.current);
+      return lacks;
+    });
     again.current = soon;
     const off = live.watch(soon);
-    const size = new ResizeObserver(soon);
-    size.observe(root.current!);
+    const size = new ResizeObserver(() => { [w, h] = [view.clientWidth, view.clientHeight]; soon(); });
+    size.observe(view);
     soon();
-    return () => { off(); size.disconnect(); cancelAnimationFrame(due); };
+    return () => { off(); size.disconnect(); cancelAnimationFrame(due); clearTimeout(slow); chunks.clear(); };
   }, [live, ground, picture, over]);
-  useLayoutEffect(() => again.current());
+  useLayoutEffect(() => again.current(), [scene]);
 
   const go = (next: Phase) => { setPhase(next); pick([]); setPanel(""); setFresh(null); setHeld(null); };
   const escape = () => (picked.length || fresh || panel ? (pick([]), setFresh(null), setPanel("")) : phase !== "ready" ? go("ready") : close?.());
@@ -262,11 +269,12 @@ export function MapView({ content: c, act, live, over, close, shortcut, sheets, 
 
   const card = picked.map((id) => byId.get(id)!).filter(Boolean);
   const spot = blind ? null : fresh ?? (card[0] && { x: avg(card, "x"), y: avg(card, "y") });
-  const toggle = (p: "show" | "areas" | "auto") => { pick([]); setPanel(panel === p ? "" : p); };
+  const here = sheets?.find((x) => x.id === sheet);
+  const toggle = (p: "show" | "areas" | "auto" | "maps") => { pick([]); setPanel(panel === p ? "" : p); };
 
   return (
     <div class={`map-view is-${phase} ${over ? "over-game" : "in-app"}`} ref={root} onPointerDown={press} onPointerMove={move} onPointerUp={lift} onPointerCancel={lift} onContextMenu={quick}>
-      <canvas class="map-pins" ref={canvas} role="img" aria-label={`${left} pins left. The Pins and Areas buttons list them.`} />
+      <div class="map-pins" ref={sheetEl} role="img" aria-label={`${left} pins left. The Pins and Areas buttons list them.`} />
       <p class="map-tip" ref={tip} hidden />
 
       {spot && !ask && (
@@ -301,13 +309,17 @@ export function MapView({ content: c, act, live, over, close, shortcut, sheets, 
       {following && !ask && phase === "ready" && <p class={`map-state ${following}`} role="status">{following === "on" ? "Following your map" : following === "looking" ? "Looking for your map. Keep it still for a moment." : "Open your map in the game. The pins appear on it."}</p>}
       {!over && <span class="map-size"><button type="button" aria-label="Closer" onClick={() => size(1.3)}>+</button><button type="button" aria-label="Further away" onClick={() => size(1 / 1.3)}>−</button></span>}
 
+      {here && setSheet && phase === "ready" && !ask && (sheets!.length > 1 || act.addSheet) && (
+        <button type="button" class="map-name" aria-expanded={panel === "maps"} onClick={() => toggle("maps")}>
+          <span><b>{fullName(here)}</b><small>{here.group ?? `${sheets!.length} ${sheets!.length === 1 ? "map" : "maps"}`}</small></span><i>Change map</i>
+        </button>
+      )}
+      {act.addSheet && !c.places.length && phase === "ready" && !panel && !card.length && <p class="map-empty">{w.empty ?? "There is no official map of this game to take pins from, so this one starts empty."} Press "Add a pin" to place your first one.</p>}
       {setSheet && phase === "ready" && !ask && <Floors sheets={sheets} sheet={sheet} set={setSheet} />}
-      {panel === "show" && <Show c={c} mark={mark} act={act} load={picture} canType={canType} find={w.find}>
-        {sheets && sheets.length > 1 && setSheet && <Pick sheets={sheets} sheet={sheet} set={setSheet} />}
-        {act.addSheet && <OwnMaps act={act} canType={canType} />}
-      </Show>}
+      {panel === "show" && <Show c={c} mark={mark} act={act} load={picture} canType={canType} find={w.find} />}
+      {panel === "maps" && c.maps && setSheet && <Maps maps={c.maps} sheet={sheet} set={setSheet} canType={canType}>{act.addSheet && <OwnMaps act={act} canType={canType} />}</Maps>}
       {panel === "auto" && <Automatic c={c} act={act} autos={autos} following={following} watching={watching} over={over} opens={w.opens} />}
-      {panel === "areas" && <Areas c={c} mark={mark} act={act} canType={canType} counts={w.counts} sheet={sheet} setSheet={setSheet} show={over ? undefined : show} />}
+      {panel === "areas" && <Areas c={c} mark={mark} act={act} canType={canType} counts={w.counts} others={sheets && sheets.length > 1 && setSheet ? () => toggle("maps") : undefined} show={over ? undefined : show} />}
       {act.undo && phase === "ready" && !card.length && !blind && <p class="map-note" role="status">Saved. <button type="button" onClick={act.undo}>Undo</button></p>}
     </div>
   );
@@ -400,7 +412,7 @@ function Many({ places, mark, kind, act, load, pick }: { places: Place[]; mark: 
 interface PanelProps { c: MapContent; mark: (p: Place) => Mark; act: MapActions; canType: boolean }
 
 /** Which pins to see. Families open up, because there are hundreds of kinds. */
-function Show({ c, mark, act, load, canType, find: example, children }: PanelProps & { load?: Load; find: string; children?: ComponentChildren }) {
+function Show({ c, mark, act, load, canType, find: example }: PanelProps & { load?: Load; find: string }) {
   const [open, setOpen] = useState<string[]>(() => { const g = [...new Set(c.kinds.map((k) => k.group))]; return g.length < 5 ? g : []; });
   const [find, setFind] = useState("");
   const tally = useMemo(() => {
@@ -418,7 +430,6 @@ function Show({ c, mark, act, load, canType, find: example, children }: PanelPro
   return (
     <section class="map-panel" aria-label="Pins">
       <h2>Pins</h2>
-      {children}
       <Tick on={c.showDone} change={act.setShowDone}><span>Show found ones too</span></Tick>
       {canType && c.kinds.length > 12 && <input id="find-kind" type="search" aria-label="Find a kind of pin" placeholder={`Find, such as ${example}`} value={find} onInput={(e) => setFind(e.currentTarget.value)} />}
       <ul>
@@ -439,7 +450,7 @@ function Show({ c, mark, act, load, canType, find: example, children }: PanelPro
 }
 
 /** Every region, the areas in it and the named places in those. Each has its own count, and all of it adds up to the region. */
-function Areas({ c, mark, act, canType, counts: counted, sheet, show, setSheet }: PanelProps & { counts: string; sheet?: string; show?: (places: Place[]) => void; setSheet?: (id: string) => void }) {
+function Areas({ c, mark, act, canType, counts: counted, show, others }: PanelProps & { counts: string; show?: (places: Place[]) => void; others?: () => void }) {
   const regions = c.areas.filter((a) => !a.parent);
   const [open, setOpen] = useState<string[]>(() => (regions.length === 1 ? [regions[0]!.id] : []));
   const parts = useMemo(() => {
@@ -463,17 +474,17 @@ function Areas({ c, mark, act, canType, counts: counted, sheet, show, setSheet }
     const inside = parts.get(a.id) ?? [];
     const on = open.includes(a.id);
     const rest = all.length - inside.reduce((n, x) => n + tally.get(x.id)!.all.length, 0);
-    const share = a.spot || a.percent === null ? (all.length ? 1 - left.length / all.length : 0) : a.percent / 100;
+    const share = a.spot || a.percent === null || a.open ? (all.length ? 1 - left.length / all.length : 0) : a.percent / 100;
     return (
       <li key={a.id} class="map-area">
         <button type="button" aria-expanded={on} onClick={() => setOpen(on ? open.filter((x) => x !== a.id) : [...open, a.id])}>
-          <span>{a.name}</span>{!a.spot && <b>{a.percent === null ? "–" : `${a.percent}%`}</b>}
+          <span>{a.name}</span>{!a.spot && <b>{a.open ? `${a.open.length} open` : a.percent === null ? "–" : `${a.percent}%`}</b>}
           <i style={{ "--at": share }} />
-          <small>{!all.length ? "No pins to find here" : left.length ? `${left.length} of ${all.length} pins left` : "Every pin is done"}{a.unsure && `. ${a.unsure}`}</small>
+          <small>{!all.length ? "No pins to find here" : left.length ? `${left.length} of ${all.length} pins left` : "Every pin is done"}{a.unsure && `. ${a.unsure}`}{a.open && `. Still open: ${a.open.slice(0, 3).join(", ")}${a.open.length > 3 ? ` and ${a.open.length - 3} more` : ""}`}</small>
         </button>
         {on && (
           <form onSubmit={(e) => { e.preventDefault(); const v = (e.currentTarget.elements.namedItem("percent") as HTMLInputElement).value; if (v !== "") act.setPercent(a.id, Math.max(0, Math.min(100, Number(v)))); }}>
-            {!a.spot && <label for={`percent-${a.id}`}>{a.from === "region" ? `Its whole region is at 100%. If this area isn't, its own percentage counts.` : a.percent === null ? "Nobody has given a percentage for this one, so its pins stay open." : `Explored, ${a.from === "website" ? "read from the website" : "typed in by you"}.`}{a.parent && a.percent === 100 && !a.unsure && left.length > 0 && " What is still open lies where two areas meet, or was opened again by you."}{!canType && " You can type it in the app window."}</label>}
+            {!a.spot && <label for={`percent-${a.id}`}>{a.open ? `The website says 100% for ${a.name}, but that number leaves some of its areas out. It is finished once all of them are.` : a.from === "region" ? `The 100% of its region covers this area. If that is wrong, type in its own percentage.` : a.percent === null ? a.parent ? "There is no percentage for this one, and its region's number doesn't cover it. So its pins stay open." : "Nobody has given a percentage for this one, so its pins stay open." : `Explored, ${a.from === "website" ? "read from the website" : "typed in by you"}.`}{a.parent && a.percent === 100 && !a.unsure && left.length > 0 && " What is still open lies where two areas meet, or was opened again by you."}{!canType && " You can type it in the app window."}</label>}
             {canType && !a.spot && <div class="map-choice"><input id={`percent-${a.id}`} name="percent" type="number" inputMode="decimal" min="0" max="100" step="0.1" defaultValue={String(a.percent ?? "")} /><button type="submit">Set</button></div>}
             {all.length > 0 && <div class="map-choice">
               {show && <button type="button" onClick={() => show(all)}>Show it</button>}
@@ -493,17 +504,10 @@ function Areas({ c, mark, act, canType, counts: counted, sheet, show, setSheet }
     <section class="map-panel" aria-label="Areas">
       <h2>Areas</h2>
       <ul>{regions.map(row)}</ul>
-      {setSheet && c.maps && c.maps.length > 1 && <Maps maps={c.maps} sheet={sheet} set={setSheet} />}
+      {others && <div class="map-choice"><button type="button" onClick={others}>Other maps</button></div>}
       {regions.length > 0 && <Tick on={c.assume} change={act.setAssume}><span>At 100%, count everything as found<small>{counted}. Each area goes by its own percentage first. What you mark yourself always wins.</small></span></Tick>}
     </section>
   );
-}
-
-/** All the separate maps in one list, sorted by the world they are in. */
-function Pick({ sheets, sheet, set }: { sheets: Sheet[]; sheet?: string; set: (id: string) => void }) {
-  const option = (s: Sheet) => <option key={s.id} value={s.id}>{fullName(s)}</option>;
-  const groups = [...new Set(sheets.map((s) => s.group))];
-  return <label class="map-sheet"><span>Map</span><select id="map-sheet" value={sheet} onChange={(e) => set(e.currentTarget.value)}>{groups.map((g) => { const all = sheets.filter((s) => s.group === g).map(option); return g ? <optgroup key={g} label={g}>{all}</optgroup> : all; })}</select></label>;
 }
 
 /** The storeys of the place that is open, always one press away. */
@@ -526,42 +530,51 @@ function OwnMaps({ act, canType }: { act: MapActions; canType: boolean }) {
   );
 }
 
-/** Every separate map with its own progress, under the world it is a part of. */
-function Maps({ maps, sheet, set }: { maps: NonNullable<MapContent["maps"]>; sheet?: string; set: (id: string) => void }) {
+/** Every separate map with its own progress, under the world it is a part of. A drop-down list can't open over a game, because that needs the keyboard. */
+function Maps({ maps, sheet, set, canType, children }: { maps: NonNullable<MapContent["maps"]>; sheet?: string; set: (id: string) => void; canType: boolean; children?: ComponentChildren }) {
   const here = maps.find((m) => m.id === sheet)?.group;
-  const [open, setOpen] = useState<string[]>(here ? [here] : []);
+  const [open, setOpen] = useState(here ?? "");
+  const [find, setFind] = useState("");
+  const mine = useRef<HTMLLIElement>(null);
+  // The open map in sight, without moving anything outside the list.
+  useLayoutEffect(() => { const [el, list] = [mine.current, mine.current?.closest<HTMLElement>(".map-panel")]; if (el && list) list.scrollTop = el.offsetTop - list.clientHeight / 3; }, []);
+  const word = find.trim().toLowerCase();
   const said = (left: number, all: number) => (!all ? "No pins to find here" : left ? `${left} of ${all} pins left` : "Every pin is done");
-  const one = (m: (typeof maps)[number]) => (
-    <li key={m.id} class="map-area"><button type="button" aria-current={m.id === sheet} disabled={m.id === sheet} onClick={() => set(m.id)}>
+  const one = (m: (typeof maps)[number], world?: boolean) => (
+    <li key={m.id} class="map-area" ref={m.id === sheet ? mine : undefined}><button type="button" aria-current={m.id === sheet} onClick={() => set(m.id)}>
       <span>{fullName(m)}</span>{m.percent !== null && <b>{m.percent}%</b>}
       <i style={{ "--at": m.percent !== null ? m.percent / 100 : m.pins?.[1] ? 1 - m.pins[0] / m.pins[1] : 0 }} />
-      <small>{m.id === sheet ? "Open now" : "Open this map"}{m.pins && `. ${said(...m.pins)}`}</small>
+      <small>{[m.id === sheet && "Open now", world && m.group, m.pins && said(...m.pins)].filter(Boolean).join(". ") || "Open this map"}</small>
     </button></li>
   );
   const groups = [...new Set(maps.flatMap((m) => m.group ?? []))];
-  const rest = maps.filter((m) => !m.group && m.id !== sheet);
+  const hits = word ? maps.filter((m) => `${fullName(m)} ${m.group ?? ""}`.toLowerCase().includes(word)) : [];
   return (
-    <>
-      <h3>{groups.length ? "All maps" : "Other maps"}</h3>
+    <section class="map-panel" aria-label="Maps">
+      <h2>Maps</h2>
+      {children}
+      {canType && maps.length > 12 && <input id="find-map" type="search" aria-label="Find a map" placeholder={`Find one of ${maps.length} maps`} value={find} onInput={(e) => setFind(e.currentTarget.value)} />}
       <ul>
-        {groups.map((g) => {
-          const all = maps.filter((m) => m.group === g);
-          const counted = all.filter((m) => m.pins);
-          const [left, of] = counted.reduce(([l, n], m) => [l + m.pins![0], n + m.pins![1]], [0, 0]);
-          const on = open.includes(g);
-          return (
-            <li key={g} class="map-area">
-              <button type="button" aria-expanded={on} onClick={() => setOpen(on ? open.filter((x) => x !== g) : [...open, g])}>
-                <span>{g}</span><i style={{ "--at": of ? 1 - left / of : 0 }} />
-                <small>{counted.length ? said(left, of) : "Not counted yet"}, {counted.length && counted.length < all.length ? `${counted.length} of ${all.length} maps counted` : `${all.length} ${all.length === 1 ? "map" : "maps"}`}</small>
-              </button>
-              {on && <ul>{all.map(one)}</ul>}
-            </li>
-          );
-        })}
-        {rest.map(one)}
+        {word ? <>{hits.slice(0, 60).map((m) => one(m, true))}{!hits.length && <li><small>No map is called that.</small></li>}{hits.length > 60 && <li><small>And {hits.length - 60} more. Type a little more of the name.</small></li>}</> : <>
+          {groups.map((g) => {
+            const all = maps.filter((m) => m.group === g);
+            const counted = all.filter((m) => m.pins);
+            const [left, of] = counted.reduce(([l, n], m) => [l + m.pins![0], n + m.pins![1]], [0, 0]);
+            const on = open === g;
+            return (
+              <li key={g} class="map-area">
+                <button type="button" aria-expanded={on} onClick={() => setOpen(on ? "" : g)}>
+                  <span>{g}</span><i style={{ "--at": of ? 1 - left / of : 0 }} />
+                  <small>{all.length} {all.length === 1 ? "map" : "maps"}{counted.length > 0 && `. ${said(left, of)}`}{counted.length > 0 && counted.length < all.length && `, ${counted.length} counted so far`}</small>
+                </button>
+                {on && <ul>{all.map((m) => one(m))}</ul>}
+              </li>
+            );
+          })}
+          {maps.filter((m) => !m.group).map((m) => one(m))}
+        </>}
       </ul>
-    </>
+    </section>
   );
 }
 

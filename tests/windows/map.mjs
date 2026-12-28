@@ -116,6 +116,22 @@ export async function checkMap({ main, over, home, out, desk, args, shot, check,
     for (let y = height * 0.2; y < height * 0.8 && !empty; y += 40) for (let x = width * 0.3; x < width * 0.8 && !empty; x += 40) if (inSight.every(([, a, b]) => Math.hypot(a - x, b - y) > 45)) empty = [x, y];
     desk("move", ...empty.map((n) => String(Math.round(n))));
     check("beside the pins the mouse belongs to the game", await until(() => !holds(), 3000));
+    // Dragged with the mouse: the pins have to go along with it, not jump after it.
+    await over.evaluate(() => {
+      const el = document.querySelector(".map-pins"), seen = (window.seen = []);
+      new MutationObserver(() => seen.push([performance.now(), ...el.dataset.lay.split(" ").map(Number)])).observe(el, { attributes: true, attributeFilter: ["data-lay"] });
+    });
+    const to = [Math.round(empty[0] + 170), Math.round(empty[1] + 90)];
+    desk("drag", ...empty.map((n) => String(Math.round(n))), ...to.map(String));
+    const dragged = await settles({ ...first, x: first.x + to[0] - Math.round(empty[0]), y: first.y + to[1] - Math.round(empty[1]) }, 4000);
+    check("the pins end where the dragged map does", good(dragged), dragged);
+    const way = await over.evaluate(() => window.seen);
+    const gaps = way.slice(1).map((w, i) => w[0] - way[i][0]).sort((a, b) => a - b);
+    const jump = Math.max(0, ...way.slice(1).map((w, i) => Math.hypot(w[2] - way[i][2], w[3] - way[i][3])));
+    check("the pins go along while the map is dragged", way.length > 25, `${way.length} steps, half of them within ${Math.round(gaps[gaps.length >> 1] ?? 0)} ms, the largest ${Math.round(jump * dots)} px`);
+    await try1("following is right again after that", first, 15000);
+    desk("move", ...empty.map((n) => String(Math.round(n))));
+    await until(() => !holds(), 3000);
     const before = clicked();
     desk("click", ...empty.map((n) => String(Math.round(n))));
     await until(() => clicked() > before, 3000);

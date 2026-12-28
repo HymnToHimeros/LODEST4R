@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks"
 import { fullName, isDone, marker } from "../../design/map/marks";
 import type { Area, Kind, MapActions, MapContent, Place, Sheet } from "../../design/map/types";
 import type { Store } from "../core/host";
+import { explored, type Region } from "../core/explored";
 import { noMarks, type MapChange, type MapMarks, type MapSaid } from "../core/map";
 import type { AppState } from "../core/types";
 import { getPicture, getText } from "./fetch";
@@ -16,7 +17,9 @@ type Known = { id: string; name: string; share: number; parent?: string; typed?:
 /** What is known about each area on this map. Each one stands for itself: a region only speaks for an area that has no percentage of its own. */
 export function percents(areas: MapData["areas"], known: Known[]): Area[] {
   const all = new Set(areas.flatMap((a) => [a.name, ...(a.also ?? [])]).map(plain));
-  const find = (names: string[]) => known.filter((x) => names.map(plain).includes(plain(x.name))).sort((x, y) => x.share - y.share)[0];
+  const least = (list: Known[]) => list.sort((x, y) => x.share - y.share)[0];
+  // An account may have one name for several areas that differ after a colon.
+  const find = (names: string[]) => least(known.filter((x) => names.map(plain).includes(plain(x.name)))) ?? least(known.filter((x) => names.some((n) => n.includes(":") && plain(n.split(":")[0]!) === plain(x.name))));
   // Some cities are called like their whole region. Then the number is the region's.
   const regions = new Set(areas.filter((a) => !a.parent).map((a) => plain(a.name)));
   const spots = new Map<string, string[]>();
@@ -35,7 +38,20 @@ export function percents(areas: MapData["areas"], known: Known[]): Area[] {
     } else if (region?.percent === 100 && !region.unsure) done.set(id, { ...base, percent: 100, from: "region" });
     else done.set(id, { ...base, percent: null, from: "website" });
   }
+  // A region is only as finished as all of its parts.
+  for (const a of done.values()) if (!a.parent && a.percent === 100) {
+    const open = [...done.values()].filter((x) => x.parent === a.id && !x.spot && (x.percent !== 100 || x.unsure));
+    if (open.length) a.open = open.map((x) => x.name);
+  }
   return [...done.values()];
+}
+
+/** Some parts of a region are on a map of their own, or on none at all. They keep it open too. */
+export function wholly(areas: Area[], all: ReturnType<typeof explored>): Area[] {
+  return areas.map((a) => {
+    const r = a.parent || a.percent !== 100 ? undefined : all.find((x) => plain(x.name) === plain(a.name));
+    return r?.open.length ? { ...a, open: r.open.map((p) => p.name) } : a;
+  });
 }
 
 /** What is left and how much there is, by area and kind. */
@@ -70,6 +86,9 @@ export function regionsOf(data: Pick<MapData, "areas">, sheet?: Sheet): Record<s
   }));
 }
 
+/** Areas their region's number says nothing about. */
+export const aloneIn = (data: Pick<MapData, "areas">) => data.areas.filter((a) => a.parent && !a.spot && !a.within).map((a) => a.name);
+
 /** The same thing as before if nothing in it changed. Saving anything reads everything anew, and sorting all pins again is slow. */
 function useSame<T>(value: T): T {
   const kept = useRef(value);
@@ -94,10 +113,10 @@ export function useSheets(store: Store, state: AppState, accountId: string, sour
   const mine = useSame(marks?.sheets);
   const sheets = useMemo(() => { const all = Array.isArray(given) ? given : asked; return all && [...all, ...(mine ?? [])]; }, [given, asked, mine]);
   const setSheet = useCallback((last: string) => void store.do({ do: "map", accountId, change: { map: "set", change: { last } } }), [store, accountId]);
-  return { sheets, sheet: sheets?.find((s) => s.id === marks?.last)?.id ?? sheets?.[0]?.id, setSheet, problem, retry: () => again(tries + 1) };
+  return { sheets, sheet: sheets?.find((s) => s.id === marks?.last)?.id ?? sheets?.[0]?.id, setSheet, fresh: !marks?.last, problem, retry: () => again(tries + 1) };
 }
 
-export function useMap(store: Store, state: AppState, accountId: string, source: MapSource, sheets: Sheet[], sheet: string) {
+export function useMap(store: Store, state: AppState, accountId: string, source: MapSource, sheets: Sheet[], sheet: string, regions?: Region[]) {
   const [data, setData] = useState<MapData | null>(null);
   const [problem, setProblem] = useState("");
   const [tries, again] = useState(0);
@@ -114,7 +133,6 @@ export function useMap(store: Store, state: AppState, accountId: string, source:
   const all = { ...noMarks(), ...marks };
   const [mSaid, mOwn, mKinds, mSeen, mAuto] = [useSame(all.said), useSame(all.own), useSame(all.kinds), useSame(all.seen), useSame(all.auto)];
   const m = useMemo(() => ({ ...all, said: mSaid, own: mOwn, kinds: mKinds, seen: mSeen, auto: mAuto }), [mSaid, mOwn, mKinds, mSeen, mAuto, all.assume, all.showFound, all.asked]);
-  const mLeft = useSame(all.left);
   const [before, setBefore] = useState<Record<string, MapSaid | null> | null>(null);
   useEffect(() => {
     if (!before) return;
@@ -127,7 +145,9 @@ export function useMap(store: Store, state: AppState, accountId: string, source:
   const kinds = useMemo(() => (data ? [...data.kinds, source.website ? OWN : { ...OWN, landmark: true }] : []), [data, source]);
   const own = useMemo<Place[]>(() => m.own.filter((p) => p.sheet === sheet).map((p) => ({ id: p.id, x: p.x, y: p.y, name: p.name, kind: OWN.id, area: "" })), [m.own, sheet]);
   const places = useMemo(() => (data ? [...data.places, ...own] : []), [data, own]);
-  const areas = useMemo(() => percents(data?.areas ?? [], known ?? []), [data, known]);
+  const mLeft = useSame(all.left);
+  const [mWithin, mAlone] = [useSame(all.within), useSame(all.alone)];
+  const areas = useMemo(() => wholly(percents(data?.areas ?? [], known ?? []), explored(known ?? [], { within: mWithin, alone: mAlone, left: mLeft }, regions)), [data, known, mWithin, mAlone, mLeft, regions]);
   const maps = useMemo(() => {
     const percent = new Map(percents(sheets.map((s) => ({ id: s.id, name: fullName(s) })), known ?? []).map((s) => [s.id, s.percent]));
     return sheets.map((s) => {
@@ -165,7 +185,7 @@ export function useMap(store: Store, state: AppState, accountId: string, source:
     if (!data) return;
     const t = setTimeout(() => {
       const left = leftOf(data, content);
-      if (Object.entries(left).some(([a, l]) => JSON.stringify(l) !== JSON.stringify(old.current[a]))) void change({ map: "left", left, within: regionsOf(data, sheets.find((s) => s.id === sheet)) });
+      if (Object.entries(left).some(([a, l]) => JSON.stringify(l) !== JSON.stringify(old.current[a]))) void change({ map: "left", left, within: regionsOf(data, sheets.find((s) => s.id === sheet)), alone: aloneIn(data) });
     }, 1500);
     return () => clearTimeout(t);
   }, [data, content.areas, content.said, content.seen, content.assume, change, sheets, sheet]);
@@ -182,7 +202,8 @@ export function useCounts(store: Store, accountId: string, source: MapSource, sh
     let here = true;
     const marks = () => ({ ...noMarks(), ...store.state.data[accountId]?.map });
     void (async () => {
-      let found: MapMarks["left"] = {}, within: Record<string, string> = {};
+      // Every map of a world is named right away, so that no world looks finished while some of its maps aren't counted.
+      let found: MapMarks["left"] = {}, within = Object.fromEntries(sheets.flatMap((s) => { const world = s.world ?? s.group; return world && world !== fullName(s) ? [[fullName(s), world]] : []; }));
       const save = () => { if (Object.keys(found).length) void store.do({ do: "map", accountId, change: { map: "left", left: found, within } }); found = {}; within = {}; };
       let missed = 0;
       for (const s of sheets) {

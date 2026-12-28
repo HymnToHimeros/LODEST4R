@@ -26,13 +26,15 @@ export interface MapMarks {
   left: Record<string, Record<string, [left: number, all: number]>>;
   /** The region or world an area is a part of, by name. */
   within?: Record<string, string>;
+  /** Areas their region's percentage says nothing about, by name. */
+  alone?: string[];
   counted?: number;
 }
 
 export const noMarks = (): MapMarks => ({ said: {}, seen: [], own: [], kinds: {}, assume: true, showFound: false, auto: { follow: false, collect: false }, lay: {}, left: {} });
 
 /** Goes up when the borders between areas change, because older numbers then count the wrong pins. */
-export const COUNTED = 4;
+export const COUNTED = 5;
 export const withFreshCounts = <T extends { map?: MapMarks }>(d: T): T => (d.map && d.map.counted !== COUNTED ? { ...d, map: { ...d.map, left: {} } } : d);
 
 export type MapChange =
@@ -48,7 +50,7 @@ export type MapChange =
   | { map: "dropSheet"; id: string }
   | { map: "auto"; which: keyof MapMarks["auto"]; on: boolean }
   | { map: "lay"; sheet: string; lay: MapLay }
-  | { map: "left"; left: MapMarks["left"]; within?: Record<string, string> };
+  | { map: "left"; left: MapMarks["left"]; within?: Record<string, string>; alone?: string[] };
 
 export function changeMap(old: MapMarks | undefined, c: MapChange): MapMarks {
   const m = { ...noMarks(), ...old };
@@ -87,7 +89,7 @@ export function changeMap(old: MapMarks | undefined, c: MapChange): MapMarks {
     }
     case "auto": return { ...m, auto: { ...m.auto, [c.which]: c.on } };
     case "lay": return { ...m, lay: { ...m.lay, [c.sheet]: c.lay } };
-    case "left": return { ...m, left: { ...m.left, ...c.left }, within: { ...m.within, ...c.within }, counted: COUNTED };
+    case "left": return { ...m, left: { ...m.left, ...c.left }, within: { ...m.within, ...c.within }, alone: [...new Set([...(m.alone ?? []).filter((n) => !(n in (c.within ?? {}))), ...(c.alone ?? [])])], counted: COUNTED };
   }
 }
 
