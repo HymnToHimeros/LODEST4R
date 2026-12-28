@@ -92,7 +92,7 @@ p.map-state { position: absolute; z-index: 5; left: 50%; top: 18px; transform: t
 .map-panel h3 { margin-top: 22px; }
 .map-rest { padding: 11px 0; }
 .map-panel input[type="search"] { margin-top: 12px; }
-.map-panel #find-map { position: sticky; z-index: 1; top: 0; background: var(--bg); }
+.map-panel .map-top { position: sticky; z-index: 1; top: -20px; margin: -20px -20px 0; padding: 20px 20px 12px; background: var(--bg); }
 .map-ask { padding: 4px 0 16px; font-size: 15px; color: var(--soft); }
 .map-ask p + p { margin-top: 8px; }
 .map-note { position: absolute; z-index: 3; left: 50%; bottom: 96px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); padding: 10px 18px !important; border-radius: 12px; }

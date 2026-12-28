@@ -96,9 +96,10 @@ export function MapView({ content: c, act, live, over, close, choose, shortcut, 
   const { left, want } = useMemo(() => {
     let left = 0;
     let want = 0;
-    for (const p of wanted) { const m = mark(p); if (!isDone(m)) left++; if (m === "want") want++; }
+    // Waypoints and what grows back are never finished, so they aren't "left". The lists count the same way.
+    for (const p of wanted) { const m = mark(p); if (!isDone(m) && (kinds.get(p.kind)?.counts || p.kind === "own")) left++; if (m === "want") want++; }
     return { left, want };
-  }, [wanted, mark]);
+  }, [wanted, mark, kinds]);
 
   // The same object as long as nothing on the map looks different, because a new one means painting everything again.
   const scene = useMemo<Scene>(() => ({ grid, mark, kind: (id) => kinds.get(id), picked: new Set(picked), lining, held }), [grid, mark, kinds, picked, lining, held]);
@@ -480,7 +481,7 @@ function Areas({ c, mark, act, canType, counts: counted, show, others }: PanelPr
         <button type="button" aria-expanded={on} onClick={() => setOpen(on ? open.filter((x) => x !== a.id) : [...open, a.id])}>
           <span>{a.name}</span>{!a.spot && <b>{a.open ? `${a.open.length} open` : a.percent === null ? "–" : `${a.percent}%`}</b>}
           <i style={{ "--at": share }} />
-          <small>{!all.length ? "No pins to find here" : left.length ? `${left.length} of ${all.length} pins left` : "Every pin is done"}{a.unsure && `. ${a.unsure}`}{a.open && `. Still open: ${a.open.slice(0, 3).join(", ")}${a.open.length > 3 ? ` and ${a.open.length - 3} more` : ""}`}</small>
+          <small>{!all.length ? "Nothing to collect here" : left.length ? `${left.length} of ${all.length} pins left` : "Every pin is done"}{a.unsure && `. ${a.unsure}`}{a.open && `. Still open: ${a.open.slice(0, 3).join(", ")}${a.open.length > 3 ? ` and ${a.open.length - 3} more` : ""}`}</small>
         </button>
         {on && (
           <form onSubmit={(e) => { e.preventDefault(); const v = (e.currentTarget.elements.namedItem("percent") as HTMLInputElement).value; if (v !== "") act.setPercent(a.id, Math.max(0, Math.min(100, Number(v)))); }}>
@@ -503,7 +504,7 @@ function Areas({ c, mark, act, canType, counts: counted, show, others }: PanelPr
   return (
     <section class="map-panel" aria-label="Areas">
       <h2>Areas</h2>
-      <ul>{regions.map(row)}</ul>
+      {regions.length ? <ul>{regions.map(row)}</ul> : <p class="map-hint">This map has no areas of its own. Your pins count for the whole map.</p>}
       {others && <div class="map-choice"><button type="button" onClick={others}>Other maps</button></div>}
       {regions.length > 0 && <Tick on={c.assume} change={act.setAssume}><span>At 100%, count everything as found<small>{counted}. Each area goes by its own percentage first. What you mark yourself always wins.</small></span></Tick>}
     </section>
@@ -536,10 +537,10 @@ function Maps({ maps, sheet, set, canType, children }: { maps: NonNullable<MapCo
   const [open, setOpen] = useState(here ?? "");
   const [find, setFind] = useState("");
   const mine = useRef<HTMLLIElement>(null);
-  // The open map in sight, without moving anything outside the list.
-  useLayoutEffect(() => { const [el, list] = [mine.current, mine.current?.closest<HTMLElement>(".map-panel")]; if (el && list) list.scrollTop = el.offsetTop - list.clientHeight / 3; }, []);
+  // The open map in sight, without moving anything outside the list. It opens at the top wherever that is enough.
+  useLayoutEffect(() => { const [el, list] = [mine.current, mine.current?.closest<HTMLElement>(".map-panel")]; if (el && list && el.offsetTop + el.offsetHeight > list.clientHeight) list.scrollTop = el.offsetTop - list.clientHeight / 2; }, []);
   const word = find.trim().toLowerCase();
-  const said = (left: number, all: number) => (!all ? "No pins to find here" : left ? `${left} of ${all} pins left` : "Every pin is done");
+  const said = (left: number, all: number) => (!all ? "Nothing to collect here" : left ? `${left} of ${all} pins left` : "Every pin is done");
   const one = (m: (typeof maps)[number], world?: boolean) => (
     <li key={m.id} class="map-area" ref={m.id === sheet ? mine : undefined}><button type="button" aria-current={m.id === sheet} onClick={() => set(m.id)}>
       <span>{fullName(m)}</span>{m.percent !== null && <b>{m.percent}%</b>}
@@ -551,9 +552,8 @@ function Maps({ maps, sheet, set, canType, children }: { maps: NonNullable<MapCo
   const hits = word ? maps.filter((m) => `${fullName(m)} ${m.group ?? ""}`.toLowerCase().includes(word)) : [];
   return (
     <section class="map-panel" aria-label="Maps">
-      <h2>Maps</h2>
+      <div class="map-top"><h2>Maps</h2>{canType && maps.length > 12 && <input id="find-map" type="search" aria-label="Find a map" placeholder={`Find one of ${maps.length} maps`} value={find} onInput={(e) => setFind(e.currentTarget.value)} />}</div>
       {children}
-      {canType && maps.length > 12 && <input id="find-map" type="search" aria-label="Find a map" placeholder={`Find one of ${maps.length} maps`} value={find} onInput={(e) => setFind(e.currentTarget.value)} />}
       <ul>
         {word ? <>{hits.slice(0, 60).map((m) => one(m, true))}{!hits.length && <li><small>No map is called that.</small></li>}{hits.length > 60 && <li><small>And {hits.length - 60} more. Type a little more of the name.</small></li>}</> : <>
           {groups.map((g) => {
@@ -564,8 +564,8 @@ function Maps({ maps, sheet, set, canType, children }: { maps: NonNullable<MapCo
             return (
               <li key={g} class="map-area">
                 <button type="button" aria-expanded={on} onClick={() => setOpen(on ? "" : g)}>
-                  <span>{g}</span><i style={{ "--at": of ? 1 - left / of : 0 }} />
-                  <small>{all.length} {all.length === 1 ? "map" : "maps"}{counted.length > 0 && `. ${said(left, of)}`}{counted.length > 0 && counted.length < all.length && `, ${counted.length} counted so far`}</small>
+                  <span>{g}</span><i style={{ "--at": of && counted.length === all.length ? 1 - left / of : 0 }} />
+                  <small>{all.length} {all.length === 1 ? "map" : "maps"}{counted.length === all.length ? `. ${said(left, of)}` : counted.length > 0 && `, ${counted.length} counted so far`}</small>
                 </button>
                 {on && <ul>{all.map((m) => one(m))}</ul>}
               </li>

@@ -64,6 +64,7 @@ export function groundOf(p: Picture | undefined, faint = false) {
       };
       g.save();
       if (faint) g.globalAlpha = 0.5;
+      if (p.back && !faint) { g.fillStyle = p.back; g.fillRect(0, 0, Math.ceil(w * dots), Math.ceil(h * dots)); }
       if (p.whole) piece(g, square(p.at(0, 0, 0)), [p.x * lay.s + lay.x, p.y * lay.s + lay.y, (p.x + p.width) * lay.s + lay.x, (p.y + p.height) * lay.s + lay.y], dots);
       else {
         // The coarse picture stays underneath while the sharp squares arrive. See-through it would show twice.

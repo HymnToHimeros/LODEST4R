@@ -14,6 +14,8 @@ export interface Picture {
   height: number;
   x: number;
   y: number;
+  /** The colour around the land, where the picture isn't see-through there. The page then goes on in it. */
+  back?: string;
   /** How much of it is empty, on both sides and above and below. */
   margin?: [x: number, y: number];
   /** Side of one square in dots, and how often the picture is offered at half the size. */

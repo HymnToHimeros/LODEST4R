@@ -169,7 +169,7 @@ export function pictureOf(sheet: string, e: string, names: string[]): Picture | 
   const [columns, rows] = [at.map(([c]) => c), at.map(([, r]) => -r)];
   const [left, top] = [Math.min(...columns), Math.min(...rows)];
   return {
-    x: left * TILE, y: top * TILE, width: (Math.max(...columns) - left + 1) * TILE, height: (Math.max(...rows) - top + 1) * TILE, tile: TILE, halvings: 3, fixed: true,
+    x: left * TILE, y: top * TILE, width: (Math.max(...columns) - left + 1) * TILE, height: (Math.max(...rows) - top + 1) * TILE, tile: TILE, halvings: 3, fixed: true, back: "#000",
     at: (halved, column, row) => {
       const name = `${sheet}_${column + left}_${-(row + top)}`;
       return have.has(name) ? `${FILES}/tiles/${e}/${sheet}/${name}.png?x-oss-process=image/resize,w_${TILE / 2 ** halved}/format,webp` : "";
