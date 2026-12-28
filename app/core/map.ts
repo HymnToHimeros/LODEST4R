@@ -26,7 +26,7 @@ export interface MapMarks {
 export const noMarks = (): MapMarks => ({ said: {}, seen: [], own: [], kinds: {}, assume: true, showFound: false, auto: { follow: false, collect: false }, lay: {}, left: {} });
 
 /** Goes up when the borders between areas change, because older numbers then count the wrong pins. */
-export const COUNTED = 2;
+export const COUNTED = 3;
 export const withFreshCounts = <T extends { map?: MapMarks }>(d: T): T => (d.map && d.map.counted !== COUNTED ? { ...d, map: { ...d.map, left: {} } } : d);
 
 export type MapChange =

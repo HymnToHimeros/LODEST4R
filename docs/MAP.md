@@ -58,8 +58,11 @@ How marking works: a part of the screen is read with Windows' own text reader ab
 
 ## Percentages
 - **Reported** by genshin.py's code: HoYoLAB gives a percentage per area, and for some areas per smaller part. Not yet seen with a real account.
-- **Problem to solve:** the pins only say which nation they are in (eight of them), while percentages are for smaller areas such as Dragonspine. So `connections/hoyolab-map/borders.ts` has borders for Dragonspine, the Chasm and Chenyu Vale, drawn by eye. A pin close to a border counts only when both sides are at 100%.
-- **Land that was added later** is listed by the website under the old nation, so Mondstadt at 100% also ticked Dornman Port. Now Windrest Peak with Dornman Port, Easybreeze Holiday Resort, Dunanna Pit, Voidsea Outlook and Nokovitezhgrad stand alone. They stay open until the account names them or a percentage is typed in. **Unchecked:** how HoYoLAB names them in the percentages.
+- **Every area is its own thing** (decided by the person, 2026-12-28), and still counts towards its region. The website's own list of names (`map_anchor/list`, no login) has three steps: region, area, named place. Teyvat has 65 areas with 236 places. Enkanomiya, the Chasm's mines, the Sea of Bygone Eras, the Ancient Sacred Mountain, the Temple of Space and the Frost Moon are maps of their own.
+- **Which percentage counts:** an area's own one first, from the account or typed in. Only without one, a region at 100% speaks for its areas, and never for areas listed apart or added later (Windrest Peak with Dornman Port, Dragonspine, the Chasm, Chenyu Vale, Mt. Laixin, Easybreeze Holiday Resort, Dunanna Pit, Ashveil Peak, Wavechaser Plain, Voidsea Outlook, Novokitezhgrad, Wingspan Peak, and anything newer). Which areas stand alone was sorted by hand in `borders.ts`. The game has no percentage for named places, so those show only pins left.
+- **Which area a pin is in:** the website only gives a box around each area, and boxes overlap. A named place decides first, then the area whose middle is nearer. A pin that could be in two areas counts by itself only when both are at 100%. Checked 2026-12-28 with all 96,645 pins of the seven maps: every one has a region, and 122 that should count lie outside every named area. Those stay open.
+- **Not there:** maps of past limited-time events (such as the Golden Apple islands). The website has taken their pictures down and the game no longer has them.
+- **Unchecked:** how HoYoLAB names the areas in a real account's percentages.
 - Two safety nets for the future: pins outside the land known on 28 December 2026 never count by themselves, and if the account reports an unfinished part that this map can't place, nothing in that nation counts.
 
 ## For the backlog

@@ -23,8 +23,10 @@ export interface Place extends Spot {
   id: string;
   kind: string;
   area: string;
-  /** Another area whose border is so close that it could belong there. */
-  near?: string;
+  /** The named place inside the area, if it lies in one. */
+  spot?: string;
+  /** Other areas it could belong to just as well. */
+  near?: string[];
   name: string;
 }
 
@@ -36,7 +38,12 @@ export interface Area {
   name: string;
   /** Explored, 0 to 100. Null when nobody has said. */
   percent: number | null;
-  from: "website" | "typed in";
+  /** "region": nobody gave a percentage for this area, but its whole region is at 100%. */
+  from: "website" | "typed in" | "region";
+  /** What it is a part of. It still counts towards that. */
+  parent?: string;
+  /** Only a named place. The game gives no percentage for these. */
+  spot?: boolean;
   /** Why its pins stay open although it is at 100%. */
   unsure?: string;
 }
@@ -56,6 +63,8 @@ export interface Watching { text: string }
 export interface MapContent {
   kinds: Kind[];
   areas: Area[];
+  /** The separate maps, such as places below the ground or on the Moon. */
+  maps?: { id: string; name: string; percent: number | null }[];
   places: Place[];
   said: Record<string, Said>;
   /** What the app marked by itself, kept apart from what the person said. */

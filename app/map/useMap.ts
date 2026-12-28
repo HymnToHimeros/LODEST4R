@@ -13,18 +13,29 @@ const plain = (s: string) => s.toLowerCase().normalize("NFD").replace(/[^a-z0-9]
 
 type Known = { id: string; name: string; share: number; parent?: string; typed?: true };
 
-/** What the person's account knows about each area on this map. */
+/** What is known about each area on this map. Each one stands for itself: a region only speaks for an area that has no percentage of its own. */
 export function percents(areas: MapData["areas"], known: Known[]): Area[] {
-  const names = (a: MapData["areas"][number]) => [a.name, ...(a.also ?? [])].map(plain);
-  const all = new Set(areas.flatMap(names));
-  return areas.map((a) => {
-    const own = names(a);
-    // An area may be split in parts. Then the least explored one speaks for it.
-    const k = known.filter((x) => own.includes(plain(x.name))).sort((x, y) => x.share - y.share)[0];
-    // A part of it that this map can't place: nobody knows which pins that is about, so none count.
-    const part = k && known.find((x) => x.parent === k.id && x.share < 1 && !all.has(plain(x.name)));
-    return { id: a.id, name: a.name, percent: k ? Math.floor(k.share * 1000 + 1e-6) / 10 : null, from: k?.typed ? "typed in" : "website", ...(part && { unsure: `${part.name} isn't at 100%, and this map doesn't know where it begins` }) };
-  });
+  const all = new Set(areas.flatMap((a) => [a.name, ...(a.also ?? [])]).map(plain));
+  const find = (names: string[]) => known.filter((x) => names.map(plain).includes(plain(x.name))).sort((x, y) => x.share - y.share)[0];
+  // Some cities are called like their whole region. Then the number is the region's.
+  const regions = new Set(areas.filter((a) => !a.parent).map((a) => plain(a.name)));
+  const spots = new Map<string, string[]>();
+  for (const a of areas) if (a.spot && !regions.has(plain(a.name))) spots.set(a.parent!, [...(spots.get(a.parent!) ?? []), a.name]);
+  const done = new Map<string, Area>();
+  for (const a of areas) {
+    const { id, name, parent, spot } = a;
+    const base = { id, name, ...(parent && { parent }), ...(spot && { spot }) };
+    // If a place inside has a number of its own, the least explored one speaks for the area.
+    const k = spot ? undefined : find([name, ...(spots.get(id) ?? [])]) ?? (a.also && find(a.also));
+    const region = parent && a.within ? done.get(parent) : undefined;
+    if (k) {
+      // A part of it that this map can't place: nobody knows which pins that is about, so none count.
+      const part = known.find((x) => x.parent === k.id && x.share < 1 && !all.has(plain(x.name)));
+      done.set(id, { ...base, percent: Math.floor(k.share * 1000 + 1e-6) / 10, from: k.typed ? "typed in" : "website", ...(part && { unsure: `${part.name} isn't at 100%, and this map doesn't know where it begins` }) });
+    } else if (region?.percent === 100 && !region.unsure) done.set(id, { ...base, percent: 100, from: "region" });
+    else done.set(id, { ...base, percent: null, from: "website" });
+  }
+  return [...done.values()];
 }
 
 /** The same thing as before if nothing in it changed. Saving anything reads everything anew, and sorting all pins again is slow. */
@@ -63,9 +74,10 @@ export function useMap(store: Store, state: AppState, accountId: string, source:
   const own = useMemo<Place[]>(() => m.own.filter((p) => p.sheet === sheet).map((p) => ({ id: p.id, x: p.x, y: p.y, name: p.name, kind: OWN.id, area: "" })), [m.own, sheet]);
   const places = useMemo(() => (data ? [...data.places, ...own] : []), [data, own]);
   const areas = useMemo(() => percents(data?.areas ?? [], known ?? []), [data, known]);
+  const maps = useMemo(() => percents(source.sheets.map((s) => ({ id: s.id, name: s.name })), known ?? []).filter((s) => s.id !== sheet), [source, sheet, known]);
   const seen = useMemo(() => new Set(m.seen), [m.seen]);
   const hidden = useMemo(() => new Set((data?.kinds ?? []).filter((k) => !(m.kinds[k.id] ?? k.first)).map((k) => k.id).concat(m.kinds.own === false ? ["own"] : [])), [data, m.kinds]);
-  const content = useMemo<MapContent>(() => ({ kinds, areas, places, said: m.said, seen, auto: m.auto, assume: m.assume, hidden, showDone: m.showFound }), [kinds, areas, places, m, seen, hidden]);
+  const content = useMemo<MapContent>(() => ({ kinds, areas, maps, places, said: m.said, seen, auto: m.auto, assume: m.assume, hidden, showDone: m.showFound }), [kinds, areas, maps, places, m, seen, hidden]);
 
   const change = useCallback((c: MapChange) => store.do({ do: "map", accountId, change: c }), [store, accountId]);
   const act = useMemo<MapActions>(() => ({
@@ -89,15 +101,18 @@ export function useMap(store: Store, state: AppState, accountId: string, source:
     const t = setTimeout(() => {
       const mark = marker(content);
       const counts = new Map(data.kinds.filter((k) => k.counts).map((k) => [k.id, k.name]));
-      const left: Record<string, Record<string, [number, number]>> = Object.fromEntries(data.areas.map((a) => [a.name, {}]));
-      const names = new Map(data.areas.map((a) => [a.id, a.name]));
+      const left: Record<string, Record<string, [number, number]>> = Object.fromEntries(data.areas.filter((a) => !a.spot).map((a) => [a.name, {}]));
+      const byId = new Map(data.areas.map((a) => [a.id, a]));
       for (const p of data.places) {
         const kind = counts.get(p.kind);
-        const area = names.get(p.area);
-        if (!kind || !area) continue;
-        const n = (left[area]![kind] ??= [0, 0]);
-        n[1]++;
-        if (!isDone(mark(p))) n[0]++;
+        if (!kind) continue;
+        const done = isDone(mark(p));
+        // Each area for itself, and once more for the region it is a part of.
+        for (let a = byId.get(p.area); a; a = a.parent ? byId.get(a.parent) : undefined) {
+          const n = (left[a.name]![kind] ??= [0, 0]);
+          n[1]++;
+          if (!done) n[0]++;
+        }
       }
       if (Object.entries(left).some(([a, l]) => JSON.stringify(l) !== JSON.stringify(old.current[a]))) void change({ map: "left", left });
     }, 1500);

@@ -246,6 +246,16 @@ export function MapView({ content: c, act, live, over, close, shortcut, sheets, 
     live.put(zoom(live.now(), by, pinned ? toScreen(live.now(), pinned) : { x: r.clientWidth / 2, y: r.clientHeight / 2 }));
   };
 
+  /** Brings a part of the map into sight, beside the open panel. */
+  const show = (places: Place[]) => {
+    const { clientWidth: w, clientHeight: h } = root.current!;
+    const [xs, ys] = [places.map((p) => p.x).sort((a, b) => a - b), places.map((p) => p.y).sort((a, b) => a - b)];
+    const [left, right, top, bottom] = [xs[0]!, xs.at(-1)!, ys[0]!, ys.at(-1)!];
+    const beside = w > 700 ? 340 : 0;
+    const s = Math.min(3, 0.8 * Math.min((w - beside) / (right - left + 60), (h - 80) / (bottom - top + 60)));
+    live.put({ s, x: beside + (w - beside) / 2 - s * (left + right) / 2, y: (h - 60) / 2 - s * (top + bottom) / 2 });
+  };
+
   const card = picked.map((id) => byId.get(id)!).filter(Boolean);
   const spot = blind ? null : fresh ?? (card[0] && { x: avg(card, "x"), y: avg(card, "y") });
   const toggle = (p: "show" | "areas" | "auto") => { pick([]); setPanel(panel === p ? "" : p); };
@@ -258,7 +268,7 @@ export function MapView({ content: c, act, live, over, close, shortcut, sheets, 
       {spot && !ask && (
         <Anchored root={root.current} live={live} spot={spot}>
           {fresh ? <NewPin canType={canType} add={(name) => { act.add(fresh, name); go("ready"); }} cancel={() => setFresh(null)} />
-            : card.length === 1 ? <One place={card[0]!} more={more} load={picture} mark={mark(card[0]!)} said={c.said[card[0]!.id]} area={c.areas.find((a) => a.id === card[0]!.area)} kind={kind(card[0]!.kind)} act={act} close={() => pick([])} />
+            : card.length === 1 ? <One place={card[0]!} more={more} load={picture} mark={mark(card[0]!)} said={c.said[card[0]!.id]} area={c.areas.find((a) => a.id === card[0]!.area)} spot={c.areas.find((a) => a.id === card[0]!.spot)?.name} kind={kind(card[0]!.kind)} act={act} close={() => pick([])} />
             : <Many places={card} mark={mark} kind={kind} act={act} load={picture} pick={(id) => pick([id])} />}
         </Anchored>
       )}
@@ -291,7 +301,7 @@ export function MapView({ content: c, act, live, over, close, shortcut, sheets, 
         {sheets && sheets.length > 1 && setSheet && <label class="map-sheet"><span>Map</span><select id="map-sheet" value={sheet} onChange={(e) => { pick([]); setSheet(e.currentTarget.value); }}>{sheets.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>}
       </Show>}
       {panel === "auto" && <Automatic c={c} act={act} autos={autos} following={following} watching={watching} over={over} />}
-      {panel === "areas" && <Areas c={c} mark={mark} act={act} canType={canType} />}
+      {panel === "areas" && <Areas c={c} mark={mark} act={act} canType={canType} setSheet={setSheet && ((id) => { pick([]); setSheet(id); })} show={over ? undefined : show} />}
       {act.undo && phase === "ready" && !card.length && !blind && <p class="map-note" role="status">Saved. <button type="button" onClick={act.undo}>Undo</button></p>}
     </div>
   );
@@ -341,7 +351,7 @@ function Tick({ on, change, children }: { on: boolean; change: (on: boolean) => 
   return <button type="button" class="map-tick" role="checkbox" aria-checked={on} onClick={() => change(!on)}><i />{children}</button>;
 }
 
-function One({ place: p, mark, said, area, kind, act, close, more, load }: { place: Place; mark: Mark; said?: string; area?: Area; kind?: Kind; act: MapActions; close: () => void; more?: Props["more"]; load?: Load }) {
+function One({ place: p, mark, said, area, spot, kind, act, close, more, load }: { place: Place; mark: Mark; said?: string; area?: Area; spot?: string; kind?: Kind; act: MapActions; close: () => void; more?: Props["more"]; load?: Load }) {
   const [known, setKnown] = useState<More>({});
   useEffect(() => {
     let here = true;
@@ -355,7 +365,7 @@ function One({ place: p, mark, said, area, kind, act, close, more, load }: { pla
   return (
     <>
       <h2>{p.name}</h2>
-      <p>{area?.name ?? "Your own pin"}. {mark === "assumed" ? "Counted as found, because this area is at 100%." : full && said === "open" ? "You said it isn't found, so it stays open even at 100%." : `${SAID[mark]}.`}</p>
+      <p>{[spot, area?.name].filter((n, i, all) => n && all.indexOf(n) === i).join(", ") || "Your own pin"}. {mark === "assumed" ? "Counted as found, because this area is at 100%." : full && said === "open" ? "You said it isn't found, so it stays open even at 100%." : `${SAID[mark]}.`}</p>
       <div class="map-choice">
         <button type="button" class={isDone(mark) ? "" : "main"} onClick={() => { act.say([p.id], isDone(mark) ? "open" : "found"); if (!isDone(mark)) close(); }}>{isDone(mark) ? "Not found yet" : "Found it"}</button>
         {!isDone(mark) && <button type="button" onClick={() => act.say([p.id], mark === "want" ? "open" : "want")}>{mark === "want" ? "Take off my list" : "Check this later"}</button>}
@@ -421,43 +431,66 @@ function Show({ c, mark, act, load, canType, children }: PanelProps & { load?: L
   );
 }
 
-function Areas({ c, mark, act, canType }: PanelProps) {
-  const [edit, setEdit] = useState("");
-  const byArea = useMemo(() => {
-    const counts = new Set(c.kinds.filter((k) => k.counts).map((k) => k.id));
-    const t = new Map<string, Place[]>();
-    for (const p of c.places) if (counts.has(p.kind)) t.set(p.area, [...(t.get(p.area) ?? []), p]);
+/** Every region, the areas in it and the named places in those. Each has its own count, and all of it adds up to the region. */
+function Areas({ c, mark, act, canType, show, setSheet }: PanelProps & { show?: (places: Place[]) => void; setSheet?: (id: string) => void }) {
+  const regions = c.areas.filter((a) => !a.parent);
+  const [open, setOpen] = useState<string[]>(() => (regions.length === 1 ? [regions[0]!.id] : []));
+  const parts = useMemo(() => {
+    const t = new Map<string, Area[]>();
+    for (const a of c.areas) if (a.parent) t.set(a.parent, [...(t.get(a.parent) ?? []), a]);
     return t;
-  }, [c.places, c.kinds]);
+  }, [c.areas]);
+  const tally = useMemo(() => {
+    const counts = new Set(c.kinds.filter((k) => k.counts).map((k) => k.id));
+    const up = new Map(c.areas.map((a) => [a.id, a.parent]));
+    const t = new Map(c.areas.map((a) => [a.id, { all: [] as Place[], left: [] as Place[] }]));
+    for (const p of c.places) {
+      if (!counts.has(p.kind)) continue;
+      const done = isDone(mark(p));
+      for (let id = p.spot ?? p.area as string | undefined; id; id = up.get(id)) { const n = t.get(id); n?.all.push(p); if (!done) n?.left.push(p); }
+    }
+    return t;
+  }, [c.places, c.kinds, c.areas, mark]);
+  const row = (a: Area) => {
+    const { all, left } = tally.get(a.id)!;
+    const inside = parts.get(a.id) ?? [];
+    const on = open.includes(a.id);
+    const rest = all.length - inside.reduce((n, x) => n + tally.get(x.id)!.all.length, 0);
+    const share = a.spot || a.percent === null ? (all.length ? 1 - left.length / all.length : 0) : a.percent / 100;
+    return (
+      <li key={a.id} class="map-area">
+        <button type="button" aria-expanded={on} onClick={() => setOpen(on ? open.filter((x) => x !== a.id) : [...open, a.id])}>
+          <span>{a.name}</span>{!a.spot && <b>{a.percent === null ? "–" : `${a.percent}%`}</b>}
+          <i style={{ "--at": share }} />
+          <small>{!all.length ? "No pins to find here" : left.length ? `${left.length} of ${all.length} pins left` : "Every pin is done"}{a.unsure && `. ${a.unsure}`}</small>
+        </button>
+        {on && (
+          <form onSubmit={(e) => { e.preventDefault(); const v = (e.currentTarget.elements.namedItem("percent") as HTMLInputElement).value; if (v !== "") act.setPercent(a.id, Math.max(0, Math.min(100, Number(v)))); }}>
+            {!a.spot && <label for={`percent-${a.id}`}>{a.from === "region" ? `Its whole region is at 100%. If this area isn't, its own percentage counts.` : a.percent === null ? "Nobody has given a percentage for this one, so its pins stay open." : `Explored, ${a.from === "website" ? "read from the website" : "typed in by you"}.`}{a.parent && a.percent === 100 && !a.unsure && left.length > 0 && " What is still open lies where two areas meet, or was opened again by you."}{!canType && " You can type it in the app window."}</label>}
+            {canType && !a.spot && <div class="map-choice"><input id={`percent-${a.id}`} name="percent" type="number" inputMode="decimal" min="0" max="100" step="0.1" defaultValue={String(a.percent ?? "")} /><button type="submit">Set</button></div>}
+            {all.length > 0 && <div class="map-choice">
+              {show && <button type="button" onClick={() => show(all)}>Show it</button>}
+              {left.length > 0 && <button type="button" onClick={() => act.say(left.map((p) => p.id), "found")}>Mark all found</button>}
+              <button type="button" onClick={() => act.say(all.map((p) => p.id), null)}>Clear my marks here</button>
+            </div>}
+          </form>
+        )}
+        {on && inside.length > 0 && <ul>
+          {inside.map(row)}
+          {rest > 0 && <li class="map-rest"><small>{rest} more {rest === 1 ? "pin lies" : "pins lie"} outside every {a.parent ? "named place" : "named area"} here. {rest === 1 ? "It counts" : "They count"} for {a.name}.</small></li>}
+        </ul>}
+      </li>
+    );
+  };
   return (
     <section class="map-panel" aria-label="Areas">
       <h2>Areas</h2>
-      <ul>
-        {c.areas.map((a) => {
-          const once = byArea.get(a.id) ?? [];
-          const open = once.filter((p) => !isDone(mark(p)));
-          return (
-            <li key={a.id} class="map-area">
-              <button type="button" aria-expanded={edit === a.id} onClick={() => setEdit(edit === a.id ? "" : a.id)}>
-                <span>{a.name}</span><b>{a.percent === null ? "–" : `${a.percent}%`}</b>
-                <i style={{ "--at": (a.percent ?? 0) / 100 }} />
-                <small>{open.length ? `${open.length} of ${once.length} pins left` : "Every pin is done"}{a.unsure && `. ${a.unsure}`}</small>
-              </button>
-              {edit === a.id && (
-                <form onSubmit={(e) => { e.preventDefault(); const v = (e.currentTarget.elements.namedItem("percent") as HTMLInputElement).value; if (v !== "") act.setPercent(a.id, Math.max(0, Math.min(100, Number(v)))); }}>
-                  <label for={`percent-${a.id}`}>{a.percent === null ? "The website gives no percentage for this one, so its pins stay open." : `Explored, ${a.from === "website" ? "read from the website" : "typed in by you"}.`}{!canType && " You can type it in the app window."}</label>
-                  {canType && <div class="map-choice"><input id={`percent-${a.id}`} name="percent" type="number" inputMode="decimal" min="0" max="100" step="0.1" defaultValue={String(a.percent ?? "")} /><button type="submit">Set</button></div>}
-                  <div class="map-choice">
-                    {open.length > 0 && <button type="button" onClick={() => act.say(open.map((p) => p.id), "found")}>Mark all found</button>}
-                    <button type="button" onClick={() => act.say(once.map((p) => p.id), null)}>Clear my marks here</button>
-                  </div>
-                </form>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      <Tick on={c.assume} change={act.setAssume}><span>At 100%, count everything as found<small>Waypoints, chests, oculi and puzzles. What you mark yourself always wins.</small></span></Tick>
+      <ul>{regions.map(row)}</ul>
+      {setSheet && c.maps && c.maps.length > 0 && <>
+        <h3>Other maps</h3>
+        <ul>{c.maps.map((m) => <li key={m.id} class="map-area"><button type="button" onClick={() => setSheet(m.id)}><span>{m.name}</span>{m.percent !== null && <b>{m.percent}%</b>}<i style={{ "--at": (m.percent ?? 0) / 100 }} /><small>Open this map</small></button></li>)}</ul>
+      </>}
+      <Tick on={c.assume} change={act.setAssume}><span>At 100%, count everything as found<small>Waypoints, chests, oculi and puzzles. Each area goes by its own percentage first. What you mark yourself always wins.</small></span></Tick>
     </section>
   );
 }

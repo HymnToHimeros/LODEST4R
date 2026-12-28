@@ -19,7 +19,7 @@
 .map-pins { position: absolute; inset: 0; width: 100%; height: 100%; }
 .on-pin { cursor: pointer; }
 .map-view .map-tip { position: absolute; z-index: 3; top: 0; left: 0; max-width: 260px; padding: 5px 12px; border-radius: 99px; font-size: 14px; pointer-events: none; background: var(--bg); border: 1px solid var(--hair-2); }
-.map-tip[hidden] { display: none; }
+.map-tip[hidden], .map-view:has(.map-card) .map-tip { display: none; }
 .map-view svg { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
 .map-tick img { flex: none; width: 24px; height: 24px; object-fit: contain; }
 .map-view .map-group { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; border: 0; border-radius: 8px; }
@@ -73,6 +73,9 @@ p.map-state { position: absolute; z-index: 5; left: 50%; top: 18px; transform: t
 .map-area i { grid-column: 1 / -1; height: 1px; background: linear-gradient(90deg, var(--metal) calc(var(--at) * 100%), var(--hair-2) 0); }
 .map-area small { grid-column: 1 / -1; font-weight: 400; }
 .map-area form { padding-bottom: 16px; }
+.map-area ul { margin: 0 0 12px; padding-left: 14px; border-left: 1px solid var(--hair-2); }
+.map-panel h3 { margin-top: 22px; }
+.map-rest { padding: 11px 0; }
 .map-panel input[type="search"] { margin-top: 12px; }
 .map-ask { padding: 4px 0 16px; font-size: 14px; color: var(--soft); }
 .map-ask p + p { margin-top: 8px; }

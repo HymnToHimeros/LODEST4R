@@ -8,8 +8,8 @@ export function marker(c: Pick<MapContent, "said" | "seen" | "areas" | "kinds" |
     const said = c.said[p.id];
     if (said) return said;
     if (c.seen.has(p.id)) return "seen";
-    // Beside a border both areas must be complete, so a pin on the wrong side is never taken as found.
-    return c.assume && full.has(p.area) && (!p.near || full.has(p.near)) && counts.has(p.kind) ? "assumed" : "open";
+    // Where it could belong to several areas, all of them must be complete, so a pin on the wrong side is never taken as found.
+    return c.assume && full.has(p.area) && (p.near ?? []).every((a) => full.has(a)) && counts.has(p.kind) ? "assumed" : "open";
   };
 }
 

@@ -1,5 +1,5 @@
 import type { Get, MapData, MapSource } from "../../app/map/source";
-import { areaAt, borders, nations, smaller } from "./borders";
+import { atlas, type Anchor } from "./borders";
 
 // HoYoLAB's own interactive map of Teyvat. It answers without a login.
 
@@ -32,7 +32,7 @@ async function ask<T>(get: Get, name: string, url: string, days: number): Promis
   return answer.data;
 }
 
-export function read(sheet: string, tree: Label[], points: Point[]): Pick<MapData, "kinds" | "areas" | "places"> {
+export function read(tree: Label[], points: Point[], anchors: Anchor[]): Pick<MapData, "kinds" | "areas" | "places"> {
   const kinds: MapData["kinds"] = tree.flatMap((g) => g.children.map((k) => {
     const oculus = OCULI.includes(k.id);
     const counts = oculus || k.id in WAYPOINTS || g.id === FAMILY.chests || g.id === FAMILY.puzzles;
@@ -47,11 +47,11 @@ export function read(sheet: string, tree: Label[], points: Point[]): Pick<MapDat
     };
   }));
   const names = new Map(kinds.map((k) => [k.id, k.name]));
+  const { areas, homeOf } = atlas(anchors, new Set(points.map((p) => String(p.area_id))));
   const places = points.filter((p) => names.has(String(p.label_id))).map((p) => ({
-    id: String(p.id), kind: String(p.label_id), name: names.get(String(p.label_id))!, x: p.x_pos, y: p.y_pos, ...areaAt(String(p.area_id), p.x_pos, p.y_pos),
+    id: String(p.id), kind: String(p.label_id), name: names.get(String(p.label_id))!, x: p.x_pos, y: p.y_pos, ...homeOf(String(p.area_id), p.x_pos, p.y_pos),
   }));
-  const here = new Set(places.map((p) => p.area));
-  return { kinds, places, areas: Object.entries(nations).flatMap(([n, a]) => [a, ...smaller.filter((s) => borders.some((b) => b.area === s.id && b.inside === n))]).filter((a) => here.has(a.id)) };
+  return { kinds, places, areas };
 }
 
 const look: MapSource["look"] = {
@@ -86,15 +86,16 @@ const source: MapSource = {
   ],
   async load(get, sheet) {
     const q = `map_id=${sheet}&${ASK}`;
-    const [labels, list, info] = await Promise.all([
+    const [labels, list, info, named] = await Promise.all([
       ask<{ tree: Label[] }>(get, `labels-${sheet}.json`, `${API}/v2/map/label/tree?${q}`, 7),
       ask<{ point_list: Point[] }>(get, `pins-${sheet}.json`, `${API}/v3/map/point/list?${q}`, 7),
       ask<{ info: { detail_v2: { total_size: [number, number]; origin: [number, number]; map_version: string; min_zoom: number } } }>(get, `picture-${sheet}.json`, `${API}/v1/map/info?${q}`, 7),
+      ask<{ list: Anchor[] }>(get, `areas-${sheet}.json`, `${API}/v1/map/map_anchor/list?${q}`, 7),
     ]);
     const d = info.info.detail_v2;
     if (!/^\w+$/.test(d.map_version)) throw new Error("HoYoLAB's map changed, so its pictures can't be found.");
     return {
-      ...read(sheet, labels.tree, list.point_list),
+      ...read(labels.tree, list.point_list, named.list),
       picture: {
         width: d.total_size[0], height: d.total_size[1], x: -d.origin[0], y: -d.origin[1], tile: 256, halvings: -d.min_zoom,
         at: (halved, column, row) => `${PICTURES}/${sheet}/${d.map_version}/${column}_${row}_${halved ? `N${halved}` : "P0"}.webp`,

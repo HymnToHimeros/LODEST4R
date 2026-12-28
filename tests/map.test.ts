@@ -3,7 +3,7 @@ import { changeMap, noMarks, withFreshCounts, withoutAuto } from "../app/core/ma
 import { nearest } from "../app/map/look";
 import type { MapData } from "../app/map/source";
 import { percents } from "../app/map/useMap";
-import { areaAt } from "../connections/hoyolab-map/borders";
+import { atlas, type Anchor } from "../connections/hoyolab-map/borders";
 import { read } from "../connections/hoyolab-map/map";
 import { marker } from "../design/map/marks";
 import { content } from "../design/map/sample";
@@ -40,7 +40,7 @@ describe("marks", () => {
   });
   it("needs both areas complete beside a border", () => {
     const p = place("mondstadt", "chest");
-    expect(markOf(clean, { ...p, near: "liyue" })).toBe("open");
+    expect(markOf(clean, { ...p, near: ["liyue"] })).toBe("open");
   });
   it("never counts what grows back", () => expect(markOf(clean, place("mondstadt", "plant"))).toBe("open"));
   it("lets the person's own word win", () => {
@@ -60,7 +60,7 @@ describe("marks", () => {
 });
 
 describe("what the account says about an area", () => {
-  const areas = [{ id: "1", name: "Mondstadt" }, { id: "new", name: "Windrest Peak", also: ["Dornman Port"] }];
+  const areas = [{ id: "1", name: "Mondstadt" }, { id: "new", name: "Windrest Peak", parent: "1" }, { id: "s", name: "Dornman Port", parent: "new", spot: true }];
   const of = (known: Parameters<typeof percents>[1]) => Object.fromEntries(percents(areas, known).map((a) => [a.id, a]));
   it("finds an area under the name of one of its parts, and goes by the least explored", () => {
     const a = of([{ id: "a", name: "Dornman Port", share: 0.2 }, { id: "b", name: "Windrest Peak", share: 1 }]);
@@ -107,24 +107,51 @@ describe("the pins of the official map", () => {
     { id: 90, name: "Plants", icon: "", children: [{ id: 91, name: "Mint", icon: "https://x/z.png", children: [] }] },
   ];
   const pin = (id: number, label_id: number, x_pos: number, y_pos: number) => ({ id, label_id, x_pos, y_pos, area_id: 1 });
-  const d = { ...read("2", tree, [pin(1, 17, 0, 0), pin(2, 17, 20, 0), pin(3, 17, 100, 0), pin(4, 91, 100, 1), pin(5, 555, 0, 0)]), picture: {} } as unknown as MapData;
+  const d = { ...read(tree, [pin(1, 17, 0, 0), pin(2, 17, 20, 0), pin(3, 17, 100, 0), pin(4, 91, 100, 1), pin(5, 555, 0, 0)], []), picture: {} } as unknown as MapData;
   it("shows and counts chests, but not plants, and drops unknown kinds", () => {
     expect(d.kinds.map((k) => [k.name, k.counts, k.first])).toEqual([["Common Chest", true, true], ["Mint", false, false]]);
     expect(d.places).toHaveLength(4);
   });
   it("gives every pin an area", () => expect(d.places.every((p) => p.area)).toBe(true));
-  it("knows only the nation far away from any drawn border", () => expect(areaAt("1", 0, 0).near).toBeUndefined());
-  it("keeps land that came later apart from its nation", () => {
-    expect(areaAt("1", -100, -1500)).toEqual({ area: "windrest-peak" });
-    expect(areaAt("1", -800, -300)).toEqual({ area: "mondstadt" });
-    expect(areaAt("11", -15000, 290).area).toBe("easybreeze");
+  const box = (id: number, name: string, [l_x, l_y, r_x, r_y]: [number, number, number, number], children: Anchor[] = [], area_id = 1): Anchor => ({ id: String(id), name, l_x, l_y, r_x, r_y, area_id, children });
+  // The numbers of three real areas, with made-up boxes. 23 and 13 are parts of Mondstadt's own percentage, 339 is not.
+  const { areas, homeOf } = atlas([
+    box(23, "Starfell Valley", [0, 0, 1000, 1000], [box(1, "Mondstadt", [100, 100, 300, 300], [], 0)]),
+    box(13, "Windwail Highland", [800, 0, 2000, 1000]),
+    box(339, "Windrest Peak", [0, -2000, 1000, -500], [box(2, "Dornman Port", [100, -900, 300, -600], [], 0)]),
+  ], new Set(["1"]));
+  it("sorts places under their area, and areas under their region", () => {
+    expect(homeOf("1", 200, 200)).toEqual({ area: "area-23", spot: "spot-1" });
+    expect(homeOf("1", 200, -700)).toEqual({ area: "area-339", spot: "spot-2" });
+    expect(areas.find((a) => a.id === "spot-2")).toMatchObject({ name: "Dornman Port", parent: "area-339" });
+    expect(areas.find((a) => a.id === "area-339")).toMatchObject({ parent: "mondstadt" });
   });
-  it("never counts pins on land nobody had seen when the borders were drawn", () => {
-    const chest = d.places[0]!;
-    const c = (at: { area: string; near?: string }) => markOf({ ...content, said: {}, seen: new Set(), kinds: d.kinds, areas: [{ id: "mondstadt", name: "Mondstadt", percent: 100, from: "website" }] }, { ...chest, near: undefined, ...at });
-    expect(c(areaAt("1", 0, 0))).toBe("assumed");
-    expect(c(areaAt("1", 3000, 0))).toBe("open");
-    expect(c(areaAt("1", -100, -1500))).toBe("open");
+  it("remembers the neighbour where two areas overlap", () => expect(homeOf("1", 850, 500)).toEqual({ area: "area-23", near: ["area-13"] }));
+  it("says the name once for a map that is a single area", () => {
+    const one = atlas([box(260, "Sea of Bygone Eras", [0, 0, 9, 9], [box(3, "Alta Semita", [0, 0, 5, 5], [], 0)], 9)], new Set(["9"]));
+    expect(one.areas.map((a) => [a.id, a.parent])).toEqual([["sea-of-bygone-eras", undefined], ["spot-3", "sea-of-bygone-eras"]]);
+    expect(one.homeOf("9", 2000, 0)).toEqual({ area: "sea-of-bygone-eras" });
+  });
+  describe("each area goes by its own percentage", () => {
+    const at = (known: Parameters<typeof percents>[1], x: number, y: number) =>
+      markOf({ ...content, said: {}, seen: new Set(), kinds: d.kinds, areas: percents(areas, known) }, { ...d.places[0]!, near: undefined, ...homeOf("1", x, y) });
+    const whole = { id: "m", name: "Mondstadt", share: 1 };
+    it("lets a finished region speak for its older areas, never for what came later", () => {
+      expect(at([whole], 200, 200)).toBe("assumed");
+      expect(at([whole], 200, -700)).toBe("open");
+      expect(at([whole], 9000, 0)).toBe("open");
+    });
+    it("counts a finished area in an unfinished region", () => {
+      const known = [{ ...whole, share: 0.8 }, { id: "s", name: "Starfell Valley", share: 1 }];
+      expect(at(known, 200, 200)).toBe("assumed");
+      expect(at(known, 1500, 500)).toBe("open");
+      expect(at(known, 850, 500)).toBe("open");
+    });
+    it("keeps an unfinished area open in a finished region", () => {
+      const known = [whole, { id: "s", name: "Starfell Valley", share: 0.9, typed: true as const }];
+      expect(at(known, 200, 200)).toBe("open");
+      expect(at(known, 1500, 500)).toBe("assumed");
+    });
   });
   const open = () => false;
   it("marks the chest beside the person", () => expect(nearest(d, { word: "Common Chest", x: 98, y: 3 }, open)?.id).toBe("3"));

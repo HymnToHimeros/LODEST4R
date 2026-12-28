@@ -1,21 +1,8 @@
-// Drawn by eye, in the map's own units. Everything outside belongs to the nation the website names.
-// The later ones were added to the game after their nation. An old nation at 100% says nothing about them, so each stands
-// alone, and its pins stay open until the person's account names it or they say so themselves.
+import type { MapArea } from "../../app/map/source";
 
-export interface Border { area: string; inside: string; line: [number, number][] }
+// The website knows every named area, and every named place inside it, with a box around each. The regions are the only names kept here.
 
-export const borders: Border[] = [
-  { area: "windrest-peak", inside: "1", line: [[-520, -400], [-420, -540], [-270, -560], [-180, -470], [60, -480], [290, -620], [400, -760], [400, -2500], [-1100, -2500], [-900, -900], [-690, -720], [-560, -590]] },
-  { area: "easybreeze", inside: "11", line: [[-16500, 0], [-13800, 0], [-13800, 3000], [-16500, 3000]] },
-  { area: "dunanna-pit", inside: "13", line: [[-9700, -3800], [-8600, -3800], [-8600, -2900], [-9700, -2900]] },
-  { area: "voidsea-outlook", inside: "13", line: [[-11900, -4800], [-9200, -4800], [-9200, -2000], [-11900, -2000]] },
-  { area: "nokovitezhgrad", inside: "16", line: [[-5750, -9100], [-2000, -9100], [-2000, -5800], [-5750, -5800]] },
-  { area: "dragonspine", inside: "1", line: [[-423, 853], [-303, 773], [-175, 853], [-87, 805], [73, 725], [217, 685], [289, 789], [409, 845], [441, 1013], [457, 1093], [593, 1229], [593, 1589], [473, 1813], [273, 1733], [33, 1765], [-143, 1685], [-223, 1605], [-367, 1509], [-415, 1333], [-431, 1189], [-399, 1029]] },
-  { area: "the-chasm", inside: "2", line: [[-2831, 2749], [-2687, 2645], [-2511, 2629], [-2351, 2749], [-2167, 2949], [-2191, 3109], [-2271, 3285], [-2447, 3365], [-2647, 3373], [-2783, 3253], [-2887, 3069], [-2903, 2885]] },
-  { area: "chenyu-vale", inside: "2", line: [[-1743, 269], [-1887, 453], [-2031, 517], [-2247, 749], [-2383, 909], [-2431, 1109], [-2543, 1189], [-2687, 1309], [-2863, 1389], [-3087, 1309], [-3327, 1229], [-3847, 1349], [-3887, -411], [-3007, -811], [-1743, -811]] },
-];
-
-/** The areas as HoYoLAB names them, by the number its map gives each nation or separate map. */
+/** The regions and separate maps, by the number the website gives each. */
 export const nations: Record<string, { id: string; name: string }> = {
   1: { id: "mondstadt", name: "Mondstadt" },
   2: { id: "liyue", name: "Liyue" },
@@ -33,45 +20,75 @@ export const nations: Record<string, { id: string; name: string }> = {
   16: { id: "snezhnaya", name: "Snezhnaya" },
 };
 
-export const smaller = [
-  { id: "dragonspine", name: "Dragonspine" },
-  { id: "the-chasm", name: "The Chasm" },
-  { id: "chenyu-vale", name: "Chenyu Vale" },
-  { id: "windrest-peak", name: "Windrest Peak and Dornman Port", also: ["Windrest Peak", "Dornman Port"] },
-  { id: "easybreeze", name: "Easybreeze Holiday Resort" },
-  { id: "dunanna-pit", name: "Dunanna Pit" },
-  { id: "voidsea-outlook", name: "Voidsea Outlook and Ashveil Peak", also: ["Voidsea Outlook", "Wavechaser Plain", "Ashveil Peak"] },
-  { id: "nokovitezhgrad", name: "Nokovitezhgrad and Wingspan Peak", also: ["Nokovitezhgrad", "Wingspan Peak"] },
-];
+/** An area, or a place in it, as the website sends it: the box from the left top to the right bottom corner. */
+export interface Anchor { id: string; name: string; l_x: number; l_y: number; r_x: number; r_y: number; area_id: number; children: Anchor[] }
 
-/** How far each nation reached on 28 December 2026: left, top, right, bottom. Whatever is added further out is new land. */
-const known: Record<string, [number, number, number, number]> = {
-  1: [-1500, -2500, 2000, 2100], 2: [-4000, -600, 600, 3600], 3: [-600, 4000, 4300, 9300], 4: [-7900, 600, -2500, 5900],
-  8: [-6300, -3000, -3300, 1400], 11: [-16500, 300, -7300, 6500], 13: [-12200, -4300, -8900, 1300], 16: [-9900, -8900, -2500, -4500],
-};
+/**
+ * Areas that a region's percentage speaks for. All others stand alone: they are listed apart or came later, so a region at 100% says
+ * nothing about them. An area that isn't in this list because it is new stands alone too.
+ */
+const WITHIN = new Set([
+  23, 13, 17, 10, // Mondstadt
+  32, 44, 50, 59, 64, // Liyue
+  115, 104, 110, 90, 96, 80, // Inazuma
+  204, 205, 192, 178, 184, 186, 170, 149, 150, 152, 153, 154, 155, // Sumeru
+  253, 233, 238, 227, 229, 217, 222, 224, // Fontaine
+  297, 291, 292, 293, 269, 270, 271, 272, // Natlan
+  312, 313, 314, // Nod-Krai
+  362, 363, 364, 365, 370, // Snezhnaya
+  348, 349, 350, // Frost Moon
+].map(String));
+/** Where an account may have one name for several areas. */
+const TOGETHER: Record<string, string> = { 240: "Chenyu Vale", 242: "Chenyu Vale", 243: "Chenyu Vale" };
+
 const NEW_LAND = "new-land";
+/** How far outside every box a pin may lie and still belong to the nearest one, in map units. */
+const FAR = 250;
 
-/** Pins this close to a border could belong to either side. */
-const CLOSE = 45;
+const away = (a: Anchor, x: number, y: number) => Math.hypot(Math.max(a.l_x - x, 0, x - a.r_x), Math.max(a.l_y - y, 0, y - a.r_y));
+/** Some names come with odd spaces. */
+const tidy = (name: string) => name.replace(/\s+/g, " ").trim();
+const size = (a: Anchor) => (a.r_x - a.l_x) * (a.r_y - a.l_y);
 
-export function areaAt(nation: string, x: number, y: number): { area: string; near?: string } {
-  const home = nations[nation]?.id ?? "";
-  for (const b of borders) {
-    if (b.inside !== nation) continue;
-    let inside = false;
-    let gap = Infinity;
-    for (let i = 0, j = b.line.length - 1; i < b.line.length; j = i++) {
-      const [ax, ay] = b.line[i]!;
-      const [bx, by] = b.line[j]!;
-      if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) inside = !inside;
-      const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)));
-      gap = Math.min(gap, Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay)));
-    }
-    if (inside) return gap < CLOSE ? { area: b.area, near: home } : { area: b.area };
-    if (gap < CLOSE) return { area: home, near: b.area };
+export interface Home { area: string; spot?: string; near?: string[] }
+
+/** Sorts one map's areas under their regions, and tells for each pin where it belongs. */
+export function atlas(anchors: Anchor[], here: ReadonlySet<string>): { areas: MapArea[]; homeOf(region: string, x: number, y: number): Home } {
+  const areas: MapArea[] = [];
+  const by = new Map<string, { id: string; box: Anchor; spots: { id: string; box: Anchor }[] }[]>();
+  for (const [n, region] of Object.entries(nations)) {
+    const mine = anchors.filter((a) => String(a.area_id) === n);
+    if (!here.has(n)) continue;
+    areas.push({ ...region });
+    by.set(n, mine.map((a) => {
+      // A map with one area of its own name would only say the same thing twice.
+      const same = mine.length === 1 && tidy(a.name) === region.name;
+      const id = same ? region.id : `area-${a.id}`;
+      if (!same) areas.push({ id, name: tidy(a.name), parent: region.id, ...(WITHIN.has(a.id) && { within: true }), ...(TOGETHER[a.id] && { also: [TOGETHER[a.id]!] }) });
+      return { id, box: a, spots: a.children.map((c) => { areas.push({ id: `spot-${c.id}`, name: tidy(c.name), parent: id, spot: true }); return { id: `spot-${c.id}`, box: c }; }) };
+    }));
   }
-  const k = known[nation];
-  // Nobody has said yet which percentage it belongs to, so it never counts as found by itself.
-  if (k && (x < k[0] || y < k[1] || x > k[2] || y > k[3])) return { area: home, near: NEW_LAND };
-  return { area: home };
+  const homeOf = (n: string, x: number, y: number): Home => {
+    const region = nations[n]?.id;
+    if (!region) {
+      // A handful of pins come without a region. They go to the nearest area, but never count as found by themselves.
+      const next = [...by].flatMap(([of, l]) => l.map((a) => ({ of, d: away(a.box, x, y) }))).sort((a, b) => a.d - b.d)[0];
+      return next ? { ...homeOf(next.of, x, y), near: [NEW_LAND] } : { area: "", near: [NEW_LAND] };
+    }
+    const list = by.get(n) ?? [];
+    // The named places are drawn tighter than the areas, so they decide first, the smallest before the larger.
+    const spots = list.flatMap((a) => a.spots.filter((s) => away(s.box, x, y) === 0).map((s) => ({ ...s, area: a.id }))).sort((a, b) => size(a.box) - size(b.box));
+    const others = (ids: string[], area: string) => { const near = [...new Set(ids)].filter((id) => id !== area); return near.length ? { near } : {}; };
+    if (spots[0]) return { area: spots[0].area, spot: spots[0].id, ...others(spots.map((s) => s.area), spots[0].area) };
+    // The boxes of neighbours overlap. Whoever has the pin nearer to its middle gets it, and the others are remembered.
+    const inner = (a: Anchor) => Math.max(Math.abs(2 * x - a.l_x - a.r_x) / (a.r_x - a.l_x || 1), Math.abs(2 * y - a.l_y - a.r_y) / (a.r_y - a.l_y || 1));
+    const inside = list.filter((a) => away(a.box, x, y) === 0).sort((a, b) => inner(a.box) - inner(b.box));
+    if (inside[0]) return { area: inside[0].id, ...others(inside.map((a) => a.id), inside[0].id) };
+    const closest = list.map((a) => ({ id: a.id, d: away(a.box, x, y) })).sort((a, b) => a.d - b.d);
+    const first = closest[0];
+    if (first && (first.d <= FAR || first.id === region)) return { area: first.id, ...others(closest.filter((a) => a.d < first.d + 100).map((a) => a.id), first.id) };
+    // Outside everything the website has a name for. It never counts as found by itself.
+    return { area: region, near: [NEW_LAND] };
+  };
+  return { areas, homeOf };
 }

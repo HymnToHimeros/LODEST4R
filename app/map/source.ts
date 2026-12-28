@@ -16,10 +16,17 @@ export interface Picture {
   at(halved: number, column: number, row: number): string;
 }
 
+/** A region, an area in it, or a named place in an area. */
+export interface MapArea extends Pick<Area, "id" | "name" | "parent" | "spot"> {
+  /** The region's percentage speaks for this area too. */
+  within?: boolean;
+  /** Another name an account may use for it. */
+  also?: string[];
+}
+
 export interface MapData {
   kinds: (Kind & { /** Shown until the person chooses otherwise. */ first?: boolean })[];
-  /** `also`: other names, or the names of its parts, that an account may use for it. */
-  areas: (Pick<Area, "id" | "name"> & { also?: string[] })[];
+  areas: MapArea[];
   places: Place[];
   picture: Picture;
 }

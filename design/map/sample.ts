@@ -16,6 +16,9 @@ export const areas: Area[] = [
   { id: "dragonspine", name: "Dragonspine", percent: 74, from: "website" },
   { id: "liyue", name: "Liyue", percent: 88, from: "website" },
   { id: "chasm", name: "The Chasm", percent: 41, from: "website" },
+  { id: "north", name: "Northern Shore", percent: 100, from: "region", parent: "mondstadt" },
+  { id: "south", name: "Southern Hills", percent: 62, from: "typed in", parent: "mondstadt" },
+  { id: "harbour", name: "Old Harbour", percent: null, from: "website", parent: "north", spot: true },
 ];
 
 const middle: Record<string, [number, number, number, number, number]> = {
@@ -32,7 +35,7 @@ const places: Place[] = Object.entries(middle).flatMap(([area, [x, y, w, h, n]])
     const turn = i * 2.39996;
     const far = Math.sqrt((i + 0.5) / n);
     const kind = order[i % order.length]!;
-    return { id: `${area}-${i}`, kind, area, name: one[kind]!, x: Math.round(x + Math.cos(turn) * w * far), y: Math.round(y + Math.sin(turn) * h * far) };
+    return { id: `${area}-${i}`, kind, area, name: one[kind]!, x: Math.round(x + Math.cos(turn) * w * far), y: Math.round(y + Math.sin(turn) * h * far), ...(area === "mondstadt" && (Math.sin(turn) > 0 ? { area: "south" } : { area: "north", ...(Math.cos(turn) > 0.3 && { spot: "harbour" }) })) };
   }));
 
 const said: MapContent["said"] = { "mondstadt-9": "open", "liyue-4": "want", "liyue-9": "want", "liyue-18": "want", "dragonspine-3": "want" };
