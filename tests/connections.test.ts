@@ -256,7 +256,7 @@ describe("HoYoLAB", () => {
     await connector.run(pack, account, "hoyolab-wishes");
     const log = () => asked.filter((a) => a.url.includes("getGachaLog"));
     expect(new URL(log()[0]!.url).searchParams.get("authkey")).toBe("made+up");
-    expect(log()).toHaveLength(5); // Three pages, and one empty look at each of the other two banners.
+    expect(log()).toHaveLength(6); // Three pages, and one empty look at each of the other three banners.
     expect(data().pulls.character).toHaveLength(45);
     expect(data().pulls.character![0]).toEqual(["1001", Date.UTC(2026, 11, 20, 11), "Filler", 3]);
     expect(data().counters["character/five"]).toBe(15);
@@ -267,7 +267,7 @@ describe("HoYoLAB", () => {
     made = 48;
     asked.length = 0;
     await connector.run(pack, account, "hoyolab-wishes");
-    expect(log()).toHaveLength(3);
+    expect(log()).toHaveLength(4);
     expect(data().pulls.character).toHaveLength(48);
     expect(data().counters["character/five"]).toBe(18);
   });

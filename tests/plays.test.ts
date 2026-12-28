@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { addPlay, lastPlay, movesIn } from "../app/core/plays";
+import { addKnown, addPlay, lastPlay, movesIn } from "../app/core/plays";
 import { toSay } from "../app/core/reminders";
 import { act, newState, type Action } from "../app/core/state";
 import type { AppState, GamePack } from "../app/core/types";
@@ -50,6 +50,18 @@ describe("guessing when somebody played", () => {
     expect(done(nobodyHere).data[id]!.plays).toHaveLength(1);
     // Without an earlier look there is nothing to compare with.
     expect(done().data[id]!.plays).toBeUndefined();
+  });
+  it("lets a time the game gave replace the guesses about it", () => {
+    const guess = addPlay(addPlay([], T - 600 * MIN, T - 590 * MIN, "Resin was spent"), T, T + 30 * MIN, "opened a chest");
+    const list = addKnown(guess, T + 5 * MIN, T + 25 * MIN, "signed in", nobodyHere);
+    expect(list).toMatchObject([{ from: T + 5 * MIN, to: T + 25 * MIN, known: true, away: true, signs: ["signed in", "opened a chest"] }, { to: T - 590 * MIN }]);
+    // The same answer again, later in the same sitting.
+    expect(addKnown(list, T + 5 * MIN, T + 40 * MIN, "signed in")).toMatchObject([{ from: T + 5 * MIN, to: T + 40 * MIN, known: true }, {}]);
+    expect(addPlay(list, T + 10 * MIN, T + 20 * MIN, "Resin was spent")[0]).toMatchObject({ from: T + 5 * MIN, to: T + 25 * MIN, known: true });
+    expect(addPlay(list, T + 30 * MIN, T + 35 * MIN, "Resin was spent")[0]!.known).toBeUndefined();
+  });
+  it("counts numbers that only grow by playing", () => {
+    expect(movesIn({ marks: { "opened a chest": 5, "did a daily activity": 100 } }, { marks: { "opened a chest": 6, "did a daily activity": 0, "played on another day": 3 } })).toEqual(["opened a chest"]);
   });
   it("tells once when somebody plays elsewhere, only if that is wanted", () => {
     const on = (away: boolean) => run(fresh, T, { do: "settings", change: { reminders: { on: true, stamina: false, hours: 1, daily: false, ending: false, away } } }, { do: "importStamina", accountId: id, staminaId: "resin", value: 100, at: T - 10 * MIN }, { do: "importStamina", accountId: id, staminaId: "resin", value: 60, at: T, watch: { since: T - 1e9, last: 0 } });

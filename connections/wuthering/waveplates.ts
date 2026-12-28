@@ -12,7 +12,10 @@ export function readBase(b: Record<string, unknown>, seconds: { waveplates: numb
   };
   const stamina = [...one("waveplates", "Energy"), ...one("crystals", "StoreEnergy")];
   if (stamina[0]?.staminaId !== "waveplates") throw new Error("Kuro sent no Waveplates.");
-  return { stamina };
+  const number = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? x : undefined);
+  const chests = Object.values((b.Boxes ?? {}) as object).reduce((n: number, x) => n + (number(x) ?? 0), 0);
+  const marks = Object.fromEntries(Object.entries({ "played on another day": number(b.ActiveDays), "did a daily activity": number(b.Liveness), "opened a chest": chests || undefined }).flatMap(([sign, n]) => (n === undefined ? [] : [[sign, n]])));
+  return { stamina, ...(Object.keys(marks).length > 0 && { about: { marks } }) };
 }
 
 export const waveplates: Connection = {

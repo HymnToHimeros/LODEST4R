@@ -225,6 +225,7 @@ describe("Star Rail's connections", () => {
     expect(t.data().counts).toEqual({ training: 3, echo: 2, points: 1 });
     // The next point is four minutes away, because two of the six have gone by.
     expect(readNotes(notes, 360, T).stamina![0]!.at).toBe(T - 2 * MIN);
+    expect(readNotes({ ...notes, expeditions: [{ remaining_time: 60 }, { remaining_time: "7200" }] }, 360, T).back).toEqual([{ itemId: "assignments", at: T + 120 * MIN }]);
     expect(readNotes({ ...notes, period_max_score: undefined, current_rogue_score: 3, max_rogue_score: 9 }, 360, T).done!.map((d) => d.itemId)).toEqual(["training", "echo"]);
   });
   it("checks in at Star Rail's own address", async () => {

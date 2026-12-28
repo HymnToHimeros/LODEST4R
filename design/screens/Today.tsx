@@ -99,8 +99,8 @@ export function Today({ game, go, offer }: PageProps) {
         )}
         {rest.map((l) => list(l, true))}
         {c.played && (
-          <Panel title="When somebody played" side="Estimated" wide>
-            <ul class="rows">{c.played.map((p) => <li key={p.when}><span>{p.when}<small>{p.why}</small></span>{p.away && <b>Not on this computer</b>}</li>)}</ul>
+          <Panel title="When somebody played" side={c.played.every((p) => p.sure) ? "Exact" : c.played.some((p) => p.sure) ? "Estimated unless marked" : "Estimated"} wide>
+            <ul class="rows">{c.played.map((p) => <li key={p.when}><span>{p.when}{p.sure && ", exact"}<small>{p.why}</small></span>{p.away && <b>Not on this computer</b>}</li>)}</ul>
           </Panel>
         )}
         {c.others && (

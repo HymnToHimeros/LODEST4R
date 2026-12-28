@@ -94,9 +94,12 @@ export function ownPages(pack: GamePack, d: AccountData, server: string, offset:
   if (p.album) {
     const { luck, ...def } = p.album;
     const typed = listOf(d, "album").filter((t) => !d.about.album?.some((a) => same(a.name, t.name)));
+    // What a connection saw counts, unless the person said otherwise.
+    const got = new Set((d.about.got ?? []).map(plainName));
+    const has = (name: string) => own("album", name) > 0 || (own("album", name) === 0 && got.has(plainName(name)));
     const items = [
-      ...(d.about.album ?? []).map((a) => ({ ...a, have: own("album", a.name) > 0, pic: pics?.thing(a.name) })),
-      ...typed.map((t) => ({ name: t.name, kind: text(t, "kind"), have: own("album", t.name) > 0, ...(t.where && { where: text(t, "where") }), pic: pics?.thing(t.name), typed: true })),
+      ...(d.about.album ?? []).map((a) => ({ ...a, have: has(a.name), pic: pics?.thing(a.name) })),
+      ...typed.map((t) => ({ name: t.name, kind: text(t, "kind"), have: has(t.name), ...(t.where && { where: text(t, "where") }), pic: pics?.thing(t.name), typed: true })),
     ];
     const item = luck && pack.checklist.find((c) => c.id === luck.item);
     const at = item && d.checks[item.id];

@@ -7,11 +7,11 @@ import { Store, type Host } from "../app/core/host";
 import { checkPack } from "../app/core/pack";
 import type { GamePack } from "../app/core/types";
 import { Connector } from "../app/ui/connections";
-import { contentOf } from "../app/ui/content";
+import { actionsFor, contentOf } from "../app/ui/content";
 import enka, { readShown } from "../connections/enka-zenless";
 import modules from "../connections/hoyolab";
 import { lastWon, readNotes } from "../connections/hoyolab/zenless";
-import nanoka, { agentNeeds, engineNeeds } from "../connections/nanoka";
+import nanoka, { agentNeeds, engineNeeds, readBangboo } from "../connections/nanoka";
 import source, { find } from "../connections/nanoka/pictures";
 import zod from "../connections/zod";
 import { readZod } from "../connections/zod/read";
@@ -45,7 +45,7 @@ async function setup(answers: Record<string, unknown> = {}) {
   const fine = (q: URLSearchParams): Record<string, unknown> => ({
     getUserGameRolesByCookie: { list: [{ game_uid: "800000001", region: "os_euro", game_biz: "hk4e_global" }, { game_uid: "1500000001", region: "prod_gf_eu", game_biz: "nap_global" }] },
     note, "os/info": { is_sign: false }, "os/sign": {}, changeDataSwitch: {},
-    "game_record_zzz/api/zzz/index": { area_collections: [{ name: "Big Street", collection_progress: 45 }, { name: "Old Hollow", collection_progress: "100" }] },
+    "game_record_zzz/api/zzz/index": { stats: { active_days: 9, achievement_count: 4 }, buddy_list: [{ name: "Fineboo" }], area_collections: [{ name: "Big Street", collection_progress: 45 }, { name: "Old Hollow", collection_progress: "100" }] },
     activity_calendar: { activity_list: [
       { state: "STATE_IN_PROGRESS", name: "Fair", monochrome_got_cnt: 100, monochrome_cnt: 420, end_ts: soon() }, { state: "STATE_COMPLETED", name: "Old fair", monochrome_got_cnt: 420, monochrome_cnt: 420, end_ts: soon() },
       { state: "STATE_NOT_START", name: "Next fair", monochrome_cnt: 420, end_ts: soon() },
@@ -161,7 +161,7 @@ describe("HoYoLAB for Zenless", () => {
     expect(data().counts["check-in"]).toBe(1);
   });
   it("fills in Agents, areas, events, channels and challenges", async () => {
-    const { run, content } = await setup();
+    const { run, data, content } = await setup();
     await run("zenless-account");
     const c = content();
     expect(c.roster!.people).toMatchObject([{ name: "New Agent", rank: "M3", kind: "Ice, Anomaly", rarity: 5, sets: ["2 of Fine Set"], skills: [{ name: "Basic Attack", level: 12 }, { name: "Core Skill", level: 1 }], gear: { name: "Long Engine" } }]);
@@ -169,7 +169,22 @@ describe("HoYoLAB for Zenless", () => {
     expect(c.backlog).toMatchObject({ pulls: 2, events: [{ name: "Fair", worth: "320 Polychromes" }] });
     expect(c.backlog!.areas).toMatchObject([{ name: "Big Street", share: 0.45 }, { name: "Old Hollow", share: 1 }]);
     expect(c.challenges).toMatchObject([{ name: "Shiyu Defense", done: 90_000 }, { name: "Deadly Assault", done: 7, of: 9 }, { name: "Lost Void", done: 3000, of: 8000 }]);
+    expect(data().about.marks).toEqual({ "played on another day": 9, "earned an achievement": 4 });
     expect(c.pulls!.running).toMatchObject([{ name: "Exclusive", prizes: [{ name: "New Agent" }] }]);
+  });
+  it("ticks off the Bangboo it saw, until the person says otherwise", async () => {
+    const { run, store, content } = await setup();
+    await run("zenless-account");
+    await store.do({ do: "importAbout", accountId: id, about: { album: readBangboo({ a: { en: "Fineboo", rank: 4 }, b: { en: "Smallboo", rank: 3 }, c: { rank: 3 } }) } });
+    expect(content().album).toMatchObject({ found: 1, of: 2, items: [{ name: "Fineboo", kind: "S-rank", have: true }, { name: "Smallboo", have: false }] });
+    const act = actionsFor(store, pack, id);
+    act.own!("album", "Fineboo", 0);
+    act.own!("album", "Smallboo", 1);
+    await new Promise((go) => setTimeout(go));
+    expect(content().album!.items.map((i) => i.have)).toEqual([false, true]);
+    act.own!("album", "Fineboo", 1);
+    await new Promise((go) => setTimeout(go));
+    expect(content().album!.found).toBe(2);
   });
   it("still brings the Agents when a smaller part is missing, but says when the login died", async () => {
     const broken = await setup({ hadal_info_v2: { retcode: -1 }, activity_calendar: { retcode: -500 } });

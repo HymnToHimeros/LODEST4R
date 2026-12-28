@@ -152,7 +152,7 @@ describe("what the pages get", () => {
   });
   it("saves for one of the first banner until something else is chosen", () => {
     const s = run(fresh, { do: "setWallet", accountId: id, currency: "primogems", amount: 16_000 });
-    expect(show(s).pulls!.wish).toMatchObject({ items: [{ id: "character/five", copies: 1 }, { id: "weapon/five", copies: 0 }], most: 180, now: { pulls: 100 } });
+    expect(show(s).pulls!.wish).toMatchObject({ items: [{ id: "character/five", copies: 1 }, { id: "weapon/five", copies: 0 }, { id: "chronicled/five", copies: 0 }], most: 180, now: { pulls: 100 } });
     const none = run(s, { do: "setWish", accountId: id, key: "character/five", copies: 0 });
     expect(show(none).pulls!.wish).toMatchObject({ curve: [], marks: [] });
     expect(show(s).pulls!.ahead![0]).toMatchObject({ iso: "2027-01-05", sure: "Announced", pulls: 100 });

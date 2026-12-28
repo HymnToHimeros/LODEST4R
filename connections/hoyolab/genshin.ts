@@ -1,5 +1,5 @@
 import type { Connection, Reading } from "../../app/core/connection";
-import { checkInFor, get, historyFor, loginFor, mine, NOTES_OFF, stamped, switchNotesOn, trouble, type Site } from "./site";
+import { checkInFor, get, readMarks, historyFor, loginFor, mine, NOTES_OFF, stamped, switchNotesOn, trouble, type Site } from "./site";
 import type { About, Owned } from "../../app/core/types";
 
 // What HoYoLAB knows about Genshin Impact, turned into the names used in games/genshin.
@@ -72,7 +72,7 @@ const checkIn = checkInFor(login, "https://sg-hk4e-api.hoyolab.com/event/sol", "
 
 const HISTORY = "public-operation-hk4e-sg.hoyoverse.com";
 /** HoYoverse's numbers for the banners. 301 holds both character banners. */
-const BANNERS: Record<string, string> = { character: "301", weapon: "302", standard: "200" };
+const BANNERS: Record<string, string> = { character: "301", weapon: "302", chronicled: "500", standard: "200" };
 
 const wishes = historyFor("hoyolab-wishes", site, HISTORY, "gacha_info", BANNERS);
 
@@ -90,7 +90,7 @@ interface Detail {
     skills: { skill_type: number; name: string; level: number }[];
   }[];
 }
-interface Index { world_explorations: { id: number; parent_id: number; name: string; exploration_percentage: number; area_exploration_list?: { name: string; exploration_percentage: number }[] }[] }
+interface Index { stats?: Record<string, unknown>; world_explorations: { id: number; parent_id: number; name: string; exploration_percentage: number; area_exploration_list?: { name: string; exploration_percentage: number }[] }[] }
 interface Act {
   name: string; countdown_seconds: number; is_finished: boolean;
   reward_list?: { item_id: number; num: number }[];
@@ -154,6 +154,7 @@ const collection: Connection = {
     const post = <T,>(what: string, more = {}) => get<T>(ask, { method: "POST", url: `${RECORD}/${what}`, headers: { ...stamped(), "content-type": "application/json" }, body: JSON.stringify({ ...who, ...more }) });
     const about: About = {};
     const index = await get<Index>(ask, { method: "GET", url: `${RECORD}/index?${new URLSearchParams(who)}`, headers: stamped() });
+    if (index.data?.stats) about.marks = readMarks(index.data.stats, { "played on another day": /^active_day_number$/, "opened a chest": /_chest_number$/, "found an oculus": /oculus_number$|^iceculus_number$/, "earned an achievement": /^achievement_number$/ });
     if (index.data?.world_explorations) about.areas = readAreas(index.data);
     await pause(400);
     const calendar = await post<Calendar>("act_calendar");

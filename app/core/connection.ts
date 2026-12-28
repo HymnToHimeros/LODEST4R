@@ -63,6 +63,8 @@ export interface Reading {
   /** What is saved up, by currency. */
   wallet?: Record<string, number>;
   about?: About;
+  /** When somebody last played, where the game itself says so. */
+  played?: { from: number; to: number; sign: string };
   /** `about` holds only some of what the account owns. */
   some?: true;
   /** The server the account turned out to be on, if it isn't the one that was picked. */

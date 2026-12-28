@@ -1,6 +1,6 @@
 import type { Connection } from "../../app/core/connection";
 import { plainName } from "../../app/core/state";
-import type { Goal, Need, Owned } from "../../app/core/types";
+import type { About, Goal, Need, Owned } from "../../app/core/types";
 import { freeLevels } from "../names/zenless";
 
 // Nanoka publishes the game's own tables, one folder per version. Only the version that is live is ever read, never the test version.
@@ -122,4 +122,19 @@ const costs: Connection = {
     return { about: { needs: [...needs.values()] } };
   },
 };
-export default [costs];
+const KINDS: Record<number, string> = { 3: "A-rank", 4: "S-rank" };
+export const readBangboo = (all: Record<string, { en?: string; rank?: number }>): NonNullable<About["album"]> =>
+  Object.values(all).flatMap((b) => { const kind = KINDS[b.rank ?? 0]; return b.en && kind ? [{ name: b.en, kind }] : []; }).sort((a, b) => b.kind.localeCompare(a.kind) || a.name.localeCompare(b.name));
+
+const bangboo: Connection = {
+  id: "zenless-bangboo",
+  open: ["static.nanoka.cc"],
+  everyMinutes: 1440,
+  async run({ list }) {
+    const live = (JSON.parse(await list("nanoka-manifest.json", `${DATA}/manifest.json`, 1)) as { zzz?: { live?: string } }).zzz?.live;
+    if (!live || !/^[\w.]+$/.test(live)) throw new Error("Nanoka doesn't say which version of the game is live.");
+    return { about: { album: readBangboo(JSON.parse(await list(`nanoka-zenless-${live}-bangboo.json`, `${DATA}/zzz/${live}/bangboo.json`, 30))) } };
+  },
+};
+
+export default [costs, bangboo];

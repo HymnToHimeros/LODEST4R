@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "star-rail",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "name": "Honkai: Star Rail",
   "shortName": "Star Rail",
   "badge": "SR",
@@ -515,7 +515,7 @@
       "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password.",
       "sentTo": "Only HoYoLAB and HoYoverse's own servers (hoyolab.com and mihoyo.com).",
       "couldGoWrong": "This isn't an official way in, so it can break or ask you to prove you're human. HoYoverse could object to it. Anyone who stole the cookie could use your HoYoLAB account.",
-      "gives": "Power and Reserve that are right even with the game closed, updated every 10 minutes while LODEST4R runs. It also ticks off Daily Training, Echo of War and the weekly points. If Real-Time Notes is off in HoYoLAB, this switches it on for you.",
+      "gives": "Power and Reserve that are right even with the game closed, updated every 10 minutes while LODEST4R runs. It also ticks off Daily Training, Echo of War and the weekly points, and knows when your Assignments are back. If Real-Time Notes is off in HoYoLAB, this switches it on for you.",
       "instead": "Type your Power and Reserve in. They count up by themselves from there."
     },
     {

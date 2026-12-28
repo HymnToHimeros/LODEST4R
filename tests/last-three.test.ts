@@ -191,6 +191,27 @@ describe("SKPORT for Endfield", () => {
     expect(t.store.state.accounts[0]!.server).toBe("america-europe");
     for (const a of t.asked) if (JSON.stringify(a).includes("{{cookie:")) expect(new URL(a.url).host).toBe("as.gryphline.com");
   });
+  it("knows when the game was open, and which banners run", async () => {
+    const from = Date.now() - 2 * HOUR, seconds = (at: number) => String(Math.floor(at / 1000));
+    const wiki = (id: string, name: string) => ({ catalog: [{ typeSub: [{ items: [{ name, brief: { associate: { id } } }] }] }] });
+    const pool = (more: object) => () => JSON.stringify({ code: 0, data: { list: [{ name: "New Banner", poolEndAtTs: seconds(Date.now() + 50 * HOUR), europePoolEndAtTs: seconds(Date.now() + 40 * HOUR), ...more }] } });
+    const over = {
+      "/api/v1/game/endfield/card/detail": () => JSON.stringify({ code: 0, data: { detail: { ...card, base: { lastLoginTime: seconds(from), saveTime: seconds(from + HOUR) } } } }),
+      "/web/v1/wiki/char-pool": pool({ chars: [{ id: "aa", dotType: "label_type_up" }, { id: "bb", dotType: "" }] }), "/web/v1/wiki/weapon-pool": pool({ name: "Over", poolEndAtTs: "1", europePoolEndAtTs: "1", weapons: [{ id: "aa", dotType: "label_type_up" }] }),
+      "/web/v1/wiki/item/catalog": () => JSON.stringify({ code: 0, data: wiki("aa", "New Operator") }),
+    };
+    const t = await setup(endfield, "america-europe", site(over));
+    await t.run("endfield-notes");
+    await t.run("endfield-notes");
+    expect(t.data().plays).toMatchObject([{ from: Math.floor(from / 1000) * 1000, known: true, signs: ["signed in to the game"] }]);
+    expect(t.content().played).toMatchObject([{ sure: true }]);
+    await t.run("endfield-account");
+    expect(t.content().pulls!.running).toMatchObject([{ name: "New Banner", prizes: [{ name: "New Operator" }], ends: expect.stringMatching(/^1d 1[56]h left$/) }]);
+    // Without the banners the rest still arrives.
+    const poor = await setup(endfield, "america-europe", site({ ...over, "/web/v1/wiki/char-pool": () => JSON.stringify({ code: 5 }) }));
+    await poor.run("endfield-account");
+    expect(poor.data().about.owned).toBeDefined();
+  });
   it("gets a new pass once when the old one ran out", async () => {
     let first = true;
     const t = await setup(endfield, "america-europe", site({ "/api/v1/game/endfield/card/detail": () => { if (first) { first = false; return JSON.stringify({ code: 10000 }); } return JSON.stringify({ code: 0, data: { detail: card } }); } }));
@@ -287,6 +308,52 @@ describe("Wuthering Waves", () => {
     const p = find({ people: { 1: { en: "New Resonator", icon: "/Game/Aki/UI/A/T_Head.T_Head", background: "/Game/Aki/UI/A/T_Art.T_Art", element: 2, weapon: 3, rank: 5 } }, weapons: {}, echoes: {}, items: {}, sets });
     expect(p.person("new resonator")).toMatchObject({ element: "Fusion", kind: "Pistols", art: "https://static.nanoka.cc/assets/ww/A/T_Art.webp" });
     expect(p.piece("Fine Set")).toBe("https://static.nanoka.cc/assets/ww/A/T_Set.webp");
+  });
+});
+
+describe("Wuthering Waves from a scanner's file", () => {
+  const lists: Record<string, unknown> = {
+    character: { 7: { en: "New Resonator", rank: 5, element: 2, weapon: 3 } }, weapon: { 21: { en: "Fine Pistols", rank: 5 } }, echo: { 1: { en: "Nightmare: Big Boss" } }, sonata: { 1: { name: { en: "Fine Set" } } },
+    "en/item": { 41: { name: "Whisperin Core" } }, "en/character/7": { ascensions: { "1": [{ key: 41, value: 10 }] }, skill_trees: {} },
+  };
+  const start = () => setup(waves, "asia", (a) => (a.url.endsWith("manifest.json") ? JSON.stringify({ ww: { live: "4.0" } }) : JSON.stringify(lists[a.url.split("/ww/4.0/")[1]!.replace(".json", "")])));
+  const scan = (more = {}) => JSON.stringify({ format: "WutheringToolsScan", version: 1, meta: {}, echoes: [
+    { scanId: "scan-echo-1", echo: "NightmareBigBoss", echoSet: "FineSet", cost: 4, rank: 5, level: 25, stat: "CritRate", substats: [{ type: "ATK_FLAT", value: 40 }, { type: "CritDMG", value: 21 }], equippedBy: "NewResonator", locked: true },
+    { scanId: "scan-echo-2", echo: "Blurry", echoSet: null, cost: 1, rank: null, level: 0, stat: "HP", substats: [], equippedBy: null },
+  ], ...more });
+  async function on() {
+    const t = await start();
+    await t.connector.turnOn(waves, t.account, "wuthering-file");
+    return { ...t, read: (x: unknown) => t.connector.readFile(waves, t.account, "wuthering-file", typeof x === "string" ? x : JSON.stringify(x)) };
+  }
+
+  it("reads everything wavescan saves, and leaves out what it couldn't make out", async () => {
+    const t = await on();
+    await t.read(scan({ characters: [{ key: "NewResonator", level: 80, resonanceChain: 2, talents: { basic: 6, skill: 8, forte: 9, liberation: 7, intro: 1 }, weapon: { key: "FinePistols", level: 70, rank: 1 } }], weapons: [{ key: "FinePistols", level: 70, rank: 1, equippedBy: "NewResonator" }] }));
+    const { bag, owned } = t.data().about;
+    expect(bag!.pieces).toHaveLength(1);
+    expect(bag!.pieces[0]).toMatchObject({ slot: "Cost 4", name: "Nightmare: Big Boss", set: "Fine Set", who: "New Resonator", main: ["Crit. Rate", "%"], subs: [["ATK", "40", 0], ["Crit. DMG", "21%", 0]] });
+    expect(owned![0]).toMatchObject({ name: "New Resonator", element: "Fusion", kind: "Pistols", level: 80, rank: 2, gear: { name: "Fine Pistols", rarity: 5, level: 70 } });
+    expect(owned![0]!.skills).toContainEqual({ name: "Forte Circuit", level: 9 });
+  });
+  it("adds the other tool's files one by one, and goals then count only what is missing", async () => {
+    const t = await on();
+    await t.read(scan());
+    await t.read({ 41: 4, 99: 1 });
+    await t.read([{ 21: { level: 50, ascension: 3, rank: 1 } }]);
+    await t.read({ 7: { level: 1, ascension: 0, chain: 1, skills: { normal: 2, stats0: 1 }, weapon: { id: 21, level: 50, ascension: 3, rank: 1 }, echoes: {} } });
+    const { bag, owned } = t.data().about;
+    expect(bag!.pieces).toHaveLength(1);
+    expect(bag).toMatchObject({ things: { "Whisperin Core": 4 }, gear: [{ name: "Fine Pistols", level: 50 }] });
+    expect(owned![0]).toMatchObject({ name: "New Resonator", rank: 1, skills: [{ name: "Normal Attack", level: 2 }] });
+    await t.store.do({ do: "setGoal", accountId: t.account.id, goal: { id: "7", name: "New Resonator", level: 40, gear: 1, skills: 1 } });
+    await t.run("wuthering-costs");
+    expect(t.data().about.needs).toMatchObject([{ name: "Whisperin Core", amount: 10, left: 6 }]);
+  });
+  it.each([["not a file at all", /can't be read/], [[{ 5: { level: 1, tuneLv: 0, stats: {} } }], /wavescan for Echoes/], [{ hello: 1 }, /isn't a file/], [["Some achievement"], /isn't a file/], [{ format: "WutheringToolsScan", version: 2 }, /newer/]])("refuses what it can't use and changes nothing (%#)", async (x, why) => {
+    const t = await on();
+    await expect(t.read(x)).rejects.toThrow(why);
+    expect(t.data()?.about.bag).toBeUndefined();
   });
 });
 

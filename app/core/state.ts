@@ -1,7 +1,7 @@
 import { comesBack, countOf, mergePulls, runKey, runOf, staminaNow, staminaOf, withCaps } from "./calc";
 import { changeMap, withFreshCounts, withoutAuto, type MapChange } from "./map";
 import { checkPack, isNewer } from "./pack";
-import { addPlay, movesIn, type Watch } from "./plays";
+import { addKnown, addPlay, movesIn, type Watch } from "./plays";
 import { STYLE_IDS } from "./types";
 import type {
   About, Account, AccountData, AppState, BagPiece, CardId, GamePack, Goal, Kept, Leak, LinkGrant, Need, Owned, PullRecord, Settings, StaminaEntry,
@@ -73,6 +73,7 @@ export type Action =
   | { do: "setCover"; accountId: string; id: string }
   | { do: "setWish"; accountId: string; key: string; copies: number }
   | { do: "importBack"; accountId: string; itemId: string; at: number; watch?: Watch }
+  | { do: "importPlayed"; accountId: string; from: number; to: number; sign: string; watch?: Watch }
   | { do: "told"; keys: string[] }
   | { do: "settlePending"; accountId: string; staminaId: string; take: "mine" | "import" }
   | { do: "check"; accountId: string; itemId: string; count: number }
@@ -332,10 +333,11 @@ export function act(old: AppState, a: Action, now: number): AppState {
       const d = data(a.accountId);
       for (const k of Object.keys(a.about) as (keyof About)[]) d.aboutAt[k] = now;
       // Whatever was typed in by hand stays, and wins over the same one from outside.
-      const { owned, areas, needs } = d.about;
+      const { owned, areas, needs, marks } = d.about;
       const { watch } = a;
       if (watch?.from) for (const sign of movesIn(d.about, a.about, a.some)) d.plays = addPlay(d.plays, watch.from, now, sign, watch);
       d.about = { ...d.about, ...a.about };
+      if (a.about.marks) d.about.marks = { ...marks, ...a.about.marks };
       if (a.about.owned) d.about.owned = joinOwned(owned, a.about.owned, a.some);
       if (a.about.needs) d.about.needs = keepTyped(needs, a.about.needs);
       if (a.about.areas) d.about.areas = keepTyped(areas, a.about.areas);
@@ -383,6 +385,10 @@ export function act(old: AppState, a: Action, now: number): AppState {
     }
     case "setWish":
       data(a.accountId).wish = { ...data(a.accountId).wish, [a.key]: Math.max(0, Math.round(a.copies)) };
+      break;
+    case "importPlayed":
+      if (!(a.from > 0 && a.to >= a.from && a.to <= now + 300_000)) return old;
+      data(a.accountId).plays = addKnown(data(a.accountId).plays, a.from, a.to, a.sign, a.watch);
       break;
     case "importBack": {
       const item = packOf(a.accountId)?.checklist.find((x) => x.id === a.itemId);

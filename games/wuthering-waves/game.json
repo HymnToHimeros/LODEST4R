@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "wuthering-waves",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "name": "Wuthering Waves",
   "shortName": "Wuthering",
   "badge": "WW",
@@ -602,6 +602,20 @@
       "instead": "Type in how many Convenes it has been since your last 5-star."
     },
     {
+      "id": "wuthering-file",
+      "name": "File from another tool",
+      "short": "Resonators, Echoes, weapons and materials from a file that a scanner wrote. No login.",
+      "pages": [
+        "bag"
+      ],
+      "risk": "low",
+      "uses": "A file you pick, from wavescan (Echoes, and Resonators and weapons if it has them) or WuWa Inventory Kamera (Resonators, weapons and materials, one file each).",
+      "sentTo": "Nowhere. It is read on this computer. The names in it are looked up in lists from Nanoka, which never gets your file.",
+      "couldGoWrong": "LODEST4R only reads the file. Those tools are made by other people. WuWa Inventory Kamera and wavescan's auto mode press keys or click in the game for you, which can break the game's rules. In wavescan's watch mode you click yourself. They read from the screen, so a number can be wrong. Echoes that wavescan couldn't read in full are left out.",
+      "gives": "Your Resonators, Echoes, weapons and materials. Your goals then count only what is still missing.",
+      "instead": "Add your Resonators on the Resonators page by hand."
+    },
+    {
       "id": "wuthering-costs",
       "name": "What your goals need",
       "short": "The materials your goals still need. No login.",
@@ -626,7 +640,7 @@
       "uses": "Nothing of yours. No login.",
       "sentTo": "Nanoka (nanoka.cc), a fan website with the game's own numbers. It only sees that its list is fetched.",
       "couldGoWrong": "The website is run by fans, so it can be down or be late after a game update.",
-      "gives": "Every Echo there is, with its cost and the sets it belongs to. What you have, you tick off yourself.",
+      "gives": "Every Echo there is, with its cost and the sets it belongs to. What you have, you tick off yourself, or a file from wavescan does.",
       "instead": "Type in the Echoes you are missing."
     },
     {

@@ -52,16 +52,17 @@ const people = once<object, Person[]>(8);
 
 const span = (p: Play) => (p.to - p.from < 60_000 ? `at ${clock(p.to)}` : `between ${clock(p.from)} and ${clock(p.to)}`);
 
-/** Only a guess: it shows with the next reading, and playing can leave no trace. */
+/** Mostly a guess: it shows with the next reading, and playing can leave no trace. */
 function playing(d: AccountData | undefined, now: number): string | undefined {
   const last = lastPlay(d, now);
   if (!last || last.ago > 2 * DAY) return undefined;
+  if (last.play.known) return `Last played ${last.now ? "just now" : `${duration(last.ago)} ago`}${last.play.away ? ", not on this computer" : ""}`;
   return `${last.now ? "Probably playing now" : `Probably last played ${duration(last.ago)} ago`}${last.play.away ? ", not on this computer" : ""}`;
 }
 
 const capital = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 /** The last times somebody probably played, and why it looks that way. */
-const played = (d: AccountData, now: number) => (d.plays ?? []).filter((p) => now - p.to < 7 * DAY).slice(0, 6).map((p) => ({ when: `${dayName(p.to, now)}, ${span(p)}`, why: capital(p.signs.join(", ")), away: Boolean(p.away) }));
+const played = (d: AccountData, now: number) => (d.plays ?? []).filter((p) => now - p.to < 7 * DAY).slice(0, 6).map((p) => ({ when: `${dayName(p.to, now)}, ${span(p)}`, why: capital(p.signs.join(", ")), away: Boolean(p.away), sure: Boolean(p.known) }));
 
 /** For a stamina that is lost once it is full: what to spend now, and how long that lasts. */
 function waste(def: StaminaDef, live: { value: number; fullAt: number; full: boolean }, now: number): string | undefined {
@@ -449,6 +450,8 @@ export function actionsFor(store: Store, pack: GamePack, accountId: string): Act
         const all = [...(d.about.album ?? []), ...(d.lists.album ?? [])].filter((i) => !kind || i.kind === kind);
         return void store.do(...all.map((i) => own(`album/${i.name}`, value)));
       }
+      // Something a connection saw stays found by itself, so saying it is missing has to be kept.
+      if (page === "album" && !value && d.about.got?.some((n) => plainName(n) === plainName(itemId))) return void store.do(own(`album/${itemId}`, -1));
       if (page === "workshop") {
         // Made: what it took is gone from the depot.
         const item = d.lists.makes?.find((m) => m.id === itemId);

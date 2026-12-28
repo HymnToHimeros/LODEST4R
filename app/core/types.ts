@@ -335,10 +335,14 @@ export interface About {
   bag?: Bag;
   /** What the goals still need. */
   needs?: Need[];
+  /** Numbers that only grow when somebody plays, by what it means when they do. */
+  marks?: Record<string, number>;
   /** What can be pulled for right now. */
   running?: { name: string; ends: number; prizes: string[] }[];
   /** Everything there is to find, for a collection to complete. */
   album?: { name: string; kind: string; where?: string }[];
+  /** What of that collection the account is known to have. */
+  got?: string[];
   /** What can be made, and what one of each takes. */
   makes?: { name: string; slot: string; set?: string; needs: [name: string, amount: number][] }[];
   /** What a factory can turn into what. Amounts are for one round of `seconds`. */
@@ -361,7 +365,7 @@ export interface Recipe { machine: string; power: number; seconds: number; out: 
 export type Kept = { id: string; name: string } & Record<string, string | number>;
 
 /** A sign that somebody played: it happened after `from` and before `to`. Both are the same where the game itself says when. */
-export interface Play { id: number; from: number; to: number; signs: string[]; /** The game wasn't open on this computer in all that time. */ away?: true }
+export interface Play { id: number; from: number; to: number; signs: string[]; /** The game wasn't open on this computer in all that time. */ away?: true; /** The game itself says when, so this one is no guess. */ known?: true }
 
 export interface AccountData {
   /** Pulls by banner, oldest first. */

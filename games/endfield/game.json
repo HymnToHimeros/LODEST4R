@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "endfield",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "name": "Arknights: Endfield",
   "shortName": "Endfield",
   "badge": "EF",
@@ -831,7 +831,7 @@
       "uses": "Your SKPORT sign-in, a saved proof that you're signed in. You sign in on SKPORT's own page inside LODEST4R, which picks it up by itself, and it never sees your password.",
       "sentTo": "Only Gryphline's own servers (skport.com and gryphline.com).",
       "couldGoWrong": "In March 2026 Gryphline told players not to sign in through unofficial tools, and this is one. It can break, and they could object to it. I know of no account that was punished for reading SKPORT, but that proves nothing. Anyone who stole the sign-in could use your Gryphline account.",
-      "gives": "Sanity and your own maximum, right even with the game closed, updated every 10 minutes while LODEST4R runs. It also ticks off the daily activity and the weekly routine.",
+      "gives": "Sanity and your own maximum, right even with the game closed, updated every 10 minutes while LODEST4R runs. It also ticks off the daily activity and the weekly routine. It also says when somebody last signed in to the game and when it was last saved, by SKPORT's own times.",
       "instead": "Type your Sanity and your maximum in. It counts up by itself from there. Gryphline's own launcher shows the number too."
     },
     {
@@ -852,13 +852,14 @@
       "pages": [
         "people",
         "records",
-        "explore"
+        "explore",
+        "pulls"
       ],
       "risk": "medium",
       "uses": "Your SKPORT sign-in, a saved proof that you're signed in. You sign in on SKPORT's own page inside LODEST4R, which picks it up by itself, and it never sees your password. The same sign-in as Live Sanity.",
       "sentTo": "Only Gryphline's own servers (skport.com and gryphline.com).",
       "couldGoWrong": "In March 2026 Gryphline told players not to sign in through unofficial tools, and this is one. It can break, and they could object to it. I know of no account that was punished for reading SKPORT, but that proves nothing. Anyone who stole the sign-in could use your Gryphline account.",
-      "gives": "Your operators with their weapons, Essences, gear and skills, how far each area is explored, and your stages in Echoes of War, the Umbral Monument and the Contingency Contract. Updated every hour while LODEST4R runs.",
+      "gives": "Your operators with their weapons, Essences, gear and skills, how far each area is explored, and your stages in Echoes of War, the Umbral Monument and the Contingency Contract. It also shows the banners running now, with who is on them and when they end. Updated every hour while LODEST4R runs.",
       "instead": "Add your operators on the Operators page by hand and tick off the trials yourself."
     },
     {

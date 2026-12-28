@@ -1,7 +1,7 @@
 import type { About, AccountData, Play } from "./types";
 
 // Nobody publishes whether an account is online. But between two readings some numbers only move when somebody plays.
-// So this is always a guess: playing without touching any of them leaves no trace, and it shows only after the next reading.
+// So this is a guess, except where a game says itself when it was last played: playing without touching any of them leaves no trace, and it shows only after the next reading.
 
 const HOUR = 3_600_000;
 /** Longer apart than this, a change says too little about when. */
@@ -22,14 +22,29 @@ export function addPlay(list: Play[] = [], from: number, to: number, sign: strin
   if (last && from <= last.to + SITTING && to >= last.from - SITTING) {
     // Looked at by several, the time gets narrower. One sitting that goes on gets longer.
     const both = from < last.to && to > last.from;
-    const { away: _, ...was } = last;
+    const { away: _, known, ...was } = last;
+    const signs = last.signs.includes(sign) ? last.signs : [...last.signs, sign].slice(-4);
+    // Its times are known already, and this only says what else happened then.
+    if (known && both) return [{ ...last, signs }, ...rest];
     return [{
       ...was, from: both ? Math.max(from, last.from) : Math.min(from, last.from), to: both ? Math.min(to, last.to) : Math.max(to, last.to),
-      signs: last.signs.includes(sign) ? last.signs : [...last.signs, sign].slice(-4), ...(last.away && away && { away: true as const }),
+      signs, ...(last.away && away && { away: true as const }),
     }, ...rest];
   }
   const next: Play = { id: to, from, to, signs: [sign], ...(away && { away: true as const }) };
   return [...list, next].sort((a, b) => b.to - a.to).slice(0, KEEP);
+}
+
+/** Adds a sitting the game itself gave the times of. Guesses about the same one give way to it. */
+export function addKnown(list: Play[] = [], from: number, to: number, sign: string, watch?: Watch): Play[] {
+  const same = (p: Play) => from <= p.to + SITTING && to >= p.from - SITTING;
+  const had = list.filter(same);
+  const away = watch?.since !== undefined && watch.since <= from && (watch.last ?? 0) < from;
+  const next: Play = {
+    id: had[0]?.id ?? to, from, to: Math.max(to, ...had.flatMap((p) => (p.known ? [p.to] : []))),
+    signs: [...new Set([sign, ...had.flatMap((p) => p.signs)])].slice(0, 4), known: true, ...((away || had.some((p) => p.known && p.away)) && { away: true as const }),
+  };
+  return [...list.filter((p) => !same(p)), next].sort((a, b) => b.to - a.to).slice(0, KEEP);
 }
 
 const total = <T,>(list: T[] | undefined, n: (x: T) => number) => (list ?? []).reduce((sum, x) => sum + n(x), 0);
@@ -51,6 +66,7 @@ export function movesIn(old: About, fresh: About, some = false): string[] {
   // The same round of the same challenge.
   if ((fresh.trials ?? []).some((t) => old.trials?.some((o) => o.name === t.name && Math.abs(o.ends - t.ends) < HOUR && t.done > o.done))) out.push("a challenge got further");
   if ((fresh.events ?? []).some((e) => old.events?.some((o) => o.name === e.name && Math.abs(o.ends - e.ends) < HOUR && ((e.done && !o.done) || (e.pays && o.pays && e.pays.amount < o.pays.amount))))) out.push("an event got further");
+  for (const [sign, n] of Object.entries(fresh.marks ?? {})) if (n > (old.marks?.[sign] ?? Infinity)) out.push(sign);
   return out;
 }
 

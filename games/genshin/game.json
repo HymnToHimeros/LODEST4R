@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "genshin",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "name": "Genshin Impact",
   "shortName": "Genshin",
   "badge": "GI",
@@ -262,6 +262,36 @@
             "share": 0.375
           },
           "note": "The guarantee from Epitomized Path is lost when the banner ends or you chart a different weapon."
+        }
+      ]
+    },
+    {
+      "id": "chronicled",
+      "name": "Chronicled",
+      "pays": [
+        {
+          "currency": "primogems",
+          "perPull": 160
+        },
+        {
+          "currency": "intertwined",
+          "perPull": 1
+        }
+      ],
+      "counters": [
+        {
+          "id": "five",
+          "name": "5-star",
+          "base": 0.006,
+          "softFrom": 74,
+          "softStep": 0.06,
+          "hard": 90,
+          "certainty": "estimated",
+          "featured": {
+            "name": "what you charted",
+            "share": 0.5
+          },
+          "note": "Only counts while a Chronicled Wish banner runs. The charted choice and its guarantee are lost when the banner ends, the count of wishes stays."
         }
       ]
     },

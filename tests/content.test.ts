@@ -18,7 +18,7 @@ describe("what the screens are given", () => {
   it("says so when nothing has been typed in", () => {
     const c = show(fresh);
     expect(c.energies[0]).toMatchObject({ now: null, full: "" });
-    expect(c.pulls!.banners.map((b) => b.since)).toEqual([0, 0, 0]);
+    expect(c.pulls!.banners.map((b) => b.since)).toEqual([0, 0, 0, 0]);
     expect(c.next).toEqual([]);
     // Parts that don't exist yet are left out, not shown empty.
     expect([c.team, c.cover]).toEqual([undefined, undefined]);
@@ -47,7 +47,7 @@ describe("what the screens are given", () => {
       { do: "setWallet", accountId: id, currency: "primogems", amount: 1700 },
       { do: "setWallet", accountId: id, currency: "intertwined", amount: 5 },
       { do: "setCounter", accountId: id, key: "character/five", pulls: 41 });
-    const [character, weapon, standard] = show(s).pulls!.banners;
+    const [character, weapon, , standard] = show(s).pulls!.banners;
     expect(character).toMatchObject({ since: 41, saved: 15, tries: 15, most: 139, mostCost: "22,240 Primogems", chanceSure: "Estimated", sure: false });
     expect(weapon!.saved).toBe(15);
     expect(standard!.saved).toBe(10);
