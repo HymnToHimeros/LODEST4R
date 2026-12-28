@@ -33,6 +33,12 @@
 
 [data-style="porcelain"] .lead-scene::after { background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 92%, transparent) 55%, transparent); mask: linear-gradient(#000 60%, transparent); }
 
+/* A second stamina stays small beside the first. */
+.lead-scene .energy + .energy .dial { width: 118px; margin-inline: 66px; }
+.app .lead-scene .energy + .energy .dial-text b { font-size: calc(36px * var(--display-size)); }
+.app .lead-scene .energy + .energy h2 { font-size: 22px; }
+@media (max-width: 700px) { .lead-scene .energy + .energy .dial { width: 118px !important; } }
+
 /* The top of a page */
 .page-head { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 30px; margin-bottom: 30px; }
 .app .page-head h1 { flex: 1 0 auto; margin: 0; font-size: calc(46px * var(--display-size)); }

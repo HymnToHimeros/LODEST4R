@@ -19,7 +19,7 @@ const amount = (n: number) => n.toLocaleString("en-GB");
 
 function when(t: number, now: number): string {
   const day = (x: number) => new Date(x).toDateString();
-  const name = day(t) === day(now) ? "today" : day(t) === day(now + DAY) ? "tomorrow" : new Date(t).toLocaleDateString("en-GB", { weekday: "long" });
+  const name = day(t) === day(now) ? "today" : day(t) === day(now + DAY) ? "tomorrow" : new Date(t).toLocaleDateString("en-GB", t - now < 6 * DAY ? { weekday: "long" } : { day: "numeric", month: "long" });
   return `${name} at ${clock(t)}`;
 }
 
