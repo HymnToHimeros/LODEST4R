@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
-import { Panel, TypeIn } from "./parts";
+import { Head, TypeIn, type PageProps } from "./parts";
+import { Picture } from "./Picture";
 import type { Game, Planner as Data } from "./types";
 
 type Group = Data["groups"][number];
@@ -8,11 +9,12 @@ type Group = Data["groups"][number];
 export function Needs({ game, group }: { game: Game; group: Group }) {
   const [counting, count] = useState("");
   return (
-    <ul class="rows">
+    <ul class="needs">
       {group.items.map((n) => (
         <li key={n.id}>
-          <span>{n.name}<small>{n.note}</small></span>
-          {n.typed ? <button type="button" class="quiet small" aria-label={`Got some ${n.name}, ${n.left} left`} onClick={() => count(counting === n.id ? "" : n.id)}>{n.left}</button> : <strong>{n.left.toLocaleString("en-GB")}</strong>}
+          <Picture of={n.pic} width={52} class="tile" />
+          <p><strong>{n.name}</strong><small>{n.note}</small></p>
+          {n.typed ? <button type="button" class="quiet small" aria-label={`Got some ${n.name}, ${n.left} left`} onClick={() => count(counting === n.id ? "" : n.id)}>{n.left}</button> : <b>{n.left.toLocaleString("en-GB")}</b>}
           {counting === n.id && <TypeIn label="How many did you get?" max={99999} set={(x) => game.act.gotNeed(n.id, x)} close={() => count("")} />}
         </li>
       ))}
@@ -20,20 +22,26 @@ export function Needs({ game, group }: { game: Game; group: Group }) {
   );
 }
 
-export function Planner({ game }: { game: Game }) {
+export function Planner({ game, go, offer }: PageProps) {
   const { planner: p, roster: r } = game.content;
   if (!p) return null;
   const { act } = game;
   return (
-    <div class="panels">
-      <Panel title="Goals" wide>
-        {p.goals.length === 0 && <p class="note">No goals yet. Open someone on the {r?.many ?? "Characters"} page and set how far you want to raise them.</p>}
-        <ul class="rows">{p.goals.map((g) => <li key={g.id}><span class="toned" style={{ "--tone": g.tone }}>{g.name}<small>{g.text}</small></span><button type="button" class="quiet small" aria-label={`Remove the goal for ${g.name}`} onClick={() => act.setGoal(g.id, null)}>×</button></li>)}</ul>
-        {p.goals.length > 0 && p.groups.length === 0 && <p class="note">What this costs shows up here once "What to farm" is switched on in My games. You can also type materials in below.</p>}
-      </Panel>
-      {p.groups.map((g) => <Panel key={g.name} title={g.name} side="Still needed" wide={g.today}><Needs game={game} group={g} /></Panel>)}
-      {p.groups.length > 0 && <p class="note wide">{p.read ?? "Typed in by hand."}</p>}
-      <Panel title="Add something by hand" wide>
+    <>
+      <Head title="Planner" side={p.goals.length ? "What your goals still need" : undefined} />
+      {offer}
+      <ul class="goals">
+        {p.goals.map((g) => (
+          <li key={g.id} style={{ "--tone": g.tone }}>
+            <Picture of={g.face} width={72} class="round" />
+            <p><strong>{g.name}</strong><small>{g.text}</small></p>
+            <button type="button" class="quiet small" aria-label={`Remove the goal for ${g.name}`} onClick={() => act.setGoal(g.id, null)}>×</button>
+          </li>
+        ))}
+        {r && <li class="more"><button type="button" class="quiet" onClick={() => go("people")}>{p.goals.length ? "Add a goal" : `Pick a ${r.one.toLowerCase()} to raise`}</button></li>}
+      </ul>
+      {p.groups.map((g) => <section key={g.name} class="part"><h2>{g.name}</h2><Needs game={game} group={g} /></section>)}
+      <details class="by-hand"><summary>Add a material by hand</summary>
         <form class="boxes" onSubmit={(e) => {
           e.preventDefault();
           const f = new FormData(e.currentTarget);
@@ -45,7 +53,8 @@ export function Planner({ game }: { game: Game }) {
           <div class="long"><label for="need-days">When</label><select id="need-days" name="days">{p.days.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></div>
           <button type="submit">Add</button>
         </form>
-      </Panel>
-    </div>
+      </details>
+      {p.groups.length > 0 && <p class="note">{p.read ?? "Typed in by hand."}</p>}
+    </>
   );
 }

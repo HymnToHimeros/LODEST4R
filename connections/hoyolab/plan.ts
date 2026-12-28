@@ -1,7 +1,7 @@
 import type { Connection } from "../../app/core/connection";
 import type { Need } from "../../app/core/types";
-import { mine } from "./genshin";
-import { get, login, stamped } from "./site";
+import { site } from "./genshin";
+import { get, mine, stamped } from "./site";
 
 // HoYoLAB's own "Enhancement Progression Calculator" for Genshin. It knows what each step costs and what is in the bag.
 // Shapes follow genshin.py 1.7.32 (MIT) and the notes in KeyPJ/seelieEx, both read on 27 December 2026.
@@ -37,12 +37,12 @@ export function readCosts(c: Costs, names: Map<number, string>): Need[] {
 
 const plan: Connection = {
   id: "hoyolab-plan",
-  login,
+  login: site.login,
   everyMinutes: 60,
   forGoals: true,
   async run({ server, ask, goals }) {
     if (!goals.length) return { about: { needs: [] } };
-    const { role, moved } = await mine(ask, server);
+    const { role, moved } = await mine(site, ask, server);
     const post = <T,>(what: string, body: object, fine?: number[]) => get<T>(ask, {
       method: "POST", url: `${CALC}/${what}`, headers: { ...stamped(), "content-type": "application/json", referer: "https://act.hoyolab.com/" }, body: JSON.stringify({ ...body, lang: "en-us" }),
     }, fine);

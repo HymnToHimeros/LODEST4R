@@ -41,7 +41,7 @@ export function checkPack(raw: unknown): { pack: GamePack } | { problems: string
     (s.spends === undefined || (Array.isArray(s.spends) && s.spends.every((n) => isNum(n) && n > 0))));
   const resets = list("resets", "reset", (r) => {
     const hourOk = isNum(r.hour) && r.hour >= 0 && r.hour < 24;
-    const dayOk = r.every === "day" || (r.every === "month" && isNum(r.day) && Number.isInteger(r.day) && r.day >= 1 && r.day <= 28) || (r.every === "week" && isNum(r.weekday) && r.weekday >= 0 && r.weekday <= 6);
+    const dayOk = r.every === "day" || (r.every === "days" && isNum(r.days) && Number.isInteger(r.days) && r.days >= 1 && isText(r.from) && /^\d{4}-\d{2}-\d{2}$/.test(r.from) && !Number.isNaN(Date.parse(r.from))) || (r.every === "month" && isNum(r.day) && Number.isInteger(r.day) && r.day >= 1 && r.day <= 28) || (r.every === "week" && isNum(r.weekday) && r.weekday >= 0 && r.weekday <= 6);
     return hourOk && dayOk;
   });
   const checklist = list("checklist", "checklist", (c) =>
@@ -61,12 +61,16 @@ export function checkPack(raw: unknown): { pack: GamePack } | { problems: string
       ["exact", "estimated", "rule of thumb"].includes(c.certainty as string)));
   list("connections", "connection", (c) =>
     ["low", "medium", "high"].includes(c.risk as string) &&
-    ["uses", "sentTo", "couldGoWrong", "gives", "instead"].every((k) => isText(c[k])));
+    ["uses", "sentTo", "couldGoWrong", "gives", "instead"].every((k) => isText(c[k])) &&
+    (c.short === undefined || isText(c.short)) && (c.pages === undefined || (Array.isArray(c.pages) && c.pages.every(isText))));
 
   const col = raw.collection;
   if (col !== undefined && !(isBag(col) && ["one", "many", "rank", "gear", "gearRank", "pieces", "skills", "bag"].every((k) => isText(col[k])) && isNum(col.maxLevel) && isNum(col.maxRank) &&
     isBag(col.stats) && Object.values(col.stats).every((n) => isNum(n) && n > 0) && Array.isArray(col.firstStats) && col.firstStats.every((n) => isText(n) && n in (col.stats as Bag)) &&
     Array.isArray(col.openDays) && col.openDays.every((g) => Array.isArray(g) && g.every((n) => isNum(n) && n >= 0 && n <= 6)) &&
+    (col.maxSkill === undefined || (isNum(col.maxSkill) && col.maxSkill > 0)) &&
+    (col.rarities === undefined || (isBag(col.rarities) && Object.values(col.rarities).every(isText))) &&
+    (col.pieceLevels === undefined || (isBag(col.pieceLevels) && [col.pieceLevels.max, col.pieceLevels.step].every((n) => isNum(n) && n > 0))) &&
     isBag(col.tones) && Object.values(col.tones).every((t) => isText(t) && /^#[0-9a-f]{6}$/i.test(t)))) bad.push("The part about characters is incomplete.");
 
   const inc = raw.income;

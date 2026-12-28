@@ -1,4 +1,4 @@
-import type { About, GamePack, Goal, PullRecord } from "./types";
+import type { About, GamePack, Goal, Owned, PullRecord } from "./types";
 
 /** A question for a website. The shell adds the login itself, so nothing here ever sees it. */
 export interface Ask {
@@ -35,6 +35,10 @@ export interface Reading {
   done?: { itemId: string; count: number }[];
   /** New pulls by banner. */
   pulls?: Record<string, PullRecord[]>;
+  /** Pulls since the last hit, by "banner/counter". `sure` is left out if nobody knows. */
+  counts?: Record<string, { since: number; sure?: boolean }>;
+  /** What is saved up, by currency. */
+  wallet?: Record<string, number>;
   about?: About;
   /** `about` holds only some of what the account owns. */
   some?: true;
@@ -49,6 +53,8 @@ export interface Job {
   /** Waits a moment, so a website isn't asked too fast. */
   pause: (ms: number) => Promise<unknown>;
   goals: Goal[];
+  /** The characters already known. */
+  owned: Owned[];
   uid?: string;
   /** The newest pull already saved for a banner. */
   newest: (banner: string) => string | undefined;

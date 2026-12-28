@@ -102,6 +102,16 @@ describe("numbers", () => {
     expect(nextReset(abyss, 1, t)).toBe(Date.UTC(2027, 1, 16, 3));
     expect(resetShare(abyss, 1, t)).toBe(0);
   });
+  it("follows a cycle of any number of days, before and after the day it is counted from", () => {
+    const r = { id: "trial", name: "Trial", every: "days" as const, days: 14, from: "2026-12-25", hour: 4 };
+    expect(nextReset(r, 1, T)).toBe(Date.UTC(2027, 0, 8, 3));
+    expect(nextReset(r, 1, Date.UTC(2027, 0, 8, 3))).toBe(Date.UTC(2027, 0, 22, 3));
+    expect(nextReset(r, 1, Date.UTC(2026, 11, 25, 2, 59))).toBe(Date.UTC(2026, 11, 25, 3));
+    expect(resetShare(r, 1, Date.UTC(2027, 0, 1, 3))).toBe(0.5);
+    const with_ = (x: object) => checkPack({ ...lantern, resets: [...lantern.resets, { ...r, ...x }] });
+    expect("pack" in with_({})).toBe(true);
+    for (const x of [{ days: 0 }, { from: "soon" }, { from: undefined }]) expect("problems" in with_(x)).toBe(true);
+  });
   it("spends stamina without losing the part already ticked", () => {
     let s = act(newState(), { do: "addPack", pack: genshin }, T);
     const a = "genshin-main";
@@ -192,6 +202,21 @@ describe("rules that don't bend", () => {
     expect(s.data[acc]!.stamina.oil!.value).toBe(60);
     expect(run(s, { do: "settlePending", accountId: acc, staminaId: "oil", take: "import" }).data[acc]!.stamina.oil!.value).toBe(120);
     expect(run(s, { do: "settlePending", accountId: acc, staminaId: "oil", take: "mine" }).data[acc]!.stamina.oil!.value).toBe(60);
+  });
+  it("asks before an import replaces typed savings or a typed counter", () => {
+    const [banner] = lantern.banners;
+    const key = `${banner!.id}/${banner!.counters[0]!.id}`;
+    const currency = banner!.pays[0]!.currency;
+    const found: Action[] = [{ do: "importWallet", accountId: acc, currency, amount: 900 }, { do: "importCount", accountId: acc, key, found: { since: 12 } }];
+    // Nothing typed: it just comes in, and may change again.
+    let s = run(base, ...found, { do: "importWallet", accountId: acc, currency, amount: 700 });
+    expect([s.data[acc]!.wallet[currency], s.data[acc]!.counters[key]]).toEqual([700, 12]);
+    s = run(base, { do: "setWallet", accountId: acc, currency, amount: 50 }, { do: "setCounter", accountId: acc, key, pulls: 3 }, ...found);
+    expect(s.data[acc]).toMatchObject({ wallet: { [currency]: 50 }, walletPending: { [currency]: 900 }, counters: { [key]: 3 }, countPending: { [key]: { since: 12 } } });
+    expect(run(s, { do: "settleWallet", accountId: acc, currency, take: "mine" }).data[acc]).toMatchObject({ wallet: { [currency]: 50 }, walletPending: {} });
+    expect(run(s, { do: "settleWallet", accountId: acc, currency, take: "import" }).data[acc]).toMatchObject({ wallet: { [currency]: 900 }, walletPending: {} });
+    // Things the game doesn't have are ignored.
+    expect(act(base, { do: "importWallet", accountId: acc, currency: "nope", amount: 1 }, T)).toBe(base);
   });
   it("hides leaks everywhere unless switched on", () => {
     const leaks = load("_test/leaks.json") as Leak[];

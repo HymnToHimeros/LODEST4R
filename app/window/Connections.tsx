@@ -1,0 +1,127 @@
+import type { ComponentChildren } from "preact";
+import { useState } from "preact/hooks";
+import type { Host, Store } from "../core/host";
+import { isOn } from "../core/state";
+import type { Account, AppState, ConnectionDef, GamePack } from "../core/types";
+import { Head } from "../../design/screens/parts";
+import type { Connector } from "../ui/connections";
+import { Dialog, Switch } from "../ui/parts";
+
+interface Props { store: Store; state: AppState; connector: Connector; host: Host; pack: GamePack; account: Account }
+
+/** What can be done with a connection, and the warning that comes before switching one on. */
+function useWires({ store, connector, host, pack, account }: Props) {
+  const [warning, warn] = useState<ConnectionDef | null>(null);
+  const [heard, hear] = useState("");
+  const trying = (what: string, job: Promise<unknown>) => job.catch((e: Error) => store.say(`${what} ${e.message}`));
+  const read = (def: ConnectionDef) => trying(`${def.name} couldn't update.`, connector.run(pack, account, def.id).then(() => store.say(`${def.name} is up to date.`)));
+  return {
+    warn, heard, read,
+    turnOff: (def: ConnectionDef) => trying(`${def.name} is still on.`, connector.turnOff(pack, account, def.id)),
+    openSite: (def: ConnectionDef, site: string) => trying(`${site} didn't open.`, connector.openSite(pack, account, def.id)),
+    readFile: (def: ConnectionDef, text: string) => trying("Nothing was read.", connector.readFile(pack, account, def.id, text).then(() => store.say("The file was read."))),
+    stop: () => void host.stopHelper(),
+    listen(def: ConnectionDef) {
+      hear("Getting ready.");
+      void trying(`${def.name} couldn't listen.`, connector.listen(pack, account, def.id, hear).then((got) => { if (got) store.say(`${def.name} is up to date.`); })).finally(() => hear(""));
+    },
+    dialog: warning && (
+      <Dialog title={`Before you turn on ${warning.name}`} onClose={() => warn(null)}>
+        <p class={`risk ${warning.risk}`}>{{ low: "Low risk", medium: "Some risk", high: "High risk" }[warning.risk]}</p>
+        <dl>
+          <dt>What it uses</dt><dd>{warning.uses}</dd>
+          <dt>Where it goes</dt><dd>{warning.sentTo}</dd>
+          <dt>What could go wrong</dt><dd>{warning.couldGoWrong}</dd>
+          <dt>What you get</dt><dd>{warning.gives}</dd>
+          <dt>Without it</dt><dd>{warning.instead}</dd>
+        </dl>
+        <p>{connector.kind(warning.id).site ? "Your login is stored encrypted on this computer. You can turn this off and erase it any time." : "You can turn this off any time."}</p>
+        <div class="buttons">
+          <button type="button" class="quiet" autofocus onClick={() => warn(null)}>Leave it off</button>
+          <button type="button" onClick={() => {
+            const def = warning;
+            warn(null);
+            void trying(`${def.name} stayed off.`, connector.turnOn(pack, account, def.id).then(() => (connector.kind(def.id).asks ? read(def) : undefined)));
+          }}>I understand, turn it on</button>
+        </div>
+      </Dialog>
+    ),
+  };
+}
+
+/** Everything that can fill this account by itself, grouped by where it comes from. */
+export function Connections(props: Props) {
+  const { state, connector, pack, account } = props;
+  const w = useWires(props);
+  const kinds = pack.connections.map((def) => ({ def, kind: connector.kind(def.id) }));
+  const sites = [...new Set(kinds.flatMap((k) => k.kind.site ?? []))];
+  const groups = [
+    ...sites.map((site) => ({ name: `With your ${site} account`, note: "You sign in once, on their own page. After that each of these has its own switch.", of: kinds.filter((k) => k.kind.site === site) })),
+    { name: "Without signing in", note: "", of: kinds.filter((k) => !k.kind.site && !k.kind.helper) },
+    { name: "From the running game", note: "", of: kinds.filter((k) => k.kind.helper) },
+  ].filter((g) => g.of.length);
+
+  const row = ({ def, kind }: (typeof kinds)[number]) => {
+    const on = isOn(state, account.id, def.id);
+    const wrong = on ? connector.trouble.get(`${account.id}/${def.id}`) : undefined;
+    const listening = connector.listening === `${account.id}/${def.id}`;
+    return (
+      <li class="connection" key={def.id} data-on={on}>
+        <div>
+          <strong>{def.name}</strong><p>{def.short ?? def.gives}</p>
+          {listening && <p role="status">{w.heard}</p>}
+          {wrong && <p class="wrong" role="alert">{wrong.text}</p>}
+        </div>
+        <Switch id={`wire-${def.id}`} on={on} label={def.name} onChange={(yes) => (yes ? w.warn(def) : void w.turnOff(def))} />
+        {on && (
+          <div class="buttons">
+            {!wrong?.signIn && kind.asks && <button type="button" class="quiet" onClick={() => w.read(def)}>Update now</button>}
+            {kind.helper && (listening
+              ? <button type="button" class="quiet" onClick={w.stop}>Stop listening</button>
+              : <button type="button" disabled={connector.listening !== ""} onClick={() => w.listen(def)}>Listen</button>)}
+            {kind.file && (
+              <label class="file">Choose a file
+                <input type="file" accept=".json,application/json" onChange={async (e) => {
+                  const box = e.currentTarget;
+                  const f = box.files?.[0];
+                  if (!f) return;
+                  const text = await f.text();
+                  box.value = "";
+                  void w.readFile(def, text);
+                }} />
+              </label>
+            )}
+            {kind.site && <button type="button" class={wrong?.signIn ? "" : "quiet"} onClick={() => w.openSite(def, kind.site!)}>{wrong?.signIn ? "Sign in again" : `Open ${kind.site}`}</button>}
+          </div>
+        )}
+      </li>
+    );
+  };
+  return (
+    <>
+      <Head title="Connections" side={`for ${account.name}`} />
+      <p class="lede">These fill LODEST4R in by themselves. Each one stays off until you turn it on, and typing things in always works.</p>
+      {groups.map((g) => <section class="part" key={g.name}><h2>{g.name}</h2>{g.note && <p class="note">{g.note}</p>}<ul class="wires">{g.of.map(row)}</ul></section>)}
+      {!groups.length && <p class="note">This game has none yet.</p>}
+      {w.dialog}
+    </>
+  );
+}
+
+/** On a page that could fill itself: one line that says so and does it right there. */
+export function Offer({ page, all, ...props }: Props & { page: string; all: () => void }): ComponentChildren {
+  const w = useWires(props);
+  const [gone, hide] = useState(false);
+  const fits = props.pack.connections.filter((c) => c.pages?.includes(page));
+  const busy = fits.find((c) => props.connector.trouble.has(`${props.account.id}/${c.id}`) && isOn(props.state, props.account.id, c.id));
+  const none = !fits.some((c) => isOn(props.state, props.account.id, c.id));
+  if (busy) return <aside class="offer"><p><strong>{busy.name} stopped.</strong> {props.connector.trouble.get(`${props.account.id}/${busy.id}`)!.text}</p><button type="button" onClick={all}>See Connections</button></aside>;
+  if (!fits[0] || !none || gone) return w.dialog || null;
+  return (
+    <aside class="offer">
+      <p><strong>{fits[0].name} can fill this page for you.</strong> {fits[0].short ?? fits[0].gives}</p>
+      <div class="buttons"><button type="button" onClick={() => w.warn(fits[0]!)}>Turn on…</button><button type="button" class="quiet" onClick={() => hide(true)}>Not now</button></div>
+      {w.dialog}
+    </aside>
+  );
+}

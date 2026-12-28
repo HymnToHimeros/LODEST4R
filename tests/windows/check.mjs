@@ -1,7 +1,7 @@
 // Runs the real program on a real Windows desktop, looks at it, and saves pictures of what a person would see.
 // Used by the build on GitHub, through run.ps1.
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { request } from "node:http";
 import { dirname, join, resolve } from "node:path";
 import { chromium } from "playwright-core";
@@ -30,6 +30,27 @@ async function connect(folder) {
   log(existsSync(folder) ? readdirSync(folder, { recursive: true }).slice(0, 40) : "no folder");
   throw new Error(`nothing to connect to in ${folder}`);
 }
+/** A character typed in by hand gets its picture, cut to size and kept on this computer. */
+async function typedAndPictured(main) {
+  await main.click(".app > nav button:has-text('Characters')");
+  await main.fill("#person-name", "Furina");
+  await main.click(".by-hand button[type=submit]");
+  const there = await main.waitForSelector(".person .picture.ready", { timeout: 60000 }).then(() => true, () => false);
+  await wait(1200);
+  shot("1-characters");
+  check("a character's picture loads", there);
+  check("only a small copy of it is kept", there && readdirSync(join(home, "kept")).some((f) => f.startsWith("picture-uigacha") && f.endsWith(".png") && statSync(join(home, "kept", f)).size < 1_500_000));
+  await main.click(".person");
+  await main.waitForSelector(".cover .picture.ready", { timeout: 60000 }).catch(() => {});
+  await wait(1200);
+  shot("1-character");
+  for (const page of ["Wishes", "Planner", "Explore", "Bag", "Connections"]) {
+    await main.click(`.app > nav button:has-text('${page}')`);
+    await wait(1500);
+    shot(`1-${page.toLowerCase()}`);
+  }
+  await main.click(".app > nav button:has-text('Today')");
+}
 const windows = () => JSON.parse(desk("windows", String(app.pid)));
 let game;
 try {
@@ -38,10 +59,11 @@ try {
   let main;
   for (let i = 0; i < 40 && !main; i++, await wait(250)) main = pages().find((p) => p.url().endsWith("/index.html") || p.url().endsWith("localhost/"));
   log(pages().map((p) => p.url()));
-  await main.click("text=My games");
   await main.locator(".shelf .connection", { hasText: "Genshin" }).getByText("Add").click();
-  await wait(500);
+  await main.waitForSelector(".lead-scene");
+  await wait(1500);
   shot("1-app");
+  await typedAndPictured(main);
 
   const clicks = join(out, "clicks.txt");
   game = spawn("powershell", args("game", "Genshin Impact", clicks), { stdio: "inherit" });
@@ -68,7 +90,8 @@ try {
   await checkMap({ main, over: pages().find((p) => p.url().includes("overlay")), home, out, desk, args, shot, check, wait, log, windows });
   await wait(1500);
 
-  await main.click("text=Settings");
+  await main.click(".app > nav button:has-text('Settings')");
+  await main.click(".tabs button:has-text('Over the game')");
   await main.click("#desktop-on");
   await main.evaluate(() => 0);
   await wait(2500);
@@ -76,8 +99,8 @@ try {
   check("the overlay shows on the desktop when asked", windows().find((w) => w.title === "LODEST4R overlay")?.visible);
   await main.click("#desktop-on");
 
-  await main.click("text=My games");
-  await main.locator(".connection", { hasText: "Live Resin" }).getByText("Turn on…").click();
+  await main.click(".app > nav button:has-text('Connections')");
+  await main.click("#wire-hoyolab-notes");
   await main.click("text=I understand, turn it on");
   const site = await connect(join(home, "logins", "genshin-main_hoyolab"));
   const sites = () => site.contexts().flatMap((c) => c.pages());
@@ -109,7 +132,7 @@ try {
   check("it says why nothing was switched on", said.includes("closed before"), said);
 
   // The wish history needs more cookies and saves them apart. Its own website must be asked without them.
-  await main.locator(".connection", { hasText: "Wish history" }).getByText("Turn on…").click();
+  await main.click("#wire-hoyolab-wishes");
   await main.click("text=I understand, turn it on");
   const again = await connect(join(home, "logins", "genshin-main_hoyolab"));
   await wait(6000);
@@ -136,7 +159,8 @@ try {
     r.on("error", (e) => done([0, e.code])).on("timeout", () => r.destroy()).end();
   });
   check("no other app can connect before the switch is on", (await read())[0] === 0);
-  await main.click("text=Settings");
+  await main.click(".app > nav button:has-text('Settings')");
+  await main.click(".tabs button:has-text('Other apps')");
   await main.click("#link-on");
   await main.click("text=Connect an app");
   await main.fill("#app-name", "Windows check");

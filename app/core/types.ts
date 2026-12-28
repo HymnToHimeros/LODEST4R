@@ -24,13 +24,17 @@ export interface StaminaDef {
 export interface ResetDef {
   id: string;
   name: string;
-  every: "day" | "week" | "month";
+  /** "days" is a cycle of its own length, such as every two weeks. */
+  every: "day" | "week" | "month" | "days";
   /** Hour on the game server's own clock. */
   hour: number;
   /** 0 is Sunday. Only for weekly resets. */
   weekday?: number;
   /** 1 to 28. Only for monthly resets. */
   day?: number;
+  /** How many days a cycle lasts, and any day it began on, like 2026-12-25. Only for "days". */
+  days?: number;
+  from?: string;
   /** For things that run on a clock of their own, whatever the server. */
   utcOffset?: number;
   /** False keeps it out of the reset panel. */
@@ -89,6 +93,12 @@ export interface CollectionDef {
   bag: string;
   /** The extra stats a piece can have, with the most one roll can add on a piece of the highest rarity. A name ends in % if the stat does. */
   stats: Record<string, number>;
+  /** The highest level a skill can be raised to. 10 if missing. */
+  maxSkill?: number;
+  /** What the game calls each rarity, if it doesn't count stars. */
+  rarities?: Record<number, string>;
+  /** The highest level of a piece, and how many levels lie between two upgrades. 20 and 4 if missing. */
+  pieceLevels?: { max: number; step: number };
   /** The ones that count until the person picks others. */
   firstStats: string[];
   /** The groups of weekdays some places are open on, 0 is Sunday. */
@@ -108,6 +118,10 @@ export interface ConnectionDef {
   couldGoWrong: string;
   gives: string;
   instead: string;
+  /** The same as `gives` in a line, for lists. */
+  short?: string;
+  /** The pages it can fill. The first connection for a page is offered there. */
+  pages?: string[];
 }
 
 export interface GamePack {
@@ -258,6 +272,10 @@ export interface AccountData {
   guaranteed: Record<string, boolean>;
   /** What has been saved up for pulls. */
   wallet: Record<string, number>;
+  /** Savings that came from a connection, so the next import may change them. */
+  walletRead: Record<string, true>;
+  /** Savings a connection found, waiting because the person typed something else. */
+  walletPending: Record<string, number>;
   /** Marks on the exploration map. Missing until it was used. */
   map?: MapMarks;
   /** Imports waiting for the person to choose, because they typed something else. */
@@ -288,6 +306,8 @@ export const CARDS: CardId[] = ["stamina", "resets", "checklist", "pulls"];
 export interface Settings {
   style: StyleId;
   showLeaks: boolean;
+  /** Fetches pictures of characters and items from the web. */
+  pictures: boolean;
   /** Lets approved apps on this computer read what they were granted. */
   link: boolean;
   bar: boolean;

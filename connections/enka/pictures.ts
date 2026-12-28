@@ -1,0 +1,61 @@
+import type { Look, PictureSource } from "../../app/core/pictures";
+import { ELEMENTS, NAMES, SLOTS, WEAPONS } from "./words";
+
+// Enka.Network offers the game's pictures by the name of their file, and lists which file belongs to what.
+// Materials aren't on its lists. Project Amber's list has them, with the same file names.
+// Only names of files are asked for. Nothing about the person goes along.
+
+const UI = "https://enka.network/ui";
+const THINGS = "https://gi.yatta.moe/api/v2/en/material";
+const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+/** The lists write "/ui/Name.png", "Name.png" or "Name". Anything else is left alone. */
+const file = (s?: string) => { const m = s?.match(/^(?:\/ui\/)?([\w-]+?)(?:\.png)?$/); return m ? `${UI}/${m[1]}.png` : undefined; };
+
+interface Who { Element: string; WeaponType?: string; QualityType?: string; NameTextMapHash: number | string; SideIconName?: string; SkillOrder?: number[]; Skills?: Record<string, string>; Consts?: string[] }
+interface Lists {
+  who: Record<string, Who>;
+  names: Record<string, string>;
+  gear: Record<string, { NameTextMapHash: number | string; Icon: string }>;
+  pieces: { Items: Record<string, { EquipType: number; Icon: string; SetId: number }>; Sets: Record<string, { Name: string }> };
+  things: Record<string, { name?: string; icon?: string }>;
+}
+
+export function find({ who, names, gear, pieces, things }: Lists) {
+  const people = new Map<string, Look>();
+  for (const [key, w] of Object.entries(who)) {
+    const name = names[String(w.NameTextMapHash)];
+    const id = w.SideIconName?.match(/UI_AvatarIcon_Side_(\w+)/)?.[1];
+    if (!name || !id) continue;
+    const look: Look = {
+      art: `${UI}/UI_Gacha_AvatarImg_${id}.png`, face: `${UI}/UI_AvatarIcon_${id}.png`,
+      skills: (w.SkillOrder ?? []).map((s) => file(w.Skills?.[s]) ?? ""), ranks: (w.Consts ?? []).map((c) => file(c) ?? ""),
+      rarity: w.QualityType?.startsWith("QUALITY_ORANGE") ? 5 : 4, element: ELEMENTS[w.Element], kind: WEAPONS[w.WeaponType ?? ""],
+    };
+    // Some share a name, so the number is tried first.
+    for (const k of [key, plain(name)]) if (!people.has(k)) people.set(k, look);
+  }
+  const weapons = new Map(Object.values(gear).map((g) => [plain(names[String(g.NameTextMapHash)] ?? ""), file(g.Icon)]));
+  const order = Object.keys(SLOTS);
+  const worn = new Map(Object.values(pieces.Items).map((p) => [`${plain(names[pieces.Sets[p.SetId]?.Name ?? ""] ?? "")}/${plain(SLOTS[order[p.EquipType]!] ?? "")}`, file(p.Icon)]));
+  const stuff = new Map(Object.values(things).map((t) => [plain(t.name ?? ""), file(t.icon)]));
+  return {
+    person: (name: string, id = "") => people.get(id.match(/\d{5,}/)?.[0] ?? "") ?? people.get(plain(name)),
+    gear: (name: string) => weapons.get(plain(name)),
+    piece: (set: string, slot: string) => worn.get(`${plain(set)}/${plain(slot)}`),
+    thing: (name: string) => stuff.get(plain(name)),
+  };
+}
+
+const source: PictureSource = {
+  packId: "genshin",
+  async load(get) {
+    const list = async (name: string) => JSON.parse(await get(`enka-${name}.json`, `${NAMES}/${name}.json`, 3));
+    const [who, words, gear, pieces, things] = await Promise.all([
+      list("avatars"), list("locs"), list("weapons"), list("relics"),
+      // Without the materials everything else still has its picture.
+      get("amber-materials.json", THINGS, 7).then((t) => JSON.parse(t).data.items, () => ({})),
+    ]);
+    return find({ who, names: words.en, gear, pieces, things });
+  },
+};
+export default source;

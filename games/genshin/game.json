@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "genshin",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "name": "Genshin Impact",
   "shortName": "Genshin",
   "badge": "GI",
@@ -326,6 +326,8 @@
     {
       "id": "hoyolab-notes",
       "name": "Live Resin",
+      "short": "Resin that is right with the game closed, updated every 10 minutes. Ticks off commissions and weekly bosses too.",
+      "pages": ["today"],
       "risk": "medium",
       "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password.",
       "sentTo": "Only HoYoLAB and HoYoverse's own servers (hoyolab.com and mihoyo.com).",
@@ -336,6 +338,7 @@
     {
       "id": "hoyolab-check-in",
       "name": "Daily check-in",
+      "short": "Collects the daily HoYoLAB reward once a day.",
       "risk": "medium",
       "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password. If Live Resin is on, the same sign-in is used.",
       "sentTo": "Only HoYoLAB's own servers (hoyolab.com).",
@@ -346,16 +349,20 @@
     {
       "id": "hoyolab-account",
       "name": "Characters, exploration and events",
+      "short": "Characters with their gear, exploration, events and challenges, updated every hour.",
+      "pages": ["people", "explore"],
       "risk": "medium",
       "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password. The same sign-in as Live Resin.",
       "sentTo": "Only HoYoLAB and HoYoverse's own servers (hoyolab.com and mihoyo.com).",
       "couldGoWrong": "This isn't an official way in, so it can break or ask you to prove you're human. HoYoverse could object to it. Anyone who stole the cookie could use your HoYoLAB account.",
       "gives": "Your characters with their weapons, talents and artifacts, how far each area is explored, running events, and how far you are in the Abyss, the Theater and Stygian Onslaught. Updated every hour while LODEST4R runs.",
-      "instead": "Add your characters on the Characters page and your areas on the Backlog page by hand. Tick off the Abyss and the Theater yourself."
+      "instead": "Add your characters on the Characters page and your areas on the Explore page by hand. Tick off the Abyss and the Theater yourself."
     },
     {
       "id": "hoyolab-plan",
       "name": "What to farm",
+      "short": "What your goals still need, counted against your bag, and what is open today.",
+      "pages": ["planner"],
       "risk": "medium",
       "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password. The same sign-in as Live Resin.",
       "sentTo": "Only HoYoLAB and HoYoverse's own servers (hoyolab.com and mihoyo.com).",
@@ -366,6 +373,8 @@
     {
       "id": "hoyolab-wishes",
       "name": "Wish history",
+      "short": "Every wish of about the last year. Sets your counters and guarantee, and keeps the wishes from then on.",
+      "pages": ["pulls"],
       "risk": "high",
       "uses": "The same HoYoLAB sign-in, but with one more cookie, your account cookie. HoYoverse needs it to hand out a key to your wish history that works for about a day. LODEST4R never sees your password.",
       "sentTo": "Only HoYoverse's own servers (hoyoverse.com and mihoyo.com).",
@@ -376,6 +385,7 @@
     {
       "id": "enka-profile",
       "name": "Public profile",
+      "short": "The characters you put on display in the game. Needs your UID, no login.",
       "risk": "low",
       "uses": "Your UID, the number the game shows in the corner. No login.",
       "sentTo": "Enka.Network, a fan website that anyone can look players up on. The names come from its public list on GitHub.",
@@ -386,6 +396,8 @@
     {
       "id": "good-file",
       "name": "File from another tool",
+      "short": "Characters, artifacts, weapons and materials from a file that Genshin Optimizer or a scanner wrote.",
+      "pages": ["bag"],
       "risk": "low",
       "uses": "A file you pick, in the format called GOOD. Genshin Optimizer and most scanners can write one.",
       "sentTo": "Nowhere. It is read on this computer.",
@@ -396,6 +408,7 @@
     {
       "id": "traffic",
       "name": "Whole account from the game",
+      "short": "Every artifact, weapon and material, read once while the game logs in. Windows asks for administrator rights.",
       "risk": "high",
       "uses": "What your own game and its server say to each other while you log in. A small extra program copies it with Windows' own network monitor. For that, Windows asks you for administrator rights each time. LODEST4R itself never gets them. It only listens: it never touches the game, never changes anything and sends nothing to the game or its servers.",
       "sentTo": "Nowhere. It is read on this computer. The list of names and the keys to read the traffic are downloaded from GitLab and GitHub.",

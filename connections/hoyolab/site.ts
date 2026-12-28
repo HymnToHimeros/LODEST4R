@@ -1,23 +1,36 @@
-import { NeedsPerson, type Ask, type Job, type LoginPlan } from "../../app/core/connection";
+import { NeedsPerson, type Ask, type Connection, type Job, type LoginPlan, type Reading } from "../../app/core/connection";
 import { md5 } from "./md5";
 
 // How HoYoLAB is asked. It is unofficial and can change without notice.
 // Addresses and stamps follow genshin.py 1.7.32 (MIT, Copyright (c) 2021 sadru), read on 27 December 2026.
 
-export const login: LoginPlan = {
+const works: LoginPlan["works"] = (ask) => roles(ask).then(() => true, (e) => { if (e instanceof NeedsPerson) return false; throw e; });
+
+/** One game as HoYoLAB sees it. */
+export interface Site {
+  /** The game's own name, for messages. */
+  name: string;
+  biz: string;
+  /** The servers in the game file, and what HoYoLAB calls them. */
+  regions: Record<string, string>;
+  login: LoginPlan;
+}
+
+/** The sign-in for a game: the page to open, and the websites that may be sent the login besides the two every game needs. */
+export const loginFor = (page: string, hosts: string[]): LoginPlan => ({
+
   id: "hoyolab",
   part: "hoyolab",
   name: "HoYoLAB",
-  // Asks people to sign in straight away. Signed in, it is the page with the Real-Time Notes switch.
-  page: "https://act.hoyolab.com/app/community-game-records-sea/index.html#/ys/set",
-  hosts: ["api-os-takumi.mihoyo.com", "bbs-api-os.hoyolab.com", "sg-public-api.hoyolab.com", "sg-hk4e-api.hoyolab.com"],
+  page,
+  hosts: ["api-os-takumi.mihoyo.com", "bbs-api-os.hoyolab.com", ...hosts],
   // Newer accounts get the first set, some older ones the second.
   cookies: [["ltoken_v2", "ltuid_v2", "ltmid_v2"], ["ltoken", "ltuid"]],
-  works: (ask) => roles(ask).then(() => true, (e) => { if (e instanceof NeedsPerson) return false; throw e; }),
-};
+  works,
+});
 
 /** The same sign-in, but with the part that lets HoYoLAB hand out a key to the pull history. */
-export const account = (history: string): LoginPlan => ({
+export const account = (login: LoginPlan, history: string): LoginPlan => ({
   ...login,
   part: "hoyolab-account",
   hosts: ["api-os-takumi.mihoyo.com", "api-account-os.hoyoverse.com"],
@@ -72,3 +85,34 @@ export const roles = async (ask: Job["ask"]): Promise<Role[]> =>
 /** Turns on HoYoLAB's own Real-Time Notes switch for a game. The warning says so beforehand. */
 export const switchNotesOn = (ask: Job["ask"], game: number) =>
   get(ask, { method: "POST", url: "https://bbs-api-os.hoyolab.com/game_record/card/wapi/changeDataSwitch", headers: { ...stamped(), "content-type": "application/json" }, body: JSON.stringify({ switch_id: 3, is_public: true, game_id: game }) });
+
+/** The account to read, and the server it is on if that isn't the one picked here. */
+export async function mine(site: Site, ask: Job["ask"], server: string) {
+  const all = (await roles(ask)).filter((r) => r.game_biz === site.biz);
+  if (!all.length) throw new NeedsPerson(`This HoYoLAB login has no ${site.name} account. Sign in with the one you play on.`, "website");
+  // With only one account there is nothing to choose, whatever server was picked here.
+  const role = all.find((r) => r.region === site.regions[server]) ?? (all.length === 1 ? all[0] : undefined);
+  if (!role) throw new Error(`You have ${site.name} accounts on several servers. Pick the right server under the game's name.`);
+  const there = Object.keys(site.regions).find((id) => site.regions[id] === role.region);
+  return { role, moved: there && there !== server ? { server: there } : {} };
+}
+
+const ALREADY = -5003;
+
+/** Presses the daily check-in button once a day. `base` and `event` are the game's own check-in page. */
+export const checkInFor = (login: LoginPlan, base: string, event: string, sign: string): Connection => ({
+  id: "hoyolab-check-in",
+  login,
+  everyMinutes: 60,
+  untilDone: "check-in",
+  async run({ ask }) {
+    const headers = { "x-rpc-signgame": sign, referer: "https://act.hoyolab.com/" };
+    const done: Reading = { done: [{ itemId: "check-in", count: 1 }] };
+    const info = await get<{ is_sign: boolean }>(ask, { method: "GET", url: `${base}/info?${event}`, headers });
+    if (info.data?.is_sign) return done;
+    const signed = await get<{ gt_result?: { is_risk?: boolean; risk_code?: number } }>(ask, { method: "POST", url: `${base}/sign?${event}`, headers }, [0, ALREADY]);
+    // It can say "fine" while holding the check-in back for a human check.
+    if (signed.data?.gt_result?.is_risk) throw trouble(1034);
+    return done;
+  },
+});

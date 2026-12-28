@@ -1,13 +1,15 @@
-import { NeedsPerson, type Connection, type Job, type Reading } from "../../app/core/connection";
-import { account, get, login, NOTES_OFF, roles, stamped, switchNotesOn, trouble } from "./site";
+import type { Connection, Reading } from "../../app/core/connection";
+import { account, checkInFor, get, loginFor, mine, NOTES_OFF, stamped, switchNotesOn, trouble, type Site } from "./site";
 import type { About, Owned, PullRecord } from "../../app/core/types";
 
 // What HoYoLAB knows about Genshin Impact, turned into the names used in games/genshin.
 
-const REGIONS: Record<string, string> = { europe: "os_euro", america: "os_usa", asia: "os_asia", "tw-hk-mo": "os_cht" };
-const CHECK_IN = "https://sg-hk4e-api.hoyolab.com/event/sol";
-const ACT = "act_id=e202102251931481&lang=en-us";
-const FROM_SITE = { "x-rpc-signgame": "hk4e", referer: "https://act.hoyolab.com/" };
+// Asks people to sign in straight away. Signed in, it is the page with the Real-Time Notes switch.
+const login = loginFor("https://act.hoyolab.com/app/community-game-records-sea/index.html#/ys/set", ["sg-public-api.hoyolab.com", "sg-hk4e-api.hoyolab.com"]);
+export const site: Site = {
+  name: "Genshin", biz: "hk4e_global", login,
+  regions: { europe: "os_euro", america: "os_usa", asia: "os_asia", "tw-hk-mo": "os_cht" },
+};
 
 interface Notes {
   current_resin: number;
@@ -32,17 +34,6 @@ export function read(n: Notes, secondsPerPoint: number, now: number): Reading {
   return { stamina: [{ staminaId: "resin", value: n.current_resin, at }], done };
 }
 
-/** The account to read, and the server it is on if that isn't the one picked here. */
-export async function mine(ask: Job["ask"], server: string) {
-  const all = (await roles(ask)).filter((r) => r.game_biz === "hk4e_global");
-  if (!all.length) throw new NeedsPerson("This HoYoLAB login has no Genshin account. Sign in with the one you play on.", "website");
-  // With only one account there is nothing to choose, whatever server was picked here.
-  const role = all.find((r) => r.region === REGIONS[server]) ?? (all.length === 1 ? all[0] : undefined);
-  if (!role) throw new Error("You have Genshin accounts on several servers. Pick the right server under the game's name.");
-  const there = Object.keys(REGIONS).find((id) => REGIONS[id] === role.region);
-  return { role, moved: there && there !== server ? { server: there } : {} };
-}
-
 const RECORD = "https://sg-public-api.hoyolab.com/event/game_record/genshin/api";
 
 const notes: Connection = {
@@ -50,7 +41,7 @@ const notes: Connection = {
   login,
   everyMinutes: 10,
   async run({ pack, server, ask }) {
-    const { role, moved } = await mine(ask, server);
+    const { role, moved } = await mine(site, ask, server);
     const look = () => get<Notes>(ask, { method: "GET", url: `${RECORD}/dailyNote?role_id=${encodeURIComponent(role.game_uid)}&server=${role.region}`, headers: stamped() }, [0, NOTES_OFF]);
     let answer = await look();
     if (answer.retcode === NOTES_OFF) {
@@ -63,23 +54,7 @@ const notes: Connection = {
   },
 };
 
-const ALREADY = -5003;
-
-const checkIn: Connection = {
-  id: "hoyolab-check-in",
-  login,
-  everyMinutes: 60,
-  untilDone: "check-in",
-  async run({ ask }) {
-    const done: Reading = { done: [{ itemId: "check-in", count: 1 }] };
-    const info = await get<{ is_sign: boolean }>(ask, { method: "GET", url: `${CHECK_IN}/info?${ACT}`, headers: FROM_SITE });
-    if (info.data?.is_sign) return done;
-    const signed = await get<{ gt_result?: { is_risk?: boolean; risk_code?: number } }>(ask, { method: "POST", url: `${CHECK_IN}/sign?${ACT}`, headers: FROM_SITE }, [0, ALREADY]);
-    // It can say "fine" while holding the check-in back for a human check.
-    if (signed.data?.gt_result?.is_risk) throw trouble(1034);
-    return done;
-  },
-};
+const checkIn = checkInFor(login, "https://sg-hk4e-api.hoyolab.com/event/sol", "act_id=e202102251931481&lang=en-us", "hk4e");
 
 const HISTORY = "public-operation-hk4e-sg.hoyoverse.com";
 /** HoYoverse's numbers for the banners. 301 holds both character banners. */
@@ -87,10 +62,10 @@ const BANNERS: Record<string, string> = { character: "301", weapon: "302", stand
 
 const wishes: Connection = {
   id: "hoyolab-wishes",
-  login: account(HISTORY),
+  login: account(login, HISTORY),
   everyMinutes: 180,
   async run({ pack, server, ask, pause, newest }) {
-    const { role, moved } = await mine(ask, server);
+    const { role, moved } = await mine(site, ask, server);
     const key = await get<{ authkey: string }>(ask, {
       method: "POST", url: "https://api-account-os.hoyoverse.com/binding/api/genAuthKeyByCookieToken", headers: { "content-type": "application/json" },
       body: JSON.stringify({ game_uid: role.game_uid, region: role.region, game_biz: "hk4e_global", auth_appid: "webview_gacha" }),
@@ -190,7 +165,7 @@ const collection: Connection = {
   login,
   everyMinutes: 60,
   async run({ server, ask, pause }) {
-    const { role, moved } = await mine(ask, server);
+    const { role, moved } = await mine(site, ask, server);
     const who = { role_id: role.game_uid, server: role.region };
     const post = <T,>(what: string, more = {}) => get<T>(ask, { method: "POST", url: `${RECORD}/${what}`, headers: { ...stamped(), "content-type": "application/json" }, body: JSON.stringify({ ...who, ...more }) });
     const about: About = {};

@@ -1,0 +1,39 @@
+# How the app is laid out
+
+Decided on 28 December 2026, after Himeros called the first structure a mess. Every game uses the same layout. A game's own thread fills it and does not change it.
+
+## The menu
+
+The menu belongs to one game at a time. A row of game marks on top switches between games, and shows only when more than one is on. With one game the app opens straight on its Today page.
+
+| Page | What is on it | Shows when |
+| --- | --- | --- |
+| Today | Stamina, what to do today and this week, what to farm, events ending soon, challenges, timers, other accounts | always |
+| Characters | A picture for each, sorted by rarity. Tapping one opens its own page with gear, skills, pieces and goal | the game file has `collection` |
+| Team | The team builder | it has something to show |
+| Wishes (the game's own word) | Tabs: Counter, History, Saving, Coming up (leaks) | the game has a pull counter |
+| Planner | Goals, what they still need, what is open today | the game file has `collection` |
+| Explore | Tabs: Map (if the game has one) and Areas | the game file has `collection` |
+| Bag (the game's own word) | Tabs: gear pieces, weapons, materials | the game file has `collection` |
+| Connections | Every way this account can fill itself, each with a switch | the game file has `connections` |
+| Settings | Tabs: Look, Over the game, Games, Other apps, Backup | always |
+
+## Rules for a page
+
+1. One title, tabs beside it, search and filters below. No second row of tabs.
+2. Open sections with a thin line and room around them. A frame only around the one thing that matters most on the page, such as the counter.
+3. If a connection could fill the page and is off, one line on top says so and turns it on right there, with the same warning as always.
+4. Typing something in sits at the bottom, folded away unless the page is empty.
+5. Every page must work without pictures.
+
+## What a game has to bring
+
+- **In `game.json`:** the words and limits of the game (`collection`, with `rarities`, `maxSkill` and `pieceLevels` where they differ from Genshin's), and for each connection `short` (one line for lists) and `pages` (which of `today`, `people`, `pulls`, `planner`, `explore`, `bag` it can fill). The first connection naming a page is the one offered there.
+- **Pictures:** `connections/<name>/pictures.ts`, with a default export of the `PictureSource` in `app/core/pictures.ts`. It loads public lists and answers four questions: a person by name or id, a weapon by name, a gear piece by set and slot, a material by name. See `connections/enka/pictures.ts`. The shell cuts each picture to size and keeps the small copy on the person's computer.
+- **Signs:** a skin may have `Sign`, small drawings for elements or paths, used as filters.
+
+The program and this repository never carry pictures, names or lists from the games.
+
+## Where it is
+
+`design/screens/Frame.tsx` draws the menu and `GamePage.tsx` decides which pages a game has. The pages are `Today`, `Roster`, `Pulls`, `Planner`, `Explore`, `Bag` and `Team` in the same folder. `app/ui/content.ts` fills them. `app/window` has Connections and Settings.
