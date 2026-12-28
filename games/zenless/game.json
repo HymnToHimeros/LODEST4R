@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "zenless",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "name": "Zenless Zone Zero",
   "shortName": "Zenless",
   "badge": "ZZ",
@@ -325,7 +325,7 @@
               "Zhu Yuan"
             ]
           },
-          "note": "The first S-rank of each period is the one you chose. Switch the guarantee on when a new period starts. This counter is separate from the Exclusive one."
+          "note": "The first S-rank of each period is the one you chose. Switch the guarantee on when a new period starts. This counter is separate from the Exclusive one and goes on from period to period. The first ten of each period cost 8 tapes instead of 10, which isn't counted here."
         }
       ]
     },
@@ -355,7 +355,7 @@
             "name": "the one you chose",
             "share": 0.75
           },
-          "note": "Its special rules aren't confirmed. The numbers here are the ones of the ordinary W-Engine channel."
+          "note": "The first S-rank of each period is the W-Engine you chose. Switch the guarantee on when a new period starts. This counter is separate from the ordinary W-Engine one and goes on from period to period. The first ten of each period cost 8 tapes instead of 10, which isn't counted here. Most guides say certain at 80, one says 90."
         }
       ]
     },

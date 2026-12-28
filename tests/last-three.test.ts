@@ -64,6 +64,16 @@ describe("the game files", () => {
     for (let i = 1; i <= c.hard; i++) { pulls += left; left *= 1 - chanceOnPull(c, i); }
     expect(1 / pulls).toBeCloseTo(published, 3);
   });
+  it("reaches the odds the makers or players name for single pulls", () => {
+    const on = (pack: GamePack, id: string, pull: number) => chanceOnPull(banner(pack, id).counters[0]!, pull);
+    // Published by Silver Palace's makers.
+    expect(on(silver, "character", 65)).toBe(0.004);
+    expect(on(silver, "character", 99)).toBeCloseTo(0.3, 6);
+    expect(on(silver, "motive", 79)).toBeCloseTo(0.144, 6);
+    expect(on(silver, "standard", 79)).toBeCloseTo(0.358, 6);
+    // Measured by Wuthering Waves players.
+    expect([65, 66, 70, 71, 75, 76, 78, 80].map((n) => Number(on(waves, "character", n).toFixed(3)))).toEqual([0.008, 0.048, 0.208, 0.288, 0.608, 0.708, 0.908, 1]);
+  });
   it("carries the line Silver Palace's owner asks for onto the page", async () => {
     const { content } = await setup(silver, "europe");
     expect(content().notice).toContain("Unofficial Works");

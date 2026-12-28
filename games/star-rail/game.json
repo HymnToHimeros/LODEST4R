@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "star-rail",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "name": "Honkai: Star Rail",
   "shortName": "Star Rail",
   "badge": "SR",
@@ -205,10 +205,12 @@
     "list": [
       {
         "name": "4.8",
-        "from": "2026-12-23"
+        "from": "2026-12-23",
+        "half": "2027-01-13"
       },
       {
-        "name": "5.0"
+        "name": "5.0",
+        "expected": "2027-02-01"
       },
       {
         "name": "5.1"

@@ -33,11 +33,14 @@ export function costOf(goal: Goal, who: Owned | undefined, c: CharacterFile, con
 /**
  * About how much Trailblaze Power one of these costs at the highest difficulty, from the Honkai: Star Rail Wiki, read on 28 December 2026:
  * 24,000 Credits or 45,000 EXP for 10 Power, and 5 or 6 pieces from a Stagnant Shadow for 30.
- * Nobody publishes how often trace materials drop, so they have no number.
+ * Trace materials: players counted 600 runs in October 2023. 10 Power give as much as 5.75 of the lowest kind, with three making one of the next.
+ * Echo of War isn't counted, because it only pays three times a week.
  */
 export function powerFor(id: number): number | undefined {
   if (id === 2) return 10 / 24_000;
   if (id === 213) return (10 * 20_000) / 45_000;
+  // The last digit is the kind, 1 to 3.
+  if (id > 110_110 && id < 110_400) return (3 ** ((id % 10) - 1) * 10) / 5.75;
   return id > 110_400 && id < 110_500 ? 30 / 5.5 : undefined;
 }
 

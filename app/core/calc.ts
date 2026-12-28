@@ -78,7 +78,8 @@ export function comesBack(c: ChecklistDef, resets: ResetDef[], utcOffset: number
 /** Chance on one particular pull, counting from 1. */
 export function chanceOnPull(c: CounterDef, pull: number): number {
   if (pull >= c.hard) return 1;
-  const extra = c.softFrom !== undefined && pull >= c.softFrom ? (pull - c.softFrom + 1) * (c.softStep ?? 0) : 0;
+  const rises = c.softFrom === undefined ? [] : [{ from: c.softFrom, step: c.softStep ?? 0 }, ...(c.softThen ?? [])];
+  const extra = rises.reduce((sum, r, i) => sum + Math.max(0, Math.min(pull + 1, rises[i + 1]?.from ?? Infinity) - r.from) * r.step, 0);
   return Math.min(1, c.base + extra);
 }
 

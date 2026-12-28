@@ -12,7 +12,7 @@ import { contentOf } from "../app/ui/content";
 import hoyolab from "../connections/hoyolab";
 import { readCalendar, readNotes, type Avatars, type Calendar, type Notes } from "../connections/hoyolab/star-rail";
 import starRail from "../connections/star-rail";
-import { costOf, type CharacterFile } from "../connections/star-rail/needs";
+import { costOf, powerFor, type CharacterFile } from "../connections/star-rail/needs";
 import { find } from "../connections/star-rail/pictures";
 import { readShown } from "../connections/star-rail/profile";
 
@@ -295,6 +295,10 @@ describe("Star Rail's connections", () => {
     ]);
     // The test version of the game is never looked at.
     expect(t.asked.some((a) => a.url.includes("4.9"))).toBe(false);
+  });
+  it("knows about what trace materials cost, by their kind", () => {
+    expect([110_111, 110_112, 110_113, 110_343].map((n) => Math.round(powerFor(n)! * 10) / 10)).toEqual([1.7, 5.2, 15.7, 15.7]);
+    expect([110_101, 110_501, 111_001].map(powerFor)).toEqual([undefined, undefined, undefined]);
   });
   it("counts from the start for a character nobody knows yet", () => {
     const costs = costOf({ id: "1407", name: "New Star", level: 30, gear: 80, skills: 2 }, undefined, character, cone);

@@ -67,6 +67,8 @@ export interface CounterDef {
   /** First pull on which the chance starts to rise. */
   softFrom?: number;
   softStep?: number;
+  /** Later pulls from which it rises by another step than before, in order. */
+  softThen?: { from: number; step: number }[];
   /** Pull on which it is guaranteed. */
   hard: number;
   certainty: Certainty;
@@ -142,6 +144,8 @@ export interface CollectionDef {
   leads?: { has: string; wants: string[] }[];
   /** What still lies around in an area, by how its kind begins on the map, in the first banner's main currency. The least that is known. */
   finds?: Record<string, number>;
+  /** The same for areas where the kinds give something else, by the area's name. */
+  findsIn?: Record<string, Record<string, number>>;
   /** False if nobody can say how far an area is explored, so there is no page for it. */
   areas?: false;
   /** The groups of weekdays some places are open on, 0 is Sunday. */
@@ -190,8 +194,8 @@ export interface GamePack {
   currencies: { id: string; name: string }[];
   /** What comes in every day by itself, offered when working out savings. Counted in the first banner's main currency. */
   income?: { id: string; name: string; perDay: number }[];
-  /** When versions begin. Days written like 2026-12-16, on the server's clock. One without `from` follows the usual rhythm. */
-  versions?: { days: number; /** Days until the second half, and days before a version it is shown off. */ half: number; stream: number; list: { name: string; from?: string; half?: string }[] };
+  /** When versions begin. Days written like 2026-12-16, on the server's clock. One without `from` follows the usual rhythm, or comes on the `expected` day: it follows from what the game said, but wasn't announced. */
+  versions?: { days: number; /** Days until the second half, and days before a version it is shown off. */ half: number; stream: number; list: { name: string; from?: string; expected?: string; half?: string; stream?: string }[] };
   /** What the game calls a pull, for one and for many. */
   pullWords: [string, string];
   banners: BannerDef[];

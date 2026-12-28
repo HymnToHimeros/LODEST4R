@@ -71,6 +71,16 @@ describe("coming versions", () => {
     const days = comingUp(pack.versions!, T).map((m) => [m.version, m.what, new Date(m.at).toISOString().slice(0, 10), m.known]);
     expect(days.slice(0, 4)).toEqual([["7.3", "half", "2027-01-05", true], ["7.4", "stream", "2027-01-15", false], ["7.4", "version", "2027-01-27", false], ["7.4", "half", "2027-02-17", false]]);
   });
+  it("takes an expected day over the rhythm without calling it announced", () => {
+    const from = Date.parse("2026-12-28T00:00:00Z");
+    const v = { days: 42, half: 21, stream: 10, list: [{ name: "1", from: "2026-12-23" }, { name: "2", expected: "2027-02-01", stream: "2027-01-20" }, { name: "3" }] };
+    const days = comingUp(v, from).map((m) => [m.version, m.what, new Date(m.at).toISOString().slice(0, 10), m.known]);
+    expect(days).toContainEqual(["2", "version", "2027-02-01", false]);
+    expect(days).toContainEqual(["2", "stream", "2027-01-20", true]);
+    expect(days).toContainEqual(["3", "version", "2027-03-15", false]);
+    const broken = { ...pack, versions: { ...v, list: [{ name: "1", from: "2026-12-23", expected: "2026-12-24" }] } };
+    expect(checkPack(broken)).toHaveProperty("problems");
+  });
   it("still knows the next days long after the list has ended, without inventing names", () => {
     const later = comingUp(pack.versions!, T + 400 * DAY);
     expect(later.filter((m) => m.what === "version").length).toBe(2);
@@ -156,7 +166,12 @@ describe("what the pages get", () => {
     const s = structuredClone(base);
     s.data[id]!.map = { left: { Here: { "Exquisite Chest": [100, 200], "Common Chest": [50, 60] }, There: { "Exquisite Chest": [900, 900] } } } as never;
     expect(show(base).backlog!.chests).toBeUndefined();
-    expect(show(s).backlog!.chests).toEqual({ pulls: 1, worth: "200 Primogems" });
+    expect(show(s).backlog!.chests).toEqual({ pulls: 3, worth: "600 Primogems" });
+    // The two oldest regions give less.
+    const old = run(fresh, { do: "setArea", accountId: id, name: "Mondstadt", share: 0.5 });
+    const there = structuredClone(old);
+    there.data[id]!.map = { left: { Mondstadt: { "Exquisite Chest": [100, 200], "Common Chest": [50, 60] } } } as never;
+    expect(show(there).backlog!.chests).toEqual({ pulls: 1, worth: "200 Primogems" });
   });
 });
 

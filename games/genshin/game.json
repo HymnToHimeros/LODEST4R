@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "genshin",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "name": "Genshin Impact",
   "shortName": "Genshin",
   "badge": "GI",
@@ -387,9 +387,22 @@
       }
     ],
     "finds": {
-      "Exquisite Chest": 2,
-      "Precious Chest": 5,
+      "Common Chest": 2,
+      "Exquisite Chest": 5,
+      "Precious Chest": 10,
       "Luxurious Chest": 10
+    },
+    "findsIn": {
+      "Mondstadt": {
+        "Exquisite Chest": 2,
+        "Precious Chest": 5,
+        "Luxurious Chest": 10
+      },
+      "Liyue": {
+        "Exquisite Chest": 2,
+        "Precious Chest": 5,
+        "Luxurious Chest": 10
+      }
     }
   },
   "connections": [

@@ -77,7 +77,9 @@ Himeros asked for more features in the games that exist, and for missing data to
 
 - **Luck** (`app/core/luck.ts`): average pulls against the usual, how many players would have needed more, won and lost chances, pulls by month. The first prize on record is left out, because its count may have begun earlier, and so are guaranteed ones when counting won chances.
 - **What the savings are for:** any number of copies from every banner paid with the same money as the first. The chance of getting all of it is exact arithmetic on the chances in the game file, which are themselves estimated.
-- **Coming versions** (`app/core/versions.ts`, `versions` in the game file): announced days, then the usual rhythm. Versions nobody has announced get no name. Leaks stay a job for the server.
+- **How the odds grow:** in one even step from `softFrom`, or in several (`softThen`) where that was published or measured. What each number rests on, and where sources disagree, is in the README of each game. Last checked on 28 December 2026.
+- **Primogems in chests:** `finds` holds the least each kind of chest gives, `findsIn` the areas where it is less.
+- **Coming versions** (`app/core/versions.ts`, `versions` in the game file): announced days, then the usual rhythm. An `expected` day is for a version that was not announced, but follows from what the game said, such as the day the version before it ends. It is still shown as a rule of thumb. Versions nobody has announced get no name. Leaks stay a job for the server.
 - **Judging pieces** (`app/core/gear.ts`): without a choice of your own, the wanted stats are guessed from the main stats worn (`collection.leads`). Nobody's skills are read, so this is not the team logic. It gives what a piece will probably reach, better free pieces for a character, what is worth levelling and what suits nobody.
 - **What farming costs:** a connection may give a need `each`, the average stamina for one. Sources are in the README of each game. A need without it is said not to be counted.
 - **Chests** (`collection.finds`): only areas marked on the map, and only the least each kind gives.

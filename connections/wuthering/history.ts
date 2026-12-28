@@ -8,7 +8,7 @@ import { everFeatured, featuredOn, HOST, SCHEDULE, type Schedule } from "./sched
 const SERVER = "gmserver-api.aki-game2.net";
 const LINK = /https:\/\/aki-gm-resources-oversea\.aki-game\.net\/aki\/gacha\/index\.html#\/record\?[\w%&=.~+-]+/g;
 /** The numbers of the banners. Beginner banners and the free choices are left out, because each of them can only be used up once. */
-const BANNERS: Record<string, number> = { character: 1, weapon: 2, standard: 3, "standard-weapon": 4, "collab-character": 10, "collab-weapon": 11 };
+const BANNERS: Record<string, number> = { character: 1, weapon: 2, standard: 3, "standard-weapon": 4, "collab-character": 10, "collab-weapon": 11, "reverb-character": 12, "reverb-weapon": 13 };
 const REGIONS: Record<string, string> = {
   "591d6af3a3090d8ea00d8f86cf6d7501": "america", "6eb2a235b30d05efd77bedb5cf60999e": "europe", "86d52186155b148b5c138ceb41be9650": "asia",
   "919752ae5ea09c1ced910dd668a63ffb": "hmt", "10cd7254d57e58ae560b15d51e34b4c8": "sea",
