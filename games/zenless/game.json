@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "zenless",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "name": "Zenless Zone Zero",
   "shortName": "Zenless",
   "badge": "ZZ",
@@ -543,8 +543,8 @@
       "risk": "low",
       "uses": "Your goals and the levels of the Agents they are for. No login.",
       "sentTo": "Nanoka (static.nanoka.cc), a fan website with the game's own numbers. It only sees which Agents and W-Engines are looked up.",
-      "couldGoWrong": "It is run by fans, so it can be down or late after a game update. Nobody can tell LODEST4R what is in your bag, so it shows the full amount you need.",
-      "gives": "The materials, Denny and logs your goals still take. Looked up once a day and whenever you change a goal.",
+      "couldGoWrong": "It is run by fans, so it can be down or late after a game update. It only knows what is in your bag if a file with materials or listening to the game filled it. Otherwise it shows the full amount you need.",
+      "gives": "The materials, Denny and logs your goals still take, less what is in your bag if that is known. Looked up once a day and whenever you change a goal.",
       "instead": "Type the materials you need into the Planner by hand."
     },
     {
@@ -569,8 +569,19 @@
       "uses": "A file you pick, in the format called ZOD. Zenless Optimizer and some scanners can write one.",
       "sentTo": "Nowhere. It is read on this computer.",
       "couldGoWrong": "Nothing on the side of the game, as long as the tool that wrote the file is safe. If the file is old, so are the numbers.",
-      "gives": "Your Agents and everything in your bag: Drive Discs and W-Engines.",
+      "gives": "Your Agents and everything in your bag: Drive Discs, W-Engines and, if the tool saves them, materials.",
       "instead": "Add your Agents on the Agents page by hand."
+    },
+    {
+      "id": "zenless-traffic",
+      "name": "Whole account from the game",
+      "short": "Every Drive Disc, W-Engine and material, read once while the game logs in. Windows asks for administrator rights.",
+      "risk": "high",
+      "uses": "What your own game and its server say to each other while you log in. A small extra program copies it with Windows' own network monitor. For that, Windows asks you for administrator rights each time. LODEST4R itself never gets them. It only listens: it never touches the game, never changes anything and sends nothing to the game or its servers.",
+      "sentTo": "Nowhere. It is read on this computer. The lists for reading the traffic and the names are downloaded from GitHub and Nanoka (static.nanoka.cc).",
+      "couldGoWrong": "HoYoverse doesn't approve of tools like this, so your account is at your own risk. Nobody can promise that it stays without consequences. After a game update it can stop working until fans have renewed those lists, and says so. Antivirus programs may complain about it.",
+      "gives": "Your Agents and everything in your bag at once: every Drive Disc, W-Engine and material. Your goals then count what you already have. Press \"Listen\" before you start the game. It stops by itself when it has everything.",
+      "instead": "HoYoLAB gives you your Agents, and a file from a scanner fills the bag. You can also add Agents by hand."
     }
   ]
 }

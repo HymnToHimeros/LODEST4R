@@ -191,18 +191,20 @@ try {
   check("switching it off closes the address", (await read({ authorization: `Bearer ${secret}` }))[0] === 0);
 
   // This machine says yes to administrator rights by itself. There is no game, so the helper only gets as far as listening.
-  check("the traffic helper is installed", existsSync(join(dirname(exe), "lodest4r-traffic.exe")));
   const call = (name, args) => main.evaluate(([name, args]) => window.__TAURI_INTERNALS__.invoke(name, args), [name, args]);
-  const helpers = () => execFileSync("tasklist", ["/FI", "IMAGENAME eq lodest4r-traffic.exe", "/NH"], { encoding: "utf8" }).includes("lodest4r-traffic");
-  await call("helper_start", { name: "traffic" });
-  let heard;
-  for (let i = 0; i < 180; i++, await wait(500)) { heard = await call("helper_look"); if (["listening", "failed", "done"].includes(heard.state)) break; }
-  check("the traffic helper listens", heard.state === "listening", JSON.stringify(heard).slice(0, 300));
-  await wait(3000);
-  check("it keeps listening", (await call("helper_look")).state === "listening" && helpers());
-  await call("helper_stop");
-  await wait(3000);
-  check("it is gone after stopping", !helpers());
+  for (const name of ["traffic", "trafficstarrail", "trafficzenless"]) {
+    check(`the helper ${name} is installed`, existsSync(join(dirname(exe), `lodest4r-${name}.exe`)));
+    const running = () => execFileSync("tasklist", ["/FI", `IMAGENAME eq lodest4r-${name}.exe`, "/NH"], { encoding: "utf8" }).includes(`lodest4r-${name}`.slice(0, 20));
+    await call("helper_start", { name });
+    let heard;
+    for (let i = 0; i < 180; i++, await wait(500)) { heard = await call("helper_look"); if (["listening", "failed", "done"].includes(heard.state)) break; }
+    check(`the helper ${name} listens`, heard.state === "listening", JSON.stringify(heard).slice(0, 300));
+    await wait(3000);
+    check(`${name} keeps listening`, (await call("helper_look")).state === "listening" && running());
+    await call("helper_stop");
+    await wait(3000);
+    check(`${name} is gone after stopping`, !running());
+  }
 
   await checkPrints({ main, over: pages().find((p) => p.url().includes("overlay")), home, out, desk, args, shot, check, wait, windows });
   await checkMaps({ main, shot, check, wait });

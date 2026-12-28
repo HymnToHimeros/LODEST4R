@@ -344,6 +344,8 @@ export interface GameContent {
   town?: TownView;
   /** A guess at whether somebody is playing, such as "Probably playing now". */
   playing?: string;
+  /** The last times somebody probably played, newest first. */
+  played?: { when: string; why: string; away: boolean }[];
   /** The other accounts of this game. */
   others?: { id: string; name: string; energy: string; playing?: string }[];
   roster?: { one: string; many: string; gear: string; pieces: string; skills: string; maxLevel: number; maxRank: number; maxSkill?: number; rarities?: Record<number, string>; people: Person[]; type?: PieceForm; read?: string };

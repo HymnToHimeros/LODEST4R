@@ -1,5 +1,6 @@
 import { comesBack, duration, nextReset, staminaOf } from "./calc";
 import { activeAccount, emptyData } from "./state";
+import { lastPlay } from "./plays";
 import type { AppState } from "./types";
 
 const HOUR = 3_600_000;
@@ -18,6 +19,11 @@ export function worthSaying(s: AppState, now: number): Reminder[] {
     const out: Reminder[] = [];
     const say = (key: string, text: string) => out.push({ key: `${account.id}/${key}`, game: pack.name, text });
     const left = (t: number) => duration(t - now);
+    // This one is for every account of the game, because it is about accounts others play on.
+    if (r.away) for (const a of s.accounts.filter((x) => x.packId === pack.id)) {
+      const p = lastPlay(s.data[a.id], now);
+      if (p?.play.away && p.ago < HOUR) out.push({ key: `${a.id}/away/${p.play.id}`, game: pack.name, text: `Somebody is probably playing on ${a.name}, and not on this computer. A guess: ${p.play.signs.join(", ")}.` });
+    }
 
     if (r.stamina) for (const def of pack.stamina.filter((x) => !x.after)) {
       const live = staminaOf(pack.stamina, d.stamina, def.id, now);

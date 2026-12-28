@@ -373,6 +373,11 @@ describe("files, the listener and public profiles", () => {
     expect(await connector.listen(pack, account, "traffic", (t) => told.push(t))).toBe(true);
     expect(told).toHaveLength(2);
     expect(data().about.bag!.pieces).toHaveLength(2);
+    // What the listener itself has to say wins over the usual words.
+    helper.push({ state: "listening", text: "The login was missed.", data: null });
+    await connector.listen(pack, account, "traffic", (t) => told.push(t));
+    expect(told.at(-1)).toBe("The login was missed.");
+    log.length = 2;
     helper.push({ state: "failed", text: "No.", data: null });
     await expect(connector.listen(pack, account, "traffic", () => {})).rejects.toThrow("No.");
     expect(await connector.listen(pack, account, "traffic", () => {})).toBe(false);

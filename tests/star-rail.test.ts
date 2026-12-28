@@ -280,6 +280,9 @@ describe("Star Rail's connections", () => {
     expect(d.about.owned).toMatchObject([{ id: "1407", level: 60, rank: 1, skills: [{ name: "Basic ATK", level: 2 }, { name: "Skill", level: 6 }, { name: "Ultimate", level: 1 }, { name: "Talent", level: 1 }, { name: "Memosprite Skill", level: 5 }, { name: "Memosprite Talent", level: 1 }] }]);
     expect([d.wallet, d.walletPending]).toEqual([{ jade: 100, "special-pass": 12 }, { jade: 4321 }]);
     await expect(t.connector.readFile(pack, t.account(), "star-rail-file", "{}")).rejects.toThrow("isn't a file from");
+    // With several accounts, one must never end up in another.
+    await t.store.do({ do: "editAccount", accountId: t.account().id, name: "Main", server: t.account().server, uid: "700000001" });
+    await expect(t.connector.readFile(pack, t.account(), "star-rail-file", JSON.stringify({ ...file, metadata: { uid: 700000002 } }))).rejects.toThrow("Nothing was changed");
     await expect(t.connector.readFile(pack, t.account(), "star-rail-file", JSON.stringify({ ...file, version: 3 }))).rejects.toThrow("older form");
   });
   it("works out what a goal still needs, less what is in the bag", async () => {

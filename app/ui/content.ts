@@ -4,10 +4,11 @@ import { betterOnes, outlook, wantsOf } from "../core/gear";
 import type { Store } from "../core/host";
 import { byMonth, chanceCurve, luckOf, pullsFor, type Wish } from "../core/luck";
 import type { Pictures } from "../core/pictures";
+import { lastPlay } from "../core/plays";
 import { emptyData, plainName, visibleLeaks } from "../core/state";
 import { choicesOf, needsOf, ownPages, printOfLine } from "./own";
 import { comingUp } from "../core/versions";
-import type { About, Account, AccountData, AppState, BagPiece, BannerDef, Certainty, CounterDef, GamePack, Goal, MarkDef, Need, Owned, Piece, ResetDef, StaminaDef } from "../core/types";
+import type { About, Account, AccountData, AppState, BagPiece, BannerDef, Certainty, CounterDef, GamePack, Goal, MarkDef, Need, Owned, Piece, Play, ResetDef, StaminaDef } from "../core/types";
 
 // The only place where the code and the design meet.
 // What was saved goes in, what the screens show comes out. Taps go back through actionsFor.
@@ -20,6 +21,11 @@ const clock = (t: number) => new Date(t).toLocaleTimeString("en-GB", { hour: "2-
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const dayNames = (d: number[]) => [...d].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((n) => DAYS[n]!.slice(0, 3)).join(", ");
 const amount = (n: number) => n.toLocaleString("en-GB");
+
+function dayName(t: number, now: number): string {
+  const day = (x: number) => new Date(x).toDateString();
+  return day(t) === day(now) ? "Today" : day(t) === day(now - DAY) ? "Yesterday" : new Date(t).toLocaleDateString("en-GB", { weekday: "long" });
+}
 
 function when(t: number, now: number): string {
   const day = (x: number) => new Date(x).toDateString();
@@ -44,11 +50,18 @@ const lucks = once<object, ReturnType<typeof luckOf>>(30);
 const bags = once<object, GameContent["bag"]>(8);
 const people = once<object, Person[]>(8);
 
-/** Only a guess: readings are minutes apart, and playing without spending leaves no trace. */
+const span = (p: Play) => (p.to - p.from < 60_000 ? `at ${clock(p.to)}` : `between ${clock(p.from)} and ${clock(p.to)}`);
+
+/** Only a guess: it shows with the next reading, and playing can leave no trace. */
 function playing(d: AccountData | undefined, now: number): string | undefined {
-  const ago = now - (d?.playedAt ?? 0);
-  return ago < 20 * 60_000 ? "Probably playing now" : ago < 2 * DAY ? `Probably last played ${duration(ago)} ago` : undefined;
+  const last = lastPlay(d, now);
+  if (!last || last.ago > 2 * DAY) return undefined;
+  return `${last.now ? "Probably playing now" : `Probably last played ${duration(last.ago)} ago`}${last.play.away ? ", not on this computer" : ""}`;
 }
+
+const capital = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+/** The last times somebody probably played, and why it looks that way. */
+const played = (d: AccountData, now: number) => (d.plays ?? []).filter((p) => now - p.to < 7 * DAY).slice(0, 6).map((p) => ({ when: `${dayName(p.to, now)}, ${span(p)}`, why: capital(p.signs.join(", ")), away: Boolean(p.away) }));
 
 /** For a stamina that is lost once it is full: what to spend now, and how long that lasts. */
 function waste(def: StaminaDef, live: { value: number; fullAt: number; full: boolean }, now: number): string | undefined {
@@ -404,6 +417,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     headline: has("checklist") ? (toDo ? `${toDo} still to do today` : "Nothing left to do today") : "",
     ...(has("pulls") && pack.banners.length > 0 && { pulls: { ...(pack.pullsTitle && { title: pack.pullsTitle }), one, many, ...wishlist(), banners: pack.banners.flatMap((b) => b.counters.map((c) => banner(b, c))), running: still(d.about.running).map((r) => ({ ...r, prizes: r.prizes.map((name) => ({ name, art: pics?.person(name)?.art, card: pics?.person(name)?.card, pic: pics?.gear(name) })), ends: `${duration(r.ends - now)} left` })), ...(income.length > 0 && coin && { saving: { until: d.plan.until, days, extra: d.plan.extra, unit: pack.currencies.find((c) => c.id === coin)!.name, income: income.map((i) => ({ id: i.id, name: i.name, note: `${i.perDay} a day`, on: d.plan.from.includes(i.id) })) } }) } }),
     playing: playing(d, now),
+    ...(played(d, now).length > 0 && { played: played(d, now) }),
     ...(others.length > 0 && { others }),
     ...(challenges.length > 0 && { challenges }),
     ...(front && { cover: { name: front.name, art: front.art, card: front.card, tone: front.tone } }),

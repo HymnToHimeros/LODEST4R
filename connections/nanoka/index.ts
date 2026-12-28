@@ -85,7 +85,7 @@ const costs: Connection = {
   open: ["static.nanoka.cc"],
   everyMinutes: 1440,
   forGoals: true,
-  async run({ ask, pause, goals, owned }) {
+  async run({ ask, pause, goals, owned, bag }) {
     if (!goals.length) return { about: { needs: [] } };
     const read = async <T,>(path: string) => JSON.parse(await ask({ method: "GET", url: `${DATA}/${path}`, headers: {} })) as T;
     const live = (await read<{ zzz?: { live?: string } }>("manifest.json")).zzz?.live;
@@ -96,6 +96,7 @@ const costs: Connection = {
     const engines = await read<Record<string, { en?: string }>>(`${base}/weapon.json`);
     const items = await read<Record<string, { name?: string }>>(`${base}/en/item.json`);
 
+    const have = new Map(Object.entries(bag?.things ?? {}).map(([name, n]) => [plainName(name), n]));
     const needs = new Map<string, Need>();
     const need = (cost: Cost, who: string) => {
       for (const [id, n] of Object.entries(cost)) {
@@ -103,7 +104,8 @@ const costs: Connection = {
         const amount = (had?.amount ?? 0) + n;
         const from = place(id);
         const each = batteryFor(id);
-        needs.set(id, { id, name: items[id]?.name ?? `Item ${id}`, amount, left: amount, ...(from && { from }), ...(each && { each }), who: [...new Set([...(had?.who ?? []), who])] });
+        const name = items[id]?.name ?? `Item ${id}`;
+        needs.set(id, { id, name, amount, left: Math.max(0, amount - (have.get(plainName(name)) ?? 0)), ...(from && { from }), ...(each && { each }), who: [...new Set([...(had?.who ?? []), who])] });
       }
     };
     for (const goal of goals) {

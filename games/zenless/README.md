@@ -34,8 +34,8 @@ Nobody has tried any of this with a real account yet. Every address answered wit
 
 ## Decided here
 
-- No import by listening to the game's traffic. The one open tool for it says it breaks with every game version. The file it writes can be imported, though (ZOD).
-- HoYoLAB's own upgrade calculator needs a second sign-in the app can't keep. So costs come from Nanoka's tables, live version only, and show the full amount, because nothing tells what is in the bag.
+- **Listening to the game's traffic** (connection "Whole account from the game", off by default, highest risk): `connections/zod/listener`. Reading is the work of Hollow Archive (MIT or Apache-2.0). The lists of messages come from zzz_packet_capture and the names from Nanoka, both fetched each time, so an update of the game doesn't need one of LODEST4R. It says so when those lists are still for an older version. Never tried on the real game by us.
+- HoYoLAB's own upgrade calculator needs a second sign-in the app can't keep. So costs come from Nanoka's tables, live version only. They show the full amount until a file with materials or listening to the game says what is in the bag.
 - A goal's skill level counts for the core skill too: its six steps are spread over the twelve levels.
 - Somebody standing right at a level limit, such as 50, is counted as not promoted yet.
 

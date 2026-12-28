@@ -78,7 +78,7 @@ Leaks are tagged "leaked, unconfirmed" with their source and date. When somethin
 - They share the HoYoLAB login with Genshin, but each gets its own rules, teams and gear.
 - Star Rail: Power and Reserve, timers, checklist, warps and odds, everything through HoYoLAB, the public profile, files from other tools and the planner are built. None of it has met a real account yet. It fills the new app layout, with character pictures from Enka.Network and Nanoka. It has no Explore page, because HoYoLAB only counts chests there
 - Zenless: the game file and its connections are built (Battery, check-in, Agents, events, the endgame, search history, savings, public profile, file import, what goals cost). It has its pages and pictures too. Not yet tried with a real account
-- Zenless gets no import by listening to the game's traffic: the one open tool for it breaks with every game version
+- Listening to the game's traffic also works for Star Rail and Zenless since 1.0. Wuthering Waves, Endfield and Silver Palace lock theirs with keys nobody may publish, and getting them would mean reading the game's memory, which LODEST4R never does
 
 **More for Genshin, Star Rail and Zenless (built 28 December 2026)**
 - Wishes: how lucky you are, the chance of getting exactly what you want, and a calendar of the next versions with what you will have saved by then

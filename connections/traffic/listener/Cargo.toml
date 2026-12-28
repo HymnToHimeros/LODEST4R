@@ -10,15 +10,13 @@ description = "Listens to one game's network traffic, when the person asks for i
 # All MIT. Pinned, so an update is always a choice.
 anime-game-data = { git = "https://github.com/konkers/anime-game-data", rev = "dfc03cdb5e27807a876b8d4dff17b3f67a320f5c" }
 auto-artifactarium = { git = "https://github.com/konkers/auto-artifactarium", rev = "971b063d65e1ab8a6a411f25422c7a01d4af783c" }
+lodest4r-ear = { path = "../shared" }
 anyhow = "1"
 base64 = "0.22"
 reqwest = { version = "0.12", features = ["gzip"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["rt", "macros"] }
-
-[target.'cfg(windows)'.dependencies]
-pktmon = "0.6.2"
 
 [profile.release]
 strip = true

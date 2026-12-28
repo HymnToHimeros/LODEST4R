@@ -16,7 +16,7 @@ export function Energy({ game, energy: e, small }: { game: Game; energy: EnergyD
         <h2>{small ? e.short : e.name}</h2>
         {now === null ? <p>Not known yet</p> : e.full ? <p>Full in <strong>{e.full}</strong>{!small && <>, {e.at}</>}</p> : now < e.cap ? <p>Not filling yet</p> : <p><strong>Full</strong></p>}
         {!small && now !== null && <Sure>{e.sure}</Sure>}
-        {!small && game.content.energies[0] === e && game.content.playing && <p class="playing">{game.content.playing}<small>A guess from {e.short} being spent</small></p>}
+        {!small && game.content.energies[0] === e && game.content.playing && <p class="playing">{game.content.playing}<small>A guess from what changed in the account</small></p>}
         {!small && e.warn && <p class="warn">{e.warn}</p>}
         {!small && e.other !== undefined && (
           <div class="ask">
@@ -98,6 +98,11 @@ export function Today({ game, go, offer }: PageProps) {
           </Panel>
         )}
         {rest.map((l) => list(l, true))}
+        {c.played && (
+          <Panel title="When somebody played" side="Estimated" wide>
+            <ul class="rows">{c.played.map((p) => <li key={p.when}><span>{p.when}<small>{p.why}</small></span>{p.away && <b>Not on this computer</b>}</li>)}</ul>
+          </Panel>
+        )}
         {c.others && (
           <Panel title="Your other accounts" wide>
             <ul class="rows">{c.others.map((o) => <li key={o.id}><span>{o.name}<small>{[o.energy, o.playing].filter(Boolean).join(". ")}</small></span><button type="button" class="quiet small" onClick={() => game.act.useAccount(o.id)}>Open</button></li>)}</ul>

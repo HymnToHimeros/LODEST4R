@@ -1,4 +1,4 @@
-import type { Connection, Reading } from "../../app/core/connection";
+import type { Connection, Job, Reading } from "../../app/core/connection";
 import type { Bag, BagPiece, Owned } from "../../app/core/types";
 import { nameOf, pathOf } from "./words";
 
@@ -7,6 +7,7 @@ import { nameOf, pathOf } from "./words";
 interface Stat { key: string; value: number }
 interface File {
   version?: number;
+  metadata?: { uid?: number | null };
   gacha?: { stellar_jade?: number };
   materials?: { id: string; name: string; count: number }[];
   light_cones?: { name: string; level: number; superimposition: number; location?: string }[];
@@ -25,11 +26,12 @@ const subOf = ({ key, value }: Stat): [string, string, number] => [key.replace(/
 const levels = (names: Record<string, string>, from: Record<string, number | null> | null | undefined) =>
   Object.entries(names).flatMap(([k, name]) => (typeof from?.[k] === "number" ? [{ name, level: from[k] }] : []));
 
-export function readRelicFile(text: string): Reading {
+export function readRelicFile(text: string, job?: Pick<Job, "uid">): Reading {
   let f: File;
   try { f = JSON.parse(text) as File; } catch { throw new Error("That file can't be read."); }
   if (!Array.isArray(f?.relics) || !Array.isArray(f.characters)) throw new Error("That isn't a file from Reliquary Archiver or HSR Scanner.");
   if (f.version !== undefined && f.version < 4) throw new Error("That file is in an older form. Make a new one with the tool's latest version.");
+  if (job?.uid && f.metadata?.uid && String(f.metadata.uid) !== job.uid) throw new Error(`That belongs to the account with UID ${f.metadata.uid}, not to this one. Nothing was changed.`);
   const people = new Map(f.characters.map((c) => [String(c.id), nameOf(c.id, c.name, pathOf(c.path))]));
   const who = (x: { location?: string }) => (x.location ? { who: people.get(String(x.location)) ?? "Someone" } : {});
   const bag: Bag = {
