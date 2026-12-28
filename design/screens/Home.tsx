@@ -1,6 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 import { ChangeArt } from "./ArtPicker";
+import { Icon } from "./Icons";
 import { move } from "./move";
 import { Path } from "./Orbit";
 import { Clock, Cover, Doors, Glyph, Scene, useKept, type Door } from "./parts";
@@ -46,7 +47,7 @@ function Leaving({ games }: { games: Game[] }) {
 const ON_PATH = 7;
 
 /** One game fills the window, with its clock. The others wait in a row below, and the rest of the day behind a few doors. */
-export function Home({ games, day, date, open: enter, children }: { games: Game[]; day: string; date: string; open: (id: string) => void; children?: ComponentChildren }) {
+export function Home({ games, day, date, open: enter, route, children }: { games: Game[]; day: string; date: string; open: (id: string) => void; /** Opens the way through all games. `going` if one was begun. */ route?: { open: () => void; going: boolean }; children?: ComponentChildren }) {
   const [id, look] = useKept("home/game", "");
   const next = games.flatMap((game) => game.content.next.map((n) => ({ ...n, game }))).sort((a, b) => a.hours - b.hours);
   // Whatever was ticked here stays in sight, so a slip can be taken back.
@@ -106,7 +107,7 @@ export function Home({ games, day, date, open: enter, children }: { games: Game[
             <h1>{name}</h1>
             {energy && <p class="say">{energy.now === null ? `${energy.short} not typed in yet` : energy.full ? <>{energy.short} full in <strong>{energy.full}</strong></> : energy.now < energy.cap ? "Not filling yet" : <strong class="now-full">{energy.short} full</strong>}</p>}
             {headline && <p>{headline}</p>}
-            <button type="button" class="enter" onClick={() => move(() => enter(g.content.id))}>Open {short}</button>
+            <div class="entries"><button type="button" class="enter" onClick={() => move(() => enter(g.content.id))}>Open {short}</button>{route && <button type="button" class="quiet with-time" onClick={() => move(route.open)}><Icon of="route" />{route.going ? "Go on with my route" : "I have 20 minutes"}</button>}</div>
           </div>
         </div>
         <ChangeArt key={`change ${g.content.id}`} game={g} spot={{ place: "start" }} />

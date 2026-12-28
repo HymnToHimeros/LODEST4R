@@ -288,6 +288,16 @@ export class Connector {
     }
   }
 
+  /** Somebody just played, so everything about this account is asked again with the next tick. What waits for the person goes on waiting. */
+  soon(pack: GamePack, account: Account, now = Date.now()) {
+    for (const def of pack.connections) {
+      const key = `${account.id}/${def.id}`;
+      const at = this.next.get(key);
+      // Websites need a few minutes until they know.
+      if (at !== undefined && at < Infinity) this.next.set(key, Math.min(at, now + 5 * 60_000));
+    }
+  }
+
   /** Runs whatever is due. Called again and again while the app is open. */
   async tick(now = Date.now()) {
     const { state } = this.store;

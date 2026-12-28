@@ -44,6 +44,10 @@ export interface Host {
   /** Keeps a picture of the person's own on this PC, made smaller, and gives the name to ask for it by. */
   savePicture(picture: Blob): Promise<string>;
   dropPicture(name: string): Promise<void>;
+  /** Puts a finished picture into the person's own Pictures folder, and gives back where. */
+  saveImage?(picture: Blob, name: string): Promise<string>;
+  /** Puts a picture on the desktop. */
+  wallpaper?(picture: Blob): Promise<void>;
   copy(text: string): Promise<void>;
   /** Shows a website in the person's own browser. */
   openPage(url: string): Promise<void>;

@@ -37,6 +37,7 @@ const host: Host = {
   // Here it is put into the saved text itself, because there is no folder to keep it in.
   savePicture: (picture) => new Promise((done, failed) => { const r = new FileReader(); r.onload = () => done(String(r.result)); r.onerror = () => failed(new Error("That picture couldn't be read.")); r.readAsDataURL(picture); }),
   dropPicture: async () => {},
+  saveImage: async (picture, name) => { const a = document.createElement("a"); a.href = URL.createObjectURL(picture); a.download = `${name}.png`; a.click(); return a.download; },
   copy: (text) => navigator.clipboard.writeText(text),
   openPage: async (url) => void open(url, "_blank", "noopener"),
   startHelper: async () => { throw new Error("This only works in the Windows app."); },

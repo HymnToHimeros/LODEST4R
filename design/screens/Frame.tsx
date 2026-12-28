@@ -15,8 +15,8 @@ export interface Spot { game?: string; page: string }
  * `whole` are the pages of all games together, the opening page (`home`) first.
  * `account` is whatever picks the account, `mine` are pages the app adds for this game, `end` comes last on the line.
  */
-export function Frame({ games, at, go, account, mine = [], whole = [], settings, end, look, style, children }: {
-  games: Game[]; at: Spot; go: (to: Spot) => void; account?: ComponentChildren; mine?: { id: string; name: string }[]; whole?: { id: string; name: string }[]; settings?: boolean; end?: ComponentChildren; look: string; style: string; children: ComponentChildren;
+export function Frame({ games, at, go, account, mine = [], whole = [], settings, find, end, look, style, children }: {
+  games: Game[]; at: Spot; go: (to: Spot) => void; account?: ComponentChildren; mine?: { id: string; name: string }[]; whole?: { id: string; name: string }[]; settings?: boolean; /** Opens the search over everything. */ find?: () => void; end?: ComponentChildren; look: string; style: string; children: ComponentChildren;
 }) {
   const to = (spot: Spot) => move(() => go(spot));
   const game = games.find((g) => g.content.id === at.game);
@@ -37,6 +37,7 @@ export function Frame({ games, at, go, account, mine = [], whole = [], settings,
           <div class="switcher">
             {games.map((g) => <button key={g.content.id} type="button" class={`skin-${g.skin.id}`} title={g.content.name} aria-label={g.content.name} aria-current={g === game ? "true" : undefined} onClick={() => to({ game: g.content.id, page: "today" })}><Glyph game={g} of="game" size={46} /></button>)}
           </div>
+          {find && <button type="button" class="search" title="Search everything (Ctrl+K)" aria-label="Search everything" onClick={find}><Icon of="find" /></button>}
           <button type="button" class="low" title="Settings" aria-label="Settings" aria-current={at.page === "settings" ? "page" : undefined} onClick={() => to({ page: "settings" })}><Icon of="settings" /></button>
         </nav>
       )}
