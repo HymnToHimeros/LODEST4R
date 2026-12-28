@@ -83,7 +83,7 @@ export function Sky({ parts: all, savePicture, wallpaper }: { parts: SkyPart[] }
       <div class="sky-hues own" ref={hue} aria-hidden="true">{parts.map((p) => <i key={p.game.content.id} class={`skin-${p.game.skin.id}`} />)}</div>
       <header ref={head}>
         <h1>Your sky</h1>
-        <p>{n(count)} stars{dust > 0 && ` among ${n(dust)} grains of dust, one for every pull`}. <Sure>{guess ? "Partly from who you own" : "Exact"}</Sure></p>
+        <p>{n(count)} {count === 1 ? "star" : "stars"}{dust > 0 && ` among ${n(dust)} grains of dust, one for every pull`}. <Sure>{guess ? "Partly from who you own" : "Exact"}</Sure></p>
       </header>
       {over && (
         <div class={`star-name skin-${parts[over.part]!.game.skin.id} ${over.x > size[0] - 280 ? "left" : ""}`} style={{ left: `${over.x}px`, top: `${over.y}px` }}>
