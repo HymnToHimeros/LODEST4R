@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import { Chips, Form, Head, Panel, Sure, useKept, type PageProps } from "./parts";
+import { an, Chips, Form, Head, Panel, Sure, useKept, type PageProps } from "./parts";
 import "./own.css";
 import { Icon } from "./Icons";
 import { Picture } from "./Picture";
@@ -61,7 +61,7 @@ export function Roster({ game, offer }: PageProps) {
         </section>
       ))}
       {!shown.length && r.people.length > 0 && <p class="note">Nobody here matches that.</p>}
-      <details class="by-hand" open={r.people.length === 0}><summary>Add {/^[aeiou]/i.test(r.one) ? "an" : "a"} {r.one.toLowerCase()} by hand</summary>
+      <details class="by-hand" open={r.people.length === 0}><summary>Add {an(r.one)} by hand</summary>
         <Form id="person" button="Add" fields={[{ name: "name", label: "Name" }, { name: "level", label: "Level", max: r.maxLevel, first: 1 }, { name: "rank", label: "Extra copies", max: r.maxRank, first: 0 }, r.rarities ? { name: "rarity", label: "Rank", of: Object.entries(r.rarities).sort(([a], [b]) => Number(b) - Number(a)) } : { name: "rarity", label: "Stars", max: 5, first: 5 }]}
           send={(v) => game.act.addPerson({ name: v.name!, level: Number(v.level), rank: Number(v.rank), rarity: Number(v.rarity) })} />
         <p class="note">Someone you add by hand is never changed by a connection.</p>
