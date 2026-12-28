@@ -14,7 +14,7 @@ function Chosen({ game, i }: { game: Game; i: Item }) {
   return (
     <aside class="chosen" aria-live="polite">
       <header>
-        <Picture of={i.pic} width={96} class="tile" />
+        <Picture of={i.pic} width={96} class={`tile r${i.stars}`} />
         <div><small>{i.slot}, +{i.level}</small><h2>{i.main}</h2></div>
       </header>
       <p class="set">{i.set}</p>
@@ -78,7 +78,7 @@ export function Bag({ game, offer }: PageProps) {
                 {items.slice(0, many).map((i, n) => (
                   <li key={n}>
                     <button type="button" class="piece" aria-pressed={i === chosen} aria-label={`${i.slot}, ${i.main}, ${i.set}${i.score ? `, ${i.score}` : ""}`} onClick={() => take(idOf(i))}>
-                      <span class="held"><Picture of={i.pic} width={92} class="tile" />{!i.pic && <span class="slot">{i.slot}</span>}<i>+{i.level}</i></span>
+                      <span class="held"><Picture of={i.pic} width={104} class={`tile r${i.stars}`} />{!i.pic && <span class="slot">{i.slot}</span>}<i>+{i.level}</i></span>
                       <b>{(sort === "worth" ? i.likely : i.score) ?? "–"}</b>
                       <small>{i.main}</small>
                     </button>
@@ -90,8 +90,8 @@ export function Bag({ game, offer }: PageProps) {
           ) : <p class="note">No piece matches that.</p>}
         </>
       )}
-      {at === "gear" && <ul class="stock wide-names">{weapons.slice(0, many).map((w, n) => <li key={n}><Picture of={w.pic} width={64} class="tile" /><strong>{w.name}</strong><small>{w.note}</small></li>)}</ul>}
-      {at === "things" && <ul class="stock">{things.slice(0, many * 3).map((t) => <li key={t.name}><Picture of={t.pic} width={64} class="tile" /><strong>{t.count.toLocaleString("en-GB")}</strong><small>{t.name}</small></li>)}</ul>}
+      {at === "gear" && <ul class="stock wide-names">{weapons.slice(0, many).map((w, n) => <li key={n}><Picture of={w.pic} width={92} class="tile" /><strong>{w.name}</strong><small>{w.note}</small></li>)}</ul>}
+      {at === "things" && <ul class="stock">{things.slice(0, many * 3).map((t) => <li key={t.name}><span class="held"><Picture of={t.pic} width={92} class="tile" /><i>{t.count.toLocaleString("en-GB")}</i></span><small>{t.name}</small></li>)}</ul>}
       {total > (at === "things" ? many * 3 : many) && <div class="buttons drop"><button type="button" class="quiet" onClick={() => more(many + PAGE)}>Show more</button></div>}
       {at === "pieces" && b.type && <TypePiece type={b.type} act={game.act} one={`Type in one of your ${b.pieces.toLowerCase()}`} />}
       {b.read && <p class="note">{b.read}</p>}

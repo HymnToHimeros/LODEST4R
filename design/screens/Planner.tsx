@@ -1,13 +1,13 @@
-import "./own.css";
+
 import { useState } from "preact/hooks";
-import { an, Head, Sure, TypeIn, type PageProps } from "./parts";
+import { an, Glyph, Head, Sure, TypeIn, type PageProps } from "./parts";
 import { Picture } from "./Picture";
 import type { Game, NeedView, Planner as Data } from "./types";
 
 /** Whoever something is for: their faces, or their names where there is no picture. */
 function For({ who }: { who: NonNullable<NeedView["who"]> }) {
   const faces = who.filter((w) => w.face);
-  return <span class="for" title={who.map((w) => w.name).join(", ")} aria-label={`For ${who.map((w) => w.name).join(", ")}`} role="img">{faces.slice(0, 3).map((w) => <Picture key={w.name} of={w.face} width={28} class="round" />)}{who.length > 3 && <small>+{who.length - 3}</small>}</span>;
+  return <span class="for" title={who.map((w) => w.name).join(", ")} aria-label={`For ${who.map((w) => w.name).join(", ")}`} role="img">{faces.slice(0, 3).map((w) => <Picture key={w.name} of={w.face} width={34} class="round" />)}{who.length > 3 && <small>+{who.length - 3}</small>}</span>;
 }
 
 /** Things to farm. One typed in by hand can be counted down here. */
@@ -20,7 +20,7 @@ export function Needs({ game, items }: { game: Game; items: NeedView[] }) {
         const names = !seen && n.who?.length ? `for ${n.who.map((w) => w.name).join(", ")}` : "";
         return (
           <li key={n.id}>
-            {n.pic ? <Picture of={n.pic} width={52} class="tile" /> : <span class="picture tile plain"><game.skin.Mark /></span>}
+            {n.pic ? <Picture of={n.pic} width={60} class="tile" /> : <span class="picture tile plain"><game.skin.Mark /></span>}
             <p><strong>{n.name}</strong><small>{[n.note, names, n.cost].filter(Boolean).join(", ")}</small>{n.of && <span class="track" style={{ "--at": 1 - n.left / n.of }} />}</p>
             {seen && <For who={n.who!} />}
             {n.typed ? <button type="button" class="quiet small" aria-label={`Got some ${n.name}, ${n.left} left`} onClick={() => count(counting === n.id ? "" : n.id)}>{n.left}</button> : <b>{n.left.toLocaleString("en-GB")}{n.of && <small>of {n.of.toLocaleString("en-GB")}</small>}</b>}
@@ -76,7 +76,7 @@ export function Planner({ game, go, offer }: PageProps) {
         <ul class="goals">
           {p.goals.map((g) => (
             <li key={g.id} style={{ "--tone": g.tone }}>
-              <Picture of={g.face} width={72} class="round" />
+              <Picture of={g.face} width={132} class="bust" />
               <div>
                 <strong>{g.name}</strong>
                 {g.steps?.length ? (
@@ -90,7 +90,7 @@ export function Planner({ game, go, offer }: PageProps) {
       )}
       {p.effort && (
         <section class="effort">
-          <p class="huge">{p.effort.days}<span>{p.effort.days === 1 ? "day" : "days"} of {p.effort.unit} for all of it</span></p>
+          <p class="huge">{p.effort.days}<span>{p.effort.days === 1 ? "day" : "days"} of {p.effort.unit} for all of it</span></p><Glyph game={game} of={game.content.energies[0]?.id} size={64} />
           <p>About <strong>{p.effort.amount} {p.effort.unit}</strong>. You get {p.effort.daily} a day. {p.effort.left} <Sure>Rule of thumb</Sure></p>
         </section>
       )}

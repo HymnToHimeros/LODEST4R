@@ -65,7 +65,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
   const col = pack.collection;
   const has = (f: keyof GamePack["features"]) => pack.features[f] !== "absent";
   const next: GameContent["next"] = [];
-  const soon = (t: number, what: string) => t > now && t - now < DAY && next.push({ hours: (t - now) / HOUR, time: clock(t), what });
+  const soon = (t: number, what: string, icon?: string) => t > now && t - now < DAY && next.push({ hours: (t - now) / HOUR, time: clock(t), what, icon });
 
   const staminas = withCaps(pack.stamina, d.caps);
   const energies: Energy[] = !has("stamina") ? [] : staminas.map((def) => {
@@ -74,7 +74,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     // One that waits for another to fill first has no sensible time of its own yet.
     const first = def.after && staminaOf(staminas, d.stamina, def.after, now);
     const filling = live && !live.full && live.fullAt < Infinity && (!def.after || (first && first.full));
-    if (filling) soon(live.fullAt, `${short} is full`);
+    if (filling) soon(live.fullAt, `${short} is full`, def.id);
     return {
       id: def.id, name: def.name, short, cap: def.cap, spends: def.spends ?? [], sure: SURE.estimated,
       now: live ? live.value : null,
@@ -235,7 +235,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
   const typed = (who: string) => d.typedPieces.filter((p) => plainName(p.who ?? "") === plainName(who));
   const whole = (n: number | null) => (n === null ? undefined : `${Math.round(n * 100)}%`);
   // A main stat without its size only has a % behind it.
-  const piece = (p: Piece & { id?: string }, who: string) => ({ ...(p.id && { typed: p.id }), slot: p.slot, name: p.name, level: p.level, pic: pics?.piece(p.set, p.slot), main: p.main[1] === "%" ? `${p.main[0]}%` : p.main.join(" ").trim(), subs: p.subs.map(([name, value]) => `${name} ${value}`), counts: p.subs.map(([name, value]) => wants(who).includes(statKey(name, value))), score: whole(scoreOf(p, who)) });
+  const piece = (p: Piece & { id?: string }, who: string) => ({ ...(p.id && { typed: p.id }), slot: p.slot, name: p.name, stars: p.rarity, level: p.level, pic: pics?.piece(p.set, p.slot), main: p.main[1] === "%" ? `${p.main[0]}%` : p.main.join(" ").trim(), subs: p.subs.map(([name, value]) => `${name} ${value}`), counts: p.subs.map(([name, value]) => wants(who).includes(statKey(name, value))), score: whole(scoreOf(p, who)) });
   const rarity = (n: number) => col?.rarities?.[n] ?? `${n} stars`;
   const upgrades = (o: Owned) => betterOnes(o, d.about.bag?.pieces ?? [], wants(o.id), col!).map(({ worn, other, from, to }) => ({ slot: worn.slot, main: piece(other, o.id).main, set: other.set, level: other.level, from: whole(from)!, to: whole(to)!, pic: pics?.piece(other.set, other.slot) }));
   const person = (known: Owned): Person => {
@@ -247,14 +247,14 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     const group = o.element ?? look?.element;
     for (const p of o.pieces ?? []) sets.set(p.set, (sets.get(p.set) ?? 0) + 1);
     return {
-      id: o.id, name: o.name, rarity: o.rarity || look?.rarity || 0, level: o.level, rank: `${col!.rank}${o.rank}`, kind: [group, o.kind ?? look?.kind].filter(Boolean).join(", "), group, art: look?.art, card: look?.card, face: look?.face,
+      id: o.id, name: o.name, rarity: o.rarity || look?.rarity || 0, level: o.level, rank: `${col!.rank}${o.rank}`, kind: [group, o.kind ?? look?.kind].filter(Boolean).join(", "), group, type: o.kind ?? look?.kind, art: look?.art, card: look?.card, face: look?.face,
       ranks: Array.from({ length: col!.maxRank }, (_, i) => ({ pic: look?.ranks[i], on: i < o.rank })),
       tone: group && col!.tones[group], typed: o.typed, goal: d.goals.find((g) => g.id === o.id || plainName(g.name) === plainName(o.name)),
       ...(d.cover === o.id && { cover: true }), ...(wantsOf(col!, d, o.id).guessed && { guessed: true }), better: upgrades(o),
       stats: choices(o.id), score: scores.length ? whole(scores.reduce((a, b) => a + b, 0) / scores.length) : undefined, 
       // Some have an extra skill in between, but the first two and the last are always in this order.
       skills: (o.skills ?? []).map((s, i, all) => ({ ...s, pic: look?.named ? look.named[s.name] : look?.skills[i < 2 ? i : i === all.length - 1 ? 2 : 9] })),
-      ...(o.gear && { gear: { name: o.gear.name, pic: pics?.gear(o.gear.name), note: `Level ${o.gear.level}, ${col!.gearRank}${o.gear.rank}${o.gear.rarity ? `, ${rarity(o.gear.rarity)}` : ""}` } }),
+      ...(o.gear && { gear: { name: o.gear.name, stars: o.gear.rarity, pic: pics?.gear(o.gear.name), note: `Level ${o.gear.level}, ${col!.gearRank}${o.gear.rank}${o.gear.rarity ? `, ${rarity(o.gear.rarity)}` : ""}` } }),
       sets: [...sets].filter(([, n]) => n > 1).map(([name, n]) => `${n} of ${name}`),
       ...(col!.fixed ? { pieces: [], kit: kit(o) } : { pieces: (o.pieces ?? []).map((p) => piece(p, o.id)) }),
     };
@@ -399,7 +399,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
   const [one, many] = pack.pullWords.map((w) => w.charAt(0).toUpperCase() + w.slice(1)) as [string, string];
   return {
     id: pack.id, name: pack.name, short: pack.shortName ?? pack.name, account: account.name, server: server.name,
-    energies, timers, next: next.sort((a, b) => a.hours - b.hours),
+    signs: pics?.signs ?? {}, energies, timers, next: next.sort((a, b) => a.hours - b.hours),
     lists: Object.values(lists).filter((l) => l.items.length > 0),
     headline: has("checklist") ? (toDo ? `${toDo} still to do today` : "Nothing left to do today") : "",
     ...(has("pulls") && pack.banners.length > 0 && { pulls: { ...(pack.pullsTitle && { title: pack.pullsTitle }), one, many, ...wishlist(), banners: pack.banners.flatMap((b) => b.counters.map((c) => banner(b, c))), running: still(d.about.running).map((r) => ({ ...r, prizes: r.prizes.map((name) => ({ name, art: pics?.person(name)?.art, card: pics?.person(name)?.card, pic: pics?.gear(name) })), ends: `${duration(r.ends - now)} left` })), ...(income.length > 0 && coin && { saving: { until: d.plan.until, days, extra: d.plan.extra, unit: pack.currencies.find((c) => c.id === coin)!.name, income: income.map((i) => ({ id: i.id, name: i.name, note: `${i.perDay} a day`, on: d.plan.from.includes(i.id) })) } }) } }),

@@ -22,10 +22,17 @@ export interface Pictures {
   gear(name: string): string | undefined;
   piece(set: string, slot: string): string | undefined;
   thing(name: string): string | undefined;
+  /**
+   * The game's own small icons, by the word the app uses: an element, a weapon type, the id of a stamina or a currency.
+   * "game" is the icon of the game itself.
+   */
+  signs?: Record<string, string>;
 }
 
 export interface PictureSource {
   packId: string;
+  /** Icons whose address is known without asking first. The thin bar over the game needs no more than these. */
+  signs?: Record<string, string>;
   /** Gets a text from the web, or the copy on this PC if it is younger than `days`. */
   load(get: (name: string, url: string, days: number) => Promise<string>): Promise<Pictures>;
 }

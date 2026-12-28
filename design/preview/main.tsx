@@ -6,17 +6,22 @@ import { Frame } from "../screens/Frame";
 import { GamePage } from "../screens/GamePage";
 import { Home } from "../screens/Home";
 import { FLOATS, Strip } from "../screens/Over";
+import { PictureLoader } from "../screens/Picture";
 import { Scene } from "../screens/parts";
 import type { Actions, Banner, Game, GameContent } from "../screens/types";
 import { skins } from "../skins";
 import "./preview.css";
 
 const samples = import.meta.glob<{ content: GameContent }>("../samples/*.ts", { eager: true });
+/** A page made for one person can bring other contents and the pictures they name. Without it, there are samples and no pictures. */
+const brought = (globalThis as { LODEST4R?: { contents: GameContent[]; pictures: Record<string, string> } }).LODEST4R;
+const load = brought && ((url: string) => (brought.pictures[url] ? Promise.resolve(brought.pictures[url]!) : Promise.reject(new Error("Not on this page."))));
+
 const LOOKS = [["own", "Game colours"], ["midnight", "Midnight"], ["porcelain", "Porcelain"], ["emerald", "Emerald"]] as const;
 
 /** Makes the samples answer to taps, so the design can be tried. The app does the real work elsewhere. */
 function useGame(skin: (typeof skins)[number]): Game {
-  const [content, set] = useState(samples[`../samples/${skin.id}.ts`]!.content);
+  const [content, set] = useState(brought?.contents.find((c) => c.id === skin.id) ?? samples[`../samples/${skin.id}.ts`]!.content);
   const act = useMemo<Actions>(() => {
     const energy = (id: string, f: (now: number) => number) => set((c) => ({ ...c, energies: c.energies.map((e) => (e.id === id ? { ...e, now: Math.min(e.cap, f(e.now ?? 0)) } : e)) }));
     const banners = (f: (b: Banner) => Partial<Banner>) => set((c) => ({ ...c, pulls: c.pulls && { ...c.pulls, banners: c.pulls.banners.map((b) => ({ ...b, ...f(b) })) } }));
@@ -55,7 +60,7 @@ function Preview() {
   const dress = (g?: Game) => `${own ? "own" : ""} ${g ? `skin-${g.skin.id}` : ""}`;
   const style = own ? "midnight" : look;
   return (
-    <div class="preview">
+    <PictureLoader.Provider value={load ?? null}><div class="preview">
       <header>
         <div class="seg" role="group" aria-label="Which side">
           <button type="button" aria-pressed={side === "app"} onClick={() => setSide("app")}>The app</button>
@@ -66,7 +71,7 @@ function Preview() {
         </select>
       </header>
       {side === "app" ? (
-        <Frame games={games} at={game ? { game: at, page } : { page: "home" }} go={(to) => { go(to.game ?? ""); turn(to.page); }} look={dress(game)} style={style}>
+        <Frame settings games={games} at={game ? { game: at, page } : { page: "home" }} go={(to) => { if (to.page === "settings") return; go(to.game ?? ""); turn(to.page); }} look={dress(game)} style={style}>
           {game ? <GamePage key={at} game={game} page={page} go={turn} /> : <Home games={games} day="Sunday" date="27 December" open={(id) => { go(id); turn("today"); }} />}
           <p class="sample">Sample numbers</p>
         </Frame>
@@ -80,7 +85,7 @@ function Preview() {
           </footer>
         </div>
       )}
-    </div>
+    </div></PictureLoader.Provider>
   );
 }
 render(<Preview />, document.getElementById("root")!);

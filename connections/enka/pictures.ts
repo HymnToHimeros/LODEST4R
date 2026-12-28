@@ -1,4 +1,5 @@
 import type { Look, PictureSource } from "../../app/core/pictures";
+import { markOf } from "../names/mark";
 import { ELEMENTS, NAMES, SLOTS, WEAPONS } from "./words";
 
 // Enka.Network offers the game's pictures by the name of their file, and lists which file belongs to what.
@@ -10,6 +11,14 @@ const THINGS = "https://gi.yatta.moe/api/v2/en/material";
 const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 /** The lists write "/ui/Name.png", "Name.png" or "Name". Anything else is left alone. */
 const file = (s?: string) => { const m = s?.match(/^(?:\/ui\/)?([\w-]+?)(?:\.png)?$/); return m ? `${UI}/${m[1]}.png` : undefined; };
+
+// Nanoka has the icons of the elements and the weapon types.
+const NANOKA = "https://static.nanoka.cc/assets/gi";
+const SIGNS = {
+  ...Object.fromEntries(Object.values(ELEMENTS).map((e) => [e, `${NANOKA}/${e}.webp`])),
+  ...Object.fromEntries(Object.entries(WEAPONS).map(([file, name]) => [name, `${NANOKA}/${file}.webp`])),
+  resin: `${NANOKA}/UI_ItemIcon_210.webp`, primogems: `${NANOKA}/UI_ItemIcon_201.webp`, intertwined: `${NANOKA}/UI_ItemIcon_223.webp`, acquaint: `${NANOKA}/UI_ItemIcon_224.webp`,
+};
 
 interface Who { Element: string; WeaponType?: string; QualityType?: string; NameTextMapHash: number | string; SideIconName?: string; SkillOrder?: number[]; Skills?: Record<string, string>; Consts?: string[] }
 interface Lists {
@@ -48,14 +57,15 @@ export function find({ who, names, gear, pieces, things }: Lists) {
 
 const source: PictureSource = {
   packId: "genshin",
+  signs: SIGNS,
   async load(get) {
     const list = async (name: string) => JSON.parse(await get(`enka-${name}.json`, `${NAMES}/${name}.json`, 3));
-    const [who, words, gear, pieces, things] = await Promise.all([
-      list("avatars"), list("locs"), list("weapons"), list("relics"),
+    const [mark, who, words, gear, pieces, things] = await Promise.all([
+      markOf(get, 1517783697), list("avatars"), list("locs"), list("weapons"), list("relics"),
       // Without the materials everything else still has its picture.
       get("amber-materials.json", THINGS, 7).then((t) => JSON.parse(t).data.items, () => ({})),
     ]);
-    return find({ who, names: words.en, gear, pieces, things });
+    return { ...find({ who, names: words.en, gear, pieces, things }), signs: mark };
   },
 };
 export default source;

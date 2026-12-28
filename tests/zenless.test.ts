@@ -285,6 +285,6 @@ describe("Zenless pictures", () => {
   it("reads only the live version", async () => {
     const urls: string[] = [];
     await source.load(async (name, url) => { expect(name).toMatch(/^[a-z0-9.-]+$/); urls.push(url); return url.endsWith("manifest.json") ? "{\"zzz\":{\"latest\":\"9.9\",\"live\":\"9.8\"}}" : "{}"; });
-    expect(urls.slice(1).every((u) => u.includes("/zzz/9.8/"))).toBe(true);
+    expect(urls.filter((u) => u.includes("nanoka") && !u.endsWith("manifest.json")).every((u) => u.includes("/zzz/9.8/"))).toBe(true);
   });
 });

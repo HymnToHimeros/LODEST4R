@@ -1,4 +1,5 @@
 import type { Look, PictureSource } from "../../app/core/pictures";
+import { markOf } from "../names/mark";
 import { ELEMENTS, SPECIALTIES } from "../names/zenless";
 
 // Nanoka offers Zenless' pictures by the name of their file, and its lists say which file belongs to what.
@@ -8,6 +9,11 @@ const DATA = "https://static.nanoka.cc";
 const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 /** The lists write "IconRole01" or a long path ending in "IconCoin.png". */
 const file = (s?: string) => { const m = s?.match(/(?:^|\/)([\w&' -]+)(?:\.png)?$/); return m ? `${DATA}/assets/zzz/${encodeURIComponent(m[1]!)}.webp` : undefined; };
+
+const SIGNS = {
+  ...Object.fromEntries([...Object.values(ELEMENTS), ...Object.values(SPECIALTIES)].map((n) => [n, `${DATA}/assets/zzz/Icon${n}.webp`])),
+  ...Object.fromEntries(Object.entries({ battery: "IconStamina", polychromes: "IconCurrency", "master-tapes": "GachaTicket1", "encrypted-tapes": "GachaTicket2", boopons: "GachaTicket3" }).map(([id, name]) => [id, `${DATA}/assets/zzz/${name}.webp`])),
+};
 
 interface Lists {
   agents: Record<string, { en?: string; icon?: string; rank?: number; element?: number; type?: number }>;
@@ -43,12 +49,13 @@ export function find({ agents, engines, sets, items }: Lists) {
 
 const source: PictureSource = {
   packId: "zenless",
+  signs: SIGNS,
   async load(get) {
     const live = JSON.parse(await get("nanoka-manifest.json", `${DATA}/manifest.json`, 1)).zzz?.live;
     if (!/^[\w.]+$/.test(live)) throw new Error("Nanoka doesn't say which version of the game is live.");
     const list = async (name: string) => JSON.parse(await get(`nanoka-zenless-${live}-${name.replace("/", "-")}.json`.toLowerCase(), `${DATA}/zzz/${live}/${name}.json`, 30));
-    const [agents, engines, sets, items] = await Promise.all([list("character"), list("weapon"), list("equipment"), list("en/item").catch(() => ({}))]);
-    return find({ agents, engines, sets, items });
+    const [mark, agents, engines, sets, items] = await Promise.all([markOf(get, 1606356401), list("character"), list("weapon"), list("equipment"), list("en/item").catch(() => ({}))]);
+    return { ...find({ agents, engines, sets, items }), signs: mark };
   },
 };
 export default source;

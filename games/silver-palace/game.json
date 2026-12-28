@@ -314,7 +314,15 @@
       "Accessory",
       "Epiphany"
     ],
-    "tones": {},
+    "tones": {
+      "Ignis": "#e0503c",
+      "Glacies": "#4fc0c8",
+      "Fulmen": "#e0a63a",
+      "Gravitas": "#9067dc",
+      "Radiatio": "#45c26c",
+      "Alba": "#8389e6",
+      "Ferrugo": "#c4573f"
+    },
     "openDays": [],
     "stats": {},
     "firstStats": []

@@ -1,5 +1,5 @@
 import { Form, Head, type PageProps } from "./parts";
-import "./own.css";
+
 
 /** Challenges that pay once. Only what is still open is listed; the rest is a number. */
 export function Records({ game, offer }: PageProps) {

@@ -10,6 +10,9 @@ export function useKept<T>(key: string, first: T): [T, (v: T) => void] {
   return [value, (v) => { kept.set(key, v); set(v); }];
 }
 
+/** Decides beforehand which tab will be open. */
+export const keep = (key: string, value: unknown) => void kept.set(key, value);
+
 export interface PageProps { game: Game; go: (page: string) => void; map?: () => ComponentChildren; offer?: ComponentChildren }
 
 /** The top of a page: its name, the few views it has, and what helps to find things. */
@@ -22,6 +25,21 @@ export function Head({ title, side, tabs, at, go, children }: { title: string; s
     </header>
   );
 }
+
+/** The game's own small icon for something, or the skin's drawn one until it is there. */
+export function Glyph({ game, of, size = 24, label }: { game: Game; of?: string; size?: number; label?: string }) {
+  const { Sign, Mark } = game.skin;
+  const url = of && game.content.signs?.[of];
+  return (
+    <span class="glyph" style={{ "--size": `${size}px` }} {...(label ? { role: "img", "aria-label": label, title: label } : { "aria-hidden": true })}>
+      {url && <Picture of={url} width={size} class="real" />}
+      <span class="spare">{of && Sign && <Sign of={of} />}<i class="pin"><Mark /></i></span>
+    </span>
+  );
+}
+
+/** How rare something is, as the game shows it. */
+export const Stars = ({ of, name }: { of: number; name: string }) => <span class={`stars r${of}`} role="img" aria-label={name}>{Array.from({ length: Math.min(6, of) }, (_, i) => <i key={i} />)}</span>;
 
 export const Sure = ({ children }: { children: string }) => <small class="certain">{children}</small>;
 
@@ -127,10 +145,13 @@ export function Chips({ label, items, change }: { label: string; items: { id: st
   return <div class="chips many" role="group" aria-label={label}>{items.map((i) => <button key={i.id} type="button" aria-pressed={i.on} onClick={() => change(i.id, !i.on)}>{i.name}</button>)}</div>;
 }
 
+/** Somebody's artwork, large enough to stand on a stage. */
+export const Art = ({ game, of }: { game: Game; of?: string }) => <Picture of={of} width={1000} height={0} class={`art ${game.skin.standing ? "standing" : ""}`} />;
+
 /** Whoever is on the cover, standing in the scene on the right. */
 export function Cover({ game }: { game: Game }) {
   const { cover: c } = game.content;
-  return c?.art ? <Picture of={c.art} {...(game.skin.standing ? { width: 466, height: 740, class: "art standing" } : { width: 1000, height: 500, class: "art" })} /> : null;
+  return c?.art ? <Art game={game} of={c.art} /> : null;
 }
 
 export function Scene({ game }: { game: Game }) {

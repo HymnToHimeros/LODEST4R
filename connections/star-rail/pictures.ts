@@ -1,5 +1,6 @@
 import type { Look, PictureSource } from "../../app/core/pictures";
 import { plainName } from "../../app/core/state";
+import { markOf } from "../names/mark";
 import { elementOf, ENKA_LIST, nameOf, pathOf, slotOf, traceOf } from "./words";
 
 // Enka.Network lists which picture belongs to what, and has the small ones. Nanoka has the artwork, much lighter than
@@ -11,6 +12,13 @@ const TYPES = ["HEAD", "HAND", "BODY", "FOOT", "NECK", "OBJECT"];
 /** The lists write "/ui/hsr/Folder/Name.png". Anything else is left alone. */
 const file = (s?: string) => (s && /^\/ui\/hsr\/[\w/]+\.png$/.test(s) ? ENKA + s : undefined);
 const thing = (s?: string) => { const m = s?.match(/ItemFigures\/(\w+)\.png$/); return m ? `${NANOKA}/assets/hsr/itemfigures/${m[1]!.toLowerCase()}.webp` : undefined; };
+
+const item = (id: number) => `${NANOKA}/assets/hsr/itemfigures/${id}.webp`;
+const SIGNS = {
+  ...Object.fromEntries(["Physical", "Fire", "Ice", "Thunder", "Wind", "Quantum", "Imaginary"].map((e) => [elementOf(e), `https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/icon/element/${e}.png`])),
+  ...Object.fromEntries(["Warrior", "Rogue", "Mage", "Shaman", "Warlock", "Knight", "Priest", "Memory", "Elation"].map((p) => [pathOf(p), `${NANOKA}/assets/hsr/pathicon/${p.toLowerCase()}.webp`])),
+  power: item(11), reserve: item(12), jade: item(900001), "special-pass": item(102), pass: item(101),
+};
 
 export interface Lists {
   who: Record<string, { AvatarName: { Hash: string }; Rarity: number; Element: string; AvatarBaseType: string; AvatarSideIconPath?: string; RankIDList?: number[] }>;
@@ -59,6 +67,7 @@ export function find({ who, names, cones, pieces, skills, ranks, things }: Lists
 
 const source: PictureSource = {
   packId: "star-rail",
+  signs: SIGNS,
   async load(get) {
     const list = async (name: string) => JSON.parse(await get(`enka-star-rail-${name}.json`, `${ENKA_LIST}/${name}.json`, 3));
     const materials = async () => {
@@ -66,12 +75,12 @@ const source: PictureSource = {
       if (!/^[\w.-]+$/.test(live)) throw new Error("No live version.");
       return JSON.parse(await get("nanoka-star-rail-items.json", `${NANOKA}/hsr/${live}/en/item.json`, 7)) as Lists["things"];
     };
-    const [who, words, cones, pieces, skills, ranks, things] = await Promise.all([
-      list("avatars"), list("hsr"), list("weapons"), list("relics"), list("skills"), list("ranks"),
+    const [mark, who, words, cones, pieces, skills, ranks, things] = await Promise.all([
+      markOf(get, 1599719154), list("avatars"), list("hsr"), list("weapons"), list("relics"), list("skills"), list("ranks"),
       // Without the materials everything else still has its picture.
       materials().catch(() => ({})),
     ]);
-    return find({ who, names: words.en, cones, pieces, skills, ranks, things });
+    return { ...find({ who, names: words.en, cones, pieces, skills, ranks, things }), signs: mark };
   },
 };
 export default source;

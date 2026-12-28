@@ -1,17 +1,17 @@
 /* Only the frame around the real screens. */
 html, body, #root { height: 100%; margin: 0; background: #0b090e; }
-.preview { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); font: 500 15px/1.3 "Hanken Grotesk", sans-serif; color: #f0ebe9; }
+.preview { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); font: 500 15px/1.3 "Ysabeau Office", sans-serif; color: #f0ebe9; }
 .preview > * { min-width: 0; }
 .preview > header { display: flex; align-items: center; justify-content: space-between; gap: 6px 16px; padding: 4px 10px; }
-.preview > header :is(select, button), .play > footer button { font: 500 15px/1.2 "Hanken Grotesk", sans-serif; min-height: 44px; padding: 8px 10px; border: 0; background: none; color: #a79fa6; cursor: pointer; white-space: nowrap; }
+.preview > header :is(select, button), .play > footer button { font: 500 15px/1.2 "Ysabeau Office", sans-serif; min-height: 44px; padding: 8px 10px; border: 0; background: none; color: #a79fa6; cursor: pointer; white-space: nowrap; }
 .preview > header label { font-size: 0; }
 .preview > header select { font-size: 16px; color: #f0ebe9; background: #0b090e; text-align: end; max-width: 150px; text-overflow: ellipsis; }
 .seg { display: flex; }
 .preview .seg button[aria-pressed="true"] { color: #f0ebe9; box-shadow: inset 0 -1px #f0ebe9; }
 .preview :is(header, footer) :focus-visible { outline: 2px solid #e9bfab; outline-offset: -2px; }
 .play { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
-.stage { position: relative; overflow: hidden; }
-.stage > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.monitor { position: relative; overflow: hidden; }
+.monitor > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .none { position: absolute; inset: auto 18px 18px; margin: 0; padding: 16px 20px; background: #0b090ee0; border-radius: 20px; }
 .play > footer { display: flex; justify-content: center; gap: 4px 20px; padding: 4px 10px; }
 .play > footer button { color: #f0ebe9; }

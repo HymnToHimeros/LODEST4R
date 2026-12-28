@@ -4,12 +4,16 @@ import { checkPack } from "../core/pack";
 import type { AppState, FeatureId, GamePack } from "../core/types";
 import { available, homeServer } from "../ui/catalog";
 import type { Connector } from "../ui/connections";
+import { Picture } from "../../design/screens/Picture";
 import { Dialog, Switch } from "../ui/parts";
 
 const NAMES: Record<FeatureId, string> = { stamina: "Stamina", checklist: "Checklist", resets: "Reset timers", pulls: "Pull counter" };
 
+/** A game's own icon, or its letter without one. */
+const Badge = ({ pack, icon }: { pack: GamePack; icon?: string }) => <span class="badge">{icon ? <Picture of={icon} width={60} /> : pack.badge}</span>;
+
 /** Which games are slotted in. */
-export function Games({ store, state, connector }: { store: Store; state: AppState; connector: Connector }) {
+export function Games({ store, state, connector, icons }: { store: Store; state: AppState; connector: Connector; icons: (id: string) => string | undefined }) {
   const [removing, setRemoving] = useState<GamePack | null>(null);
   const slots = Object.values(state.packs);
   const rest = available.filter((p) => !state.packs[p.id]);
@@ -23,11 +27,11 @@ export function Games({ store, state, connector }: { store: Store; state: AppSta
 
   return (
     <>
-      {slots.map(({ pack, enabled }) => {
+      <div class="slots-in">{slots.map(({ pack, enabled }) => {
         return (
           <section class={`slot ${enabled ? "" : "off"}`} key={pack.id} aria-label={pack.name}>
             <header>
-              <span class="badge">{pack.badge}</span>
+              <Badge pack={pack} icon={icons(pack.id)} />
               <div><h2>{pack.name}</h2><p>Version {pack.version}{enabled ? "" : ", switched off"}</p></div>
               <Switch id={`on-${pack.id}`} on={enabled} label={`${pack.name} on`} onChange={(on) => store.do({ do: "togglePack", packId: pack.id, on })} />
             </header>
@@ -39,13 +43,13 @@ export function Games({ store, state, connector }: { store: Store; state: AppSta
             </div>
           </section>
         );
-      })}
+      })}</div>
 
       <section class="shelf">
         <h2>{rest.length ? "Ready to slot in" : "Everything is slotted in"}</h2>
         {[...rest].sort((a, b) => Number(a.madeUp ?? false) - Number(b.madeUp ?? false)).map((p) => (
           <div class="connection" key={p.id}>
-            <span class="badge">{p.badge}</span>
+            <Badge pack={p} icon={icons(p.id)} />
             <div><strong>{p.name}</strong><p>{p.madeUp ? "A made-up game for testing." : `Version ${p.version}`}</p></div>
             <button type="button" onClick={() => store.do({ do: "addPack", pack: p, server: homeServer(p) })}>Add</button>
           </div>

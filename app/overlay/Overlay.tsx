@@ -22,8 +22,8 @@ export function Overlay({ store, mode, done, copy, inGame }: { store: Store; mod
   const now = useNow(mode.game !== null);
   const [page, go] = useState("today");
   const tools = useMemo<Tools>(() => ({ copy }), [copy]);
-  // Only the big views show pictures of things, so nothing is looked up for the thin bar.
-  const pictures = usePictures(Object.keys(state.packs).filter((id) => state.packs[id]!.enabled), (mode.deck || mode.desk) && state.settings.pictures);
+  // Only the big views show pictures of things, so nothing is looked up for the thin bar and the cards.
+  const pictures = usePictures(Object.keys(state.packs).filter((id) => state.packs[id]!.enabled), state.settings.pictures, !mode.deck && !mode.desk);
   const game = mode.game === null ? undefined : openGames(store, state, now, pictures).find((g) => mode.game === "" || g.pack.windowTitles.includes(mode.game!));
   if (!game) return null;
   const look = dress(state, game);
@@ -60,9 +60,9 @@ export function Overlay({ store, mode, done, copy, inGame }: { store: Store; mod
   const shown = CARDS.filter((c) => state.settings.cards[c].on && has(c) && (!desk || c === "print"));
   return (
     <div class={`overlay ${mode.moving ? "moving" : ""} ${look.class}`} data-style={look["data-style"]}>
-      {state.settings.bar && !desk && <Strip game={game} />}
       {collects}
       <PictureLoader.Provider value={load}><ToolsHere.Provider value={tools}>
+        {state.settings.bar && !desk && <Strip game={game} />}
         {shown.map((c) => <Card key={c} id={c} game={game} store={store} state={state} moving={mode.moving} />)}
         {desk && <Desk key={game.account.id} game={game} close={done} shortcut={state.settings.hotkeys.desk} {...(inGame && { mouse, hold })} />}
       </ToolsHere.Provider></PictureLoader.Provider>

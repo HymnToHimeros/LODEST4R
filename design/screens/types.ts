@@ -1,4 +1,4 @@
-import type { ComponentChildren, ComponentType } from "preact";
+import type { ComponentType } from "preact";
 
 /** How one game looks. Nothing here says how a game works. */
 export interface Skin {
@@ -8,7 +8,6 @@ export interface Skin {
   scene: string;
   /** Which part of the scene to keep in view when it is cropped, 0 to 100 from the left. */
   focus: number;
-  Dial: ComponentType<{ share: number; children?: ComponentChildren }>;
   Mark: ComponentType;
   /** A small sign for a group of characters, such as an element. */
   Sign?: ComponentType<{ of: string }>;
@@ -121,7 +120,7 @@ export interface Planner {
 
 export interface Choice { id: string; name: string; on: boolean }
 /** `score` is how close the chosen extra stats come to the best possible. */
-export interface PieceView { /** Set if it was typed in by hand. */ typed?: string; slot: string; name: string; level: number; main: string; subs: string[]; /** Which of the extra stats are wanted ones, in the same order. */ counts?: boolean[]; score?: string; pic?: string }
+export interface PieceView { /** Set if it was typed in by hand. */ typed?: string; slot: string; name: string; stars?: number; level: number; main: string; subs: string[]; /** Which of the extra stats are wanted ones, in the same order. */ counts?: boolean[]; score?: string; pic?: string }
 
 /** What a piece typed in by hand can be. `most` is how many extra stats one has. */
 export interface PieceForm { slots: string[]; stats: string[]; most: number; people: string[] }
@@ -152,13 +151,15 @@ export interface Person {
   kind: string;
   /** Such as an element. Characters can be sorted by it. */
   group?: string;
+  /** What it fights with, such as a weapon type. */
+  type?: string;
   tone?: string;
   /** Addresses of pictures: wide artwork and a face. */
   art?: string;
   /** An upright picture, if there is one. */
   card?: string;
   face?: string;
-  gear?: { name: string; note: string; pic?: string };
+  gear?: { name: string; note: string; stars?: number; pic?: string };
   skills: { name: string; level: number; pic?: string }[];
   /** One for each extra copy there can be. */
   ranks: { pic?: string; on: boolean }[];
@@ -300,6 +301,8 @@ export interface GameContent {
   short: string;
   account: string;
   server: string;
+  /** Addresses of the game's own small icons, by element, weapon type, stamina or currency. "game" is the game's own. */
+  signs?: Record<string, string>;
   energies: Energy[];
   /** The one thing worth knowing at a glance. */
   headline: string;
@@ -351,7 +354,8 @@ export interface GameContent {
   notice?: string;
   leaksOn: boolean;
   leaks: { version: string; when?: string; items: { name: string; kind: string; note: string; source?: string }[] }[];
-  next: { hours: number; time: string; what: string }[];
+  /** `icon` is one of `signs`, if there is one for it. */
+  next: { hours: number; time: string; what: string; icon?: string }[];
 }
 
 /** Everything a person can do on the screens. Whoever shows a screen decides what happens. */

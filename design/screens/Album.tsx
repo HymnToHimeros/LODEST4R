@@ -1,7 +1,7 @@
 import { useState } from "preact/hooks";
 import { Form, Head, Line, Panel, Sure, useKept, type PageProps } from "./parts";
 import { Picture } from "./Picture";
-import "./own.css";
+
 
 /** A collection to complete: what is still missing and where it is, then everything already found. */
 export function Album({ game, offer }: PageProps) {

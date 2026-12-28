@@ -1,3 +1,4 @@
+import { Dial } from "./Orbit";
 import { Form, Head, Sure, useKept, type PageProps } from "./parts";
 
 export function Explore({ game, map, offer }: PageProps) {
@@ -17,10 +18,8 @@ export function Explore({ game, map, offer }: PageProps) {
           <ul class="areas">
             {b.areas.map((a) => (
               <li key={a.id ?? a.name} class={a.share >= 1 ? "whole" : ""}>
-                <p class="big">{Math.floor(a.share * 100)}<span>%</span></p>
-                <h2>{a.name}</h2>
-                <span class="track" style={{ "--at": a.share }} />
-                <small>{a.note ?? "Explored"}</small>
+                <Dial share={a.share}><b>{Math.floor(a.share * 100)}</b><span>%</span></Dial>
+                <div><h2>{a.name}</h2><small>{a.note ?? "Explored"}</small></div>
                 {a.typed && <button type="button" class="quiet small" aria-label={`Remove ${a.name}`} onClick={() => act.dropArea(a.id!)}>×</button>}
               </li>
             ))}

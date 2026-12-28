@@ -3,13 +3,14 @@ import { Frame, type Spot } from "../../design/screens/Frame";
 import { GamePage } from "../../design/screens/GamePage";
 import { Home } from "../../design/screens/Home";
 import { PictureLoader } from "../../design/screens/Picture";
+import { keep } from "../../design/screens/parts";
 import { ToolsHere } from "../../design/screens/Prints";
 import { toSay } from "../core/reminders";
 import { viewForApp } from "../core/state";
 import type { Host, Store } from "../core/host";
 import { MapPage } from "../map/MapPage";
 import { mapFor } from "../map/source";
-import { bundledLeaks, updateFor } from "../ui/catalog";
+import { available, bundledLeaks, updateFor } from "../ui/catalog";
 import { Connector } from "../ui/connections";
 import { dress, openGames } from "../ui/games";
 import { useNow, useStore } from "../ui/hooks";
@@ -17,8 +18,8 @@ import { loadOwn, loadPicture, usePictures } from "../ui/pictures";
 import { toolsFor } from "../ui/tools";
 import { Accounts } from "./Accounts";
 import { Connections, Offer } from "./Connections";
-import { Games } from "./Games";
 import { SettingsPage } from "./Settings";
+import { Start } from "./Start";
 
 export function App({ store, host }: { store: Store; host: Host }) {
   const state = useStore(store);
@@ -64,7 +65,10 @@ export function App({ store, host }: { store: Store; host: Host }) {
   // Approved apps get a fresh copy of what they may read whenever something changes.
   useEffect(() => void host.setLink(state.settings.link, state.settings.link ? Object.fromEntries(state.grants.map((g) => [g.keyHash, JSON.stringify(viewForApp(state, g.id))])) : {}).catch((e: Error) => store.say(e.message)), [host, store, state]);
 
-  const pictures = usePictures(Object.keys(state.packs).filter((id) => state.packs[id]!.enabled), state.settings.pictures);
+  const shown = Object.keys(state.packs).filter((id) => state.packs[id]!.enabled);
+  // Before there is a game, and where games are added, every game shows its icon.
+  const pictures = usePictures(shown.length && spot?.page !== "settings" ? shown : available.map((p) => p.id), state.settings.pictures);
+  const icons = (id: string) => pictures(id)?.signs?.game;
   const games = openGames(store, state, now, pictures).map((g) => ({ ...g, map: Boolean(mapFor(g.pack.id)) }));
   // With one game there is nothing to choose, so the app opens right on it.
   const start: Spot = games.length === 1 ? { game: games[0]!.pack.id, page: "today" } : { page: "home" };
@@ -92,13 +96,9 @@ export function App({ store, host }: { store: Store; host: Host }) {
         {at.page === "home" && (games.length ? (
           <Home games={games} day={today.toLocaleDateString("en-GB", { weekday: "long" })} date={today.toLocaleDateString("en-GB", { day: "numeric", month: "long" })} open={(id) => go({ game: id, page: "today" })} />
         ) : (
-          <section class="empty">
-            <h1>No game slotted in</h1>
-            <p>LODEST4R is empty until you add a game.</p>
-            <Games store={store} state={state} connector={connector} />
-          </section>
+          <Start store={store} state={state} icons={icons} own={() => { keep("settings", "games"); go({ page: "settings" }); }} />
         ))}
-        {at.page === "settings" && <SettingsPage host={host} store={store} state={state} connector={connector} />}
+        {at.page === "settings" && <SettingsPage host={host} store={store} state={state} connector={connector} icons={icons} />}
       </Frame>
     </ToolsHere.Provider></PictureLoader.Provider>
   );

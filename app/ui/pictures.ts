@@ -14,8 +14,12 @@ const asked = new Map<string, number>();
 const waiting = new Set<() => void>();
 const RETRY = 5 * 60_000;
 
-/** The lists for these games, as soon as they are here. Screens work without them. */
-export function usePictures(packIds: string[], on: boolean) {
+const nothing = () => undefined;
+/** Just the small icons, for a view that shows no pictures of things. Nothing has to be looked up for them. */
+const plain = new Map(sources.map((s): [string, Pictures] => [s.packId, { person: nothing, gear: nothing, piece: nothing, thing: nothing, signs: s.signs }]));
+
+/** The lists for these games, as soon as they are here. Screens work without them. `small` asks only for the icons. */
+export function usePictures(packIds: string[], on: boolean, small = false) {
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   const ids = packIds.join();
   useEffect(() => {
@@ -24,19 +28,19 @@ export function usePictures(packIds: string[], on: boolean) {
     return () => void waiting.delete(tell);
   }, []);
   useEffect(() => {
-    if (!on) return;
+    if (!on || small) return;
     const look = () => {
       for (const s of sources.filter((x) => ids.split(",").includes(x.packId) && !found.has(x.packId))) {
         if (Date.now() - (asked.get(s.packId) ?? 0) < RETRY) continue;
         asked.set(s.packId, Date.now());
-        void s.load(text).then((p) => { found.set(s.packId, p); waiting.forEach((f) => f()); }, () => { /* Offline, most likely. It is tried again. */ });
+        void s.load(text).then((p) => { found.set(s.packId, { ...p, signs: { ...s.signs, ...p.signs } }); waiting.forEach((f) => f()); }, () => { /* Offline, most likely. It is tried again. */ });
       }
     };
     look();
     const t = setInterval(look, RETRY);
     return () => clearInterval(t);
-  }, [ids, on]);
-  return (packId: string) => (on ? found.get(packId) : undefined);
+  }, [ids, on, small]);
+  return (packId: string) => (on ? found.get(packId) ?? plain.get(packId) : undefined);
 }
 
 /** What the address of the person's own pictures begins with. */

@@ -75,7 +75,7 @@ function Preview() {
       </header>
       {side === "app" ? <App store={store} host={host} /> : (
         <div class="play">
-          <div class="stage">
+          <div class="monitor">
             <img src={skinFor(current?.id ?? "").scene} alt="A drawn scene, standing in for the running game" />
             {current ? <Overlay store={store} mode={overlay} done={() => setMode("play")} copy={host.copy} /> : <p class="none">No game is switched on, so the overlay draws nothing. Add one in Settings, Games.</p>}
           </div>

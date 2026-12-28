@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
-import { Head, Line, Panel, Sure, Toggle, TypeIn, useKept, type PageProps } from "./parts";
-import "./own.css";
+import { Limb } from "./Orbit";
+import { Art, Cover, Glyph, Head, Line, Panel, Scene, Sure, Toggle, TypeIn, useKept, type PageProps } from "./parts";
 import { Leaks } from "./Leaks";
 import { Picture } from "./Picture";
 import type { Banner, Count, Game, Saving, Wishlist } from "./types";
@@ -15,18 +15,32 @@ export function Pulls({ game, offer }: PageProps) {
   const [view, show] = useKept(`${name}/pulls`, "now");
   const b = p?.banners.find((x) => x.id === id) ?? p?.banners[0];
   if (!p || !b) return null;
-  return (
+  const prize = b === p.banners[0] ? p.running?.flatMap((r) => r.prizes).find((x) => x.art)?.art : undefined;
+  const top = (
     <>
       <Head title={p.title ?? p.many} tabs={[["now", "Counter"], ["past", "History"], ["save", "Saving"], ["next", "Coming up"]]} at={view} go={show} />
-      {view !== "next" && offer}
       {(view === "now" || view === "past") && p.banners.length > 1 && (
-        <div class="chips" role="group" aria-label="Banner">
+        <div class="kinds" role="group" aria-label="Banner">
           {p.banners.map((x) => <button key={x.id} type="button" aria-pressed={x === b} onClick={() => choose(x.id)}>{x.name}</button>)}
         </div>
       )}
+    </>
+  );
+  return (
+    <>
+      {view === "now" ? (
+        <header class="stage draw" key={b.id}>
+          <Scene game={game} />
+          {prize ? <Art game={game} of={prize} /> : <Cover game={game} />}
+          <div class="stage-top">{top}</div>
+          <Limb share={b.since / b.hard} soft={b.soft === undefined ? undefined : b.soft / b.hard} />
+          <Counter game={game} b={b} />
+        </header>
+      ) : top}
+      {view !== "next" && offer}
       {view === "now" && (
         <div class="panels" key={b.id}>
-          <Counter game={game} b={b} />
+          <Along game={game} b={b} />
           {p.running && p.running.length > 0 && (
             <Panel title="Running now" wide>
               <ul class="running">{p.running.map((r) => (
@@ -68,7 +82,7 @@ function History({ game, b }: { game: Game; b: Banner }) {
         </section>
       )}
       <Panel title={`${p.many} by month`} side={b.kept !== undefined ? `${b.kept.toLocaleString("en-GB")} on record` : undefined} wide>
-        <ol class="months">{months.map((m, i) => <li key={i} title={`${m.name}: ${m.pulls}`} tabIndex={0} aria-label={`${m.name}, ${m.pulls}`}><b class={m.pulls === top ? "top" : ""}>{m.pulls || ""}</b><i style={{ height: `${(m.pulls / top) * 100}%` }} /><small>{m.name}</small></li>)}</ol>
+        <ol class="months">{months.map((m, i) => <li key={i} title={`${m.name}: ${m.pulls}`} tabIndex={0} aria-label={`${m.name}, ${m.pulls}`}><b class={m.pulls === top ? "peak" : ""}>{m.pulls || ""}</b><i style={{ height: `${(m.pulls / top) * 100}%` }} /><small>{m.name}</small></li>)}</ol>
       </Panel>
       <Panel title={`Every ${b.prize}`} wide>
         <ul class="last two">
@@ -98,7 +112,7 @@ function Save({ game, b }: { game: Game; b: Banner }) {
         <div class="wallet">
           {pays.map((c) => (
             <div key={`${c.id} ${c.have}`}>
-              <label for={`save-${c.id}`}>{c.name}</label>
+              <label for={`save-${c.id}`}><Glyph game={game} of={c.id} size={30} />{c.name}</label>
               <input id={`save-${c.id}`} type="number" inputMode="numeric" min="0" max="9999999" placeholder="0" defaultValue={c.have || ""}
                 onChange={(e) => act.save(c.id, Number(e.currentTarget.value) || 0)} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
             </div>
@@ -229,24 +243,15 @@ const Gifts = ({ items }: { items: (Count & { got?: boolean })[] }) => (
 
 function Counter({ game, b }: { game: Game; b: Banner }) {
   const { act, content } = game;
-  const [asking, ask] = useState<"" | "type" | "which" | "run">("");
+  const [asking, ask] = useState<"" | "type" | "which">("");
   const add = (n: number) => (act.pulled ? act.pulled(b.id, n) : act.setPity(b.id, b.since + n));
   const got = (featured: boolean) => { ask(""); act.gotOne(b.id, featured); };
   return (
-    <section class="panel wide pity">
-      <div class={b.also ? "counts" : undefined}>
-        <div>
-          <p class="huge">{b.since}<span>{word(content.pulls!, b.since)} since the last {b.prize}</span></p>
-          <Pity game={game} banner={b} />
-          <p class="scale">{b.soft !== undefined && `Better odds from about ${b.soft}, `}certain at {b.hard}</p>
-        </div>
-        {b.also?.map((c) => (
-          <div key={c.id}>
-            <p class="huge">{c.at}<span>{c.name}</span></p>
-            <Line game={game} at={c.at / c.of} />
-            <p class="scale">{c.note}</p>
-          </div>
-        ))}
+    <div class="stage-text">
+      <div>
+        <p class="amount"><b>{b.since}</b><span>/{b.hard}</span></p>
+        <h2>{word(content.pulls!, b.since)} since the last {b.prize}</h2>
+        <p class="scale">{b.soft !== undefined && `Better odds from about ${b.soft}, `}certain at {b.hard}</p>
       </div>
       {b.other && (
         <div class="ask">
@@ -256,24 +261,41 @@ function Counter({ game, b }: { game: Game; b: Banner }) {
         </div>
       )}
       {asking === "" && (
-        <div class="steps">
-          <button type="button" onClick={() => add(1)}>+1</button>
-          <button type="button" onClick={() => add(10)}>+10</button>
-          <button type="button" onClick={() => ask("type")}>Change</button>
+        <div class="buttons">
+          <button type="button" class="quiet" onClick={() => add(1)}>+1</button>
+          <button type="button" class="quiet" onClick={() => add(10)}>+10</button>
+          <button type="button" class="quiet" onClick={() => ask("type")}>Change</button>
           <button type="button" onClick={() => (b.featured && !b.sure ? ask("which") : got(true))}>Got one</button>
-          {b.run && <button type="button" class="quiet" onClick={() => ask("run")}>Change pulls on this banner</button>}
-          {b.run?.next && b.run.at > 0 && <button type="button" class="quiet" onClick={() => act.newBanner?.(b.id)}>A new banner began</button>}
         </div>
       )}
       {asking === "which" && (
-        <div class="steps">
+        <div class="buttons">
           <button type="button" onClick={() => got(true)}>It was {b.featured}</button>
-          <button type="button" onClick={() => got(false)}>It was another one</button>
-          <button type="button" onClick={() => ask("")}>Cancel</button>
+          <button type="button" class="quiet" onClick={() => got(false)}>It was another one</button>
+          <button type="button" class="quiet" onClick={() => ask("")}>Cancel</button>
         </div>
       )}
       {asking === "type" && <TypeIn label={`${content.pulls!.many} since the last one`} max={b.hard - 1} set={(n) => act.setPity(b.id, n)} close={() => ask("")} />}
-      {asking === "run" && <TypeIn label={`${content.pulls!.many} on this banner, free ones left out`} max={9999} set={(n) => act.setRun?.(b.id, n)} close={() => ask("")} />}
+      {b.sure !== undefined && <Toggle id={`sure-${b.id}`} label={`The next one is guaranteed to be ${b.featured}`} on={b.sure} change={(on) => act.setSure(b.id, on)} />}
+    </div>
+  );
+}
+
+/** What else is counted on this banner, and presents along the way. */
+function Along({ game, b }: { game: Game; b: Banner }) {
+  const { act, content } = game;
+  const [asking, ask] = useState(false);
+  if (!b.also && !b.gifts && !b.note && !b.run) return null;
+  return (
+    <section class="panel wide along">
+      {b.also && <div class="counts">{b.also.map((c) => (
+        <div key={c.id}>
+          <p class="huge small">{c.at}<span>{c.name}</span></p>
+          <Line game={game} at={c.at / c.of} />
+          <p class="scale">{c.note}</p>
+        </div>
+      ))}</div>}
+      {b.gifts && <Gifts items={b.gifts} />}
       {b.run?.other !== undefined && (
         <div class="ask">
           <p>Your history says <strong>{b.run.other}</strong> {word(content.pulls!, b.run.other)} on this banner. You typed something else, so nothing was replaced.</p>
@@ -281,9 +303,14 @@ function Counter({ game, b }: { game: Game; b: Banner }) {
           <button type="button" class="quiet" onClick={() => act.settleRun?.(b.id, "mine")}>Keep mine</button>
         </div>
       )}
+      {b.run && !asking && (
+        <div class="buttons">
+          <button type="button" class="quiet" onClick={() => ask(true)}>Change {content.pulls!.many.toLowerCase()} on this banner</button>
+          {b.run.next && b.run.at > 0 && <button type="button" class="quiet" onClick={() => act.newBanner?.(b.id)}>A new banner began</button>}
+        </div>
+      )}
+      {asking && <TypeIn label={`${content.pulls!.many} on this banner, free ones left out`} max={9999} set={(n) => act.setRun?.(b.id, n)} close={() => ask(false)} />}
       {b.run?.had && <p class="note">You already got {b.featured} on this banner, so its own guarantee is used up.</p>}
-      {b.sure !== undefined && <Toggle id={`sure-${b.id}`} label={`The next one is guaranteed to be ${b.featured}`} on={b.sure} change={(on) => act.setSure(b.id, on)} />}
-      {b.gifts && <Gifts items={b.gifts} />}
       {b.note && <p class="note">{b.note}</p>}
     </section>
   );

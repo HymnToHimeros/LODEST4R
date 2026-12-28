@@ -1,9 +1,16 @@
 import type { Look, PictureSource } from "../../app/core/pictures";
+import { markOf } from "../names/mark";
 import { ELEMENTS, HOST, open, type Growth, type Items, type Text } from "./tables";
 
 // AKEData also shows the game's pictures, by the names its tables use. They only ever go to the person's own PC.
 
 const PICTURES = `https://${HOST}/public/images/assets/beyond/dynamicassets/gameplay/ui/sprites`;
+// The small icons come from the players' own wiki, which names its files after what they show.
+const wiki = (file: string) => `https://endfield.wiki.gg/wiki/Special:FilePath/${file}.png`;
+const SIGNS = {
+  ...Object.fromEntries(Object.values(ELEMENTS).map((e) => [e, wiki(e)])),
+  sanity: wiki("Sanity_icon"), oroberyl: wiki("Oroberyl_icon"), "chartered-permit": wiki("Chartered_HH_Permit_icon"), "basic-permit": wiki("Basic_HH_Permit_icon"),
+};
 const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 
 export function find(growth: Growth, items: Items, say: (t?: Text) => string) {
@@ -26,9 +33,10 @@ export function find(growth: Growth, items: Items, say: (t?: Text) => string) {
 
 const source: PictureSource = {
   packId: "endfield",
+  signs: SIGNS,
   async load(get) {
-    const { table, say } = await open(get);
-    return find(await table<Growth[string]>("CharGrowthTable"), await table<Items[string]>("ItemTable"), say);
+    const [mark, { table, say }] = await Promise.all([markOf(get, 6752642477), open(get)]);
+    return { ...find(await table<Growth[string]>("CharGrowthTable"), await table<Items[string]>("ItemTable"), say), signs: mark };
   },
 };
 export default source;

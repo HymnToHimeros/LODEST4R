@@ -1,19 +1,20 @@
 import { useState } from "preact/hooks";
-import { Cover, Line, Panel, Scene, Sure, Ticks, TypeIn, type PageProps } from "./parts";
-import "./own.css";
+import { Dial, Limb } from "./Orbit";
+import { Cover, Glyph, Line, Panel, Scene, Sure, Ticks, TypeIn, type PageProps } from "./parts";
+
 import { Needs } from "./Planner";
 import type { Challenge, Energy as EnergyData, Game } from "./types";
 
 export function Energy({ game, energy: e, small }: { game: Game; energy: EnergyData; small?: boolean }) {
-  const { skin, act } = game;
+  const { act } = game;
   const [typing, type] = useState(false);
   const [topping, most] = useState(false);
   const { now } = e;
   return (
     <div class="energy">
-      <skin.Dial share={(now ?? 0) / e.cap}><b>{now ?? "–"}</b><span>of {e.cap}</span></skin.Dial>
+      {small ? <Dial share={(now ?? 0) / e.cap}><Glyph game={game} of={e.id} size={26} /></Dial> : <p class="amount"><Glyph game={game} of={e.id} size={64} /><b>{now ?? "–"}</b><span>/{e.cap}</span></p>}
       <div class="energy-text">
-        <h2>{small ? e.short : e.name}</h2>
+        <h2>{small ? <>{e.short} <b>{now ?? "–"}<i>/{e.cap}</i></b></> : e.name}</h2>
         {now === null ? <p>Not known yet</p> : e.full ? <p>Full in <strong>{e.full}</strong>{!small && <>, {e.at}</>}</p> : now < e.cap ? <p>Not filling yet</p> : <p><strong>Full</strong></p>}
         {!small && now !== null && <Sure>{e.sure}</Sure>}
         {!small && game.content.energies[0] === e && game.content.playing && <p class="playing">{game.content.playing}<small>A guess from {e.short} being spent</small></p>}
@@ -80,11 +81,13 @@ export function Today({ game, go, offer }: PageProps) {
   const pair = farm !== undefined && farm.items.length <= 4 && events.length > 0 && events.length <= 4;
   return (
     <>
-      <header class="lead-scene" style={{ "--tone": c.cover?.tone }}>
+      <header class={`stage ${c.energies.length > 1 ? "two" : ""}`} style={{ "--tone": c.cover?.tone }}>
         <Scene game={game} />
         <Cover game={game} />
         <h1 class="unseen">Today</h1>
-        {c.energies.map((e) => <Energy key={e.id} game={game} energy={e} />)}
+        {c.energies[0] && <Limb share={(c.energies[0].now ?? 0) / c.energies[0].cap} />}
+        <div class="stage-text">{c.energies.map((e) => <Energy key={e.id} game={game} energy={e} />)}</div>
+        {c.timers.length > 0 && <ul class="clocks">{c.timers.slice(0, 5).map((t) => <li key={t.name} style={{ "--at": t.share }}><strong>{t.left}</strong><span>{t.name}</span></li>)}</ul>}
       </header>
       {offer}
       <div class="panels">

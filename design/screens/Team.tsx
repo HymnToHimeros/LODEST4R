@@ -1,7 +1,8 @@
+import { Dial } from "./Orbit";
 import { Head, Panel, Sure, type PageProps } from "./parts";
 
 export function Team({ game }: PageProps) {
-  const { skin: { Mark, Dial }, content: { team: t } } = game;
+  const { skin: { Mark }, content: { team: t } } = game;
   if (!t) return null;
   return (
     <><Head title="Team" /><div class="panels">

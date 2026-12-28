@@ -1,9 +1,17 @@
 import type { Look, PictureSource } from "../../app/core/pictures";
-import { ELEMENTS, open, picture, WEAPONS, type Entry, type List } from "./tables";
+import { markOf } from "../names/mark";
+import { ELEMENTS, HOST, open, picture, WEAPONS, type Entry, type List } from "./tables";
 
 // Nanoka offers the pictures of Wuthering Waves by their place in the game's files, and its lists say which one belongs to what.
 
 const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+const FILES = `https://${HOST}/assets/ww`;
+const item = (id: string) => `${FILES}/UIResources/Common/Image/IconA/T_IconA_${id}_UI.webp`;
+const SIGNS = {
+  ...Object.fromEntries(["Ice", "Fire", "Thunder", "Wind", "Light", "Dark"].map((f, i) => [ELEMENTS[i + 1]!, `${FILES}/Static/T_IconElement${f}.webp`])),
+  waveplates: item("yml"), crystals: item("yml_02"), astrite: item("zcpq"), radiant: item("jzmy"), forging: item("jzmy_01"), lustrous: item("qpmy"),
+};
+
 type Person = Entry & { background?: string; rank?: number; element?: number; weapon?: number };
 export interface Lists { people: List<Person>; weapons: List; echoes: List; items: List; sets: List<{ icon?: string; name?: { en?: string } }> }
 
@@ -26,10 +34,11 @@ export function find({ people, weapons, echoes, items, sets }: Lists) {
 
 const source: PictureSource = {
   packId: "wuthering-waves",
+  signs: SIGNS,
   async load(get) {
     const read = await open(get);
-    const [people, weapons, echoes, items, sets] = await Promise.all([read<Lists["people"]>("character"), read<List>("weapon"), read<List>("echo"), read<List>("en/item"), read<Lists["sets"]>("sonata")]);
-    return find({ people, weapons, echoes, items, sets });
+    const [mark, people, weapons, echoes, items, sets] = await Promise.all([markOf(get, 6475033368), read<Lists["people"]>("character"), read<List>("weapon"), read<List>("echo"), read<List>("en/item"), read<Lists["sets"]>("sonata")]);
+    return { ...find({ people, weapons, echoes, items, sets }), signs: mark };
   },
 };
 export default source;

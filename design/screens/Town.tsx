@@ -1,5 +1,5 @@
 import { Amount, Head, Panel, Sure, type PageProps } from "./parts";
-import "./own.css";
+
 
 /** What a slow stamina is worth, what earns by itself, and how well known somebody is in the city. */
 export function Town({ game, offer }: PageProps) {

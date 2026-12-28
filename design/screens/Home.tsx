@@ -1,68 +1,75 @@
 import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
-import { Cover, Scene } from "./parts";
+import { Path } from "./Orbit";
+import { Cover, Glyph, Scene } from "./parts";
 import type { Game } from "./types";
 
-/** Every game at a glance, then the next day in order. */
+const ON_PATH = 7;
+
+/** Every game stands side by side, then the next day in order, then what is still open. */
 export function Home({ games, day, date, open: enter, children }: { games: Game[]; day: string; date: string; open: (id: string) => void; children?: ComponentChildren }) {
   const next = games.flatMap((game) => game.content.next.map((n) => ({ ...n, game }))).sort((a, b) => a.hours - b.hours);
   // Whatever was ticked here stays in sight, so a slip can be taken back.
   const [ticked, remember] = useState<string[]>([]);
-  const [all, show] = useState(false);
-  const open = games.flatMap((game) => game.content.lists.filter((l) => l.daily).flatMap((l) => l.items).filter((i) => (i.done ?? 0) < (i.times ?? 1) || ticked.includes(game.content.id + i.id)).map((i) => ({ i, game, whole: (i.done ?? 0) >= (i.times ?? 1) })));
-  const known = games.some((g) => g.content.lists.some((l) => l.daily));
+  const isOpen = (i: { done?: number; times?: number }) => (i.done ?? 0) < (i.times ?? 1);
+  const daily = games.map((game) => ({ game, all: game.content.lists.filter((l) => l.daily).flatMap((l) => l.items) })).filter((g) => g.all.length > 0);
+  const left = daily.reduce((n, g) => n + g.all.filter(isOpen).length, 0);
   return (
-    <>
-      <h1>{day}<small>{date}</small></h1>
-      <div class={`posters ${games.length > 3 ? "many" : games.length === 2 ? "two" : ""}`}>
+    <div class="home-page">
+      <header class="day">
+        <h1>{day}<small>{date}</small></h1>
+        {daily.length > 0 && <p>{left ? <><strong>{left}</strong> {left === 1 ? "thing" : "things"} left for today</> : "Everything is done for today"}</p>}
+      </header>
+      <div class={`worlds n${games.length}`}>
         {games.map((g) => {
-          const { skin, content: { id, name, energies: [energy], headline, pulls } } = g;
+          const { skin, content: { id, name, energies: [energy], headline, pulls, cover } } = g;
+          const share = energy ? (energy.now ?? 0) / energy.cap : 0;
           return (
-            <button key={id} type="button" class={`poster skin-${skin.id}`} onClick={() => enter(id)}>
+            <button key={id} type="button" class={`world skin-${skin.id} ${skin.standing ? "stands" : ""}`} style={{ "--tone": cover?.tone, "--at": share }} onClick={() => enter(id)}>
               <Scene game={g} />
               <Cover game={g} />
-              {energy && <span class="poster-dial"><skin.Dial share={(energy.now ?? 0) / energy.cap}><b>{energy.now ?? "–"}</b></skin.Dial></span>}
-              <span class="poster-text">
-                <span class="poster-name">{name}</span>
-                {energy && (energy.now === null ? <span>{energy.short} not typed in yet</span> : energy.full ? <span>{energy.short} full in <strong>{energy.full}</strong></span> : energy.now < energy.cap ? <span>{energy.short} isn't filling yet</span> : <span><strong>{energy.short} is full</strong></span>)}
-                {headline && <span>{headline}</span>}
-                {pulls && pulls.banners[0]!.saved > 0 && <span>{pulls.banners[0]!.saved} {(pulls.banners[0]!.saved === 1 ? pulls.one : pulls.many).toLowerCase()} saved</span>}
+              <span class="world-text">
+                <span class="world-name">{name}</span>
+                {energy && <span class="world-now"><Glyph game={g} of={energy.id} size={34} /><b>{energy.now ?? "–"}</b><i>/{energy.cap}</i></span>}
+                {energy && <span class="fill" />}
+                {energy && <span>{energy.now === null ? `${energy.short} not typed in yet` : energy.full ? <>Full in <strong>{energy.full}</strong></> : energy.now < energy.cap ? "Not filling yet" : <strong class="now-full">{energy.short} is full</strong>}</span>}
+                <span class="world-more">{[headline, pulls && pulls.banners[0]!.saved > 0 && `${pulls.banners[0]!.saved} ${(pulls.banners[0]!.saved === 1 ? pulls.one : pulls.many).toLowerCase()} saved`].filter(Boolean).map((x) => <span key={String(x)}>{x}</span>)}</span>
               </span>
             </button>
           );
         })}
       </div>
       {children}
-      <div class="panels ahead-of-you">
-      {known && <section class="ahead">
-        <h2>Still to do today</h2>
-        {open.length > 0 ? (
-          <ul class="checks">
-            {open.slice(0, all ? open.length : 8).map(({ i, game, whole }) => (
-              <li key={game.content.id + i.id} class={`skin-${game.skin.id}`}>
-                <button type="button" class="tick" aria-pressed={whole} onClick={() => { remember([...ticked, game.content.id + i.id]); game.act.tick(i.id, whole ? 0 : (i.done ?? 0) + 1); }}>
-                  <i style={{ "--at": (i.done ?? 0) / (i.times ?? 1) }} />
-                  <span>{i.name}{i.note && <small>{i.note}</small>}</span>
-                  {(i.times ?? 1) > 1 && <small>{i.done ?? 0} of {i.times}</small>}
-                  <span class="pin" title={game.content.name}><game.skin.Mark /></span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : <p class="note">Everything is done. Enjoy your day.</p>}
-        {open.length > 8 && <button type="button" class="link" onClick={() => show(!all)}>{all ? "Show fewer" : `Show all ${open.length}`}</button>}
-      </section>}
-      {next.length > 0 && <section class="ahead">
-        <h2>The next day</h2>
-        <ol>
-          {next.map((n) => (
-            <li key={n.game.content.id + n.what} class={`skin-${n.game.skin.id}`}>
-              <time>{n.time}</time><span class="pin"><n.game.skin.Mark /></span><p>{n.what}<small>{n.game.content.name}</small></p>
-            </li>
-          ))}
-        </ol>
-      </section>}
-      </div>
-    </>
+      {next.length > 0 && (
+        <section class="ahead">
+          <h2>The next day</h2>
+          <Path>{next.slice(0, ON_PATH).map((n) => <div key={n.game.content.id + n.what} class={`skin-${n.game.skin.id}`} title={n.game.content.name}><Glyph game={n.game} of={n.icon ?? "game"} size={34} /><time>{n.time}</time><p>{n.what}</p></div>)}</Path>
+        </section>
+      )}
+      {daily.length > 0 && (
+        <section class="to-do">
+          <h2>Still to do today</h2>
+          <div class="to-dos">
+            {daily.map(({ game, all }) => {
+              const items = all.filter((i) => isOpen(i) || ticked.includes(game.content.id + i.id));
+              return (
+                <div key={game.content.id} class={`skin-${game.skin.id}`}>
+                  <h3><Glyph game={game} of="game" size={28} />{game.content.name}</h3>
+                  {items.length ? <ul>{items.map((i) => (
+                    <li key={i.id}>
+                      <button type="button" class="tick" aria-pressed={!isOpen(i)} onClick={() => { remember([...ticked, game.content.id + i.id]); game.act.tick(i.id, isOpen(i) ? (i.done ?? 0) + 1 : 0); }}>
+                        <i style={{ "--at": (i.done ?? 0) / (i.times ?? 1) }} />
+                        <span>{i.name}{i.note && <small>{i.note}</small>}</span>
+                        {(i.times ?? 1) > 1 && <small>{i.done ?? 0} of {i.times}</small>}
+                      </button>
+                    </li>
+                  ))}</ul> : <p class="note">All done</p>}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+    </div>
   );
 }

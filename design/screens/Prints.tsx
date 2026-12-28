@@ -3,7 +3,6 @@ import { useContext, useRef, useState } from "preact/hooks";
 import { Picture } from "./Picture";
 import { useKept } from "./parts";
 import type { Game, Print, PrintFind, WorksView } from "./types";
-import "./prints.css";
 
 /** What only whoever shows a screen can do. Anything missing isn't offered. */
 export interface Tools {

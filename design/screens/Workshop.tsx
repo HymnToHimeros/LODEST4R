@@ -1,6 +1,6 @@
 import { Amount, Form, Head, Panel, Sure, useKept, type PageProps } from "./parts";
 import { Picture } from "./Picture";
-import "./own.css";
+
 
 /** Gear that is made, not found: what is left to make, what is left to raise, and what fits. */
 export function Workshop({ game, offer }: PageProps) {

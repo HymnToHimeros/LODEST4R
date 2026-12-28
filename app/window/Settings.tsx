@@ -4,6 +4,8 @@ import { backupText } from "../core/state";
 import { CARDS, SCOPES, type AppState, type CardId, type LinkScope, type StyleId } from "../core/types";
 import { version } from "../../package.json";
 import { plain, skinFor } from "../../design/skins";
+import { Limb } from "../../design/screens/Orbit";
+import { Picture } from "../../design/screens/Picture";
 import { Head, useKept } from "../../design/screens/parts";
 import type { Connector } from "../ui/connections";
 import { Dialog, Switch } from "../ui/parts";
@@ -15,7 +17,7 @@ const KEYS = [["deck", "Full-screen view"], ["overlay", "Show or hide the overla
 
 const TABS: [string, string][] = [["look", "Look"], ["over", "Over the game"], ["remind", "Reminders"], ["games", "Games"], ["apps", "Other apps"], ["backup", "Backup"]];
 
-export function SettingsPage({ host, store, state, connector }: { host: Host; store: Store; state: AppState; connector: Connector }) {
+export function SettingsPage({ host, store, state, connector, icons }: { host: Host; store: Store; state: AppState; connector: Connector; icons: (id: string) => string | undefined }) {
   const [tab, open] = useKept("settings", "look");
   const [backup, setBackup] = useState(false);
   const s = state.settings;
@@ -26,13 +28,13 @@ export function SettingsPage({ host, store, state, connector }: { host: Host; st
       <section>
         <h2>Look</h2>
         <div class="styles" role="radiogroup" aria-label="Look">
-          {STYLES.map(([id, name]) => <button type="button" role="radio" aria-checked={s.style === id} key={id} class="look" data-style={id === "own" ? "midnight" : id} onClick={() => store.do({ do: "settings", change: { style: id } })}>{id === "own" ? <span class="marks" aria-hidden="true">{Object.values(state.packs).filter((p) => p.enabled).map(({ pack }) => ({ id: pack.id, skin: skinFor(pack.id) })).sort((a, b) => a.skin.order - b.skin.order).slice(0, 6).map(({ id: game, skin: { id: skin, Mark } }) => <span key={game} class={`own skin-${skin}`}><i class="pin"><Mark /></i></span>)}</span> : <plain.Dial share={0.62} />}<span>{name}</span></button>)}
+          {STYLES.map(([id, name]) => <button type="button" role="radio" aria-checked={s.style === id} key={id} class="look" data-style={id === "own" ? "midnight" : id} onClick={() => store.do({ do: "settings", change: { style: id } })}>{id === "own" ? <span class="marks" aria-hidden="true">{Object.values(state.packs).filter((p) => p.enabled).map(({ pack }) => ({ id: pack.id, skin: skinFor(pack.id) })).sort((a, b) => a.skin.order - b.skin.order).slice(0, 6).map(({ id: game, skin: { id: skin, Mark } }) => (icons(game) ? <Picture key={game} of={icons(game)} width={40} /> : <span key={game} class={`own skin-${skin}`}><i class="pin"><Mark /></i></span>))}</span> : <Limb share={0.62} />}<span>{name}</span></button>)}
         </div>
       </section>
       <section>
         <h2>What it shows</h2>
         <ul class="rows">
-          <li><span>Pictures of characters and items<small>Fetched from Enka.Network and kept on this computer</small></span><Switch id="pictures-on" on={s.pictures} label="Pictures" onChange={(pictures) => store.do({ do: "settings", change: { pictures } })} /></li>
+          <li><span>Pictures of characters and items<small>Fetched from sites made by players, such as Enka.Network, and kept on this computer</small></span><Switch id="pictures-on" on={s.pictures} label="Pictures" onChange={(pictures) => store.do({ do: "settings", change: { pictures } })} /></li>
           <li><span>Leaks<small>Always marked as leaked and unconfirmed</small></span><Switch id="leaks-on" on={s.showLeaks} label="Show leaks" onChange={(showLeaks) => store.do({ do: "settings", change: { showLeaks } })} /></li>
         </ul>
       </section>
@@ -61,7 +63,7 @@ export function SettingsPage({ host, store, state, connector }: { host: Host; st
       </section>
       </>}
       {tab === "remind" && <Reminders host={host} store={store} state={state} />}
-      {tab === "games" && <Games store={store} state={state} connector={connector} />}
+      {tab === "games" && <Games store={store} state={state} connector={connector} icons={icons} />}
       {tab === "apps" && <OtherApps store={store} state={state} />}
       {tab === "backup" && (
       <section>

@@ -1,0 +1,61 @@
+/* What lies over the running game. It never moves by itself and never blurs what is behind it, so it costs the game nothing. */
+.overlay { container: overlay / inline-size; position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.overlay:is(.moving, .deck, .map) { pointer-events: auto; }
+.over-stage { position: relative; overflow: hidden; container: app / inline-size; }
+.over { position: absolute; inset: 0; }
+
+/* The bar: the first stamina as a line along its foot, with the star on it */
+.strip { position: relative; display: flex; align-items: center; gap: 0 22px; width: fit-content; max-width: calc(100% - 20px); margin: 10px auto 0; padding: 7px 24px 9px; white-space: nowrap; font-size: 16px; color: var(--soft); background: var(--glass); border-radius: 9px; corner-shape: scoop; }
+.strip b, .float b { color: var(--ink); }
+.strip > span { display: flex; align-items: center; gap: 8px; } .strip > .fills { font-size: 19px; }
+.strip > .fills i { font-style: normal; font-size: 15px; margin-inline-start: -5px; }
+.strip > .run { position: absolute; left: 12px; right: 12px; bottom: 0; height: 2px; background: linear-gradient(90deg, var(--metal) calc(var(--at) * 100%), var(--hair-2) 0); }
+.strip .run .star { position: absolute; top: 50%; left: calc(var(--at) * 100%); translate: -50% -50%; width: 15px; height: 15px; fill: var(--metal-a); } [data-style="porcelain"] .strip .run .star { fill: var(--metal-b); }
+
+/* The cards */
+.over > .cards { position: absolute; top: 74px; right: 18px; width: 270px; display: grid; gap: 10px; }
+.float { padding: 16px 20px 18px; font-size: 16px; background: var(--glass); border: 1px solid var(--hair-2); border-radius: 12px; }
+.overlay .card { position: absolute; width: 264px; max-width: 47%; }
+:is(.overlay, .over-stage) .float h2 { font-size: 20px; }
+.float .energy { display: flex; align-items: center; gap: 16px; } .float .energy + .energy { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--hair); }
+.float .dial { width: 74px; } .float .dial .ticks { display: none; } .float .dial .arc { stroke-width: 7; } .float .dial .track { stroke-width: 3; } .float .dial .mark { transform: rotate(calc(var(--at) * 360deg)) translateY(-88px) rotate(calc(var(--at) * -360deg)) scale(1.9); }
+:is(.overlay, .over-stage) .float .energy h2 { font: 500 16px/1.2 var(--text); color: var(--soft); } :is(.overlay, .over-stage) .float .energy h2 b { display: block; font: 400 30px/1.05 var(--display); } .float .energy h2 i { font-style: normal; font-size: .55em; color: var(--soft); }
+.float .energy-text > p { color: var(--soft); font-size: 15px; }
+.float .rows { margin-top: 4px; } .float .rows li { flex-wrap: nowrap; padding: 6px 0; } .float .rows .line { display: none; } .float .rows span { color: var(--soft); }
+.todo { margin-top: 10px !important; display: grid; gap: 7px; } .todo li { display: flex; justify-content: space-between; gap: 10px; } .todo li:not(.rest) { padding-inline-start: 20px; position: relative; }
+.todo li:not(.rest)::before { content: ""; position: absolute; left: 0; top: .4em; width: 10px; height: 10px; border: 1.5px solid var(--metal); border-radius: 3px; corner-shape: scoop; } .todo .rest { color: var(--soft); }
+.float .line { margin-block: 20px 12px; }
+.moving .card { cursor: grab; touch-action: none; user-select: none; border-color: var(--metal); }
+.overlay > .close { position: absolute; bottom: 22px; left: 50%; translate: -50% 0; z-index: 2; }
+
+/* The whole view, called up over the game */
+.app.alone { background: color-mix(in srgb, var(--bg) 96%, transparent); }
+.over-stage > footer { position: absolute; inset: auto 0 0; display: flex; justify-content: center; gap: 6px; padding: 10px; }
+.over-stage > footer button { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; padding: 8px 12px; color: var(--ink); background: var(--glass); border-color: var(--hair); } .over-stage > footer button[aria-pressed="true"] { border-color: var(--metal); }
+
+/* Blueprints and guide beside the running game */
+.desk { position: absolute; inset: 14px auto 14px 14px; width: min(440px, calc(100% - 28px)); display: grid; grid-template-rows: auto minmax(0, 1fr); pointer-events: auto; background: var(--glass); border: 1px solid var(--hair-2); border-radius: 14px; font-size: 16px; }
+.desk > header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 14px 0 24px; border-bottom: 1px solid var(--hair); }
+.desk .tabs { display: flex; gap: 22px; }
+.overlay .desk .tabs button { min-height: 46px; padding: 8px 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--soft); font: 400 21px/1 var(--display); } .overlay .desk .tabs button[aria-pressed="true"] { color: var(--ink); border-color: var(--metal); }
+.desk kbd { margin-inline-start: 10px; font: 450 15px/1 var(--text); color: var(--soft); }
+.desk-page { overflow-y: auto; padding: 20px 24px 28px; scrollbar-width: thin; scrollbar-color: var(--hair-2) transparent; }
+.desk .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
+.overlay .desk .chips button { min-height: 38px; padding: 6px 14px; border: 1px solid var(--hair-2); background: none; color: var(--soft); font-size: 15px; } .overlay .desk .chips button[aria-pressed="true"] { border-color: var(--metal); color: var(--ink); background: color-mix(in srgb, var(--metal) 18%, transparent); }
+.desk .note { color: var(--soft); } .desk .notes { border: 0; background: none; padding: 0 !important; }
+/* While building, the list to tick off comes first. The picture already lies over the game. */
+.desk .print { display: flex; flex-direction: column; align-items: stretch; gap: 14px; } .desk .print > .back { align-self: flex-start; } .desk :is(.print-look, .print-facts) { display: contents; }
+.desk .print-facts > * { order: 4; } .desk .print-facts > :is(h2, h2 + .note, .draws) { order: 1; } .desk .print-facts > .placing { order: 2; margin: 0; } .desk .over-game { order: 3; } .desk .is-over .plan-sheet { display: none; }
+.overlay .desk .print-tray { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 16px; margin-top: 4px; } .desk .print-tray .plan-sheet, .desk .print-tray .plan-sheet .ground { height: 112px; }
+
+/* The one that floats over the game: every tap goes through it, and the game shows through as much as the person likes. */
+.overlay .card.float.is-print { max-width: 60%; padding: 14px 16px 16px; background: color-mix(in srgb, var(--bg) calc(var(--solid) * .9), transparent); }
+.print-card { display: grid; gap: 9px; } .print-card .plan-sheet { opacity: var(--solid); } .print-card .plan-sheet .picture.whole img { max-height: 46vh; }
+.overlay .print-card h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } .print-card .left { color: var(--metal); } .print-card .left b { color: inherit; } .overlay .print-card .todo { margin: 0 !important; gap: 5px; }
+
+@container overlay (max-width: 600px) {
+  .strip { gap: 0 14px; } .strip .more { display: none; }
+  .overlay .card.float { padding: 10px 12px; font-size: 14px; } .overlay .float .energy { gap: 10px; } .overlay .float .dial { width: 48px; } .overlay .float .dial .glyph { --size: 18px !important; } .overlay .float .energy h2 b { font-size: 22px !important; } .overlay .float .energy-text > p { font-size: 13px; }
+  :is(.float .rows span, .todo li) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .overlay .todo li { display: block; } .todo b { margin-inline-start: 6px; }
+}
+@container app (max-width: 760px) { .over-stage .strip { gap: 0 14px; } .over-stage .strip .more { display: none; } .over > .cards { right: 10px; top: 66px; width: 236px; } }

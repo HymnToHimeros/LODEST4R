@@ -1,14 +1,3 @@
-/* Graphite and one hot orange. Wide lettering and level meters, like good hi-fi. */
-@font-face { font-family: "Archivo"; font-weight: 100 900; font-stretch: 62% 125%; src: url("@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2") format("woff2"); }
-.own.skin-zenless, .own .skin-zenless {
-  color-scheme: dark;
-  --bg: #111010; --glow: #3a241b; --raise: #1b1918; --pop: #211e1c; --glass: #141212e6; --field: #0b0a0a;
-  --ink: #f6f1ec; --soft: #b6aca5; --hair: #ffd9c424; --hair-2: #ffd9c45c;
-  --metal: #ff8a54; --metal-a: #ffab7d; --metal-b: #f0672c; --on-metal: #1d0d06; --hot: #ffc857;
-}
-.skin-zenless { --display: "Archivo", sans-serif; --display-weight: 650; --stretch: 125%; --display-size: .78; --r: 10px; --r-small: 8px; }
-.skin-zenless :is(h1, h2, h3, .poster-name, .big, .huge, .dial-text b) { letter-spacing: -.035em; }
-.dial.meter .plate { fill: color-mix(in srgb, var(--field) 70%, transparent); stroke: var(--hair); }
-.dial.meter .bars path { stroke: var(--hair-2); stroke-width: 5.5; opacity: .5; }
-.dial.meter .bars .on { stroke: color-mix(in oklab, var(--metal-b), var(--metal-a) calc(var(--i) * 2.500%)); opacity: 1; }
-.dial.meter .needle { fill: var(--ink); transform: rotate(calc(-132deg + var(--at) * 264deg)); }
+/* Graphite, and one hot orange. The house mixes the rest of the colours from these. */
+.skin-zenless { --light: #8a5a45; }
+.own.skin-zenless, .own .skin-zenless { --metal: #ff9b6b; --metal-a: #ffc4a3; --metal-b: #ee6d34; }

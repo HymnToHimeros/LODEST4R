@@ -1,18 +1,21 @@
+import { Star } from "./Orbit";
+import { Glyph } from "./parts";
 import { PrintCard } from "./Prints";
 import { Pity } from "./Pulls";
 import { Energy, Timers } from "./Today";
 import type { Game } from "./types";
 
 /** The thin bar on top of the running game. */
-export function Strip({ game: { skin, content: c } }: { game: Game }) {
+export function Strip({ game }: { game: Game }) {
+  const c = game.content;
   const [e, ...more] = c.energies;
   return (
-    <div class="strip">
-      <span class="pin"><skin.Mark /></span>
-      {e && <span>{e.short} <b>{e.now ?? "–"}/{e.cap}</b></span>}
+    <div class="strip" style={{ "--at": e ? Math.min(1, (e.now ?? 0) / e.cap) : 0 }}>
+      {e && <span class="fills"><Glyph game={game} of={e.id} size={26} label={e.short} /><b>{e.now ?? "–"}</b><i>/{e.cap}</i></span>}
       {e && e.now !== null && <span>{e.full ? <>Full in <b>{e.full}</b></> : e.now < e.cap ? <>Not filling yet</> : <b>Full</b>}</span>}
-      {more.map((x) => <span class="more" key={x.id}>{x.short} <b>{x.now ?? "–"}/{x.cap}</b></span>)}
+      {more.map((x) => <span class="more" key={x.id}><Glyph game={game} of={x.id} size={22} label={x.short} /><b>{x.now ?? "–"}/{x.cap}</b></span>)}
       {c.timers[0] && <span class="more">{c.timers[0].name} <b>{c.timers[0].left}</b></span>}
+      {e && <span class="run" aria-hidden="true"><Star /></span>}
     </div>
   );
 }

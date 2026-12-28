@@ -1,0 +1,41 @@
+/* The app's own pages: settings, games, connections, the first start. */
+.first { min-height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 26px; }
+.app main:has(> .first) { padding-block: 40px 34px; }
+.first header { display: grid; justify-items: center; gap: 10px; text-align: center; } .first header .star { width: 40px; height: 40px; } .app .first h1 { font-size: clamp(36px, 4.500cqw, 54px); line-height: 1.05; } .first header p { color: var(--soft); font-size: 19px; }
+.choose { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; min-height: 320px; }
+.app .pick { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 14px; padding: 20px; border: 1px solid var(--hair); border-radius: 14px; background: linear-gradient(color-mix(in oklab, var(--bg), var(--light) 60%), color-mix(in oklab, var(--bg), var(--light) 20%)); color: var(--ink); text-align: start; }
+.pick .scene { z-index: -1; opacity: .5; mask: linear-gradient(#000 40%, transparent); transition: opacity .3s; } .app .pick strong { font: 400 clamp(18px, 1.900cqw, 24px)/1.1 var(--display); min-height: 2.2em; text-wrap: balance; }
+.pick .badge { position: relative; } .pick .badge > * { grid-area: 1 / 1; } .pick .badge .pin { width: 30px; height: 30px; }
+.pick .yes { position: absolute; top: 16px; right: 16px; display: grid; place-items: center; width: 34px; height: 34px; border: 1.5px solid var(--hair-2); border-radius: 10px; corner-shape: scoop; background: color-mix(in srgb, var(--bg) 50%, transparent); } .pick .yes .star { scale: 0; fill: var(--on-metal); transition: scale .3s cubic-bezier(.3, 1.6, .5, 1); }
+.app .pick[aria-pressed="true"] { border-color: var(--metal); box-shadow: inset 0 0 0 1px var(--metal); } .pick[aria-pressed="true"] .scene { opacity: .95; } .pick[aria-pressed="true"] .yes { border-color: var(--metal); background: var(--metal); } .pick[aria-pressed="true"] .yes .star { scale: 1; }
+.first footer { display: grid; justify-items: center; gap: 10px; } .app .first footer > button:first-child { min-width: 260px; min-height: 52px; font-size: 18px; }
+
+.styles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+.app .styles .look { position: relative; isolation: isolate; overflow: hidden; display: grid; align-items: end; min-height: 190px; padding: 18px 20px; border: 1px solid var(--hair-2); border-radius: 12px; background: radial-gradient(90% 80% at 85% 10%, var(--glow), transparent) var(--bg); color: var(--ink); text-align: start; font: 400 20px/1.1 var(--display); }
+.styles .look .limb { z-index: -1; left: 12%; height: 130%; top: -15%; } .app .styles .look[aria-checked="true"] { border-color: var(--metal); box-shadow: inset 0 0 0 1px var(--metal); }
+.marks { position: absolute; top: 18px; left: 20px; right: 20px; display: grid; grid-template-columns: repeat(3, 40px); gap: 10px; } .marks .pin { width: 26px; height: 26px; margin: 7px; } .marks .picture { width: 40px; height: 40px; border-radius: 10px; }
+
+.glance { display: grid; grid-template-columns: minmax(0, 620px) minmax(0, 1fr); align-items: end; gap: 34px; margin-bottom: 18px !important; }
+.glance > div { position: relative; overflow: hidden; aspect-ratio: 16 / 9; border: 1px solid var(--hair-2); border-radius: 14px; } .glance img { width: 100%; height: 100%; object-fit: cover; opacity: .75; }
+.glance figcaption { max-width: 38ch; padding-bottom: 12px; color: var(--soft); } .glance figcaption b { color: var(--ink); }
+.g-bar { position: absolute; top: 8px; left: 50%; width: 38%; height: 15px; translate: -50% 0; border-bottom: 2px solid var(--metal); border-radius: 4px; background: var(--glass); }
+.g-card { position: absolute; display: grid; place-items: center; width: 22%; height: 21%; border: 1px solid var(--hair-2); border-radius: 6px; background: var(--glass); font-size: 14px; color: var(--ink); }
+
+.keys { display: grid; gap: 0; justify-items: start; } .keys div { display: grid; grid-template-columns: minmax(0, 1fr) 150px; align-items: center; gap: 12px; width: 100%; padding: 10px 0; } .keys div + div { border-top: 1px solid var(--hair); } .app .keys > button { margin-top: 18px; }
+.app .key { padding: 16px; border: 1px solid var(--hair-2); border-radius: 10px; background: var(--field); overflow-wrap: anywhere; user-select: all; }
+.app .rows li > select { width: auto; }
+
+.badge { flex: none; display: grid; place-items: center; width: 60px; height: 60px; overflow: hidden; border-radius: 15px; background: linear-gradient(160deg, var(--glow), var(--field)); color: var(--metal); font: 400 24px/1 var(--display); } .badge .picture { width: 100%; height: 100%; }
+.slots-in { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: 14px; margin-bottom: 18px; }
+.slot > header { display: flex; align-items: center; gap: 18px; } .slot > header div { flex: 1; } .slot > header p { color: var(--soft); } .app .slot h2 { font-size: 23px; } .app .can { margin: 16px 0 14px; }
+.slot.off { background: none; } .slot.off :is(.badge, h2, .can) { opacity: .55; }
+.shelf > h2 { margin-bottom: 8px !important; } .app .shelf > .file { margin-top: 18px; }
+.connection { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 16px 0; } .connection + .connection { border-top: 1px solid var(--hair); } .connection > div:not(.buttons) { flex: 1 1 200px; } .app .connection strong { font-size: 18px; } .connection > div > p { max-width: 70ch; }
+.app .connection p.wrong { color: var(--hot); margin-top: 6px; } .connection > .buttons, .connection > .inline, .app .connection .buttons .inline { flex: 1 0 100%; } .app .connection .inline { margin-top: 6px; } .app .connection .inline input { flex: 1 1 180px; max-width: 460px; }
+.app .connection > .buttons :is(button, .file) { min-height: 40px; padding-block: 7px; }
+.app .source { margin-top: 26px; } .app .part > .note { margin: -6px 0 10px; }
+.sample { margin-top: 28px !important; color: var(--soft); }
+.owner { padding-top: 20px !important; font-size: 15px; }
+.across { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0 34px; } .float .across { display: block; }
+@container app (max-width: 900px) { .glance { grid-template-columns: minmax(0, 1fr); gap: 14px; } .choose { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(220px, 1fr); } }
+@container app (max-width: 560px) { .choose { grid-template-columns: minmax(0, 1fr); grid-auto-rows: 88px; min-height: 0; } .app .pick { flex-direction: row; align-items: center; justify-content: flex-start; padding: 12px 64px 12px 14px; } .app .pick strong { min-height: 0; font-size: 20px; } .pick .yes { top: 27px; } .styles { grid-template-columns: 1fr 1fr; gap: 10px; } .app .styles .look { min-height: 150px; padding: 14px; font-size: 18px; } .marks { grid-template-columns: repeat(3, 30px); gap: 8px; top: 14px; left: 14px; } .marks .picture { width: 30px; height: 30px; } }

@@ -2,7 +2,7 @@ import { Amount, Form, Head, Panel, Sure, useKept, type PageProps } from "./part
 import { Picture } from "./Picture";
 import { Prints } from "./Prints";
 import type { FlowStep } from "./types";
-import "./own.css";
+
 
 const Step = ({ s }: { s: FlowStep }) => <li class={s.slow ? "slow" : ""}><Picture of={s.pic} width={52} class="tile" /><strong>{s.name}</strong><small>{s.note}</small></li>;
 
