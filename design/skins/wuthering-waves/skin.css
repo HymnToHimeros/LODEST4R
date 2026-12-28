@@ -1,5 +1,5 @@
 /* Storm ink and sea glass. The house mixes the rest of the colours from these. */
-.skin-wuthering-waves { --light: #2f7f9c;  --world-w: 620px; --world-h: 620px; --world-low: -190px; }
+.skin-wuthering-waves { --light: #2f7f9c;  }
 .own.skin-wuthering-waves, .own .skin-wuthering-waves { --metal: #b3e2de; --metal-a: #effbf8; --metal-b: #74b3ba; }
 .dial.wave .ripple { fill: none; stroke: var(--hair-2); stroke-width: .8; opacity: .7; }
 .dial.wave .ripple.far { stroke-dasharray: 1 5; opacity: .6; }

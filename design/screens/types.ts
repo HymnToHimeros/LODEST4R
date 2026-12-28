@@ -21,7 +21,7 @@ export interface Skin {
 export interface ArtAt { x: number; y: number; zoom: number }
 /** What the person chose to see somewhere: a character by name, a picture of their own, or nobody. `from` is the whole picture a cut-out came from. */
 export interface ArtChoice { who?: string; pic?: string; from?: string; at?: ArtAt; none?: boolean }
-export interface Cover { name: string; art?: string; card?: string; tone?: string; at?: ArtAt }
+export interface Cover { name: string; art?: string; card?: string; face?: string; tone?: string; at?: ArtAt }
 /** The pages a character fills. */
 export type Place = "start" | "today" | "pulls";
 
@@ -384,7 +384,7 @@ export interface GameContent {
   /** Everybody the game has, owned or not. */
   anyone?: { name: string; art?: string; card?: string; face?: string; tone?: string; artAt?: ArtAt; gameArt?: string; gameFace?: string }[];
   /** `title` names the page where the game's word for it isn't a word for one pull. */
-  pulls?: { title?: string; one: string; many: string; moves?: Moves; banners: Banner[]; wish?: Wishlist; ahead?: Ahead[]; running?: { name: string; ends: string; prizes: { name: string; art?: string; card?: string; pic?: string }[] }[]; saving?: Saving };
+  pulls?: { title?: string; one: string; many: string; moves?: Moves; banners: Banner[]; wish?: Wishlist; ahead?: Ahead[]; running?: { name: string; ends: string; prizes: { name: string; art?: string; card?: string; face?: string; pic?: string }[] }[]; saving?: Saving };
   team?: {
     score: number;
     name: string;

@@ -74,7 +74,7 @@ export function Roster({ game, offer }: PageProps) {
       </div>
       {looked && (
         <aside class={`glimpse r${looked.rarity}`} style={{ "--tone": looked.tone }}>
-          <Art key={looked.id} game={game} of={looked.art} />
+          <Art key={looked.id} of={looked.art} face={looked.gameFace ?? looked.face} />
           <div>
             <Stars of={looked.rarity} name={rarity(looked.rarity)} />
             <h2>{looked.name}</h2>
@@ -179,7 +179,7 @@ function Sheet({ game, p, back, open }: { game: Game; p: Person; back: () => voi
   return (
     <div class="sheet" style={{ "--tone": p.tone }}>
       <header class={`stage cover ${room ? "reading" : ""}`}>
-        <Art game={game} of={p.art} at={p.artAt} />
+        <Art of={p.art} face={p.gameFace ?? p.face} at={p.artAt} />
         <Crumbs of={[[r.many, () => move(back)]]} />
         <div class="stage-text">
           <Stars of={p.rarity} name={r.rarities?.[p.rarity] ?? `${p.rarity} stars`} />
