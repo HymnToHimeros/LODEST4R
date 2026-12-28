@@ -17,8 +17,8 @@ Built 28 December 2026 after Himeros approved the design. The first version was 
 ## Handling
 - The first time, the map asks how the pins should find your map: by themselves, or lined up by hand.
 - The mouse belongs to the game, so you drag and zoom your own map as always. Only on a pin, a button or a card does LODEST4R take the mouse. Scrolling on top of a pin gives it back to the game.
-- By hand: the website's map lies half see-through over yours. Drag it, scroll to change its size, or pull a waypoint onto the same one on your map. A second waypoint sets the size. Then "It fits". After moving your map, "Line up again".
-- While following is on but no map is in sight, the pins hide and the bar says what it is waiting for.
+- By hand: the website's map lies half see-through over yours. Drag it, scroll to change its size, or pull a waypoint onto the same one on your map. A second waypoint sets the size. Then "It fits". After moving your map, "Line up by hand".
+- While following is on but no map is in sight, the pins hide and a line at the top says what it is waiting for.
 - Shown at first: waypoints, chests and oculi that are still open. Puzzles, plants and found ones can be switched on under "Pins".
 - The app never moves, reads or clicks the game's map.
 - The pins are drawn as one picture instead of hundreds of buttons. **Checked** in a 1920 by 1080 window without a graphics card: a typical drag or zoom step takes one screen refresh (17 ms), the slowest 59 ms.

@@ -78,7 +78,7 @@ try {
   check("lets clicks through", (o.ex & 0x20) !== 0);
   check("never takes focus", (o.ex & 0x08000000) !== 0);
   desk("click", String(o.x + Math.round(o.w / 2)), String(o.y + 24));
-  await wait(500);
+  for (let i = 0; i < 30 && !existsSync(clicks); i++) await wait(100);
   check("a click on the bar reaches the game", existsSync(clicks), existsSync(clicks) ? readFileSync(clicks, "utf8").trim() : "");
   desk("alt", "3"); await wait(1200); shot("3-moving"); desk("alt", "3");
   desk("alt", "1"); await wait(1200); shot("4-full-view"); desk("alt", "1"); await wait(800); shot("5-back");

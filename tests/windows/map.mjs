@@ -118,7 +118,7 @@ export async function checkMap({ main, over, home, out, desk, args, shot, check,
     check("beside the pins the mouse belongs to the game", await until(() => !holds(), 3000));
     const before = clicked();
     desk("click", ...empty.map((n) => String(Math.round(n))));
-    await wait(500);
+    await until(() => clicked() > before, 3000);
     check("a click there reaches the game", clicked() === before + 1);
     const [sx, sy] = at(statue);
     desk("move", String(sx), String(sy));

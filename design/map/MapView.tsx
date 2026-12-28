@@ -266,12 +266,11 @@ export function MapView({ content: c, act, live, over, close, shortcut, sheets, 
       {ask ? <Ask choose={(follow) => { ask(follow); if (!follow) go("lining"); }} close={close} /> : (
         <div class="map-bar" role="toolbar" aria-label="Map">
           {phase === "ready" && <>
-            {following && <p class={`map-state ${following}`}>{following === "on" ? "Following your map" : following === "looking" ? "Looking for your map. Keep it still for a moment." : "Open your map in the game. The pins appear on it."}</p>}
-            {blind ? <button type="button" onClick={() => go("lining")}>Line up by hand</button> : <p><b>{left.toLocaleString("en-GB")}</b> left{want > 0 && <span> <b>{want}</b> on your list</span>}</p>}
-            {!blind && <button type="button" aria-pressed={panel === "show"} onClick={() => toggle("show")}>Pins</button>}
-            {!blind && <button type="button" aria-pressed={panel === "areas"} onClick={() => toggle("areas")}>Areas</button>}
-            {!blind && <button type="button" onClick={() => go("placing")}>Add a pin</button>}
-            {over && !following && <button type="button" onClick={() => go("lining")}>Line up again</button>}
+            <p><b>{left.toLocaleString("en-GB")}</b> left{want > 0 && <span> <b>{want}</b> on your list</span>}</p>
+            <button type="button" aria-pressed={panel === "show"} onClick={() => toggle("show")}>Pins</button>
+            <button type="button" aria-pressed={panel === "areas"} onClick={() => toggle("areas")}>Areas</button>
+            <button type="button" disabled={blind} onClick={() => go("placing")}>Add a pin</button>
+            {over && <button type="button" onClick={() => go("lining")}>Line up by hand</button>}
             {autos.length > 0 && <button type="button" aria-pressed={panel === "auto"} onClick={() => toggle("auto")}>Automatic</button>}
             {close && <button type="button" onClick={close}>Close{shortcut && <kbd>{shortcut}</kbd>}</button>}
           </>}
@@ -284,6 +283,8 @@ export function MapView({ content: c, act, live, over, close, shortcut, sheets, 
           {phase === "placing" && <><p>Tap the spot where your pin should go.</p><button type="button" onClick={() => go("ready")}>Cancel</button></>}
         </div>
       )}
+      {/* Beside the bar, not in it: a changing text would push the buttons away from under the mouse. */}
+      {following && !ask && phase === "ready" && <p class={`map-state ${following}`} role="status">{following === "on" ? "Following your map" : following === "looking" ? "Looking for your map. Keep it still for a moment." : "Open your map in the game. The pins appear on it."}</p>}
       {!over && <span class="map-size"><button type="button" aria-label="Closer" onClick={() => size(1.3)}>+</button><button type="button" aria-label="Further away" onClick={() => size(1 / 1.3)}>−</button></span>}
 
       {panel === "show" && <Show c={c} mark={mark} act={act} load={picture} canType={canType}>

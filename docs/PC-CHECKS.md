@@ -39,9 +39,9 @@ These need a PC and your own HoYoLAB account.
 
 Have Genshin open in borderless window mode. The build on GitHub tries the shortcut, the mouse, following and marking over a picture that stands in for the game. The real game is up to you.
 
-21. **The first question.** Open the game's map and press Alt+4. Choose "By themselves". Within a few seconds the bar should say "Following your map" and the pins should lie on the right places. If not, note what the bar says.
+21. **The first question.** Open the game's map and press Alt+4. Choose "By themselves". Within a few seconds a line at the top should say "Following your map" and the pins should lie on the right places. If not, note what that line says.
 22. **Moving.** Drag and zoom the game's map as always. The pins should stay on it, and the game should stay smooth. Close the game's map: the pins hide. Open it: they come back.
 23. **Marking.** Click a pin: its card opens and the game notices nothing. "Found it" makes it go away. The other mouse button marks a pin found at once. Undo brings it back. Explore, then Map, in the app shows the same marks.
 24. **Areas at 100%.** Mondstadt's pins are gone, but those at Windrest Peak and Dornman Port are still there. Look at "Areas" for anything else that looks wrong.
-25. **By hand.** Under Automatic, switch "Follow my map" off, press "Line up again", lay the map over yours and press "It fits".
+25. **By hand.** Under Automatic, switch "Follow my map" off, press "Line up by hand", lay the map over yours and press "It fits".
 26. **Mark what I open** (in Automatic, off at first). Close the map, walk up to a chest you haven't opened, wait two seconds, open it and stand still. A line such as "Common Chest marked at 14:05" should appear. If it says something else, note the words. It needs the game in English and the round map facing north.
