@@ -12,6 +12,9 @@ const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 /** The lists write "/ui/Name.png", "Name.png" or "Name". Anything else is left alone. */
 const file = (s?: string) => { const m = s?.match(/^(?:\/ui\/)?([\w-]+?)(?:\.png)?$/); return m ? `${UI}/${m[1]}.png` : undefined; };
 
+// Enka lacks the icons of many materials from the newer regions, and Project Amber has them all.
+const thing = (s?: string) => file(s)?.replace(UI, "https://gi.yatta.moe/assets/UI");
+
 // Nanoka has the icons of the elements and the weapon types.
 const NANOKA = "https://static.nanoka.cc/assets/gi";
 const SIGNS = {
@@ -57,7 +60,7 @@ export function find({ who, names, gear, pieces, things }: Lists) {
   const weapons = new Map(Object.values(gear).map((g) => [plain(names[String(g.NameTextMapHash)] ?? ""), file(g.Icon)]));
   const order = Object.keys(SLOTS);
   const worn = new Map(Object.values(pieces.Items).map((p) => [`${plain(names[pieces.Sets[p.SetId]?.Name ?? ""] ?? "")}/${plain(SLOTS[order[p.EquipType]!] ?? "")}`, file(p.Icon)]));
-  const stuff = new Map(Object.values(things).map((t) => [plain(t.name ?? ""), file(t.icon)]));
+  const stuff = new Map(Object.values(things).map((t) => [plain(t.name ?? ""), thing(t.icon)]));
   const sorted = new Map(Object.values(things).map((t) => [plain(t.name ?? ""), KINDS.find(([, types]) => types.test(t.type ?? ""))?.[0]]));
   return {
     everyone: [...everyone],

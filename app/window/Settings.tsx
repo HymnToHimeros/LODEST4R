@@ -12,11 +12,12 @@ import type { Game } from "../../design/screens/types";
 import type { Connector } from "../ui/connections";
 import { Dialog, Switch } from "../ui/parts";
 import { EditAccount, nameOf } from "./Accounts";
+import { solid } from "../ui/games";
 import { Games } from "./Games";
 
-export const STYLES: [StyleId, string][] = [["own", "Game colours"], ["midnight", "Midnight"], ["porcelain", "Porcelain"], ["emerald", "Emerald"]];
+export const STYLES: [StyleId, string][] = [["own", "Each game's own"], ["midnight", "Midnight"], ["porcelain", "Porcelain"], ["emerald", "Emerald"]];
 export const CARD_NAMES: Record<CardId, string> = { stamina: "Stamina", resets: "Resets", checklist: "Checklist", pulls: "Pulls", print: "Blueprint" };
-const KEYS = [["deck", "Full-screen view"], ["overlay", "Show or hide the overlay"], ["move", "Move the cards"], ["map", "Exploration map"], ["desk", "Blueprints and guide"]] as const;
+const KEYS = [["deck", "Full-screen view"], ["overlay", "Show or hide the overlay"], ["move", "Move the cards"], ["map", "Exploration map"], ["desk", "Guide and blueprints"]] as const;
 
 export function SettingsPage({ host, store, state, connector, icons, games, manage }: { host: Host; store: Store; state: AppState; connector: Connector; icons: (id: string) => string | undefined; games: Game[]; /** Opens a game's account manager. */ manage: (gameId: string) => void }) {
   const [backup, setBackup] = useState(false);
@@ -38,6 +39,7 @@ export function SettingsPage({ host, store, state, connector, icons, games, mana
               <li><span>Pictures of characters and items<small>Fetched from sites made by players, such as Enka.Network, and kept on this computer</small></span><Switch id="pictures-on" on={s.pictures} label="Pictures" onChange={(pictures) => store.do({ do: "settings", change: { pictures } })} /></li>
               <li><span>Leaks<small>Always marked as leaked and unconfirmed</small></span><Switch id="leaks-on" on={s.showLeaks} label="Show leaks" onChange={(showLeaks) => store.do({ do: "settings", change: { showLeaks } })} /></li>
             </ul>
+            <Solid id="solid-art" label="Artwork behind the pages" least={0} value={s.solid.art} says={(n) => (n === 0 ? "None" : `${n}%`)} set={(art) => store.do({ do: "settings", change: { solid: { ...s.solid, art } } })} />
           </section>
         </> },
         { id: "over", name: "Over the game", leaf: () => <>
@@ -49,6 +51,10 @@ export function SettingsPage({ host, store, state, connector, icons, games, mana
               <li><span>Show it on the desktop too, without a game</span><Switch id="desktop-on" on={s.onDesktop} label="Show it on the desktop too" onChange={(onDesktop) => store.do({ do: "settings", change: { onDesktop } })} /></li>
               {CARDS.map((c) => <li key={c}><span>{CARD_NAMES[c]} card</span><Switch id={`card-${c}`} on={s.cards[c].on} label={`${CARD_NAMES[c]} card`} onChange={(on) => store.do({ do: "card", card: c, change: { on } })} /></li>)}
             </ul>
+          </section>
+          <section>
+            <h2>How solid it is</h2>
+            <Solid id="solid-over" label="Behind the bar and the cards" least={0} value={s.solid.over} says={(n) => (n === 0 ? "Only the words" : `${n}%`)} set={(over) => store.do({ do: "settings", change: { solid: { ...s.solid, over } } })} />
           </section>
           <section>
             <h2>Shortcuts</h2>
@@ -111,6 +117,17 @@ function AccountList({ store, state, connector, games, manage }: { store: Store;
       })}
       {editing && <EditAccount store={store} connector={connector} pack={editing.pack} account={editing.account} last={state.accounts.filter((a) => a.packId === editing.pack.id).length < 2} close={() => edit(null)} />}
     </>
+  );
+}
+
+/** A share to drag. It shows at once, and is kept when let go. */
+function Solid({ id, label, value, least, says, set }: { id: string; label: string; value: number; least: number; says: (n: number) => string; set: (n: number) => void }) {
+  const [at, move] = useState(value);
+  return (
+    <div class="solid">
+      <label for={id}>{label}</label><output for={id}>{says(at)}</output>
+      <input id={id} type="range" min={least} max={100} step={5} value={at} style={{ "--at": (at - least) / (100 - least) }} onInput={(e) => { move(Number(e.currentTarget.value)); solid({ [id === "solid-art" ? "art" : "over"]: Number(e.currentTarget.value) }); }} onChange={(e) => set(Number(e.currentTarget.value))} />
+    </div>
   );
 }
 

@@ -139,6 +139,7 @@
     {
       "id": "realm",
       "name": "Collect the Realm Currency before it's full",
+      "noun": "Realm Currency",
       "cooldownHours": 80
     },
     {
@@ -333,6 +334,8 @@
     "one": "Character",
     "many": "Characters",
     "rank": "C",
+    "rankName": "Constellation",
+    "face": "Furina",
     "maxRank": 6,
     "maxLevel": 100,
     "gear": "Weapon",
@@ -503,7 +506,7 @@
     },
     {
       "id": "hoyolab-redeem",
-      "name": "Redeem gift codes by itself",
+      "name": "Automatic gift codes",
       "short": "Every new gift code gets redeemed as soon as it is known. The rewards arrive in the game's mail.",
       "risk": "medium",
       "uses": "Your HoYoLAB sign-in cookies, a saved proof that you're signed in, including the one HoYoverse's gift website asks for. You sign in on HoYoLAB's own page inside LODEST4R, which never sees your password. It also turns on the list of gift codes.",
@@ -618,7 +621,7 @@
               "from": "Counted by players over millions of wishes"
             },
             {
-              "title": "Losing to somebody else",
+              "title": "Losing the 50/50",
               "text": "The featured character comes in about 55% of cases, Capturing Radiance counted in. After somebody else came, the next 5-star is certainly the featured one. That promise and your count go on to the next banner of the same kind.",
               "sure": "estimated",
               "from": "From player guides that quote the publisher"

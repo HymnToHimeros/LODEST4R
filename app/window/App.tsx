@@ -19,7 +19,7 @@ import { MapPage } from "../map/MapPage";
 import { mapFor } from "../map/source";
 import { available, bundledLeaks, updateFor } from "../ui/catalog";
 import { Connector } from "../ui/connections";
-import { dress, openGames } from "../ui/games";
+import { dress, openGames, solid } from "../ui/games";
 import { useNow, useStore } from "../ui/hooks";
 import { loadOwn, loadPicture, usePictures } from "../ui/pictures";
 import { awayView } from "../ui/plus";
@@ -44,6 +44,7 @@ export function App({ store, host }: { store: Store; host: Host }) {
   const [finding, find] = useState(false);
   // Going to somewhere on the page that is open already has to open it anew.
   const [jump, again] = useState(0);
+  useEffect(() => solid(state.settings.solid), [state.settings.solid]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if (!document.querySelector("dialog[open]")) find(true); } };
     addEventListener("keydown", key);
@@ -147,7 +148,7 @@ export function App({ store, host }: { store: Store; host: Host }) {
         {game && parts && !own && (
           <GamePage key={`${game.account.id} ${jump}`} game={game} page={at.page} go={(page) => go({ game: game.pack.id, page })}
             map={source && (() => <MapPage store={store} state={state} accountId={game.account.id} source={source} />)}
-            offer={<Offer page={at.page} all={() => go({ game: game.pack.id, page: "connections" })} {...parts} />} />
+            offer={<Offer key={`${game.account.id} ${at.page}`} page={at.page} all={() => go({ game: game.pack.id, page: "connections" })} {...parts} />} />
         )}
         {at.page === "home" && (games.length ? (
           <Home games={games} day={today.toLocaleDateString("en-GB", { weekday: "long" })} date={today.toLocaleDateString("en-GB", { day: "numeric", month: "long" })} open={(id, page = "today") => go({ game: id, page })} away={awayView(state, games, now, pictures)} read={() => void store.do({ do: "caughtUp" })} route={{ open: () => go({ page: "route" }), going: Boolean(state.route && !state.route.ended) }} />

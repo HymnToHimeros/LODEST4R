@@ -500,7 +500,7 @@ export interface GameContent {
   played?: { when: string; why: string; away: boolean; /** The game itself says when. */ sure: boolean }[];
   /** The other accounts of this game. */
   others?: { id: string; name: string; energy: string; playing?: string }[];
-  roster?: { one: string; many: string; gear: string; pieces: string; skills: string; maxLevel: number; maxRank: number; maxSkill?: number; rarities?: Record<number, string>; people: Person[]; type?: PieceForm; read?: string };
+  roster?: { one: string; many: string; /** The game's word for what extra copies give. */ rankName?: string; gear: string; pieces: string; skills: string; maxLevel: number; maxRank: number; maxSkill?: number; rarities?: Record<number, string>; people: Person[]; type?: PieceForm; read?: string };
   /** A line the game's owner wants to be shown. */
   notice?: string;
   leaksOn: boolean;

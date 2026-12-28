@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { Desk } from "../../design/screens/Desk";
 import { Frame } from "../../design/screens/Frame";
 import { GamePage } from "../../design/screens/GamePage";
@@ -12,7 +12,7 @@ import { Collect } from "../map/Collect";
 import { MapOver } from "../map/MapOver";
 import { hold, mouse } from "../map/look";
 import { mapFor } from "../map/source";
-import { dress, openGames } from "../ui/games";
+import { dress, openGames, solid } from "../ui/games";
 import { useNow, useStore } from "../ui/hooks";
 import { loadOwn, loadPicture, usePictures } from "../ui/pictures";
 
@@ -21,6 +21,7 @@ export function Overlay({ store, mode, done, copy, inGame }: { store: Store; mod
   const state = useStore(store);
   const now = useNow(mode.game !== null);
   const [page, go] = useState("today");
+  useEffect(() => solid(state.settings.solid), [state.settings.solid]);
   const tools = useMemo<Tools>(() => ({ copy }), [copy]);
   // Only the big views show pictures of things, so nothing is looked up for the thin bar and the cards.
   const pictures = usePictures(Object.keys(state.packs).filter((id) => state.packs[id]!.enabled), state.settings.pictures, !mode.deck && !mode.desk);

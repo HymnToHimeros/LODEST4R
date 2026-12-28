@@ -11,7 +11,7 @@
 .is-done { opacity: .55; } .is-done :is(h3, strong) { text-decoration: line-through; text-decoration-thickness: 1px; }
 .app button.tick.lone { width: auto; min-height: 44px; padding: 6px 16px 6px 10px; border: 1px solid var(--hair-2); border-radius: 7px; font-size: 16px; } .app .room-of button.tick.lone { min-height: 44px; font-size: 16px; } .tick.lone > span { white-space: nowrap; }
 @media (hover: hover) { .app button.tick.lone:hover { border-color: var(--metal); } }
-.app .more { display: flex; width: max-content; align-items: center; gap: 8px; margin-top: 44px; } .more .icon { width: 17px; height: 17px; rotate: 90deg; transition: rotate .25s; } .more[aria-expanded="true"] .icon { rotate: -90deg; }
+.app .more-todo { display: flex; width: max-content; align-items: center; gap: 8px; margin-top: 44px; } .more-todo .icon { width: 17px; height: 17px; rotate: 90deg; transition: rotate .25s; } .more-todo[aria-expanded="true"] .icon { rotate: -90deg; }
 .first-all, .now-room { display: grid; gap: 54px; } .first-all .panel-head { padding-bottom: 14px; margin-bottom: 0 !important; border-bottom: 1px solid var(--hair-2); }
 .first-all li { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto auto; align-items: center; gap: 6px 22px; min-height: 78px; padding: 12px 0; transition: opacity .3s; } .first-all li + li { border-top: 1px solid var(--hair); }
 .first-all li > .glyph { justify-self: center; border-radius: 9px; overflow: hidden; } .first-all strong { display: block; font-size: 18px; } .first-all li > :last-child { justify-self: end; grid-column: 4; min-width: 122px; } .app .later { color: var(--soft); }

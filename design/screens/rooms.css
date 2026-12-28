@@ -145,7 +145,7 @@
 .stage.lobby::after { background: linear-gradient(90deg, var(--bg) 20%, color-mix(in srgb, var(--bg) 60%, transparent) 42%, transparent 62%), linear-gradient(transparent 66%, color-mix(in srgb, var(--bg) 88%, transparent)); }
 
 /* The pages of all games together. On the opening page their line stands in the middle, between the day and the settings. */
-.at-home .top.whole { position: absolute; z-index: 4; inset: 20px 0 auto; justify-content: center; background: none; pointer-events: none; } .at-home .top.whole::before { display: none; } .at-home .top.whole .pages { justify-content: center; pointer-events: auto; }
+.at-home .top.whole { position: absolute; z-index: 4; inset: 20px 0 auto; justify-content: center; background: none; pointer-events: none; }  .at-home .top.whole .pages { justify-content: center; pointer-events: auto; }
 
 /* ---- Every other page keeps the same air ---- */
 .app main > .panels, .game-page > .panels { margin-top: 10px; } .app :is(.part, .record, .shelf, .start, section:not([class])) { margin-bottom: 64px !important; }
@@ -363,3 +363,15 @@
   .stage .art-at.framed > .art, .stage.counter .art-at.framed > .art { --at-x: 50; --at-y: 24; --face: 8; mask: linear-gradient(#000 50%, transparent 90%); } .stage.cover .art-at.framed > .art { --at-x: 50; --at-y: 36; --face: 14; }
   .world .art-at.framed > .art { --at-x: 72; --at-y: 40; --face: 22; }
 }
+
+/* The person says how much of the artwork shows. */
+.app .stage .art-at > .art img, .stage > .scene, .gate > .scene, .glimpse .art-at > .art img { opacity: calc(var(--shown, 1) * var(--solid-art, 1)); } .stage > .scene, .gate > .scene { --shown: .5; } .app .stage .art-at > .art:not(.ready) img { --shown: 0; }
+.solid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 20px; align-items: baseline; padding: 14px 0; } .solid output { font: 400 22px/1 var(--display); color: var(--metal); } .solid input[type="range"] { grid-column: 1 / -1; width: 100%; }
+.solid input[type="range"] { appearance: none; height: 28px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; } .solid input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--metal) calc(var(--at) * 100%), var(--hair-2) 0); } .solid input::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; margin-top: -8px; border-radius: 50%; background: var(--metal); box-shadow: 0 0 0 4px var(--bg); }
+/* Whatever room is open, the row of doors lands in the same place. */
+.doors { scroll-margin-top: 104px; } .room-of { min-height: calc(var(--high) - 190px); }
+/* Names of many banners stay beside the picture. */
+.counter-top .kinds { max-width: 56cqw; }
+.glimpse .art-at.framed > .art { mask: linear-gradient(transparent, #000 12%); }
+.app .foot { row-gap: 26px; }
+@container app (max-width: 1240px) { .app .stage > .change-art { width: 44px; min-height: 44px; padding: 0; justify-content: center; font-size: 0; gap: 0; border-radius: 50%; corner-shape: round; } }

@@ -54,6 +54,8 @@ export interface ChecklistDef {
   name: string;
   reset?: string;
   cooldownHours?: number;
+  /** What it is about, where the name is a whole sentence: "Realm Currency". */
+  noun?: string;
   /** How often it can be done each time. One if missing. */
   times?: number;
 }
@@ -120,6 +122,10 @@ export interface CollectionDef {
   /** A short sign put before the number of copies, such as the C in C6. */
   rank: string;
   maxRank: number;
+  /** The game's word for what extra copies give, such as "Constellation". */
+  rankName?: string;
+  /** Whoever stands on the pages until somebody of one's own is known. */
+  face?: string;
   maxLevel: number;
   gear: string;
   gearRank: string;
@@ -534,6 +540,8 @@ export interface Settings {
   /** Lets approved apps on this computer read what they were granted. */
   link: boolean;
   bar: boolean;
+  /** How solid things are, in percent: what lies behind the bar and the cards, and the artwork on the pages. */
+  solid: { over: number; art: number };
   /** Messages from Windows. `hours` is how long before the stamina is full. */
   reminders: { on: boolean; stamina: boolean; hours: number; daily: boolean; ending: boolean; /** Somebody is probably playing, but not on this computer. */ away: boolean };
   /** Position as a share of the game window, 0 to 1. */

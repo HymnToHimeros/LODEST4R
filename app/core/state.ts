@@ -35,9 +35,10 @@ export function newState(): AppState {
       style: "own",
       link: false, showLeaks: false,
       bar: true,
+      solid: { over: 84, art: 100 },
       cards: {
         stamina: { on: true, x: 0.02, y: 0.14 },
-        checklist: { on: true, x: 0.02, y: 0.48 },
+        checklist: { on: true, x: 0.02, y: 0.66 },
         resets: { on: true, x: 0.98, y: 0.14 },
         pulls: { on: false, x: 0.98, y: 0.55 },
         print: { on: true, x: 0.98, y: 0.94 },
@@ -952,7 +953,10 @@ export function readState(text: string): AppState | null {
     const data = Object.fromEntries(Object.entries(v.data ?? {}).map(([id, d]) => [id, withFreshCounts({ ...emptyData(), ...d })]));
     // A look that no longer exists falls back to the standard one.
     const style = STYLE_IDS.includes(v.settings.style) ? v.settings.style : fresh.settings.style;
-    return { ...fresh, ...v, packs, data, settings: { ...fresh.settings, ...v.settings, style, reminders: { ...fresh.settings.reminders, ...v.settings.reminders }, hotkeys: { ...fresh.settings.hotkeys, ...v.settings.hotkeys }, cards: { ...fresh.settings.cards, ...v.settings.cards } } };
+    const cards = { ...fresh.settings.cards, ...v.settings.cards };
+    // Where it stood before 1.5, two kinds of stamina reached into it.
+    if (cards.checklist.x === 0.02 && cards.checklist.y === 0.48) cards.checklist = { ...cards.checklist, y: fresh.settings.cards.checklist.y };
+    return { ...fresh, ...v, packs, data, settings: { ...fresh.settings, ...v.settings, style, reminders: { ...fresh.settings.reminders, ...v.settings.reminders }, hotkeys: { ...fresh.settings.hotkeys, ...v.settings.hotkeys }, solid: { ...fresh.settings.solid, ...v.settings.solid }, cards } };
   } catch {
     return null;
   }

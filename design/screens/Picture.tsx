@@ -16,7 +16,7 @@ export function remember(key: string, src: string) {
 }
 
 /** Fetched once it is nearly in sight, then faded in. Until then, or without one, the place stays calm and empty. */
-export function Picture({ of, width, height = width, class: name = "", alt = "", ready: before }: { of?: string; width: number; height?: number; class?: string; alt?: string; /** Runs once it is loaded and before it shows. */ ready?: (img: HTMLImageElement) => Promise<void> }) {
+export function Picture({ of, width, height = width, class: name = "", alt = "", ready: before, failed }: { of?: string; width: number; height?: number; class?: string; alt?: string; /** Runs once it is loaded and before it shows. */ ready?: (img: HTMLImageElement) => Promise<void>; /** It can't be had. */ failed?: () => void }) {
   const load = useContext(PictureLoader);
   const place = useRef<HTMLSpanElement>(null);
   const key = of && load ? keyOf(of, width, height) : "";
@@ -36,13 +36,13 @@ export function Picture({ of, width, height = width, class: name = "", alt = "",
     if (!near || !of || !load || shown.has(key)) return;
     let here = true;
     // Twice the size, so it stays sharp on a fine screen.
-    load(of, width * 2, height * 2).then((src) => here && setGot({ key, src, ready: false }), () => { /* The page is complete without it. */ });
+    load(of, width * 2, height * 2).then((src) => here && setGot({ key, src, ready: false }), () => { /* The page is complete without it. */ if (here) failed?.(); });
     return () => { here = false; };
   }, [near, load, key, again]);
   const show = () => { remember(key, now.src); setGot({ key, src: now.src, ready: true }); };
   return (
     <span ref={place} class={`picture ${name} ${now.ready ? "ready" : ""} ${had && had === now.src ? "at-once" : ""}`}>
-      {now.src && <img src={now.src} alt={alt} decoding={had ? "sync" : "auto"} onLoad={(e) => { if (now.ready) return; before ? void before(e.currentTarget).finally(show) : show(); }} onError={() => { setGot({ key, src: "", ready: false }); /* Its address may simply have run out. */ if (shown.delete(key)) retry(again + 1); }} />}
+      {now.src && <img src={now.src} alt={alt} decoding={had ? "sync" : "auto"} onLoad={(e) => { if (now.ready) return; before ? void before(e.currentTarget).finally(show) : show(); }} onError={() => { setGot({ key, src: "", ready: false }); /* Its address may simply have run out. */ if (shown.delete(key)) retry(again + 1); else failed?.(); }} />}
     </span>
   );
 }

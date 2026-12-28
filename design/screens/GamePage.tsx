@@ -26,7 +26,7 @@ export interface PageName { id: string; name: string; /** The pages behind this 
 /** What a page behind World is for, in a few words. */
 const WHAT: Record<string, string> = {
   explore: "The map, and how much of every area is done", works: "What every line makes, and your blueprints", guide: "Short help, topic by topic",
-  town: "What the city pays and what it wants from you", records: "The stages you have not cleared yet",
+  town: "What the city pays and what it wants from you", records: "Every stage, and what is left of it",
 };
 
 /** The pages a game has, in the order of the menu. What belongs to its world shares one entry. */
@@ -49,8 +49,8 @@ function standing(c: Game["content"], id: string): [now: ComponentChildren, what
   if (id === "explore" && c.backlog?.areas.length) return [`${Math.floor((c.backlog.areas.reduce((n, a) => n + a.share, 0) / c.backlog.areas.length) * 100)}%`, "explored"];
   if (id === "works" && c.works?.lines.length) return [`${c.works.lines.filter((l) => !l.wrong).length} of ${c.works.lines.length}`, "lines run well"];
   if (id === "guide" && c.guide) return [c.guide.topics.reduce((n, t) => n + t.notes.length, 0), "answers"];
-  if (id === "town" && c.town) return [c.town.waiting.value, c.town.waiting.what];
-  if (id === "records" && c.records) return [c.records.groups.reduce((n, g) => n + g.of - g.cleared, 0), "not cleared"];
+  if (id === "town" && c.town && c.town.waiting.value !== "0") return [c.town.waiting.value, c.town.waiting.what];
+  if (id === "records" && c.records?.groups.some((g) => g.of)) return [c.records.groups.reduce((n, g) => n + g.of - g.cleared, 0), "not cleared"];
   return undefined;
 }
 

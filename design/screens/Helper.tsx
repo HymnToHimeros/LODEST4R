@@ -34,10 +34,10 @@ export function Helper({ game, helper: h, go }: { game: Game; helper: HelperView
       <Report game={game} />
       <section class="handover">
         <div>
-          <p class="lede">{h.on ? <><strong>{h.who || "Somebody else"}</strong> plays this account. What is ticked below counts towards your savings, unless it was seen that nobody did it.</> : "Somebody else plays this account for you? Say who and until when, and tick what they do. LODEST4R then looks whether it gets done and counts what it pays."}</p>
+          <p class="lede">{h.on ? <><strong>{h.who || "Somebody else"}</strong> plays this account. Everything ticked below is added to your savings once its day, week or round is over, unless a login or listening saw that it wasn't done.</> : "Somebody else plays this account for you? Say who and until when, and tick what they do. LODEST4R then looks whether it gets done and counts what it pays."}</p>
           <div class="wallet">
-            <div><label for="helper-who">Who, if you like</label><input key={now.who} id="helper-who" maxLength={30} autocomplete="off" defaultValue={now.who} onChange={(e) => change({ who: e.currentTarget.value.trim() })} /></div>
-            <div><label for="helper-until">Until, with that day</label><input id="helper-until" type="date" value={now.until} onChange={(e) => change({ until: e.currentTarget.value })} /></div>
+            <div><label for="helper-who">Their name (optional)</label><input key={now.who} id="helper-who" maxLength={30} autocomplete="off" defaultValue={now.who} onChange={(e) => change({ who: e.currentTarget.value.trim() })} /></div>
+            <div><label for="helper-until">Last day</label><input id="helper-until" type="date" value={now.until} onChange={(e) => change({ until: e.currentTarget.value })} /></div>
             <button type="button" id="helper-on" class={h.on ? "quiet" : ""} aria-pressed={h.on} onClick={() => act.setHelper?.(h.on ? null : now)}>{h.on ? "Turn it off" : "Turn it on"}</button>
           </div>
         </div>

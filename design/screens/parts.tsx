@@ -45,7 +45,8 @@ export function Doors({ id, label, doors }: { id: string; label: string; doors: 
   const [at, open] = useKept(id, "");
   const line = useRef<HTMLDivElement>(null);
   const here = doors.find((d) => d.id === at) ?? doors[0];
-  const enter = (to: string) => { move(() => open(to)); line.current?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
+  // The new room and the way to it are one movement: the page is already in its place when it comes up.
+  const enter = (to: string) => move(() => { open(to); setTimeout(() => line.current?.scrollIntoView({ block: "start" }), 0); });
   useEffect(() => { doorways.set(id, enter); return () => void doorways.delete(id); });
   if (!here) return null;
   return (

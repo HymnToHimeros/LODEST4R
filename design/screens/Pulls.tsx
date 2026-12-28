@@ -202,7 +202,7 @@ function Curve({ game, w }: { game: Game; w: Wishlist }) {
 
 function Later({ game, s }: { game: Game; s: Saving }) {
   const { act, content } = game;
-  const days = (content.pulls!.ahead ?? []).filter((a) => a.what !== "is shown off").slice(0, 4);
+  const days = (content.pulls!.ahead ?? []).filter((a) => a.what !== "livestream").slice(0, 4);
   return (
     <Panel title="Saving until a day" side={s.days ? `${s.days} ${s.days === 1 ? "day" : "days"} to go` : undefined} wide>
       {days.length > 0 && <div class="chips many" role="group" aria-label="Pick a day">{days.map((a) => <button key={a.iso} type="button" aria-pressed={a.iso === s.until} onClick={() => act.setSaving({ until: a.iso })}>{a.name}{a.what === "second half" && ", second half"}</button>)}</div>}
@@ -265,7 +265,7 @@ function Counter({ game, b }: { game: Game; b: Banner }) {
   return (
     <div class="hall-text">
       <div>
-        <h2>{word(content.pulls!, b.since)} since the last {b.prize}</h2>
+        <h2>{b.since === 1 ? content.pulls!.one : content.pulls!.many} since the last {b.prize}</h2>
         <p class="scale">{b.soft !== undefined && `Better odds from about ${b.soft}, `}certain at {b.hard}</p>
         {b.source && <p class={b.source.warn ? "warn" : "source-line"}>{b.source.text}</p>}
       </div>

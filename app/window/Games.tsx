@@ -20,7 +20,7 @@ export function Games({ store, state, connector, icons, games }: { store: Store;
   const [removing, setRemoving] = useState<GamePack | null>(null);
   const slots = Object.values(state.packs);
   // The made-up games are for trying things out while building, and never reach the finished program.
-  const rest = available.filter((p) => !state.packs[p.id] && (!p.madeUp || import.meta.env.DEV)).sort((a, b) => Number(a.madeUp ?? false) - Number(b.madeUp ?? false) || skinFor(a.id).order - skinFor(b.id).order);
+  const rest = available.filter((p) => !state.packs[p.id] && (!p.madeUp || (import.meta.env.DEV && location.hash === "#test"))).sort((a, b) => Number(a.madeUp ?? false) - Number(b.madeUp ?? false) || skinFor(a.id).order - skinFor(b.id).order);
   const trying = (what: string, job: Promise<unknown>) => job.catch((e: Error) => store.say(`${what} ${e.message}`));
 
   async function remove(pack: GamePack, data: "keep" | "delete") {
@@ -37,7 +37,7 @@ export function Games({ store, state, connector, icons, games }: { store: Store;
           <section class={`slot ${enabled ? "" : "off"}`} key={pack.id} aria-label={pack.name}>
             <header>
               <Badge pack={pack} icon={icons(pack.id)} />
-              <div><h2>{pack.name}</h2><p>Version {pack.version}{enabled ? "" : ", switched off"}</p></div>
+              <div><h2>{pack.name}</h2><p>{enabled ? "" : "Switched off. "}<small>Game data {pack.version}</small></p></div>
               <Switch id={`on-${pack.id}`} on={enabled} label={`${pack.name} on`} onChange={(on) => store.do({ do: "togglePack", packId: pack.id, on })} />
             </header>
             <p class="can">
@@ -56,7 +56,7 @@ export function Games({ store, state, connector, icons, games }: { store: Store;
         {rest.map((p) => (
           <div class="connection" key={p.id}>
             <Badge pack={p} icon={icons(p.id)} />
-            <div><strong>{p.name}</strong><p>{p.madeUp ? "A made-up game for testing." : `Version ${p.version}`}</p></div>
+            <div><strong>{p.name}</strong><p>{p.madeUp ? "A made-up game for testing." : `Game data ${p.version}`}</p></div>
             <button type="button" onClick={() => store.do({ do: "addPack", pack: p, server: homeServer(p) })}>Add</button>
           </div>
         ))}

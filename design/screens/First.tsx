@@ -115,7 +115,7 @@ export function FirstHome({ games, go, children }: { games: Game[]; go: (game: s
     <section class="firsts" id="first">
       <header class="first-head"><h2>{few.open.length ? "Start here" : "Everything is done"}</h2>{few.open.length > 0 ? <p>What would be lost soonest or pays most. <small class="certain">Rule of thumb</small></p> : <p>Nothing is left that would be lost by waiting.</p>}</header>
       {open ? <FirstAll list={every} all={all} go={go} named /> : <FirstThree list={few} go={go} named />}
-      {(rest > 0 || open) && <button type="button" class="quiet more" aria-expanded={open} onClick={() => set(!open)}>{open ? "Only the first three" : `Show the other ${rest}`}<Icon of="on" /></button>}
+      {(rest > 0 || open) && <button type="button" class="quiet more-todo" aria-expanded={open} onClick={() => set(!open)}>{open ? "Only the first three" : `Show the other ${rest}`}<Icon of="on" /></button>}
       {children}
     </section>
   );

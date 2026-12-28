@@ -21,7 +21,7 @@ export function Album({ game, offer }: PageProps) {
         </div>
       </Head>
       {offer}
-      {a.of === 0 && <section class="start"><h2>No list of {a.many.toLowerCase()} yet</h2><p>A connection can bring it in, or you type in the ones you are after.</p></section>}
+      {a.of === 0 && <section class="start"><h2>No {a.many.toLowerCase()} here yet</h2><p>Turn on the list under Connections, or type in the ones you want.</p></section>}
       {(a.of > 0 || a.luck) && <div class="tally">
         {a.of > 0 && <section>
           <p class="huge">{a.found}<span>of {a.of} {a.many.toLowerCase()} found</span></p>

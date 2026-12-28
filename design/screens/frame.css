@@ -21,7 +21,7 @@
 /* On a wide window the words keep their measure, and what stands behind them runs from edge to edge. */
 :is(.top, .app main) { --side: max(clamp(20px, 4cqw, 52px), (100cqw - 1520px) / 2); }
 .room { position: relative; container: app / inline-size; display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
-.top { position: relative; z-index: 3; grid-area: 1 / 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 20px; padding: 14px var(--side) 0; background: linear-gradient(var(--bg) 45%, color-mix(in srgb, var(--bg) 70%, transparent) 80%, transparent); }
+.top { position: relative; z-index: 3; grid-area: 1 / 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; align-self: start; gap: 2px 20px; padding: 14px var(--side) 0; background: linear-gradient(var(--bg) 45%, color-mix(in srgb, var(--bg) 70%, transparent) 80%, transparent); }
 .whose { white-space: nowrap; } .whose > * { overflow: hidden; text-overflow: ellipsis; }
 .whose { display: flex; align-items: center; gap: 4px 18px; }
 .app .whose strong { font: 400 21px/1.2 var(--display); white-space: nowrap; }

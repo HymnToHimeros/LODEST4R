@@ -141,8 +141,8 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     const reset = pack.resets.find((r) => r.id === c.reset);
     const left = reset ? nextReset(reset, offset, now) - now : Infinity;
     if (c.cooldownHours && done) {
-      timers.push({ name: c.name, left: `${d.backRead?.[c.id] ? "" : "about "}${duration(back - now)}`, share: 1 - (back - now) / (c.cooldownHours * HOUR) });
-      soon(back, `${c.name} ready again${d.backRead?.[c.id] ? "" : ", roughly"}`);
+      timers.push({ name: c.noun ?? c.name, left: `${d.backRead?.[c.id] ? "" : "about "}${duration(back - now)}`, share: 1 - (back - now) / (c.cooldownHours * HOUR) });
+      soon(back, `${c.noun ?? c.name} ready again${d.backRead?.[c.id] ? "" : ", roughly"}`);
     }
     const by = done < times && help?.does.includes(c.id) ? helper : undefined;
     if (done < times && left < DAY && !by) toDo++;
@@ -236,9 +236,8 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
   const wishlist = (): Partial<NonNullable<GameContent["pulls"]>> => {
     const first = pack.banners[0]!;
     const pay = first.pays[0]!;
-    const same = pack.banners.filter((b) => JSON.stringify(b.pays) === JSON.stringify(first.pays)).flatMap((b) => b.counters.filter((c) => c.featured).map((c) => ({ b, c, key: `${b.id}/${c.id}` })));
-    if (!same.length) return {};
-    const copies = (key: string) => d.wish?.[key] ?? (!d.wish && key === same[0]!.key ? 1 : 0);
+    const same = pack.banners.filter((b) => JSON.stringify(b.pays[0]) === JSON.stringify(first.pays[0])).flatMap((b) => b.counters.filter((c) => c.featured).map((c) => ({ b, c, key: `${b.id}/${c.id}` })));
+    const copies = (key: string) => d.wish?.[key] ?? (!d.wish && key === same[0]?.key ? 1 : 0);
     // Where so many pulls make it certain, that works once for each banner. Whoever has it already waits for the next one.
     const list: Wish[] = same.map(({ b, c, key }) => ({ counter: c, since: d.counters[key] ?? 0, sure: d.guaranteed[key] ?? false, copies: copies(key), ...(c.featured!.within && { run: d.guaranteed[runKey(b)] ? 0 : d.counters[runKey(b)] ?? 0 }) }));
     const wanted = list.some((w) => w.copies > 0);
@@ -257,14 +256,14 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     const half = pullsFor(curve, 0.5), most = pullsFor(curve, 0.9);
     const step = Math.max(1, Math.ceil((curve.length - 1) / 90));
     const day = (at: number) => new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
-    const WHAT = { version: "begins", half: "second half", stream: "is shown off" } as const;
+    const WHAT = { version: "begins", half: "second half", stream: "livestream" } as const;
     return {
-      wish: {
+      ...(same.length > 0 && { wish: {
         items: same.map(({ b, c, key }) => ({ id: key, name: b.name, prize: c.featured!.name, copies: copies(key), most: c.featured!.within ? 1 : (col?.maxRank ?? 6) + 1 })),
         curve: curve.length ? [...curve.filter((_, i) => i % step === 0), 1] : [], most: Math.max(0, curve.length - 1), now: { pulls: saved, chance: chance(saved) },
         ...(wanted && days > 0 && { later: { pulls: by(days, d.plan.extra), chance: chance(by(days, d.plan.extra)), day: day(Date.parse(d.plan.until)) } }),
         marks: wanted ? [{ name: "Even odds", pulls: half, more: wait(half) }, { name: "Nine in ten", pulls: most, more: wait(most) }, { name: "Certain", pulls: curve.length - 1, more: wait(curve.length - 1) }] : [],
-      },
+      } }),
       ...(pack.versions && { ahead: comingUp(pack.versions, now).map((m) => {
         const iso = new Date(m.at).toISOString().slice(0, 10);
         const n = daysUntil(iso, now);
@@ -277,7 +276,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
   };
   const read = (...parts: (keyof About)[]) => {
     const at = Math.max(0, ...parts.map((p) => d.aboutAt[p] ?? 0));
-    return at ? { read: now - at < 60_000 ? "Read just now." : `Read ${duration(now - at)} ago.` } : {};
+    return at ? { read: now - at < 60_000 ? "Updated just now." : `Updated ${duration(now - at)} ago.` } : {};
   };
   const wants = (who: string) => wantsOf(col!, d, who).stats;
   const choices = (who: string) => Object.keys(col!.stats).map((id) => ({ id, name: id, on: wants(who).includes(id) }));
@@ -533,7 +532,10 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
 
   const all = col ? people([d, pics], () => (d.about.owned ?? []).map(person).sort((a, b) => b.level - a.level || b.rarity - a.rarity || a.name.localeCompare(b.name))) : [];
   // Without a choice it is whoever was raised the most.
-  const front = d.cover === "none" ? undefined : all.find((p) => p.id === d.cover) ?? all.find((p) => p.art);
+  const nobody = col?.face ? pics?.person(col.face) : undefined;
+  const front = d.cover === "none" ? undefined : all.find((p) => p.id === d.cover) ?? all.find((p) => p.art)
+    // Before anybody is known, the pages aren't left empty.
+    ?? (nobody && { name: col!.face!, art: nobody.art, card: nobody.card, face: nobody.face, tone: nobody.element && col!.tones[nobody.element] });
 
   const versions = new Map<string, GameContent["leaks"][number]>();
   for (const l of visibleLeaks(state).filter((x) => x.packId === pack.id)) {
@@ -562,7 +564,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
       backlog: undone,
       planner: planner(),
       ...(col.bag && { bag: { ...bags([d.about, d.wants, d.typedPieces, pics], bag)!, ...read(d.about.bag ? "bag" : "owned") } }),
-      roster: { one: col.one, many: col.many, gear: col.gear, pieces: col.pieces, skills: col.skills, maxLevel: col.maxLevel, maxRank: col.maxRank, maxSkill: col.maxSkill ?? 10, rarities: col.rarities, people: all, ...form(), ...read("owned") },
+      roster: { one: col.one, many: col.many, rankName: col.rankName, gear: col.gear, pieces: col.pieces, skills: col.skills, maxLevel: col.maxLevel, maxRank: col.maxRank, maxSkill: col.maxSkill ?? 10, rarities: col.rarities, people: all, ...form(), ...read("owned") },
     }),
     ...ownPages(pack, d, server.id, offset, now, (id) => energies.find((e) => e.id === id)?.now ?? null, pics),
     ...(pack.notice && { notice: pack.notice }),

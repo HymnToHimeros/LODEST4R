@@ -76,7 +76,7 @@ function Sources({ game, title, parts, word }: { game: Game; title: string; part
 /** Everything that can be set, out of the way. */
 function Tune({ game, w, act }: { game: Game; w: WayView; act: Game["act"] }) {
   const { wish, saving: s, ahead } = game.content.pulls!;
-  const days = (ahead ?? []).filter((a) => a.what !== "is shown off").slice(0, 4);
+  const days = (ahead ?? []).filter((a) => a.what !== "livestream").slice(0, 4);
   return (
     <details class="by-hand" open={!w.day}>
       <summary>{w.day ? "Change the day, the odds and what comes in" : "Pick a day and what comes in"}</summary>

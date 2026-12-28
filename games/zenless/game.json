@@ -420,6 +420,8 @@
     "one": "Agent",
     "many": "Agents",
     "rank": "M",
+    "rankName": "Mindscape",
+    "face": "Miyabi",
     "maxRank": 6,
     "maxLevel": 60,
     "maxSkill": 12,
@@ -533,7 +535,7 @@
     },
     {
       "id": "zenless-redeem",
-      "name": "Redeem gift codes by itself",
+      "name": "Automatic gift codes",
       "short": "Every new gift code gets redeemed as soon as it is known. The rewards arrive in the game's mail.",
       "risk": "medium",
       "uses": "Your HoYoLAB sign-in cookies, a saved proof that you're signed in, including the one HoYoverse's gift website asks for. You sign in on HoYoLAB's own page inside LODEST4R, which never sees your password. It also turns on the list of gift codes.",
@@ -586,7 +588,7 @@
     },
     {
       "id": "zenless-bangboo",
-      "name": "List of Bangboo",
+      "name": "All Bangboo",
       "short": "Every Bangboo there is, so you see who is still missing. No login.",
       "pages": [
         "album"
@@ -679,7 +681,7 @@
               "from": "Counted by players"
             },
             {
-              "title": "Losing to somebody else",
+              "title": "Losing the 50/50",
               "text": "The featured Agent comes in 50% of cases, the featured W-Engine in 75%. After something else came, the next S-rank is certainly the featured one.",
               "sure": "estimated",
               "from": "From player guides that quote the publisher"
