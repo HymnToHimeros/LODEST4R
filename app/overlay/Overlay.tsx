@@ -31,8 +31,8 @@ export function Overlay({ store, mode, done, letThrough }: { store: Store; mode:
     return (
       <div class="overlay deck">
         <PictureLoader.Provider value={state.settings.pictures ? loadPicture : null}>
-          <Frame games={[game]} at={{ game: game.content.id, page }} go={(to) => go(to.page)} look={`solo ${look.class}`} style={look["data-style"]}>
-            <button type="button" class="close" onClick={done}>{mode.game ? "Back to the game" : "Close"}</button>
+          <Frame games={[game]} at={{ game: game.content.id, page }} go={(to) => go(to.page)} look={`solo ${look.class}`} style={look["data-style"]}
+            end={<button type="button" class="back-to-game" onClick={done}>{mode.game ? "Back to the game" : "Close"}</button>}>
             <GamePage key={game.account.id} game={game} page={page} go={go} />
           </Frame>
         </PictureLoader.Provider>
