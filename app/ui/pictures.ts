@@ -10,9 +10,11 @@ const inside = "__TAURI_INTERNALS__" in globalThis;
 const text = async (name: string, url: string, days: number) => (inside ? new TextDecoder().decode(await invoke<ArrayBuffer>("kept", { name, url, days })) : (await fetch(url)).text());
 
 const found = new Map<string, Pictures>();
-const asked = new Map<string, number>();
+/** When to ask again, and how long the wait after that one is. */
+const again = new Map<string, { at: number; wait: number }>();
 const waiting = new Set<() => void>();
-const RETRY = 5 * 60_000;
+// A website that didn't answer is asked again after a few seconds, then less and less often.
+const FIRST = 8_000, LONGEST = 5 * 60_000;
 
 const nothing = () => undefined;
 /** Just the small icons, for a view that shows no pictures of things. Nothing has to be looked up for them. */
@@ -31,13 +33,14 @@ export function usePictures(packIds: string[], on: boolean, small = false) {
     if (!on || small) return;
     const look = () => {
       for (const s of sources.filter((x) => ids.split(",").includes(x.packId) && !found.has(x.packId))) {
-        if (Date.now() - (asked.get(s.packId) ?? 0) < RETRY) continue;
-        asked.set(s.packId, Date.now());
+        const { at, wait } = again.get(s.packId) ?? { at: 0, wait: FIRST };
+        if (Date.now() < at) continue;
+        again.set(s.packId, { at: Date.now() + wait, wait: Math.min(LONGEST, wait * 2) });
         void s.load(text).then((p) => { found.set(s.packId, { ...p, signs: { ...s.signs, ...p.signs } }); waiting.forEach((f) => f()); }, () => { /* Offline, most likely. It is tried again. */ });
       }
     };
     look();
-    const t = setInterval(look, RETRY);
+    const t = setInterval(look, FIRST);
     return () => clearInterval(t);
   }, [ids, on, small]);
   return (packId: string) => (on ? found.get(packId) ?? plain.get(packId) : undefined);
@@ -61,7 +64,8 @@ export function loadPicture(url: string, width: number, height: number): Promise
     kept.set(key, have);
     return have;
   }
-  const job = invoke<ArrayBuffer>("picture", { url, width, height }).then((b) => URL.createObjectURL(new Blob([b], { type: "image/png" })));
+  const ask = () => invoke<ArrayBuffer>("picture", { url, width, height });
+  const job = ask().catch(() => new Promise((go) => setTimeout(go, 4000)).then(ask)).then((b) => URL.createObjectURL(new Blob([b], { type: "image/png" })));
   kept.set(key, job);
   job.catch(() => kept.delete(key));
   if (kept.size > MOST) {
