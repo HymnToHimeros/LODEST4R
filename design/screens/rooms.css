@@ -102,7 +102,7 @@
 
 /* ---- The world: one tall door for each place ---- */
 .gate { position: relative; isolation: isolate; margin: -124px calc(-1 * var(--side)) -70px !important; padding: 150px var(--side) 70px; min-height: var(--high); display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 40px; }
-.gate > .scene { z-index: -1; opacity: .4; mask: linear-gradient(#000 50%, transparent); } .app .gate h1 { font-size: 64px; }
+.gate > .scene { z-index: -1; opacity: .4; mask: linear-gradient(90deg, #0000 8%, #000 45%), linear-gradient(#000 50%, transparent); mask-composite: intersect; } .app .gate h1 { font-size: 64px; }
 .gates { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px; max-height: 560px; }
 .app .gates button { display: grid; grid-template-rows: 1fr auto auto; justify-items: start; gap: 10px; min-height: 340px; padding: 34px 32px; border: 1px solid var(--hair-2); border-radius: 18px; background: linear-gradient(200deg, color-mix(in srgb, color-mix(in oklab, var(--raise), var(--light) 55%) 82%, transparent), color-mix(in srgb, var(--field) 86%, transparent) 70%); color: var(--ink); text-align: start; white-space: normal; }
 .gates .icon { width: 84px; height: 84px; stroke-width: .7; color: var(--metal); } .app .gates strong { font: 400 32px/1.1 var(--display); } .gates small { font-size: 17px; line-height: 1.35; min-height: 2.7em; } @media (hover: hover) { .app .gates button:hover { filter: none; border-color: var(--metal); } }
