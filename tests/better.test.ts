@@ -145,7 +145,7 @@ describe("reminders", () => {
 describe("what the pages get", () => {
   it("puts a challenge in one place, with the real end if the account says it", () => {
     const c = show(fresh);
-    expect(c.challenges!.map((x) => x.id)).toEqual(["abyss", "theater"]);
+    expect(c.challenges!.map((x) => x.id)).toEqual(["abyss", "theater", "stygian"]);
     expect(c.lists.flatMap((l) => l.items).some((i) => i.id === "abyss")).toBe(false);
     const s = run(fresh, { do: "importAbout", accountId: id, about: { trials: [{ name: "Spiral Abyss: Some Moon", ends: T + 3 * HOUR, done: 30, of: 36, unit: "stars" }] } });
     expect(show(s).challenges![0]).toMatchObject({ id: "abyss", name: "Spiral Abyss", left: "3h 0m", done: 30 });

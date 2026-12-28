@@ -70,3 +70,5 @@
   .app .away-line { flex-wrap: wrap; margin-inline: 20px; } .away-line > strong { flex: 1 1 100%; order: 3; white-space: normal; } .away-line em { margin-inline-start: auto; } .app dialog.told { padding: 28px 22px; width: calc(100% - 20px); } .told-game li { flex-wrap: wrap; } .told-game li > p { flex: 1 1 60%; } .told-game li > .certain { width: auto; }
   .sources li { grid-template-columns: 78px minmax(0, 1fr) auto; gap: 12px; } .app .sources b { flex-direction: column; gap: 2px; font-size: 25px; } .way-to > header > .round { width: 84px; height: 84px; }
 }
+
+.helper > .report { margin-bottom: 70px; } .helper > .by-hand + .panels { margin-top: 54px; }

@@ -27,7 +27,7 @@ function Small({ game, at, of, now, name, note }: { game: Game; at: number; of?:
 
 /** The cards. Each one is only its contents, so whoever shows it decides where it goes. */
 export const FLOATS = {
-  stamina: ({ game }: { game: Game }) => <>{game.content.energies.map((e) => <Small key={e.id} game={game} at={(e.now ?? 0) / e.cap} of={e.id} now={e.now ?? "–"} name={e.short} note={e.now === null ? "Not known yet" : e.full ? <>Full in <b>{e.full}</b></> : e.now < e.cap ? "Not filling yet" : <b>Full</b>} />)}</>,
+  stamina: ({ game }: { game: Game }) => <>{game.content.energies.map((e) => <Small key={e.id} game={game} at={(e.now ?? 0) / e.cap} of={e.id} now={e.now ?? "–"} name={e.short} note={e.now === null ? "Type it in or connect it" : e.full ? <>Full in <b>{e.full}</b></> : e.now < e.cap ? "Not filling yet" : <b>Full</b>} />)}</>,
   resets: ({ game }: { game: Game }) => <><h2>Resets</h2><ul class="next">{game.content.timers.map((t) => <li key={t.name}><span>{t.name}</span><b>{t.left}</b></li>)}</ul></>,
   checklist: ({ game }: { game: Game }) => {
     const open = game.content.lists.flatMap((l) => l.items).filter((i) => (i.done ?? 0) < (i.times ?? 1));

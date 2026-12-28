@@ -9,7 +9,7 @@ const PICTURES = `https://${HOST}/public/images/assets/beyond/dynamicassets/game
 const wiki = (file: string) => `https://endfield.wiki.gg/wiki/Special:FilePath/${file}.png`;
 const SIGNS = {
   ...Object.fromEntries(Object.values(ELEMENTS).map((e) => [e, wiki(e)])),
-  sanity: wiki("Sanity_icon"), oroberyl: wiki("Oroberyl_icon"), "chartered-permit": wiki("Chartered_HH_Permit_icon"), "basic-permit": wiki("Basic_HH_Permit_icon"),
+  sanity: wiki("Sanity_icon"), oroberyl: wiki("Oroberyl_icon"), "chartered-permit": wiki("Chartered_HH_Permit_icon"), "basic-permit": wiki("Basic_HH_Permit_icon"), arsenal: wiki("Arsenal_Ticket_icon"),
 };
 const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 

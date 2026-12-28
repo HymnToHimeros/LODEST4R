@@ -136,7 +136,7 @@ None of this has met a real account. For each, good means it matches what you kn
 20. **Search.** Press Ctrl+K, type part of a character's name, press Enter. Good: that character opens.
 
 21. **Codes that redeem themselves.** Genshin, Star Rail or Zenless. Connections, "Redeem gift codes by itself", turn it on, accept the warning, sign in if a window asks. Wait two minutes, then open Today, Gift codes. Good: codes stand under "Used or over" with what became of each, and the gifts of the redeemed ones are in the game's mail. Not good: a message that the answer is unknown. Send us its words. It uses real codes, so one that is redeemed is gone for that account.
-22. **Account manager.** Type in what you have under Wishes, Saving. Then Today, Account manager: turn it on, pick a last day, tick dailies. Under "Done already this time?" turn on what this round had before. Look again after the next daily reset. Good: the savings are higher by what the dailies pay, marked as estimated, and "Counted by itself" says why.
+22. **Account manager.** Type in what you have under Wishes, Saving. Then press Account manager, at the top right of the game: turn it on, pick a last day, tick dailies. Under "Done already this time?" turn on what this round had before. Look again after the next daily reset. Good: the savings are higher by what the dailies pay, marked as estimated, and "Counted by itself" says why.
 23. **Pulls come off.** With pull history on, pull once in the game and wait until the history has it (up to an hour or more). Good: the savings are lower by that pull, with the ticket used first. Type in the real number at any time: it counts on from there.
 
 ## New for 1.5
@@ -144,7 +144,7 @@ None of this has met a real account. For each, good means it matches what you kn
 A. **Start here.** On the start page press the line "First ..." beside "The next day". Good: three things stand there with a reason, and "Done?" strikes one out without anything jumping. Press it again: it is open again.
 B. **While you were away.** Leave LODEST4R for more than three hours, then open it. Good: if something happened, one line above the posters says what. Press it, read, "Got it": the line is gone.
 C. **The way to somebody.** In a game's pulls choose Saving and pick a character. Good: it says whether you make it, and switching something off in the list changes the sum.
-D. **The report.** With an account manager on and a login or listening running for a few days, open Today, Account manager. Good: days they did are ticked, days nobody looked have a question mark. Open "The list to send them", press "Copy it" and paste it into a chat.
+D. **The report.** With an account manager on and a login or listening running for a few days, press "Account manager" at the top right of the game. Good: days they did are ticked, days nobody looked have a question mark. Open "The list to send them", press "Copy it" and paste it into a chat.
 
 ## Exploration map
 

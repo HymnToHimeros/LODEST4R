@@ -27,7 +27,7 @@ The numbers and names the app needs, as plain data. No code and no images. Looke
 | Stellar Jade in treasures | Estimated | Basic 5, Bountiful 20, Precious 30: wiki and guides agree. Warp Trotter at least 60: a HoYoLAB guide says 60, the wiki more |
 | Window title | | **Not confirmed** on a PC |
 
-Not in here: Anomaly Arbitration has no timer of its own, because it follows versions. HoYoLAB shows its end. Departure Warp has no counter either, because it can be done only once.
+Not in here: Anomaly Arbitration has no timer of its own, because it follows versions. HoYoLAB shows its end. It pays no Stellar Jade ([Icy Veins](https://www.icy-veins.com/honkai-star-rail/anomaly-arbitration), 28 December 2026), and the dates different guides give for it contradict each other, so it isn't guessed. Departure Warp has no counter either, because it can be done only once.
 
 `time` says how many minutes things usually take, for "I have 20 minutes". These are our own guesses, a rule of thumb, until the app has seen how long the person takes. "Monthly savings record" reads the game's own monthly page. Its address and fields come from genshin.py 1.7.32 and were never tried with a real login.
 

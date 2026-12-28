@@ -1,5 +1,5 @@
 import { openCodes } from "./codes";
-import { comesBack, gameDay, nextReset, staminaOf, withCaps } from "./calc";
+import { comesBack, gameDay, nextReset, notOpen, staminaOf, withCaps } from "./calc";
 import { helps } from "./flow";
 import { plainName } from "./names";
 import type { Account, AccountData, Chore, GamePack, Route } from "./types";
@@ -70,7 +70,7 @@ export function choresOf(pack: GamePack, account: Account, d: AccountData, pace:
       add({ id: c.id, what: "item", name: c.name, minutes, worth: 6, ends: now + DAY, why: "Ready again, and it stands still until then.", ...outside });
       continue;
     }
-    if (trial && reset.id === c.id && trial.done >= trial.of) continue;
+    if (trial && reset.id === c.id ? trial.done >= trial.of : notOpen(reset, offset, now)) continue;
     const ends = trial && reset.id === c.id ? trial.ends : nextReset(reset, offset, now);
     const long = reset.every === "month" || reset.every === "days";
     const share = trial && reset.id === c.id ? 1 - trial.done / trial.of : 1;

@@ -287,7 +287,7 @@
 .app .hall-text .enter { margin-top: 16px; }
 
 @media (max-height: 800px) { .wall { min-height: 560px; } .app .wall .day { padding-block: 16px 12px; } .app .day h1 { font-size: 28px; } .ahead { padding-block: 24px 10px; } .app .ahead > header { margin-bottom: 0; } .app .ahead > header h2 { font-size: 19px; } .world-text { padding-bottom: 16px; } .stage.lobby { --clock: clamp(200px, calc(var(--high) * .42), 340px); } .app .rundown button { min-height: 40px; padding: 5px 0; } .app .hall-text h1 { font-size: 40px; margin-bottom: 0; } }
-@container app (max-width: 1000px) { .worlds:is(.n5, .n6) .world-more { display: none; } .app .worlds .world-name { font-size: 19px; } .app .worlds .world-now b { font-size: 34px; } }
+@container app (max-width: 1000px) { .worlds:is(.n5, .n6) .world-more { min-height: 0; } .worlds:is(.n5, .n6) .world-more > :not(:last-child) { display: none; } .app .worlds .world-name { font-size: 19px; } .app .worlds .world-now b { font-size: 34px; } }
 @container app (max-width: 760px) {
   .wall { height: auto; } .wall .worlds { flex-direction: column; } .app .worlds .world:nth-child(n) { flex: none; height: 230px; }
   .world::after { inset: 0; background: linear-gradient(90deg, color-mix(in oklab, var(--bg), var(--light) 8%) 12%, transparent 72%); } .world-text { padding: 0 20px 20px; width: 62%; } .world-more { min-height: 0; } .app .worlds .world-now b { font-size: 46px; } .app .worlds .world-name { font-size: 24px; }
@@ -377,3 +377,10 @@
 .glimpse .art-at.framed > .art { mask: linear-gradient(transparent, #000 12%); }
 .app .foot { row-gap: 26px; }
 @container app (max-width: 1240px) { .app .stage > .change-art { width: 44px; min-height: 44px; padding: 0; justify-content: center; font-size: 0; gap: 0; border-radius: 50%; corner-shape: round; } }
+@container app (max-width: 1240px) and (min-width: 761px) { .stage.counter .art-at.framed > .art { --at-x: 82; mask: linear-gradient(90deg, transparent 52%, #0004 64%, #000 78%), linear-gradient(transparent 6%, #000 24% 76%, transparent 97%); } .app .counter .toggle { max-width: 300px; } }
+.stars.worded { font: 400 22px/1 var(--display); color: var(--r5-b); } .stars.worded.r4 { color: var(--r4-b); } .stars.worded.r3 { color: var(--r3-b); }
+/* On the light page gold needs an edge to be seen. */
+[data-style="porcelain"] .stars i { background: color-mix(in oklab, var(--r5-b), #4a2c00 42%); } [data-style="porcelain"] .stars.r4 i { background: color-mix(in oklab, var(--r4-b), #1a0038 35%); } [data-style="porcelain"] .stars.worded { color: color-mix(in oklab, var(--r5-b), #4a2c00 42%); }
+.finder[open] { max-height: min(72vh, calc(100vh - 14vh - 24px)); }
+/* Connections: what there is and whether it is on, in one view */
+.wires .connection { padding-block: 16px !important; min-height: 0; } .app .parts button { text-wrap: balance; }

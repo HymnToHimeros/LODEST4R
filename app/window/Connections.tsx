@@ -173,11 +173,10 @@ export function Connections(props: Props) {
   };
   return (
     <>
-      <Head title="Connections" side={`for ${account.name}`} />
-      <p class="lede">These fill LODEST4R in by themselves. Each one stays off until you turn it on, and typing things in always works.</p>
-      <Book id={`${pack.id}/connections`} label="Where it comes from" pages={groups.map((g) => ({ id: g.name, name: g.name, leaf: () => (
+      <Head title="Connections" side={`${pack.connections.filter((c) => isOn(state, account.id, c.id)).length} of ${pack.connections.length} on, for ${account.name}`} />
+      <Book id={`${pack.id}/connections`} label="Where it comes from" pages={groups.map((g) => ({ id: g.name, name: `${g.name}, ${g.of.filter((k) => isOn(state, account.id, k.def.id)).length} of ${g.of.length}`, leaf: () => (
         <section>
-          <h2>{g.name}</h2>
+          <h2 class="unseen">{g.name}</h2>
           {g.note && <p class="lede">{g.note}</p>}
           {g.name === ALONE && w.easy.length > 1 && <p class="together"><button type="button" onClick={w.together}>Turn on {w.easy.length} at once…</button></p>}
           <ul class="wires">{g.of.map(row)}</ul>

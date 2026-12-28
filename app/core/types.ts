@@ -42,6 +42,8 @@ export interface ResetDef {
   /** How many days a cycle lasts, and any day it began on, like 2026-12-25. Only for "days". */
   days?: number;
   from?: string;
+  /** How many days after the round began it can be played, for one that isn't open from the first day. */
+  opens?: number;
   /** For things that run on a clock of their own, whatever the server. */
   utcOffset?: number;
   /** False keeps it out of the reset panel. */
@@ -315,7 +317,7 @@ export interface StaminaEntry {
   source: "typed" | "imported";
 }
 
-export interface RewardDef { id: string; name: string; reset?: string; gives: Record<string, number>; sure: Certainty; income?: string }
+export interface RewardDef { id: string; name: string; reset?: string; gives: Record<string, number>; sure: Certainty; income?: string; /** How far one has to get for all of it, where a challenge goes on after that. */ paid?: number }
 
 /** Somebody else looks after the account from a moment until the end of a day, written like 2027-01-31. No day means until it is turned off. */
 export interface Help {

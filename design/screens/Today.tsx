@@ -2,7 +2,7 @@ import { useContext, useState } from "preact/hooks";
 import { ChangeArt } from "./ArtPicker";
 import { FirstAll, openTodos, todosOf, useDone } from "./First";
 import { ToolsHere } from "./Prints";
-import { Helper, Visits } from "./Helper";
+import { Visits } from "./Helper";
 import { Clock, Cover, Doors, Form, Panel, Scene, Sure, Ticks, TypeIn, type Door, type PageProps } from "./parts";
 import { Needs } from "./Planner";
 import type { Energy as EnergyData, Game, Item } from "./types";
@@ -108,7 +108,6 @@ export function Today({ game, go, offer }: PageProps) {
   const doors: Door[] = [
     { id: "now", name: "To do", note: today ? `${today} today, ${open.length} in all` : open.length ? `${open.length} open, none for today` : "All done", room: () => <Now game={game} go={go} /> },
     ...(c.codes ? [{ id: "codes", name: "Gift codes", note: c.codes.open.length ? `${c.codes.open.length} to use` : c.codes.used.length ? "All used" : "None yet", room: () => <Codes game={game} codes={c.codes!} go={go} /> }] : []),
-    ...(c.helper ? [{ id: "helper", name: "Account manager", note: !c.helper.on ? "Off" : c.helper.left ? `${c.helper.who || "On"}, ${c.helper.left} ${c.helper.left === "1" ? "day" : "days"} left` : c.helper.who || "On", room: () => <Helper game={game} helper={c.helper!} go={go} /> }] : []),
     ...((c.played && !c.helper) || c.others ? [{ id: "accounts", name: c.others ? "Accounts" : "Visits", note: c.others ? `${c.others.length + 1} in this game` : "When somebody played", room: () => (
       <div class="panels">
         {c.others && (
