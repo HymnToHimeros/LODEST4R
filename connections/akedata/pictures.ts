@@ -14,10 +14,11 @@ const SIGNS = {
 const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 
 export function find(growth: Growth, items: Items, say: (t?: Text) => string) {
-  const people = new Map<string, Look>();
+  const people = new Map<string, Look>(), everyone: string[] = [];
   for (const [id, c] of Object.entries(growth)) {
     const name = plain(say(c.name));
     if (!name || people.has(name)) continue;
+    everyone.push(say(c.name));
     const small = `${PICTURES}/charicon/icon_${id}.png`;
     people.set(name, { art: `${PICTURES}/characterportrait/${id}.png`, card: small, face: `${PICTURES}/charroundicon/icon_round_${id}.png`, skills: [], ranks: [], rarity: c.rarity, element: ELEMENTS[c.charTypeId] });
   }
@@ -28,7 +29,7 @@ export function find(growth: Growth, items: Items, say: (t?: Text) => string) {
   }
   const thing = (name: string) => all.get(plain(name));
   // Gear pieces are looked up by their own name. The set has no picture.
-  return { person: (name: string) => people.get(plain(name)), gear: thing, piece: (_: string, name: string) => thing(name), thing };
+  return { everyone, person: (name: string) => people.get(plain(name)), gear: thing, piece: (_: string, name: string) => thing(name), thing };
 }
 
 const source: PictureSource = {

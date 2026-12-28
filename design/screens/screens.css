@@ -1,6 +1,7 @@
 /* Every screen, in the order in which one builds on the other. */
 @import "./frame.css";
 @import "./pages.css";
+@import "./rooms.css";
 @import "./prints.css";
 @import "./over.css";
 @import "./settings.css";

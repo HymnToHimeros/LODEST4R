@@ -7,7 +7,7 @@ use image::{imageops::FilterType, ImageFormat};
 use crate::kept;
 
 const LARGEST: usize = 40_000_000;
-const LONGEST: u32 = 1600;
+const LONGEST: u32 = 2600;
 const FOLDER: &str = "own-pictures";
 
 /// Keeps a picture, made smaller if it is big, and gives the name it is kept under.
@@ -54,7 +54,7 @@ mod tests {
         let (a, b) = (keep(&d, png.get_ref()).unwrap(), keep(&d, png.get_ref()).unwrap());
         assert_ne!(a, b);
         let p = image::load_from_memory(&read(&d, &a).unwrap()).unwrap();
-        assert_eq!((p.width(), p.height()), (1600, 400));
+        assert_eq!((p.width(), p.height()), (2600, 650));
         forget(&d, &a).unwrap();
         forget(&d, &a).unwrap();
         assert!(read(&d, &a).is_err() && read(&d, &b).is_ok());

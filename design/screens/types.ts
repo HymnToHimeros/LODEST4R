@@ -1,4 +1,4 @@
-import type { ComponentType } from "preact";
+import type { ComponentChildren, ComponentType } from "preact";
 
 /** How one game looks. Nothing here says how a game works. */
 export interface Skin {
@@ -9,11 +9,21 @@ export interface Skin {
   /** Which part of the scene to keep in view when it is cropped, 0 to 100 from the left. */
   focus: number;
   Mark: ComponentType;
+  /** This game's own clock, drawn by hand. It fills up from 0 to 1, and what it holds stands in its middle. */
+  Dial: ComponentType<{ share: number; children?: ComponentChildren }>;
   /** A small sign for a group of characters, such as an element. */
   Sign?: ComponentType<{ of: string }>;
   /** The game's artwork shows people standing, head to foot, so the face is near the top. */
   standing?: true;
 }
+
+/** Where a picture stands in its place: which point of it, in percent, and how large. At 1 all of it is in sight. */
+export interface ArtAt { x: number; y: number; zoom: number }
+/** What the person chose to see somewhere: a character by name, a picture of their own, or nobody. `from` is the whole picture a cut-out came from. */
+export interface ArtChoice { who?: string; pic?: string; from?: string; at?: ArtAt; none?: boolean }
+export interface Cover { name: string; art?: string; card?: string; tone?: string; at?: ArtAt }
+/** The pages a character fills. */
+export type Place = "start" | "today" | "pulls";
 
 export interface Energy {
   id: string;
@@ -138,8 +148,11 @@ export interface BagView {
   /** Best first. */
   items: (PieceView & { set: string; who?: string; stars: number; left?: string; /** What it will probably reach. */ likely?: string; /** Whose set and stats it suits best. */ suits?: string; worth?: boolean; spare?: boolean })[];
   sets: string[];
-  weapons: { name: string; note: string; pic?: string }[];
-  things: { name: string; count: number; pic?: string }[];
+  /** `kind` is the group the game itself sorts it into, if anybody knows it. */
+  weapons: { name: string; note: string; pic?: string; kind?: string }[];
+  things: { name: string; count: number; pic?: string; kind?: string }[];
+  /** The groups of things that are there, in the order they stand in. */
+  kinds: string[];
   read?: string;
 }
 
@@ -161,6 +174,10 @@ export interface Person {
   /** An upright picture, if there is one. */
   card?: string;
   face?: string;
+  /** Where artwork of the person's own stands, and what it took the place of. */
+  artAt?: ArtAt;
+  gameArt?: string;
+  gameFace?: string;
   gear?: { name: string; note: string; stars?: number; pic?: string };
   skills: { name: string; level: number; pic?: string }[];
   /** One for each extra copy there can be. */
@@ -313,7 +330,15 @@ export interface GameContent {
   timers: { name: string; left: string; share: number }[];
   challenges?: Challenge[];
   /** Whoever is on the cover. */
-  cover?: { name: string; art?: string; card?: string; tone?: string };
+  cover?: Cover;
+  /** The same for each page, once the person's own choices are in. */
+  covers?: Record<Place, Cover | undefined>;
+  /** Kept under a page, "all", "icon", or a character's part. See `art.ts`. */
+  choices?: Record<string, ArtChoice>;
+  /** Pictures of the person's own, newest first. */
+  gallery?: string[];
+  /** Everybody the game has, owned or not. */
+  anyone?: { name: string; art?: string; card?: string; face?: string; tone?: string; artAt?: ArtAt; gameArt?: string; gameFace?: string }[];
   /** `title` names the page where the game's word for it isn't a word for one pull. */
   pulls?: { title?: string; one: string; many: string; banners: Banner[]; wish?: Wishlist; ahead?: Ahead[]; running?: { name: string; ends: string; prizes: { name: string; art?: string; card?: string; pic?: string }[] }[]; saving?: Saving };
   team?: {
@@ -387,8 +412,11 @@ export interface Actions {
   addNeed(name: string, count: number, days: string): void;
   gotNeed(id: string, count: number): void;
   setWish(banner: string, copies: number): void;
-  /** Nobody in particular if it is empty. */
-  setCover(person: string): void;
+  /** Chooses what is shown somewhere, or takes the choice back. */
+  setArt?(key: string, choice: ArtChoice | null): void;
+  /** Keeps a picture of the person's own among theirs, or lets it go everywhere. */
+  keepArt?(address: string): void;
+  dropArt?(address: string): void;
   setSaving(change: { until?: string; extra?: number }): void;
   setIncome(id: string, on: boolean): void;
   useAccount(id: string): void;

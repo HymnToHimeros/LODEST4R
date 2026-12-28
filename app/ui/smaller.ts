@@ -1,5 +1,5 @@
-/** The longest side a kept picture may have. Enough to read a layout by. */
-const LONGEST = 1600;
+/** The longest side a kept picture may have. Enough to read a layout by, and to fill a window. */
+const LONGEST = 2600;
 
 /** Makes a picture of the person's own small enough to keep, whatever kind it was. */
 export async function smaller(picture: Blob): Promise<Blob> {

@@ -1,4 +1,5 @@
 import { useState } from "preact/hooks";
+import { ChangeArt } from "./ArtPicker";
 import { Limb } from "./Orbit";
 import { Art, Cover, Glyph, Head, Line, Panel, Scene, Sure, Toggle, TypeIn, useKept, type PageProps } from "./parts";
 import { Leaks } from "./Leaks";
@@ -31,8 +32,9 @@ export function Pulls({ game, offer }: PageProps) {
       {view === "now" ? (
         <header class="stage draw" key={b.id}>
           <Scene game={game} />
-          {prize ? <Art game={game} of={prize} /> : <Cover game={game} />}
+          {prize && !game.content.choices?.pulls ? <Art game={game} of={prize} /> : <Cover game={game} place="pulls" />}
           <div class="stage-top">{top}</div>
+          <ChangeArt game={game} spot={{ place: "pulls" }} />
           <Limb share={b.since / b.hard} soft={b.soft === undefined ? undefined : b.soft / b.hard} />
           <Counter game={game} b={b} />
         </header>

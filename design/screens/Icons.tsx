@@ -17,6 +17,8 @@ const LINES: Record<string, string> = {
   connections: "M9.500 14.500l5-5M8 11l-2.500 2.500a3.800 3.800 0 0 0 5.400 5.400L13.500 16.500M10.500 7.500 13 5a3.800 3.800 0 0 1 5.400 5.400L16 13",
   back: "M14.500 5.500 8 12l6.500 6.500",
   on: "M9.500 5.500 16 12l-6.500 6.500",
+  picture: "M4 5h16v14H4zM4 16l5-5 4.500 4.500L16 13l4 4M15.500 7.500a1.300 1.300 0 1 0 0 2.600 1.300 1.300 0 0 0 0-2.600",
+  add: "M12 4v16M4 12h16",
   settings: "M3 7h10M17 7h4M15 4.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5M3 17h4M11 17h10M9 14.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5",
 };
 export const Icon = ({ of }: { of: string }) => <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={LINES[of] ?? LINES.pulls} /></svg>;

@@ -34,6 +34,6 @@ const people = new Map(Object.entries(WHO).map(([name, [id, rarity, element, job
 const source: PictureSource = {
   packId: "silver-palace",
   signs: SIGNS,
-  load: async (get) => ({ person: (name) => people.get(plainName(name)), gear: () => undefined, piece: () => undefined, thing: () => undefined, signs: await markOf(get, 6758292278) }),
+  load: async (get) => ({ everyone: Object.keys(WHO), person: (name) => people.get(plainName(name)), gear: () => undefined, piece: () => undefined, thing: () => undefined, signs: await markOf(get, 6758292278) }),
 };
 export default source;

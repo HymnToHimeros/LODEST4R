@@ -17,14 +17,17 @@ const SIGNS = {
 
 interface Lists {
   agents: Record<string, { en?: string; icon?: string; rank?: number; element?: number; type?: number }>;
-  engines: Record<string, { en?: string; icon?: string }>;
+  engines: Record<string, { en?: string; icon?: string; type?: number }>;
   sets: Record<string, { en?: { name?: string }; icon?: string }>;
-  items: Record<string, { name?: string; icon?: string }>;
+  items: Record<string, { name?: string; icon?: string; class?: number }>;
   bangboo?: Record<string, { en?: string; icon?: string }>;
 }
 
+/** The game sorts its items by number. These are the ones worth a folder of their own. */
+const KINDS: [name: string, classes: number[]][] = [["Agent levels", [12, 14]], ["Skill chips", [10]], ["W-Engine levels", [13, 16]], ["Bangboo", [8, 9, 17]], ["Money and tapes", [1, 2]], ["Gifts and boxes", [22, 51]], ["Coupons and keepsakes", [19, 20, 23]]];
+
 export function find({ agents, engines, sets, items, bangboo = {} }: Lists) {
-  const people = new Map<string, Look>();
+  const people = new Map<string, Look>(), everyone = new Set<string>();
   for (const [id, a] of Object.entries(agents)) {
     const art = file(a.icon), face = file(a.icon?.replace("IconRole", "IconRoleCircle"));
     if (!a.en || !art || !face) continue;
@@ -32,6 +35,7 @@ export function find({ agents, engines, sets, items, bangboo = {} }: Lists) {
     const look: Look = { art, face, skills: [], ranks: [], rarity: (a.rank ?? 3) + 1, element: ELEMENTS[a.element ?? 0], kind: SPECIALTIES[a.type ?? 0] };
     people.set(id, look);
     people.set(plain(a.en), look);
+    everyone.add(a.en);
   }
   const byName = (list: { name?: string; icon?: string }[]) => {
     const all = new Map<string, string>();
@@ -39,7 +43,13 @@ export function find({ agents, engines, sets, items, bangboo = {} }: Lists) {
     return (name: string) => all.get(plain(name));
   };
   const set = byName(Object.values(sets).map((s) => ({ name: s.en?.name, icon: s.icon })));
+  const sorted = new Map(Object.values(items).map((i) => [plain(i.name ?? ""), KINDS.find(([, classes]) => classes.includes(i.class ?? 0))?.[0]]));
+  const shape = new Map(Object.values(engines).map((e) => [plain(e.en ?? ""), SPECIALTIES[e.type ?? 0]]));
   return {
+    everyone: [...everyone],
+    kinds: KINDS.map(([name]) => name),
+    kind: (name: string) => sorted.get(plain(name)),
+    gearKind: (name: string) => shape.get(plain(name)),
     person: (name: string, id = "") => people.get(id.match(/^(?:name-)?(\d{4})$/)?.[1] ?? "") ?? people.get(plain(name)),
     gear: byName(Object.values(engines).map((e) => ({ name: e.en, icon: e.icon }))),
     // All six discs of a set share one picture.

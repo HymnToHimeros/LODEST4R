@@ -1,3 +1,7 @@
 /* Graphite, and one hot orange. The house mixes the rest of the colours from these. */
 .skin-zenless { --light: #8a5a45; }
 .own.skin-zenless, .own .skin-zenless { --metal: #ff9b6b; --metal-a: #ffc4a3; --metal-b: #ee6d34; }
+.dial.meter .plate { fill: color-mix(in srgb, var(--field) 70%, transparent); stroke: var(--hair); }
+.dial.meter .bars path { stroke: var(--hair-2); stroke-width: 5.5; opacity: .5; }
+.dial.meter .bars .on { stroke: color-mix(in oklab, var(--metal-b), var(--metal-a) calc(var(--i) * 2.500%)); opacity: 1; }
+.dial.meter .needle { fill: var(--ink); transform: rotate(calc(-132deg + var(--at) * 264deg)); }

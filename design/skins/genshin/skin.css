@@ -1,3 +1,7 @@
 /* A slim compass star, teal night and old gold. The house mixes the rest of the colours from these. */
 .skin-genshin { --light: #2a8f93; }
 .own.skin-genshin, .own .skin-genshin { --metal: #ecc98d; --metal-a: #fae9c4; --metal-b: #c99a55; }
+.dial.astrolabe .fine { fill: none; stroke: var(--hair-2); stroke-width: .8; opacity: .7; }
+.dial.astrolabe .arc { stroke: var(--metal); stroke-width: 2; stroke-dasharray: var(--at) 1; transform: rotate(-90deg); }
+.dial.astrolabe .inner { transform: rotate(calc(var(--at) * 360deg)); opacity: .55; }
+.dial.astrolabe .dot { fill: var(--metal); }
