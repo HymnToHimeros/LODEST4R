@@ -26,7 +26,7 @@ export function pagesOf({ content: c, map }: Pick<Game, "content" | "map">): { i
     ...(c.pulls ? [{ id: "pulls", name: c.pulls.title ?? c.pulls.many }] : []),
     ...(c.planner ? [{ id: "planner", name: "Planner" }] : []),
     ...(["album", "workshop", "works", "guide", "town", "records"] as const).flatMap((id) => (c[id] ? [{ id, name: c[id].name }] : [])),
-    ...(map || (c.backlog && !c.backlog.noAreas) ? [{ id: "explore", name: "Explore" }] : []),
+    ...(map || c.backlog ? [{ id: "explore", name: "Explore" }] : []),
     ...(c.bag ? [{ id: "bag", name: c.bag.name }] : []),
   ];
 }

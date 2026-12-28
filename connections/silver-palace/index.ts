@@ -1,3 +1,4 @@
+import { lab } from "./lab";
 import type { Connection } from "../../app/core/connection";
 import type { PullRecord } from "../../app/core/types";
 
@@ -40,4 +41,4 @@ const file: Connection = {
     return { pulls: Object.fromEntries(found.map(([id, rows]) => [BANNERS[id]!, readRows(rows, offset, id === "2001" || id === "3001")])) };
   },
 };
-export default [file];
+export default [file, ...lab];

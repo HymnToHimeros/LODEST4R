@@ -68,7 +68,7 @@ Reuse the HoYoLAB connection. Own rules, team logic and gear logic.
 - **What goals need** (`connections/star-rail/needs.ts`): HoYoLAB has no such calculator for Star Rail. Prices come from Nanoka, only from the version it marks as live. Not counted: experience items, small stat traces and bonus abilities. Someone standing exactly at a level where an ascension is due counts as not ascended. HoYoLAB's trace levels may include the extra levels from Eidolons, so a little too little can be shown for them.
 - **Public profile:** tried against 17 real public profiles with 66 characters, every name and stat was recognised.
 - **File from another tool:** version 4 of the format Reliquary Archiver and HSR Scanner share. Written from their source code, not yet tried with a real file. It also fills Stellar Jade and passes, and asks first if those were typed in.
-- **Not built:** listening to the game's traffic from within LODEST4R. Reliquary Archiver does it, and its file can be read.
+- Listening to the game's traffic was added in 1.0. See step 6.
 
 Zenless (built 28 December 2026, not tried with a real account): facts, sources and decisions are in `games/zenless/README.md`.
 
@@ -105,6 +105,16 @@ What the core learned, without knowing any of these games:
 
 - **A login that is typed in** (`login.typed`), for a company with no sign-in page of its own. What is typed goes into one question and is then forgotten. `keep` names the parts of an answer that belong to the login: the Windows side locks them away and takes them out before any window sees the answer. `form` and `seal` send a filled-in form with the sum some servers want. Only Wuthering Waves' live Waveplates use it. They are off by default with the highest risk shown, and typing the number in stays the normal way.
 
+### Step 6: every game gets what Genshin has (built 28 December 2026, for 1.0)
+None of it has met a real account or a running game.
+
+- **Listening to the game** (off by default, highest risk): now also Star Rail and Zenless. Not possible for Wuthering Waves, Endfield and Silver Palace: their traffic is locked with keys no open project publishes, and the known way to get them reads the game's memory, which LODEST4R never does.
+- **When somebody played** (`app/core/plays.ts`): signs are stamina that was spent, new pulls, finished tasks and numbers that only grow while playing (`About.marks`). Whether the game ran on this computer tells one's own play from somebody else's. Endfield's sign-in time comes from SKPORT and is exact (`Reading.played`). Everything else is estimated.
+- **Gift codes** (`codes` in the game file, `About.codes`): public lists or typed in. Never used up automatically.
+- **Events from the games' own notice boards** for Wuthering Waves and Endfield. `guess` marks an end that was worked out from the version calendar.
+- **Exploration without percentages:** the map keeps which region an area belongs to (`MapMarks.within`), so marks alone can say how far a region is. `collection.finds` now also covers Star Rail, Wuthering Waves and Endfield.
+- **Not built, and why:** Silver Palace's pull history straight from its link, because the link seems to work only once and the game's own page uses it up. "Follow my map" and "Mark what I open" outside Genshin, because no real pictures of the other games' maps were there to try them on. Endfield's whole inventory, because SKPORT lists it without names or levels.
+
 ### 3.6 Feature declarations
 - A pack lists each feature as supported, manual only, or absent. The app shows only supported and manual ones.
 - The core must not assume HoYoLAB, one stamina type, a fixed refill rate, one daily reset, a 50/50 rule, one pity counter or one pull currency. Packs define all of these, including several counters at once: Endfield's limited character banners count to 80 and to 120, and the free ten-pull counts toward neither. A pack can also define several stamina pools: Silver Palace has two, Vitality and Free Time.
@@ -115,7 +125,7 @@ What the core learned, without knowing any of these games:
 | Notes and stamina: Genshin, Star Rail, Zenless | Present in genshin.py source |
 | Daily reward and pull history: same three | Present in genshin.py source |
 | Exploration | Genshin: percent per area. Star Rail: total chest count seen. Zenless: a percent per area (`area_collections`), described only by projects for the Chinese site |
-| Traffic import | Genshin: Irminsul. Star Rail: Astral Relay, using Reliquary Archiver. Zenless: one open tool, whose author says it breaks with every version, so not built |
+| Traffic import | Genshin: Irminsul. Star Rail: Astral Relay, using Reliquary Archiver. Zenless: Hollow Archive with the lists of zzz_packet_capture. All three built. Wuthering Waves, Endfield, Silver Palace: impossible without the game's memory |
 | Wuthering Waves pulls | Several open trackers use the in-game history link; one reports six months of history |
 | Wuthering Waves stamina | One project (Valdi1111/WebsiteValdi) reads it through the launcher login. Its documentation says the email and password are used once and only a login token is kept; Google, Apple, Steam and PlayStation-only logins are not covered. Data comes from the last server save, so it can lag. Optional risky connection under section 6; manual entry stays |
 | Endfield sign-in | Several open tools through SKPORT, its companion site |
@@ -208,8 +218,9 @@ What the core learned, without knowing any of these games:
 - **Public profile (built 0.4.0):** `connections/enka` asks Enka.Network for the characters on display, by UID, without a login. Names come from that project's public lists. It was tried with a real public profile. It adds to what is there and removes nobody.
 - **File from another tool (built 0.4.0):** `connections/good` reads GOOD files, the format Genshin Optimizer, Irminsul and the scanners share.
 - **Traffic import (built 0.4.0, NOT yet tried against the real game):** off by default, highest risk. `connections/traffic/listener` is a program of its own, so LODEST4R itself never has administrator rights. Without them it fetches the word list and keys. With them, after Windows asks each time, it copies packets on the game's two ports with Windows' packet monitor. It only listens: it changes and sends nothing and never touches the game. It talks to LODEST4R over a line on this computer, guarded by a one-time word, and ends when it has everything or LODEST4R closes. It must be started before the game logs in, and can stop working after a game update until the keys are renewed. The method was learned from Irminsul (MIT).
+- **Traffic for Star Rail and Zenless (built for 1.0, NOT tried against the real games):** each game has a listener of its own, with everything common in `connections/traffic/shared`. Star Rail reads one version of the game (4.8 now): after a game update `reliquary` in `connections/star-rail/listener/Cargo.toml` and `READS` in its `main.rs` must be renewed. Zenless fetches what changes. All three now say when a login was missed, when a packet got lost, and when the game is too new. Checked here: they build, their word lists are fetched and read, and made-up accounts come out right. **Not possible:** Wuthering Waves, Endfield and Silver Palace lock their traffic with keys that open projects don't publish. The known ways to get them read the game's memory.
 - **Artifact score (rule of thumb):** each extra stat divided by its largest possible single roll, added up for the wanted stats, compared with the best piece possible at that level. The person picks the wanted stats per character. The main stat isn't judged. Which stats suit which character belongs to the logic core.
-- **Probably playing (a guess):** if imported stamina drops by more than one point below where it should be, somebody spent some between the two readings.
+- **Probably playing (a guess, in every game with any live source since 1.0):** nobody publishes whether an account is online. But between two readings some numbers only move when somebody plays: stamina spent, daily and weekly things moving on, expeditions sent out again, levels, skills, exploration, challenges, events, and pulls, where the game itself says when. `app/core/plays.ts` joins them into sittings. It says "not on this computer" only if LODEST4R ran the whole time and that game's window was never in front. Things LODEST4R does itself (check-in) and files read in don't count. Playing without touching any of these leaves no trace. An optional reminder tells when somebody plays elsewhere.
 - **Characters, exploration, events, endgame (built 0.3.0, not yet tried with a real account):** one connection, every hour, into `data[account].about` as separate parts (`owned`, `areas`, `events`, `trials`, `running`, each with a time in `aboutAt`). Other features read those parts and never the connection. Anything typed in by hand carries `typed` and is kept. HoYoLAB lists only the weapon and artifacts a character is wearing. It gives two star numbers for the Abyss without saying which is yours, so the smaller one is shown.
 
 ## 14. App link (connecting **Decided**, built 0.4.0)

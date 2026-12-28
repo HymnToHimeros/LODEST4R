@@ -52,11 +52,11 @@ export function Guide({ game, offer }: PageProps) {
   return (
     <>
       <Head title={g.name}>
-        <input type="search" class="guide-find" aria-label="Search the guide" placeholder="Search, such as belt or power" value={find} onInput={(e) => setFind(e.currentTarget.value)} />
+        <input type="search" class="guide-find" aria-label="Search the guide" placeholder="Search the guide" value={find} onInput={(e) => setFind(e.currentTarget.value)} />
         {!plain(find) && <div class="chips" role="group" aria-label="Topic">{g.topics.map((t) => <button key={t.id} type="button" aria-pressed={t === at} onClick={() => show(t.id)}>{t.name}</button>)}</div>}
       </Head>
       {offer}
-      {plain(find) ? <><p class="note" role="status">{hits.length ? `${hits.length} found` : "Nothing in here says that. The guides below may know more."}</p><Notes list={hits} drop={drop} /></> : <Notes key={at.id} list={at.notes} drop={drop} />}
+      {plain(find) ? <><p class="note" role="status">{hits.length ? `${hits.length} found` : "Nothing here about that. The guides below may know more."}</p><Notes list={hits} drop={drop} /></> : <Notes key={at.id} list={at.notes} drop={drop} />}
       <section>
         <h2>Good guides by others</h2>
         <ul class="rows">{g.links.map((l) => <li key={l.url}><span>{l.name}<small>{l.note} By {l.by}.</small></span>{openPage && <button type="button" class="quiet small" onClick={() => openPage(l.url)}>Open</button>}</li>)}</ul>

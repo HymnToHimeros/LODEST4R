@@ -108,6 +108,17 @@ None of this has met a real account. For each, good means it matches what you kn
 - **Better ones in your bag.** Needs the bag, through a file or the traffic import. Good: the pieces it offers are in the game, and nobody wears them.
 - **The cover.** Open a character, "Put on the cover". Good: they stand on Today and on All games.
 
+## New for 1.0
+
+1. **One step.** Open a game nothing is switched on for. On Today press "Show me", then "Turn them all on". Good: after a minute codes, events and banners stand on Today, and it never asked for a login.
+2. **Gift codes.** Press Copy beside a code and paste it into the game. Good: the game takes it or says it is used up. Press "Used it": it moves to the used ones.
+3. **Before a break.** On All games choose 8 h. Good: it names only games whose stamina would run over in that time.
+4. **Whole account from the game, Star Rail and Zenless.** Close the game, turn it on under Connections, press Listen, say yes to Windows, start the game and enter it. Good: the Bag fills and the listening stops by itself. The least certain part here.
+5. **When somebody played.** Leave LODEST4R open with live stamina on, and have somebody play the account elsewhere. Good: within the hour Today says so, with "Not on this computer".
+6. **Endfield's last sign-in.** With "Operators, areas and trials" on, compare the time on Today with when you last played.
+7. **Wuthering Waves files.** Only if you use wavescan or WuWa Inventory Kamera: choose its file under Connections. Good: the Bag fills with the right names.
+8. **Exploration by marks.** In Star Rail, Explore, mark five treasures as found and open "Areas". Good: that world has a percentage and says what is left.
+
 ## Exploration map
 
 Have Genshin open in borderless window mode. The build on GitHub tries the shortcut, the mouse, following and marking over a picture that stands in for the game. The real game is up to you.

@@ -9,6 +9,7 @@ import { act, newState } from "../app/core/state";
 import type { GamePack } from "../app/core/types";
 import { Connector } from "../app/ui/connections";
 import { contentOf } from "../app/ui/content";
+import codes from "../connections/codes";
 import enka, { readShown } from "../connections/enka";
 import good from "../connections/good";
 import modules from "../connections/hoyolab";
@@ -36,7 +37,7 @@ function wishes(url: string) {
   })) } };
 }
 
-const all = [...modules, ...enka, ...good, ...traffic];
+const all = [...modules, ...enka, ...good, ...traffic, ...codes];
 const helper: { state: string; text: string; data: unknown }[] = [];
 
 /** A pretend Windows side and a pretend HoYoLAB. Every answer here is made up. */
@@ -256,7 +257,7 @@ describe("HoYoLAB", () => {
     await connector.run(pack, account, "hoyolab-wishes");
     const log = () => asked.filter((a) => a.url.includes("getGachaLog"));
     expect(new URL(log()[0]!.url).searchParams.get("authkey")).toBe("made+up");
-    expect(log()).toHaveLength(5); // Three pages, and one empty look at each of the other two banners.
+    expect(log()).toHaveLength(6); // Three pages, and one empty look at each of the other three banners.
     expect(data().pulls.character).toHaveLength(45);
     expect(data().pulls.character![0]).toEqual(["1001", Date.UTC(2026, 11, 20, 11), "Filler", 3]);
     expect(data().counters["character/five"]).toBe(15);
@@ -267,7 +268,7 @@ describe("HoYoLAB", () => {
     made = 48;
     asked.length = 0;
     await connector.run(pack, account, "hoyolab-wishes");
-    expect(log()).toHaveLength(3);
+    expect(log()).toHaveLength(4);
     expect(data().pulls.character).toHaveLength(48);
     expect(data().counters["character/five"]).toBe(18);
   });
@@ -373,6 +374,11 @@ describe("files, the listener and public profiles", () => {
     expect(await connector.listen(pack, account, "traffic", (t) => told.push(t))).toBe(true);
     expect(told).toHaveLength(2);
     expect(data().about.bag!.pieces).toHaveLength(2);
+    // What the listener itself has to say wins over the usual words.
+    helper.push({ state: "listening", text: "The login was missed.", data: null });
+    await connector.listen(pack, account, "traffic", (t) => told.push(t));
+    expect(told.at(-1)).toBe("The login was missed.");
+    log.length = 2;
     helper.push({ state: "failed", text: "No.", data: null });
     await expect(connector.listen(pack, account, "traffic", () => {})).rejects.toThrow("No.");
     expect(await connector.listen(pack, account, "traffic", () => {})).toBe(false);

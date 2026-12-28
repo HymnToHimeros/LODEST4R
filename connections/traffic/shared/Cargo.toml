@@ -1,0 +1,15 @@
+[package]
+name = "lodest4r-ear"
+version = "0.1.0"
+edition = "2024"
+description = "What every listener of LODEST4R has in common: Windows' packet monitor, the line to the app, and saying what goes wrong"
+
+[workspace]
+
+[dependencies]
+anyhow = "1"
+reqwest = { version = "0.12", features = ["blocking", "gzip"] }
+serde_json = "1"
+
+[target.'cfg(windows)'.dependencies]
+pktmon = "0.6.2"

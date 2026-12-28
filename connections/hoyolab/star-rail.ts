@@ -1,7 +1,7 @@
 import type { Connection, Reading } from "../../app/core/connection";
 import type { About, Owned, Piece } from "../../app/core/types";
 import { LIST_HOST, nameOf, pathNumber, setNames, skillsOf, slotOf } from "../star-rail/words";
-import { checkInFor, get, historyFor, loginFor, mine, NOTES_OFF, stamped, switchNotesOn, trouble, type Site } from "./site";
+import { checkInFor, get, historyFor, loginFor, maybe, mine, readMarks, NOTES_OFF, stamped, switchNotesOn, trouble, type Site } from "./site";
 
 // What HoYoLAB knows about Honkai: Star Rail, turned into the names used in games/star-rail.
 // Addresses and shapes follow genshin.py 1.7.32 (MIT) and what HoYoLAB's own record page reads, both looked at on 28 December 2026.
@@ -34,6 +34,8 @@ export interface Notes {
   /** Echo of War rewards still left this week. */
   weekly_cocoon_cnt: number;
   weekly_cocoon_limit: number;
+  /** The Assignments that are out, with the seconds each still takes. */
+  expeditions?: { remaining_time: number | string }[];
 }
 
 export function readNotes(n: Notes, secondsPerPoint: number, now: number): Reading {
@@ -47,7 +49,10 @@ export function readNotes(n: Notes, secondsPerPoint: number, now: number): Readi
     { itemId: "points", count: n.period_max_score ? reached(n.period_score, n.period_max_score) : reached(n.current_rogue_score, n.max_rogue_score) },
     { itemId: "synchronicity", count: reached(n.rogue_tourn_weekly_cur, n.rogue_tourn_weekly_max) },
   ].filter((d) => d.count > 0);
+  // They are worth collecting once the last one is back.
+  const trips = (n.expeditions ?? []).map((e) => Number(e.remaining_time)).filter(Number.isFinite);
   return {
+    ...(trips.length > 0 && { back: [{ itemId: "assignments", at: now + Math.max(...trips) * 1000 }] }),
     stamina: [
       { staminaId: "power", value: n.current_stamina, at },
       ...(typeof n.current_reserve_stamina === "number" ? [{ staminaId: "reserve", value: n.current_reserve_stamina, at: now }] : []),
@@ -156,11 +161,14 @@ const collection: Connection = {
     const look = <T,>(what: string, more = {}) => get<T>(ask, { method: "GET", url: `${RECORD}/${what}?${new URLSearchParams({ server: role.region, role_id: role.game_uid, ...more })}`, headers: stamped() });
     // The address really is spelled like this.
     const calendar = (await look<Calendar>("get_act_calender")).data;
+    await pause(400);
+    const stats = (await maybe(look<{ stats?: Record<string, unknown> }>("index")))?.stats;
+    const marks = stats && readMarks(stats, { "played on another day": /^active_days$/, "opened a chest": /^chest_num$/, "earned an achievement": /^achievement_num$/ });
     const { about, done } = calendar ? readCalendar(calendar, Date.now()) : { about: {} as About, done: [] };
     await pause(400);
     const avatars = (await look<Avatars>("avatar/info", { need_wiki: "true" })).data;
     const sets = await setNames(async <T,>(url: string) => JSON.parse(await ask({ method: "GET", url, headers: {} })) as T);
-    return { about: { ...about, ...(avatars?.avatar_list && { owned: readAvatars(avatars, sets) }) }, done, ...moved };
+    return { about: { ...about, ...(marks && { marks }), ...(avatars?.avatar_list && { owned: readAvatars(avatars, sets) }) }, done, ...moved };
   },
 };
 

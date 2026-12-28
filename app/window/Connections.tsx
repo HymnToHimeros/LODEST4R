@@ -14,12 +14,14 @@ function useWires({ store, state, connector, host, pack, account }: Props) {
   const [warning, warn] = useState<ConnectionDef | null>(null);
   const [heard, hear] = useState("");
   const [typing, type] = useState<ConnectionDef | null>(null);
+  const [many, ask] = useState(false);
+  const easy = connector.easy(pack, account);
   const start = (def: ConnectionDef, values?: Record<string, string>) =>
     trying(`${def.name} stayed off.`, connector.turnOn(pack, account, def.id, values).then(() => (connector.kind(def.id).asks ? read(def) : undefined)));
   const trying = (what: string, job: Promise<unknown>) => job.catch((e: Error) => store.say(`${what} ${e.message}`));
   const read = (def: ConnectionDef) => trying(`${def.name} couldn't update.`, connector.run(pack, account, def.id).then(() => store.say(`${def.name} is up to date.`)));
   return {
-    warn, heard, read, type,
+    warn, heard, read, type, easy, together: () => ask(true),
     turnOff: (def: ConnectionDef) => trying(`${def.name} is still on.`, connector.turnOff(pack, account, def.id)),
     openSite: (def: ConnectionDef, site: string) => trying(`${site} didn't open.`, connector.openSite(pack, account, def.id)),
     readFile: (def: ConnectionDef, text: string) => trying("Nothing was read.", connector.readFile(pack, account, def.id, text).then(() => store.say("The file was read."))),
@@ -28,7 +30,26 @@ function useWires({ store, state, connector, host, pack, account }: Props) {
       hear("Getting ready.");
       void trying(`${def.name} couldn't listen.`, connector.listen(pack, account, def.id, hear).then((got) => { if (got) store.say(`${def.name} is up to date.`); })).finally(() => hear(""));
     },
-    dialog: warning && (
+    dialog: many && (
+      <Dialog title={`Turn on ${easy.length} at once`} onClose={() => ask(false)}>
+        <p class="risk low">Low risk</p>
+        <p>These only look things up on public websites. None of them needs a login or touches the game. Each website sees that somebody asked, and your UID where it is needed.</p>
+        <dl>{easy.map((d) => [<dt key={d.id}>{d.name}</dt>, <dd key={`${d.id} what`}>{d.short ?? d.gives} <small>{d.sentTo}</small></dd>])}</dl>
+        <p>Each one keeps its own switch, so you can turn any of them off again.</p>
+        <div class="buttons">
+          <button type="button" class="quiet" autofocus onClick={() => ask(false)}>Leave them off</button>
+          <button type="button" onClick={() => {
+            ask(false);
+            store.say("Fetching. This can take a minute.");
+            void (async () => {
+              const failed: string[] = [];
+              for (const def of easy) await connector.turnOn(pack, account, def.id).then(() => connector.run(pack, account, def.id)).catch(() => failed.push(def.name));
+              store.say(failed.length ? `${failed.join(", ")} couldn't update yet and will be tried again. The rest is up to date.` : "Everything is up to date.");
+            })();
+          }}>Turn them all on</button>
+        </div>
+      </Dialog>
+    ) || warning && (
       <Dialog title={`Before you turn on ${warning.name}`} onClose={() => warn(null)}>
         <p class={`risk ${warning.risk}`}>{{ low: "Low risk", medium: "Some risk", high: "High risk" }[warning.risk]}</p>
         <dl>
@@ -70,6 +91,8 @@ function useWires({ store, state, connector, host, pack, account }: Props) {
   };
 }
 
+const ALONE = "Without signing in";
+
 /** Everything that can fill this account by itself, grouped by where it comes from. */
 export function Connections(props: Props) {
   const { state, connector, pack, account } = props;
@@ -78,7 +101,7 @@ export function Connections(props: Props) {
   const sites = [...new Set(kinds.flatMap((k) => k.kind.site ?? []))];
   const groups = [
     ...sites.map((site) => ({ name: `With your ${site} account`, note: kinds.some((k) => k.kind.site === site && k.kind.typed) ? "You type your login in once. Only what comes back for it is kept, encrypted on this computer." : "You sign in once, on their own page. After that each of these has its own switch.", of: kinds.filter((k) => k.kind.site === site) })),
-    { name: "Without signing in", note: "", of: kinds.filter((k) => !k.kind.site && !k.kind.helper) },
+    { name: ALONE, note: "", of: kinds.filter((k) => !k.kind.site && !k.kind.helper) },
     { name: "From the running game", note: "", of: kinds.filter((k) => k.kind.helper) },
     // Typing a password in is the last resort, so it stands last.
   ].filter((g) => g.of.length).sort((a, b) => Number(a.of.some((k) => k.kind.typed)) - Number(b.of.some((k) => k.kind.typed)));
@@ -136,7 +159,7 @@ export function Connections(props: Props) {
     <>
       <Head title="Connections" side={`for ${account.name}`} />
       <p class="lede">These fill LODEST4R in by themselves. Each one stays off until you turn it on, and typing things in always works.</p>
-      {groups.map((g) => <section class="part" key={g.name}><h2>{g.name}</h2>{g.note && <p class="note">{g.note}</p>}<ul class="wires">{g.of.map(row)}</ul></section>)}
+      {groups.map((g) => <section class="part" key={g.name}><h2>{g.name}</h2>{g.note && <p class="note">{g.note}</p>}{g.name === ALONE && w.easy.length > 1 && <p class="together"><button type="button" onClick={w.together}>Turn on {w.easy.length} at once…</button></p>}<ul class="wires">{g.of.map(row)}</ul></section>)}
       {!groups.length && <p class="note">This game has none yet.</p>}
       {w.dialog}
     </>
@@ -151,6 +174,14 @@ export function Offer({ page, all, ...props }: Props & { page: string; all: () =
   const busy = fits.find((c) => props.connector.trouble.has(`${props.account.id}/${c.id}`) && isOn(props.state, props.account.id, c.id));
   const none = !fits.some((c) => isOn(props.state, props.account.id, c.id));
   if (busy) return <aside class="offer"><p><strong>{busy.name} stopped.</strong> {props.connector.trouble.get(`${props.account.id}/${busy.id}`)!.text}</p><button type="button" onClick={all}>See Connections</button></aside>;
+  // The very first visit: one step that fills in most of a game.
+  if (page === "today" && !gone && w.easy.length > 1 && !props.pack.connections.some((c) => isOn(props.state, props.account.id, c.id))) return (
+    <aside class="offer">
+      <p><strong>Start {props.pack.shortName ?? props.pack.name} off in one step.</strong> {w.easy.length} things can fill in by themselves, without a login. The rest is under Connections, or typed in.</p>
+      <div class="buttons"><button type="button" onClick={w.together}>Show me…</button><button type="button" class="quiet" onClick={() => hide(true)}>Not now</button></div>
+      {w.dialog}
+    </aside>
+  );
   if (!fits[0] || !none || gone) return w.dialog || null;
   return (
     <aside class="offer">

@@ -12,10 +12,15 @@ import { Store, type Host } from "../app/core/host";
 import type { GamePack, PullRecord, Recipe } from "../app/core/types";
 import { lineFor, totals } from "../app/core/works";
 import { Connector } from "../app/ui/connections";
-import { contentOf } from "../app/ui/content";
+import { actionsFor, contentOf } from "../app/ui/content";
 import akedata, { readMakes, readMatches, readRecipes } from "../connections/akedata";
 import { parse } from "../connections/akedata/tables";
 import skport, { readNotes, readPeople, readRow, type Card } from "../connections/skport";
+import codeLists, { readReported } from "../connections/codes";
+import { readCalendar, readSafes } from "../connections/silver-palace/lab";
+import { readBoard as readEndfieldBoard } from "../connections/skport/notices";
+import { readBoard as readWavesBoard } from "../connections/wuthering/notices";
+import enkaEndfield, { readShown } from "../connections/enka-endfield";
 import { stamp } from "../connections/skport/site";
 import silverFiles from "../connections/silver-palace";
 import wuthering, { readEchoes, resonatorNeeds, weaponNeeds } from "../connections/wuthering";
@@ -27,7 +32,7 @@ import { featuredOn, readSchedule, type Schedule } from "../connections/wutherin
 
 const packs = [endfieldRaw, wutheringRaw, silverRaw] as unknown as GamePack[];
 const [endfield, waves, silver] = packs as [GamePack, GamePack, GamePack];
-const all: Connection[] = [...skport, ...akedata, ...wuthering, ...silverFiles];
+const all: Connection[] = [...skport, ...enkaEndfield, ...akedata, ...wuthering, ...silverFiles, ...codeLists];
 const banner = (p: GamePack, id: string) => p.banners.find((b) => b.id === id)!;
 const HOUR = 3_600_000;
 
@@ -191,6 +196,27 @@ describe("SKPORT for Endfield", () => {
     expect(t.store.state.accounts[0]!.server).toBe("america-europe");
     for (const a of t.asked) if (JSON.stringify(a).includes("{{cookie:")) expect(new URL(a.url).host).toBe("as.gryphline.com");
   });
+  it("knows when the game was open, and which banners run", async () => {
+    const from = Date.now() - 2 * HOUR, seconds = (at: number) => String(Math.floor(at / 1000));
+    const wiki = (id: string, name: string) => ({ catalog: [{ typeSub: [{ items: [{ name, brief: { associate: { id } } }] }] }] });
+    const pool = (more: object) => () => JSON.stringify({ code: 0, data: { list: [{ name: "New Banner", poolEndAtTs: seconds(Date.now() + 50 * HOUR), europePoolEndAtTs: seconds(Date.now() + 40 * HOUR), ...more }] } });
+    const over = {
+      "/api/v1/game/endfield/card/detail": () => JSON.stringify({ code: 0, data: { detail: { ...card, base: { lastLoginTime: seconds(from), saveTime: seconds(from + HOUR) } } } }),
+      "/web/v1/wiki/char-pool": pool({ chars: [{ id: "aa", dotType: "label_type_up" }, { id: "bb", dotType: "" }] }), "/web/v1/wiki/weapon-pool": pool({ name: "Over", poolEndAtTs: "1", europePoolEndAtTs: "1", weapons: [{ id: "aa", dotType: "label_type_up" }] }),
+      "/web/v1/wiki/item/catalog": () => JSON.stringify({ code: 0, data: wiki("aa", "New Operator") }),
+    };
+    const t = await setup(endfield, "america-europe", site(over));
+    await t.run("endfield-notes");
+    await t.run("endfield-notes");
+    expect(t.data().plays).toMatchObject([{ from: Math.floor(from / 1000) * 1000, known: true, signs: ["signed in to the game"] }]);
+    expect(t.content().played).toMatchObject([{ sure: true }]);
+    await t.run("endfield-account");
+    expect(t.content().pulls!.running).toMatchObject([{ name: "New Banner", prizes: [{ name: "New Operator" }], ends: expect.stringMatching(/^1d 1[56]h left$/) }]);
+    // Without the banners the rest still arrives.
+    const poor = await setup(endfield, "america-europe", site({ ...over, "/web/v1/wiki/char-pool": () => JSON.stringify({ code: 5 }) }));
+    await poor.run("endfield-account");
+    expect(poor.data().about.owned).toBeDefined();
+  });
   it("gets a new pass once when the old one ran out", async () => {
     let first = true;
     const t = await setup(endfield, "america-europe", site({ "/api/v1/game/endfield/card/detail": () => { if (first) { first = false; return JSON.stringify({ code: 10000 }); } return JSON.stringify({ code: 0, data: { detail: card } }); } }));
@@ -204,6 +230,81 @@ describe("SKPORT for Endfield", () => {
     expect(t.data().pulls.chartered!.map((p) => p[5])).toEqual(["", "free", "won"]);
     expect(t.data().counters["chartered/six"]).toBe(0);
     expect(t.content().pulls!.banners.find((b) => b.id === "chartered/six")!.run).toMatchObject({ at: 2, had: true });
+  });
+});
+
+describe("Endfield's public profile", () => {
+  const names = {
+    avatars: { 54: { NameHash: "1", Rarity: 6, Element: "Cryst", Profession: "SUPPORTER" } }, weapons: { 9: { NameHash: "2", Rarity: 6 } },
+    equips: { Items: { 5: { Rarity: 5, Icon: "/ui/ef/itemicon/item_suit_hand_03.png", SuitId: "s" }, 6: { Rarity: 5, Icon: "/ui/ef/itemicon/item_parts_body_01.png", SuitId: "" } }, Suits: { s: { NameHash: "-3" } } }, words: { 1: "New Operator", 2: "Big Hammer", "-3": "Fine Set" },
+  };
+  const shown = { templateId: 54, level: 80, potentialLevel: 2, weapon: { templateId: 9, weaponLv: 70, refineLv: 1 }, equip: [{ value: { templateid: 5, enhance: [{ key: 2, value: 3 }, { key: 1, value: 0 }] } }, { value: { templateid: 6 } }], skillInfo: { levelInfo: [{ skillId: "x_NormalSkill", skillLevel: 7 }], normalSkill: "x_NormalSkill" } };
+  it("reads who is on display", () => {
+    expect(readShown([shown, { templateId: 1, level: 1 }], names)).toMatchObject([{ name: "New Operator", element: "Cryo", kind: "Supporter", rank: 2, gear: { name: "Big Hammer", level: 70 }, skills: [{ name: "Battle Skill", level: 7 }], pieces: [{ slot: "Armor" }, { slot: "Gloves", set: "Fine Set", subs: [["Raised", "0, 3", 0]] }] }]);
+  });
+  it("says plainly what is missing", async () => {
+    const t = await setup(endfield, "asia", () => { throw new Error("It answered with error 400."); });
+    await expect(t.run("endfield-profile")).rejects.toThrow("UID first");
+    await t.store.do({ do: "editAccount", accountId: t.account.id, name: "Main", server: "asia", uid: "4000000001" });
+    t.account.uid = "4000000001";
+    await expect(t.connector.run(endfield, t.account, "endfield-profile")).rejects.toThrow("no player with that UID");
+  });
+});
+
+describe("what the games themselves announce", () => {
+  const now = Date.UTC(2026, 11, 28, 12), DAY = 24 * HOUR;
+  it("reads Wuthering Waves' events from its board, without what stays for good", () => {
+    const n = (en: string, more = {}) => ({ startTimeMs: now - DAY, endTimeMs: now + 9 * DAY, permanent: 0, tabTitle: { en }, ...more });
+    const events = readWavesBoard({ game: [n("[Fine Gifts] \n7-Day Login Event"), n("The \"Way Back\" web event is live now!"), n("Patch Notes"), n("[Bloom] New Permanent Event"), n("Old Event", { endTimeMs: now - 1 }), n("Next Event", { startTimeMs: now + 1 }), n("Endless Event", { endTimeMs: now + 99 * DAY })], activity: [n("Contest Event Now Live!")] }, now);
+    expect(events.map((e) => e.name)).toEqual(["Fine Gifts", "Way Back", "Contest Event"]);
+  });
+  it("reads Endfield's events, and works out an end that only names the version", () => {
+    const n = (title: string, html: string, tab = "events") => ({ tab, title, data: { html } });
+    const versions = { ...endfield.versions!, list: [{ name: "1", from: "2026-12-01" }, { name: "2", expected: "2027-01-07" }] };
+    const got = readEndfieldBoard({ data: { list: [
+      n("Big\\nArena", "<p>▼// Event Time&nbsp;</p><p>Dec. 16, 2026 at 12:00 (server time) – Dec. 30, 2026 at 04:00 (server time)</p><p>▼// Event Rewards"), n("Presents", "▼// Event Time Dec. 23, 2026 at 12:00 (server time) - Before version update and maintenance ▼// More"),
+      n("Later", "▼// Event Time Dec. 31, 2026 at 12:00 (server time) - Before version update ▼//"), n("Thanks", "Dear player"), n("Notes", "▼// Event Time Dec. 1, 2026 at 12:00 - Before version update", "updates"), n("Forever", "▼// Event Time Once it is out ▼//"),
+    ] } }, versions, 8, now);
+    expect(got).toEqual([{ name: "Big Arena", ends: Date.UTC(2026, 11, 29, 20), done: false }, { name: "Presents", ends: Date.UTC(2027, 0, 7), done: false, guess: true }]);
+  });
+  it("reads Silver Palace's calendar and safes", () => {
+    const got = readCalendar({ events: [
+      { id: "banner-1", names: { en: "The Fine Case (New Star)" }, starts: "2026-12-14T11:00:00+08:00", ends: "2027-01-04T12:00:00+08:00" }, { id: "banner-2", names: { en: "Next (Other)" }, starts: "2027-01-04T12:00:00+08:00", ends: "2027-01-25T06:00:00+08:00" },
+      { id: "pass", names: { en: "Warrant" }, starts: "2026-12-14T11:00:00+08:00", ends_server_time: "2027-02-17T03:59:59" }, { id: "launch", names: { en: "Launch" }, starts: "2026-12-14T11:00:00+08:00" },
+    ] }, 1, now);
+    expect(got).toEqual({ running: [{ name: "The Fine Case", ends: Date.UTC(2027, 0, 4, 4), prizes: ["New Star"] }], events: [{ name: "Warrant", ends: Date.UTC(2027, 1, 17, 2, 59, 59), done: false }] });
+    expect(readSafes([{ code: "0009", region_group: "x", district: { en: "First · North" }, title: { en: "Fine Safe" } }, { code: "?", region_group: "x", title: { en: "Bad" } }])).toEqual([{ name: "Fine Safe", kind: "City", where: "Code 0009. First, North" }]);
+  });
+  it("offers what only looks things up in one go, never a login or a file", async () => {
+    const t = await setup(waves, "asia", () => "{}");
+    const easy = () => t.connector.easy(waves, t.account).map((c) => c.id);
+    expect(easy()).toEqual(expect.arrayContaining(["wuthering-codes", "wuthering-calendar"]));
+    expect(easy()).not.toContain("wuthering-file");
+    expect(waves.connections.filter((c) => easy().includes(c.id)).every((c) => c.risk === "low")).toBe(true);
+    // Someone's number has to be there before anything can ask with it.
+    const e = await setup(endfield, "asia", () => "{}");
+    expect(e.connector.easy(endfield, e.account).map((c) => c.id)).not.toContain("endfield-profile");
+  });
+  it("says one thing when the internet is gone, and tries again soon", async () => {
+    const t = await setup(waves, "asia", () => { throw new Error("The website couldn't be reached. Are you online?"); });
+    for (const c of ["wuthering-codes", "wuthering-calendar"]) await t.connector.turnOn(waves, t.account, c).catch(() => {});
+    const now = Date.now() + 100 * HOUR;
+    await t.connector.tick(now);
+    expect(t.store.notice).toContain("Nothing could be reached");
+  });
+  it("keeps track of gift codes, typed ones too", async () => {
+    expect(readReported([{ code: "OLDCODE", status: "expired" }, { code: "NEWCODE", status: "reported", rewards_en: "Coins ×20" }])).toEqual([{ code: "NEWCODE", gives: ["Coins, 20"], note: "Reported by players, may be over" }]);
+    const t = await setup(waves, "asia", () => JSON.stringify([{ code: "FINEGIFT", rewards: ["Astrite x50", "Shell Credit x10000", "Unknown reward (1_2) x5"] }, { code: "<b>" }]));
+    await t.run("wuthering-codes");
+    expect(t.content().codes).toMatchObject({ open: [{ code: "FINEGIFT", gives: "Astrite, 50; Shell Credit, 10,000" }], used: [] });
+    const act = actionsFor(t.store, waves, t.account.id), soon = () => new Promise((go) => setTimeout(go));
+    act.keep!("codes", { name: "MYOWN" });
+    act.own!("codes", "FINEGIFT", 1);
+    await soon();
+    expect(t.content().codes).toMatchObject({ open: [{ code: "MYOWN", note: "Typed in" }], used: [{ code: "FINEGIFT" }] });
+    act.drop!("codes", t.content().codes!.open[0]!.id!);
+    await soon();
+    expect(t.content().codes!.open).toEqual([]);
   });
 });
 
@@ -287,6 +388,52 @@ describe("Wuthering Waves", () => {
     const p = find({ people: { 1: { en: "New Resonator", icon: "/Game/Aki/UI/A/T_Head.T_Head", background: "/Game/Aki/UI/A/T_Art.T_Art", element: 2, weapon: 3, rank: 5 } }, weapons: {}, echoes: {}, items: {}, sets });
     expect(p.person("new resonator")).toMatchObject({ element: "Fusion", kind: "Pistols", art: "https://static.nanoka.cc/assets/ww/A/T_Art.webp" });
     expect(p.piece("Fine Set")).toBe("https://static.nanoka.cc/assets/ww/A/T_Set.webp");
+  });
+});
+
+describe("Wuthering Waves from a scanner's file", () => {
+  const lists: Record<string, unknown> = {
+    character: { 7: { en: "New Resonator", rank: 5, element: 2, weapon: 3 } }, weapon: { 21: { en: "Fine Pistols", rank: 5 } }, echo: { 1: { en: "Nightmare: Big Boss" } }, sonata: { 1: { name: { en: "Fine Set" } } },
+    "en/item": { 41: { name: "Whisperin Core" } }, "en/character/7": { ascensions: { "1": [{ key: 41, value: 10 }] }, skill_trees: {} },
+  };
+  const start = () => setup(waves, "asia", (a) => (a.url.endsWith("manifest.json") ? JSON.stringify({ ww: { live: "4.0" } }) : JSON.stringify(lists[a.url.split("/ww/4.0/")[1]!.replace(".json", "")])));
+  const scan = (more = {}) => JSON.stringify({ format: "WutheringToolsScan", version: 1, meta: {}, echoes: [
+    { scanId: "scan-echo-1", echo: "NightmareBigBoss", echoSet: "FineSet", cost: 4, rank: 5, level: 25, stat: "CritRate", substats: [{ type: "ATK_FLAT", value: 40 }, { type: "CritDMG", value: 21 }], equippedBy: "NewResonator", locked: true },
+    { scanId: "scan-echo-2", echo: "Blurry", echoSet: null, cost: 1, rank: null, level: 0, stat: "HP", substats: [], equippedBy: null },
+  ], ...more });
+  async function on() {
+    const t = await start();
+    await t.connector.turnOn(waves, t.account, "wuthering-file");
+    return { ...t, read: (x: unknown) => t.connector.readFile(waves, t.account, "wuthering-file", typeof x === "string" ? x : JSON.stringify(x)) };
+  }
+
+  it("reads everything wavescan saves, and leaves out what it couldn't make out", async () => {
+    const t = await on();
+    await t.read(scan({ characters: [{ key: "NewResonator", level: 80, resonanceChain: 2, talents: { basic: 6, skill: 8, forte: 9, liberation: 7, intro: 1 }, weapon: { key: "FinePistols", level: 70, rank: 1 } }], weapons: [{ key: "FinePistols", level: 70, rank: 1, equippedBy: "NewResonator" }] }));
+    const { bag, owned } = t.data().about;
+    expect(bag!.pieces).toHaveLength(1);
+    expect(bag!.pieces[0]).toMatchObject({ slot: "Cost 4", name: "Nightmare: Big Boss", set: "Fine Set", who: "New Resonator", main: ["Crit. Rate", "%"], subs: [["ATK", "40", 0], ["Crit. DMG", "21%", 0]] });
+    expect(owned![0]).toMatchObject({ name: "New Resonator", element: "Fusion", kind: "Pistols", level: 80, rank: 2, gear: { name: "Fine Pistols", rarity: 5, level: 70 } });
+    expect(owned![0]!.skills).toContainEqual({ name: "Forte Circuit", level: 9 });
+  });
+  it("adds the other tool's files one by one, and goals then count only what is missing", async () => {
+    const t = await on();
+    await t.read(scan());
+    await t.read({ 41: 4, 99: 1 });
+    await t.read([{ 21: { level: 50, ascension: 3, rank: 1 } }]);
+    await t.read({ 7: { level: 1, ascension: 0, chain: 1, skills: { normal: 2, stats0: 1 }, weapon: { id: 21, level: 50, ascension: 3, rank: 1 }, echoes: {} } });
+    const { bag, owned } = t.data().about;
+    expect(bag!.pieces).toHaveLength(1);
+    expect(bag).toMatchObject({ things: { "Whisperin Core": 4 }, gear: [{ name: "Fine Pistols", level: 50 }] });
+    expect(owned![0]).toMatchObject({ name: "New Resonator", rank: 1, skills: [{ name: "Normal Attack", level: 2 }] });
+    await t.store.do({ do: "setGoal", accountId: t.account.id, goal: { id: "7", name: "New Resonator", level: 40, gear: 1, skills: 1 } });
+    await t.run("wuthering-costs");
+    expect(t.data().about.needs).toMatchObject([{ name: "Whisperin Core", amount: 10, left: 6 }]);
+  });
+  it.each([["not a file at all", /can't be read/], [[{ 5: { level: 1, tuneLv: 0, stats: {} } }], /wavescan for Echoes/], [{ hello: 1 }, /isn't a file/], [["Some achievement"], /isn't a file/], [{ format: "WutheringToolsScan", version: 2 }, /newer/]])("refuses what it can't use and changes nothing (%#)", async (x, why) => {
+    const t = await on();
+    await expect(t.read(x)).rejects.toThrow(why);
+    expect(t.data()?.about.bag).toBeUndefined();
   });
 });
 

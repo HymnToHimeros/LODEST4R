@@ -79,7 +79,7 @@ export function sheetsOf(worlds: Node[]): Sheet[] {
       if (seen.has(`${name} ${floor}`)) name += `, ${world}`;
       for (let n = 2, base = name; seen.has(`${name} ${floor}`); n++) name = `${base} (${n})`;
       seen.add(`${name} ${floor}`);
-      return { id: String(f.id), name, group: hidden ? `${world}, hidden rooms` : world, ...(floor && { floor }) };
+      return { id: String(f.id), name, group: hidden ? `${world}, hidden rooms` : world, ...(hidden && { world }), ...(floor && { floor }) };
     }));
   // The train has next to nothing to find, so it comes after the worlds, and the hidden rooms after everything.
   }).sort((a, b) => Number(isRoom(a)) - Number(isRoom(b)) || Number(a.group === "Astral Express") - Number(b.group === "Astral Express"));

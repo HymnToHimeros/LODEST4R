@@ -1,12 +1,15 @@
 import type { Host, Store } from "../core/host";
 import { comesBack } from "../core/calc";
 import { NeedsPerson, type Connection, type Job, type LoginPlan, type Reading } from "../core/connection";
+import type { Watch } from "../core/plays";
 import { isOn } from "../core/state";
 import type { Account, AppState, GamePack } from "../core/types";
 import { connectionModule } from "./catalog";
 
 type Find = (id: string) => Connection | undefined;
 const loginKey = (account: Account, loginId: string) => `${account.id}_${loginId}`;
+/** The Windows side ends its message like this when nothing answered at all. */
+const offline = (e: Error) => e.message.endsWith("Are you online?");
 const wait = (ms: number) => new Promise<unknown>((r) => setTimeout(r, ms));
 
 /** Runs the connections a person switched on. It knows no game and no website by name. */
@@ -24,6 +27,8 @@ export class Connector {
   private goals = new Map<string, string>();
   /** What connections wrote down for their next run, by saved login. */
   private memos = new Map<string, Map<string, string>>();
+  /** When each one last answered while the app was running. */
+  private answered = new Map<string, number>();
   private host: Host;
   private find: Find;
 
@@ -161,7 +166,7 @@ export class Connector {
   }
 
   /** Saves what a connection found. */
-  private async keep(pack: GamePack, account: Account, id: string, got: Reading) {
+  private async keep(pack: GamePack, account: Account, id: string, got: Reading, live = false) {
     // Switched off while it was asking: the answer no longer counts.
     if (!isOn(this.store.state, account.id, id)) return;
     if (got.server) {
@@ -169,17 +174,35 @@ export class Connector {
       await this.store.do({ do: "editAccount", accountId: account.id, name: account.name, server: got.server });
       this.store.say(`Your account is on ${name}, so the server was changed to that.`);
     }
+    // Two answers of the same place can be compared. A file may be old, so it says nothing about when, and spoils the next comparison.
+    const key = `${account.id}/${id}`;
+    const from = live ? this.answered.get(key) : undefined;
+    if (live) this.answered.set(key, Date.now());
+    else for (const k of [...this.answered.keys()]) if (k.startsWith(`${account.id}/`)) this.answered.delete(k);
+    const front = await this.host.seen?.().catch(() => undefined);
+    const watch: Watch = { from, since: front?.since, last: Math.max(0, ...pack.windowTitles.map((t) => front?.titles[t] ?? 0)) };
+    // Something LODEST4R does by itself, such as a check-in, is no sign of anybody playing.
+    const own = new Set(pack.connections.map((x) => this.find(x.id)?.untilDone));
     await this.store.do(
       ...Object.entries(got.caps ?? {}).map(([staminaId, cap]) => ({ do: "importCap" as const, accountId: account.id, staminaId, cap })),
-      ...(got.stamina ?? []).map((r) => ({ do: "importStamina" as const, accountId: account.id, ...r })),
-      ...Object.entries(got.pulls ?? {}).map(([banner, records]) => ({ do: "importPulls" as const, accountId: account.id, banner, records })),
+      ...(got.stamina ?? []).map((r) => ({ do: "importStamina" as const, accountId: account.id, ...r, watch })),
+      ...Object.entries(got.pulls ?? {}).map(([banner, records]) => ({ do: "importPulls" as const, accountId: account.id, banner, records, watch })),
       ...Object.entries(got.counts ?? {}).map(([key, found]) => ({ do: "importCount" as const, accountId: account.id, key, found })),
       ...Object.entries(got.wallet ?? {}).map(([currency, amount]) => ({ do: "importWallet" as const, accountId: account.id, currency, amount })),
       ...(got.found?.length ? [{ do: "map" as const, accountId: account.id, change: { map: "saw" as const, ids: got.found } }] : []),
-      ...(got.about ? [{ do: "importAbout" as const, accountId: account.id, about: got.about, some: got.some }] : []),
-      ...(got.back ?? []).map((r) => ({ do: "importBack" as const, accountId: account.id, ...r })),
-      ...(got.done ?? []).map((r) => ({ do: "importDone" as const, accountId: account.id, ...r })),
+      ...(got.about ? [{ do: "importAbout" as const, accountId: account.id, about: got.about, some: got.some, watch }] : []),
+      ...(got.played ? [{ do: "importPlayed" as const, accountId: account.id, ...got.played, watch }] : []),
+      ...(got.back ?? []).map((r) => ({ do: "importBack" as const, accountId: account.id, ...r, watch })),
+      ...(got.done ?? []).map((r) => ({ do: "importDone" as const, accountId: account.id, ...r, ...(!own.has(r.itemId) && { watch }) })),
     );
+  }
+
+  /** What only looks things up: no login, low risk, and nothing for the person to do. Several of these can be switched on in one go. */
+  easy(pack: GamePack, account: Account) {
+    return pack.connections.filter((def) => {
+      const c = this.find(def.id);
+      return c?.run && !c.login && !c.helper && def.risk === "low" && (!c.needsUid || account.uid) && !isOn(this.store.state, account.id, def.id);
+    });
   }
 
   /** What the app needs to know to draw a connection's buttons. */
@@ -209,8 +232,8 @@ export class Connector {
           await this.keep(pack, account, id, await c.readFile(JSON.stringify(data), this.job(pack, account, c)));
           return true;
         }
-        tell({ preparing: "Getting ready. This can take a minute the first time.", asking: "Windows asks for your permission. Say yes to go on." }[state]
-          ?? (data ? "It found part of your account. The rest comes in a moment." : `Listening. Start ${pack.name} now and enter the game. If it is already running, close it and start it again.`));
+        tell(text || ({ preparing: "Getting ready. This can take a minute the first time.", asking: "Windows asks for your permission. Say yes to go on." }[state]
+          ?? (data ? "It found part of your account. The rest comes in a moment." : `Listening. Start ${pack.name} now and enter the game. If it is already running, close it and start it again.`)));
         await this.pause(1000);
       }
     } finally {
@@ -252,12 +275,12 @@ export class Connector {
     this.next.set(key, Date.now() + c.everyMinutes * 60_000);
     try {
       const got = await c.run(this.job(pack, account, c));
-      await this.keep(pack, account, id, got);
+      await this.keep(pack, account, id, got, true);
       this.wrong(account, id, null);
     } catch (e) {
       this.wrong(account, id, { text: (e as Error).message, signIn: e instanceof NeedsPerson && e.where === "sign in" });
-      // Wait an hour after a hiccup. If only the person can fix it, stop asking until they do.
-      this.next.set(key, e instanceof NeedsPerson ? Infinity : Date.now() + 3_600_000);
+      // Wait an hour after a hiccup, but only a little while offline. If only the person can fix it, stop asking until they do.
+      this.next.set(key, e instanceof NeedsPerson ? Infinity : Date.now() + (offline(e as Error) ? 300_000 : 3_600_000));
       throw e;
     } finally {
       this.busy.delete(key);
@@ -267,6 +290,7 @@ export class Connector {
   /** Runs whatever is due. Called again and again while the app is open. */
   async tick(now = Date.now()) {
     const { state } = this.store;
+    const missed: { text: string; off: boolean }[] = [];
     for (const { pack, enabled } of Object.values(state.packs)) {
       if (!enabled) continue;
       for (const account of state.accounts.filter((a) => a.packId === pack.id)) {
@@ -282,9 +306,14 @@ export class Connector {
           const at = item && state.data[account.id]?.checks[item.id];
           const offset = (pack.servers.find((s) => s.id === account.server) ?? pack.servers[0]!).utcOffset;
           if (item && at !== undefined && comesBack(item, pack.resets, offset, at) > now) continue;
-          await this.run(pack, account, def.id).catch((e: Error) => this.store.say(`${def.name} for ${account.name}: ${e.message}`));
+          await this.run(pack, account, def.id).catch((e: Error) => missed.push({ text: `${def.name} for ${account.name}: ${e.message}`, off: offline(e) }));
         }
       }
     }
+    // Without internet everything fails at once, and that is one thing to say.
+    const other = missed.filter((m) => !m.off);
+    if (other.length) this.store.say(other.length === 1 ? other[0]!.text : `${other.length} connections couldn't update. The Connections page says why.`);
+    else if (missed.length === 1) this.store.say(missed[0]!.text);
+    else if (missed.length) this.store.say("Nothing could be reached. If you are offline, everything you typed still counts on, and LODEST4R tries again in a few minutes.");
   }
 }

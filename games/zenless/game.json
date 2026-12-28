@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "zenless",
-  "version": "1.2.0",
+  "version": "1.4.0",
   "name": "Zenless Zone Zero",
   "shortName": "Zenless",
   "badge": "ZZ",
@@ -516,7 +516,7 @@
       "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password. The same sign-in as Live Battery.",
       "sentTo": "Only HoYoLAB and HoYoverse's own servers (hoyolab.com and mihoyo.com).",
       "couldGoWrong": "This isn't an official way in, so it can break or ask you to prove you're human. HoYoverse could object to it. Anyone who stole the cookie could use your HoYoLAB account. HoYoLAB is asked about each Agent one by one, so this one asks more often than the others.",
-      "gives": "Your Agents with their W-Engines, skills and Drive Discs, how far each area is explored, running events and channels, and how far you are in Shiyu Defense, Deadly Assault and the Lost Void. Updated every three hours while LODEST4R runs.",
+      "gives": "Your Bangboo, your Agents with their W-Engines, skills and Drive Discs, how far each area is explored, running events and channels, and how far you are in Shiyu Defense, Deadly Assault and the Lost Void. Updated every three hours while LODEST4R runs.",
       "instead": "Add your Agents on the Agents page and your areas on the Explore page by hand. Tick off Shiyu Defense and Deadly Assault yourself."
     },
     {
@@ -543,9 +543,23 @@
       "risk": "low",
       "uses": "Your goals and the levels of the Agents they are for. No login.",
       "sentTo": "Nanoka (static.nanoka.cc), a fan website with the game's own numbers. It only sees which Agents and W-Engines are looked up.",
-      "couldGoWrong": "It is run by fans, so it can be down or late after a game update. Nobody can tell LODEST4R what is in your bag, so it shows the full amount you need.",
-      "gives": "The materials, Denny and logs your goals still take. Looked up once a day and whenever you change a goal.",
+      "couldGoWrong": "It is run by fans, so it can be down or late after a game update. It only knows what is in your bag if a file with materials or listening to the game filled it. Otherwise it shows the full amount you need.",
+      "gives": "The materials, Denny and logs your goals still take, less what is in your bag if that is known. Looked up once a day and whenever you change a goal.",
       "instead": "Type the materials you need into the Planner by hand."
+    },
+    {
+      "id": "zenless-bangboo",
+      "name": "List of Bangboo",
+      "short": "Every Bangboo there is, so you see who is still missing. No login.",
+      "pages": [
+        "album"
+      ],
+      "risk": "low",
+      "uses": "Nothing of yours. No login.",
+      "sentTo": "Nanoka (static.nanoka.cc), a fan website with the game's own numbers. It only sees that its list is fetched.",
+      "couldGoWrong": "The website is run by fans, so it can be down or be late after a game update.",
+      "gives": "Every Bangboo there is, with its rank. The ones you have are ticked off by you, or by \"Agents, areas and events\" if that is on.",
+      "instead": "Type in the Bangboo you are missing."
     },
     {
       "id": "zenless-profile",
@@ -569,8 +583,145 @@
       "uses": "A file you pick, in the format called ZOD. Zenless Optimizer and some scanners can write one.",
       "sentTo": "Nowhere. It is read on this computer.",
       "couldGoWrong": "Nothing on the side of the game, as long as the tool that wrote the file is safe. If the file is old, so are the numbers.",
-      "gives": "Your Agents and everything in your bag: Drive Discs and W-Engines.",
+      "gives": "Your Agents and everything in your bag: Drive Discs, W-Engines and, if the tool saves them, materials.",
       "instead": "Add your Agents on the Agents page by hand."
+    },
+    {
+      "id": "zenless-traffic",
+      "name": "Whole account from the game",
+      "short": "Every Drive Disc, W-Engine and material, read once while the game logs in. Windows asks for administrator rights.",
+      "risk": "high",
+      "uses": "What your own game and its server say to each other while you log in. A small extra program copies it with Windows' own network monitor. For that, Windows asks you for administrator rights each time. LODEST4R itself never gets them. It only listens: it never touches the game, never changes anything and sends nothing to the game or its servers.",
+      "sentTo": "Nowhere. It is read on this computer. The lists for reading the traffic and the names are downloaded from GitHub and Nanoka (static.nanoka.cc).",
+      "couldGoWrong": "HoYoverse doesn't approve of tools like this, so your account is at your own risk. Nobody can promise that it stays without consequences. After a game update it can stop working until fans have renewed those lists, and says so. Antivirus programs may complain about it.",
+      "gives": "Your Agents and everything in your bag at once: every Drive Disc, W-Engine and material. Your goals then count what you already have. Press \"Listen\" before you start the game. It stops by itself when it has everything.",
+      "instead": "HoYoLAB gives you your Agents, and a file from a scanner fills the bag. You can also add Agents by hand."
+    },
+    {
+      "id": "zenless-codes",
+      "name": "Gift codes",
+      "short": "The gift codes that still work and what they give. No login.",
+      "pages": [
+        "today"
+      ],
+      "risk": "low",
+      "uses": "Nothing of yours. No login.",
+      "sentTo": "Open Gacha Codes (api.ennead.cc), a fan project that gathers codes. It only sees that its list is fetched.",
+      "couldGoWrong": "It is run by fans, so a code can be over or come late. LODEST4R never uses a code for you.",
+      "gives": "Every code known to work right now. You copy it, use it, and tick it off.",
+      "instead": "Type in codes you find yourself, on the Today page."
     }
-  ]
+  ],
+  "pages": {
+    "album": {
+      "name": "Bangboo",
+      "one": "Bangboo",
+      "many": "Bangboo",
+      "kinds": [
+        "S-rank",
+        "A-rank"
+      ]
+    },
+    "guide": {
+      "name": "Guide",
+      "topics": [
+        {
+          "id": "pulls",
+          "name": "Signal Searches",
+          "notes": [
+            {
+              "title": "How sure an S-rank is",
+              "text": "Exclusive Channel: 0.6% each time, certain on search 90.\nW-Engine Channel: 1% each time, certain on search 80.\nBangboo Channel: 1% each time, certain on search 80, and always the one you picked.",
+              "sure": "estimated",
+              "from": "From player guides that quote the publisher"
+            },
+            {
+              "title": "When the odds rise",
+              "text": "From about search 74 for Agents and 65 for W-Engines and Bangboo, each search is much likelier than the one before.",
+              "sure": "estimated",
+              "from": "Counted by players"
+            },
+            {
+              "title": "Losing to somebody else",
+              "text": "The featured Agent comes in 50% of cases, the featured W-Engine in 75%. After something else came, the next S-rank is certainly the featured one.",
+              "sure": "estimated",
+              "from": "From player guides that quote the publisher"
+            },
+            {
+              "title": "Rescreening and Reverberation",
+              "text": "They have counters of their own. The first S-rank of each period is the one you chose. That promise ends with the period. The first ten searches cost 8 tapes, once.",
+              "sure": "exact",
+              "from": "Published on the game's website"
+            }
+          ]
+        },
+        {
+          "id": "battery",
+          "name": "Battery Charge",
+          "notes": [
+            {
+              "title": "How long until it is full",
+              "text": "1 every 6 minutes, 240 at most. From empty to full takes 24 hours.",
+              "sure": "estimated",
+              "from": "From player guides"
+            },
+            {
+              "title": "What 20 Battery brings",
+              "text": "About 16 chips, 13 seals or 19 components of the lowest kind, or 12,600 Agent EXP, or 16,200 W-Engine EXP, or 25,000 Dennies.",
+              "sure": "rule of thumb",
+              "from": "From the Zenless Zone Zero Wiki, one enemy card at level 50"
+            },
+            {
+              "title": "Notorious Hunt",
+              "text": "The first three each week cost no Battery. Do those before anything that does.",
+              "sure": "estimated",
+              "from": "From player guides"
+            }
+          ]
+        },
+        {
+          "id": "days",
+          "name": "Days and resets",
+          "notes": [
+            {
+              "title": "When a new day begins",
+              "text": "At 04:00 on your server's clock. A new week begins on Monday at the same time.\nHoYoLAB's daily check-in is something else: its day begins at midnight in China, UTC+8.",
+              "sure": "estimated",
+              "from": "From player guides, the check-in from HoYoLAB's own rules"
+            },
+            {
+              "title": "Challenges",
+              "text": "Shiyu Defense and Deadly Assault each start again every 14 days, in turn. A new version can move a start by a day or two.",
+              "sure": "rule of thumb",
+              "from": "Worked out from the last ones"
+            },
+            {
+              "title": "The Signal Shop",
+              "text": "It restocks on the 1st of each month.",
+              "sure": "estimated",
+              "from": "From player guides"
+            }
+          ]
+        }
+      ],
+      "links": [
+        {
+          "name": "Agents and teams",
+          "by": "Prydwen",
+          "url": "https://www.prydwen.gg/zenless/",
+          "note": "Builds and teams, kept up to date."
+        },
+        {
+          "name": "Zenless Zone Zero Wiki",
+          "by": "its players",
+          "url": "https://zenless-zone-zero.fandom.com/wiki/Zenless_Zone_Zero_Wiki",
+          "note": "Good for commissions and items."
+        }
+      ]
+    }
+  },
+  "codes": {
+    "how": "In the game: the menu, More, Redemption Code.",
+    "page": "https://zenless.hoyoverse.com/redemption?code={code}"
+  }
 }

@@ -146,8 +146,6 @@ export interface CollectionDef {
   finds?: Record<string, number>;
   /** The same for areas where the kinds give something else, by the area's name. */
   findsIn?: Record<string, Record<string, number>>;
-  /** False if nobody can say how far an area is explored, so there is no page for it. */
-  areas?: false;
   /** The groups of weekdays some places are open on, 0 is Sunday. */
   openDays: number[][];
   /** A colour for each element. */
@@ -206,6 +204,8 @@ export interface GamePack {
   pullsTitle?: string;
   /** A line the game's owner wants to be shown. */
   notice?: string;
+  /** Where gift codes go. `page` is the maker's own website for it, with {code} where the code belongs. */
+  codes?: { how: string; page?: string };
   /** Pages only some games have. */
   pages?: PagesDef;
 }
@@ -329,16 +329,22 @@ export interface About {
   owned?: Owned[];
   areas?: Area[];
   /** Things to do that end. `pays` is what is left to earn, in one of the game's currencies. */
-  events?: { name: string; ends: number; done: boolean; pays?: { currency: string; amount: number } }[];
+  events?: { name: string; ends: number; done: boolean; /** Nobody said when it ends, so that is worked out. */ guess?: true; pays?: { currency: string; amount: number } }[];
   trials?: { name: string; ends: number; done: number; of: number; unit: string }[];
   /** Everything in the bag, worn or not. */
   bag?: Bag;
   /** What the goals still need. */
   needs?: Need[];
+  /** Numbers that only grow when somebody plays, by what it means when they do. */
+  marks?: Record<string, number>;
   /** What can be pulled for right now. */
   running?: { name: string; ends: number; prizes: string[] }[];
   /** Everything there is to find, for a collection to complete. */
   album?: { name: string; kind: string; where?: string }[];
+  /** Gift codes that can still be used, and what they give. */
+  codes?: { code: string; gives: string[]; note?: string }[];
+  /** What of that collection the account is known to have. */
+  got?: string[];
   /** What can be made, and what one of each takes. */
   makes?: { name: string; slot: string; set?: string; needs: [name: string, amount: number][] }[];
   /** What a factory can turn into what. Amounts are for one round of `seconds`. */
@@ -360,6 +366,9 @@ export interface Recipe { machine: string; power: number; seconds: number; out: 
 /** Something typed in on a page of its own: what it holds depends on the page. */
 export type Kept = { id: string; name: string } & Record<string, string | number>;
 
+/** A sign that somebody played: it happened after `from` and before `to`. Both are the same where the game itself says when. */
+export interface Play { id: number; from: number; to: number; signs: string[]; /** The game wasn't open on this computer in all that time. */ away?: true; /** The game itself says when, so this one is no guess. */ known?: true }
+
 export interface AccountData {
   /** Pulls by banner, oldest first. */
   pulls: Record<string, PullRecord[]>;
@@ -373,8 +382,8 @@ export interface AccountData {
   wish?: Record<string, number>;
   /** Saving up until a day, written like 2027-01-31. `from` names entries in the game's income. */
   plan: { until: string; from: string[]; extra: number };
-  /** When the stamina last dropped between two readings, so somebody was probably playing. */
-  playedAt?: number;
+  /** When somebody was probably playing, newest first, and what gave it away. */
+  plays?: Play[];
   /** When each part of `about` was last read. */
   aboutAt: Partial<Record<keyof About, number>>;
   /** Counters that came from the pull history, not from the person. */
@@ -444,7 +453,7 @@ export interface Settings {
   link: boolean;
   bar: boolean;
   /** Messages from Windows. `hours` is how long before the stamina is full. */
-  reminders: { on: boolean; stamina: boolean; hours: number; daily: boolean; ending: boolean };
+  reminders: { on: boolean; stamina: boolean; hours: number; daily: boolean; ending: boolean; /** Somebody is probably playing, but not on this computer. */ away: boolean };
   /** Position as a share of the game window, 0 to 1. */
   cards: Record<CardId, { on: boolean; x: number; y: number }>;
   /** Show the overlay on the desktop too, when no game is in front. */

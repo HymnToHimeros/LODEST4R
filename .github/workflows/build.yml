@@ -12,7 +12,7 @@ concurrency:
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,20 +25,24 @@ jobs:
             ~/.cargo/registry
             app/shell/target
             connections/traffic/listener/target
-          key: windows-${{ hashFiles('app/shell/Cargo.lock', 'connections/traffic/listener/Cargo.lock') }}
+            connections/star-rail/listener/target
+            connections/zod/listener/target
+          key: windows-${{ hashFiles('app/shell/Cargo.lock', 'connections/*/listener/Cargo.lock') }}
       - run: npm ci
       - run: npm test
       - run: npm run build
       - run: cargo test --locked
         working-directory: app/shell
-      # The traffic helper is a program of its own, so that LODEST4R never needs administrator rights.
+      # The listeners are programs of their own, so that LODEST4R never needs administrator rights.
+      # One for each game that has one: an update of one game can't break another's.
       - run: |
-          cargo test --release --locked
-          cargo build --release --locked
-          mkdir ../../../app/shell/binaries
-          cp target/release/lodest4r-traffic.exe ../../../app/shell/binaries/lodest4r-traffic-x86_64-pc-windows-msvc.exe
+          mkdir -p app/shell/binaries
+          (cd connections/traffic/shared && cargo test --locked)
+          for listener in traffic:traffic star-rail:trafficstarrail zod:trafficzenless; do
+            (cd "connections/${listener%%:*}/listener" && cargo test --release --locked && cargo build --release --locked)
+            cp "connections/${listener%%:*}/listener/target/release/lodest4r-${listener##*:}.exe" "app/shell/binaries/lodest4r-${listener##*:}-x86_64-pc-windows-msvc.exe"
+          done
         shell: bash
-        working-directory: connections/traffic/listener
       - run: npm run tauri -- build --config app/shell/tauri.release.conf.json
       - uses: actions/upload-artifact@v4
         with:

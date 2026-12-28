@@ -1,5 +1,6 @@
-import { useState } from "preact/hooks";
-import { Cover, Line, Panel, Scene, Sure, Ticks, TypeIn, type PageProps } from "./parts";
+import { useContext, useState } from "preact/hooks";
+import { ToolsHere } from "./Prints";
+import { Cover, Form, Line, Panel, Scene, Sure, Ticks, TypeIn, type PageProps } from "./parts";
 import "./own.css";
 import { Needs } from "./Planner";
 import type { Challenge, Energy as EnergyData, Game } from "./types";
@@ -16,7 +17,7 @@ export function Energy({ game, energy: e, small }: { game: Game; energy: EnergyD
         <h2>{small ? e.short : e.name}</h2>
         {now === null ? <p>Not known yet</p> : e.full ? <p>Full in <strong>{e.full}</strong>{!small && <>, {e.at}</>}</p> : now < e.cap ? <p>Not filling yet</p> : <p><strong>Full</strong></p>}
         {!small && now !== null && <Sure>{e.sure}</Sure>}
-        {!small && game.content.energies[0] === e && game.content.playing && <p class="playing">{game.content.playing}<small>A guess from {e.short} being spent</small></p>}
+        {!small && game.content.energies[0] === e && game.content.playing && <p class="playing">{game.content.playing}<small>A guess from what changed in the account</small></p>}
         {!small && e.warn && <p class="warn">{e.warn}</p>}
         {!small && e.other !== undefined && (
           <div class="ask">
@@ -70,6 +71,31 @@ function Challenges({ game, items }: { game: Game; items: Challenge[] }) {
   );
 }
 
+function Codes({ game, codes }: { game: PageProps["game"]; codes: NonNullable<PageProps["game"]["content"]["codes"]> }) {
+  const { copy, openPage } = useContext(ToolsHere);
+  const [copied, say] = useState("");
+  const { open, used } = codes;
+  const use = (code: string, on: boolean) => game.act.own?.("codes", code, on ? 1 : 0);
+  return (
+    <Panel title="Gift codes" side={open.length ? `${open.length} to use` : used.length ? "All used" : undefined} wide>
+      {open.length > 0 ? (
+        <ul class="rows vouchers">{open.map((c) => (
+          <li key={c.code}>
+            <span><b>{c.code}</b><small>{[c.gives, c.note].filter(Boolean).join(". ")}</small></span>
+            {copy && <button type="button" class="quiet small" onClick={() => void copy(c.code).then(() => say(c.code), () => say(""))}>{copied === c.code ? "Copied" : "Copy"}</button>}
+            {openPage && c.page && <button type="button" class="quiet small" onClick={() => openPage(c.page!)}>Use on the website</button>}
+            <button type="button" class="link" onClick={() => use(c.code, true)}>Used it</button>
+            {c.id && <button type="button" class="link" onClick={() => game.act.drop?.("codes", c.id!)}>Remove</button>}
+          </li>
+        ))}</ul>
+      ) : <p class="note">{used.length ? "You have used every code known right now." : "No codes yet. Turn on the list of codes under Connections, or add one below."}</p>}
+      <p class="note">{codes.how}</p>
+      {used.length > 0 && <details class="by-hand"><summary>Used, {used.length}</summary><ul class="rows">{used.map((c) => <li key={c.code}><span>{c.code}</span><button type="button" class="link" onClick={() => use(c.code, false)}>Not used after all</button></li>)}</ul></details>}
+      <details class="by-hand"><summary>Add a code by hand</summary><Form id="codes" button="Add" fields={[{ name: "name", label: "Code" }]} send={(v) => game.act.keep?.("codes", { name: v.name!.trim() })} /></details>
+    </Panel>
+  );
+}
+
 export function Today({ game, go, offer }: PageProps) {
   const { content: c } = game;
   const [first, second, ...rest] = c.lists;
@@ -98,6 +124,12 @@ export function Today({ game, go, offer }: PageProps) {
           </Panel>
         )}
         {rest.map((l) => list(l, true))}
+        {c.codes && <Codes game={game} codes={c.codes} />}
+        {c.played && (
+          <Panel title="When somebody played" side={c.played.every((p) => p.sure) ? "Exact" : c.played.some((p) => p.sure) ? "Estimated unless marked" : "Estimated"} wide>
+            <ul class="rows">{c.played.map((p) => <li key={p.when}><span>{p.when}{p.sure && ", exact"}<small>{p.why}</small></span>{p.away && <b>Not on this computer</b>}</li>)}</ul>
+          </Panel>
+        )}
         {c.others && (
           <Panel title="Your other accounts" wide>
             <ul class="rows">{c.others.map((o) => <li key={o.id}><span>{o.name}<small>{[o.energy, o.playing].filter(Boolean).join(". ")}</small></span><button type="button" class="quiet small" onClick={() => game.act.useAccount(o.id)}>Open</button></li>)}</ul>
