@@ -197,3 +197,20 @@ it("opens an older save and refuses a broken list of versions", () => {
   for (const g of ["genshin", "star-rail", "zenless"]) expect(checkPack(load(g))).toHaveProperty("pack");
   expect(checkPack({ ...pack, versions: { ...pack.versions, list: [{ name: "1.0" }] } })).toHaveProperty("problems");
 });
+
+describe("What the pages need to be read at a glance", () => {
+  it("says where somebody stands on the way to a goal, and leaves out what nobody knows", () => {
+    let s = act(fresh, { do: "addOwned", accountId: id, owned: { id: "typed-ann", name: "Ann", rarity: 5, level: 70, rank: 0 } }, T);
+    s = act(s, { do: "setGoal", accountId: id, goal: { id: "typed-ann", name: "Ann", level: 90, gear: 90, skills: 9 } }, T);
+    expect(show(s).planner!.goals[0]!.steps).toEqual([{ name: "Level", now: 70, to: 90 }]);
+  });
+
+  it("shows a week only when something is tied to a day", () => {
+    const need = (days?: number[]) => act(fresh, { do: "addNeed", accountId: id, need: { name: "Book", amount: 4, left: 4, ...(days && { days }) } }, T);
+    expect(show(need()).planner!.week).toBeUndefined();
+    const { week, groups } = show(need([1, 4, 0])).planner!;
+    expect(week!.map((d) => d.day)).toEqual([1, 2, 3, 4, 5, 6, 0]);
+    expect(week!.filter((d) => d.today)).toHaveLength(1);
+    expect(groups[0]!.items[0]!.on).toEqual([1, 4, 0]);
+  });
+});

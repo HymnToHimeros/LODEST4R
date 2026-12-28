@@ -267,7 +267,7 @@ describe("Zenless without a login", () => {
     expect(asked.every((a) => a.url.startsWith("https://static.nanoka.cc/") && !a.url.includes("9.9"))).toBe(true);
     const [group] = content().planner!.groups;
     expect(group!.items.map((i) => [i.name, i.left])).toEqual(expect.arrayContaining([["Odd Data", 6], ["Big Module", 4], ["Denny", 11 * 4 + 2 + 5]]));
-    expect(group!.items.find((i) => i.name === "Odd Data")!.note).toBe("Expert Challenge, for New Agent");
+    expect(group!.items.find((i) => i.name === "Odd Data")).toMatchObject({ note: "Expert Challenge", who: [{ name: "New Agent" }] });
   });
 });
 

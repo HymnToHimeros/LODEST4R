@@ -102,10 +102,16 @@ export interface Challenge { id?: string; name: string; left: string; ticked?: b
 /** Saving up until a day. */
 export interface Saving { until: string; days: number; income: { id: string; name: string; note: string; on: boolean }[]; extra: number; unit: string }
 
+/** `on` are the weekdays it is open, 0 is Sunday. `of` is how many it took in all, once some of them are there. */
+export interface NeedView { id: string; name: string; left: number; of?: number; on?: number[]; who?: { name: string; face?: string }[]; note: string; cost?: string; typed?: boolean; pic?: string }
+
 export interface Planner {
-  goals: { id: string; name: string; text: string; tone?: string; face?: string }[];
+  /** `steps` say where somebody stands, as far as anybody knows. */
+  goals: { id: string; name: string; text: string; tone?: string; face?: string; steps?: { name: string; now: number; to: number }[] }[];
   /** Things to farm, by when they can be farmed. The first group is what is open today. */
-  groups: { name: string; today?: boolean; items: { id: string; name: string; left: number; note: string; cost?: string; typed?: boolean; pic?: string }[] }[];
+  groups: { name: string; today?: boolean; items: NeedView[] }[];
+  /** The days of a week, if some things can only be farmed on certain ones. */
+  week?: { day: number; name: string; today: boolean }[];
   /** About what all of it costs. `days` is without buying anything. */
   effort?: { amount: string; unit: string; days: number; daily: string; left: string };
   /** Choices for when something can be farmed. */
@@ -115,7 +121,7 @@ export interface Planner {
 
 export interface Choice { id: string; name: string; on: boolean }
 /** `score` is how close the chosen extra stats come to the best possible. */
-export interface PieceView { /** Set if it was typed in by hand. */ typed?: string; slot: string; name: string; level: number; main: string; subs: string[]; score?: string; pic?: string }
+export interface PieceView { /** Set if it was typed in by hand. */ typed?: string; slot: string; name: string; level: number; main: string; subs: string[]; /** Which of the extra stats are wanted ones, in the same order. */ counts?: boolean[]; score?: string; pic?: string }
 
 /** What a piece typed in by hand can be. `most` is how many extra stats one has. */
 export interface PieceForm { slots: string[]; stats: string[]; most: number; people: string[] }
@@ -257,7 +263,8 @@ export interface GameContent {
   energies: Energy[];
   /** The one thing worth knowing at a glance. */
   headline: string;
-  lists: { name: string; ends: string; items: Item[] }[];
+  /** `daily` marks the one that starts again every day. */
+  lists: { name: string; ends: string; items: Item[]; daily?: boolean }[];
   timers: { name: string; left: string; share: number }[];
   challenges?: Challenge[];
   /** Whoever is on the cover. */

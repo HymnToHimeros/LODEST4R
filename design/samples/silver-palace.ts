@@ -13,7 +13,7 @@ export const content: GameContent = {
   ],
   headline: "2 Case Reviews left this week",
   lists: [
-    { name: "Today", ends: "ends in 10h 19m", items: [{ id: "s1", name: "City Roaming tasks", done: 1 }, { id: "s2", name: "Claim City Property income" }, { id: "s3", name: "Daily Records" }, { id: "s4", name: "Gifts", times: 3, done: 2 }] },
+    { name: "Today", daily: true, ends: "ends in 10h 19m", items: [{ id: "s1", name: "City Roaming tasks", done: 1 }, { id: "s2", name: "Claim City Property income" }, { id: "s3", name: "Daily Records" }, { id: "s4", name: "Gifts", times: 3, done: 2 }] },
     { name: "This week", ends: "ends in 6 days", items: [{ id: "s5", name: "Case Review", times: 3, done: 1 }, { id: "s6", name: "Weekly Records" }] },
   ],
   timers: [],

@@ -6,7 +6,7 @@ export const content: GameContent = {
   energies: [{ id: "energy", sure: "Estimated", name: "Original Resin", short: "Resin", now: 124, cap: 200, full: "10h 8m", at: "tomorrow at 05:51", spends: [20, 40, 60] }],
   headline: "Theater resets in 4 days",
   lists: [
-    { name: "Today", ends: "ends in 8h 17m", items: [{ id: "t1", name: "Daily commissions", times: 4, done: 3 }, { id: "t2", name: "Katheryne's reward" }, { id: "t3", name: "Spend some Resin", done: 1 }, { id: "t4", name: "HoYoLAB check-in", done: 1 }] },
+    { name: "Today", daily: true, ends: "ends in 8h 17m", items: [{ id: "t1", name: "Daily commissions", times: 4, done: 3 }, { id: "t2", name: "Katheryne's reward" }, { id: "t3", name: "Spend some Resin", done: 1 }, { id: "t4", name: "HoYoLAB check-in", done: 1 }] },
     { name: "This week", ends: "ends in 8h 17m", items: [{ id: "t5", name: "Weekly bosses at half Resin", times: 3, done: 2 }, { id: "t6", name: "Reputation bounties" }, { id: "t7", name: "Battle Pass missions", done: 1 }] },
   ],
   timers: [{ name: "Expeditions", left: "3h 40m", share: 0.82 }, { name: "Parametric Transformer", left: "2d 6h", share: 0.67 }, { name: "Teapot coins full", left: "19h", share: 0.45 }],

@@ -6,7 +6,7 @@ export const content: GameContent = {
   energies: [{ id: "energy", sure: "Estimated", name: "Trailblaze Power", short: "Power", now: 218, cap: 300, full: "8h 12m", at: "tomorrow at 03:55", spends: [30, 40, 60], extra: { name: "Reserve", now: 1140, cap: 2400, note: "Fills once your Power is full" } }],
   headline: "One Echo of War left this week",
   lists: [
-    { name: "Today", ends: "ends in 8h 17m", items: [{ id: "t1", name: "Daily training", times: 5, done: 4 }, { id: "t2", name: "Send assignments", done: 1 }, { id: "t3", name: "Support reward" }, { id: "t4", name: "HoYoLAB check-in", done: 1 }] },
+    { name: "Today", daily: true, ends: "ends in 8h 17m", items: [{ id: "t1", name: "Daily training", times: 5, done: 4 }, { id: "t2", name: "Send assignments", done: 1 }, { id: "t3", name: "Support reward" }, { id: "t4", name: "HoYoLAB check-in", done: 1 }] },
     { name: "This week", ends: "ends in 8h 17m", items: [{ id: "t5", name: "Echo of War", times: 3, done: 2 }, { id: "t6", name: "Universe points", done: 1 }, { id: "t7", name: "Nameless Honor missions" }] },
   ],
   timers: [{ name: "Assignments", left: "6h 5m", share: 0.7 }, { name: "Next Reserve point", left: "after Power is full", share: 0 }],

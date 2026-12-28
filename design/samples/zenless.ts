@@ -6,7 +6,7 @@ export const content: GameContent = {
   energies: [{ id: "energy", sure: "Estimated", name: "Battery Charge", short: "Battery", now: 231, cap: 240, full: "54m", at: "today at 20:37", spends: [20, 40, 60], extra: { name: "Engagement", now: 300, cap: 400, note: "One more errand to go" } }],
   headline: "Battery is nearly full",
   lists: [
-    { name: "Today", ends: "ends in 8h 17m", items: [{ id: "t1", name: "Scratch card", done: 1 }, { id: "t2", name: "Open the video store", done: 1 }, { id: "t3", name: "Cup of coffee" }, { id: "t4", name: "HoYoLAB check-in", done: 1 }] },
+    { name: "Today", daily: true, ends: "ends in 8h 17m", items: [{ id: "t1", name: "Scratch card", done: 1 }, { id: "t2", name: "Open the video store", done: 1 }, { id: "t3", name: "Cup of coffee" }, { id: "t4", name: "HoYoLAB check-in", done: 1 }] },
     { name: "This week", ends: "ends in 8h 17m", items: [{ id: "t5", name: "Notorious Hunt", times: 3, done: 1 }, { id: "t6", name: "Hollow Zero bounty", done: 1 }, { id: "t7", name: "New Eridu City Fund tasks" }] },
   ],
   timers: [{ name: "Video store sales", left: "8h 17m", share: 0.65 }, { name: "Bangboo errand", left: "2h 30m", share: 0.87 }],

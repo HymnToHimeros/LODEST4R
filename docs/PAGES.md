@@ -8,11 +8,12 @@ The menu belongs to one game at a time. A row of game marks on top switches betw
 
 | Page | What is on it | Shows when |
 | --- | --- | --- |
+| All games | A poster for each game, what is still to do today in all of them (it can be ticked off there), and the next day in order | more than one game is on |
 | Today | A character on the cover, stamina, what to do today and this week, challenges, what to farm, events ending soon, other accounts | always |
-| Characters | A picture for each, sorted by rarity. Tapping one opens its own page with gear, skills, pieces and goal | the game file has `collection` |
+| Characters | A picture for each, sorted by rarity. They can also be sorted by level, by name, or with the weakest gear first, and a sign marks who has a goal. Tapping one opens its own page with gear, skills, pieces and goal | the game file has `collection` |
 | Team | The team builder | it has something to show |
 | Wishes (the game's own word) | Tabs: Counter, History (luck, months, every prize), Saving (what you want and the chance of it), Coming up (next versions, then leaks) | the game has a pull counter |
-| Planner | Goals, how many days of stamina they take, what they still need, what is open today | the game file has `collection` |
+| Planner | Goals with how far each part is, a week to tap through if some things open only on certain days, how many days of stamina they take, what they still need, what is open today | the game file has `collection` |
 | Explore | Tabs: Map (if the game has one) and Areas | the game file has `collection`, unless its `areas` is false |
 | Bag (the game's own word) | Tabs: gear pieces, weapons, materials | the game file has `collection` |
 | Echoes, or another collection (the game's own word) | What is found, what is missing and where, what is left this week | the content has `album` |
@@ -30,6 +31,8 @@ The menu belongs to one game at a time. A row of game marks on top switches betw
 3. If a connection could fill the page and is off, one line on top says so and turns it on right there, with the same warning as always.
 4. Typing something in sits at the bottom, folded away unless the page is empty.
 5. Every page must work without pictures.
+6. Many alike things stand as pictures in a tray, with only the one that was picked spelled out beside them. No long list of rows where every row says everything.
+7. Text never stands on bare artwork. The shade behind it is part of the page, so a bright picture can't swallow it.
 
 ## What a game has to bring
 
@@ -46,6 +49,10 @@ The program and this repository never carry pictures, names or lists from the ga
 
 Every one of these is optional, and a game without it looks as before.
 
+- **The list that starts again every day:** `daily`, so All games can gather what is still open.
+- **A thing to farm:** `on` for the weekdays it is open, `of` for how many it took in all, `who` for the faces it is for. `week` in the planner turns on the row of days.
+- **A goal:** `steps`, where somebody stands and where they are going. A part nobody knows is left out.
+- **A gear piece:** `counts`, which of its extra stats are wanted, so those stand out.
 - **Today:** `warn` on a stamina, for a line such as "it fills while you sleep". Two staminas can stand side by side if the game's skin says so.
 - **Pull counter:** `also` for a second count beside the first, `gifts` for presents after so many pulls, `title` where the game's word for the page isn't a word for one pull.
 - **A person's page:** `kit` for gear that is made or fixed instead of rolled.

@@ -1,5 +1,5 @@
 import type { Actions, Banner, Challenge, Energy, GameContent, Item, Person } from "../../design/screens/types";
-import { affordable, chanceByRun, chanceFeatured, comesBack, daysUntil, duration, gameDay, mostPulls, nextReset, pieceScore, prizes, resetShare, runKey, staminaNow, staminaOf, withCaps } from "../core/calc";
+import { affordable, chanceByRun, chanceFeatured, comesBack, daysUntil, duration, gameDay, mostPulls, nextReset, pieceScore, prizes, statKey, resetShare, runKey, staminaNow, staminaOf, withCaps } from "../core/calc";
 import { betterOnes, outlook, wantsOf } from "../core/gear";
 import type { Store } from "../core/host";
 import { byMonth, chanceCurve, luckOf, pullsFor, type Wish } from "../core/luck";
@@ -7,7 +7,7 @@ import type { Pictures } from "../core/pictures";
 import { emptyData, plainName, visibleLeaks } from "../core/state";
 import { choicesOf, needsOf, ownPages } from "./own";
 import { comingUp } from "../core/versions";
-import type { About, Account, AccountData, AppState, BagPiece, BannerDef, Certainty, CounterDef, GamePack, MarkDef, Need, Owned, Piece, ResetDef, StaminaDef } from "../core/types";
+import type { About, Account, AccountData, AppState, BagPiece, BannerDef, Certainty, CounterDef, GamePack, Goal, MarkDef, Need, Owned, Piece, ResetDef, StaminaDef } from "../core/types";
 
 // The only place where the code and the design meet.
 // What was saved goes in, what the screens show comes out. Taps go back through actionsFor.
@@ -89,7 +89,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
   const still = <T extends { ends: number }>(x: T[] = []) => x.filter((e) => e.ends > now).sort((a, b) => a.ends - b.ends);
   const offset = server.utcOffset;
   const main = { day: pack.resets.find((r) => r.every === "day"), week: pack.resets.find((r) => r.every === "week") };
-  const list = (name: string, r?: ResetDef) => ({ name, ends: r ? `ends in ${duration(nextReset(r, offset, now) - now)}` : "", items: [] as Item[] });
+  const list = (name: string, r?: ResetDef): GameContent["lists"][number] => ({ name, ends: r ? `ends in ${duration(nextReset(r, offset, now) - now)}` : "", items: [] as Item[], ...(r?.every === "day" && { daily: true }) });
   const lists = { day: list("Today", main.day), week: list("This week", main.week), later: list("Now and then") };
   let toDo = 0;
   const trials = still(d.about.trials);
@@ -235,7 +235,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
   const typed = (who: string) => d.typedPieces.filter((p) => plainName(p.who ?? "") === plainName(who));
   const whole = (n: number | null) => (n === null ? undefined : `${Math.round(n * 100)}%`);
   // A main stat without its size only has a % behind it.
-  const piece = (p: Piece & { id?: string }, who: string) => ({ ...(p.id && { typed: p.id }), slot: p.slot, name: p.name, level: p.level, pic: pics?.piece(p.set, p.slot), main: p.main[1] === "%" ? `${p.main[0]}%` : p.main.join(" ").trim(), subs: p.subs.map(([name, value]) => `${name} ${value}`), score: whole(scoreOf(p, who)) });
+  const piece = (p: Piece & { id?: string }, who: string) => ({ ...(p.id && { typed: p.id }), slot: p.slot, name: p.name, level: p.level, pic: pics?.piece(p.set, p.slot), main: p.main[1] === "%" ? `${p.main[0]}%` : p.main.join(" ").trim(), subs: p.subs.map(([name, value]) => `${name} ${value}`), counts: p.subs.map(([name, value]) => wants(who).includes(statKey(name, value))), score: whole(scoreOf(p, who)) });
   const rarity = (n: number) => col?.rarities?.[n] ?? `${n} stars`;
   const upgrades = (o: Owned) => betterOnes(o, d.about.bag?.pieces ?? [], wants(o.id), col!).map(({ worn, other, from, to }) => ({ slot: worn.slot, main: piece(other, o.id).main, set: other.set, level: other.level, from: whole(from)!, to: whole(to)!, pic: pics?.piece(other.set, other.slot) }));
   const person = (known: Owned): Person => {
@@ -342,6 +342,14 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
   });
   const energy = pack.stamina[0];
   const today = gameDay(main.day, offset, now);
+  /** Where somebody stands on the way to their goal. Nothing is said about a part nobody knows. */
+  const raised = (g: Goal) => {
+    const o = (d.about.owned ?? []).find((x) => x.id === g.id || plainName(x.name) === plainName(g.name));
+    const skill = o?.skills?.length ? Math.min(...o.skills.map((s) => s.level)) : undefined;
+    const steps = [{ name: "Level", now: o?.level, to: g.level }, { name: col!.gear, now: o?.gear?.level, to: g.gear }, { name: `${col!.skills}, lowest`, now: skill, to: g.skills }]
+      .flatMap((s) => (s.now === undefined ? [] : [{ name: s.name, now: s.now, to: s.to }]));
+    return { tone: col!.tones[o?.element ?? ""], steps };
+  };
   const planner = (): GameContent["planner"] => {
     const open = (n: Need) => n.days?.includes(today);
     const all = (d.about.needs ?? []).filter((n) => n.left > 0);
@@ -349,7 +357,9 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
       name, today,
       items: needs.sort((a, b) => (a.from ?? "").localeCompare(b.from ?? "")).map((n) => ({
         id: n.id, name: n.name, left: n.left, typed: n.typed, ...(n.each && { cost: `about ${amount(Math.ceil(n.left * n.each))} ${energy?.shortName ?? energy?.name}` }), pic: pics?.thing(n.name),
-        note: [n.from, n.days && !open(n) && dayNames(n.days), n.who?.length && `for ${n.who.join(", ")}`, n.typed && "typed in"].filter(Boolean).join(", "),
+        note: [n.from, n.days && !open(n) && dayNames(n.days), n.typed && "typed in"].filter(Boolean).join(", "),
+        ...(n.days && { on: n.days }), ...(n.amount > n.left && { of: n.amount }),
+        who: (n.who ?? []).map((name) => ({ name, face: pics?.person(name)?.face })),
       })),
     });
     const cost = all.reduce((n, x) => n + x.left * (x.each ?? 0), 0);
@@ -360,8 +370,9 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
         amount: amount(Math.round(cost / 10) * 10), unit: energy.shortName ?? energy.name, days: Math.max(1, Math.ceil(cost / daily)), daily: amount(Math.round(daily)),
         left: without ? `${without} ${without === 1 ? "material isn't" : "materials aren't"} counted, because they cost none or nobody knows how often they drop.` : "",
       } }),
-      goals: d.goals.map((g) => ({ id: g.id, name: g.name, face: pics?.person(g.name, g.id)?.face, text: `Level ${g.level}, ${/^.+[A-Z]/.test(col!.gear) ? col!.gear : col!.gear.toLowerCase()} ${g.gear}, ${col!.skills.toLowerCase()} ${g.skills}`, tone: col!.tones[(d.about.owned ?? []).find((o) => o.id === g.id)?.element ?? ""] })),
+      goals: d.goals.map((g) => ({ id: g.id, name: g.name, face: pics?.person(g.name, g.id)?.face, text: `Level ${g.level}, ${/^.+[A-Z]/.test(col!.gear) ? col!.gear : col!.gear.toLowerCase()} ${g.gear}, ${col!.skills.toLowerCase()} ${g.skills}`, ...raised(g) })),
       groups: [group(`Open today, ${DAYS[today]}`, all.filter(open), true), group("On other days", all.filter((n) => n.days && !open(n))), group("Any day", all.filter((n) => !n.days))].filter((g) => g.items.length > 0),
+      ...(all.some((n) => n.days) && { week: [1, 2, 3, 4, 5, 6, 0].map((n) => ({ day: n, name: DAYS[n]!, today: n === today })) }),
       days: [{ id: "", name: "Any day" }, ...col!.openDays.map((x) => ({ id: x.join(), name: dayNames(x) }))],
       ...read("needs"),
     };

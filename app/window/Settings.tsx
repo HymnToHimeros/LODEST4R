@@ -3,7 +3,7 @@ import type { Host, Store } from "../core/host";
 import { backupText } from "../core/state";
 import { CARDS, SCOPES, type AppState, type CardId, type LinkScope, type StyleId } from "../core/types";
 import { version } from "../../package.json";
-import { plain } from "../../design/skins";
+import { plain, skinFor } from "../../design/skins";
 import { Head, useKept } from "../../design/screens/parts";
 import type { Connector } from "../ui/connections";
 import { Dialog, Switch } from "../ui/parts";
@@ -26,7 +26,7 @@ export function SettingsPage({ host, store, state, connector }: { host: Host; st
       <section>
         <h2>Look</h2>
         <div class="styles" role="radiogroup" aria-label="Look">
-          {STYLES.map(([id, name]) => <button type="button" role="radio" aria-checked={s.style === id} key={id} class="look" data-style={id === "own" ? "midnight" : id} onClick={() => store.do({ do: "settings", change: { style: id } })}><plain.Dial share={0.62} /><span>{name}</span></button>)}
+          {STYLES.map(([id, name]) => <button type="button" role="radio" aria-checked={s.style === id} key={id} class="look" data-style={id === "own" ? "midnight" : id} onClick={() => store.do({ do: "settings", change: { style: id } })}>{id === "own" ? <span class="marks" aria-hidden="true">{Object.values(state.packs).filter((p) => p.enabled).map(({ pack }) => ({ id: pack.id, skin: skinFor(pack.id) })).sort((a, b) => a.skin.order - b.skin.order).slice(0, 6).map(({ id: game, skin: { id: skin, Mark } }) => <span key={game} class={`own skin-${skin}`}><i class="pin"><Mark /></i></span>)}</span> : <plain.Dial share={0.62} />}<span>{name}</span></button>)}
         </div>
       </section>
       <section>
@@ -38,6 +38,7 @@ export function SettingsPage({ host, store, state, connector }: { host: Host; st
       </section>
       </>}
       {tab === "over" && <>
+      <Glance state={state} />
       <section>
         <h2>What floats there</h2>
         <ul class="rows">
@@ -71,6 +72,21 @@ export function SettingsPage({ host, store, state, connector }: { host: Host; st
       <p class="source">LODEST4R {version}</p>
       {backup && <Backup store={store} state={state} close={() => setBackup(false)} />}
     </>
+  );
+}
+
+/** The game's screen in small, with whatever floats over it in the place it will have. */
+function Glance({ state: { settings: s } }: { state: AppState }) {
+  const shown = CARDS.filter((c) => s.cards[c].on);
+  return (
+    <figure class="glance">
+      <div aria-hidden="true">
+        <img src={plain.scene} alt="" />
+        {s.bar && <span class="g-bar" />}
+        {shown.map((c) => <span key={c} class="g-card" style={{ left: `${s.cards[c].x * 100}%`, top: `${s.cards[c].y * 100}%`, transform: `translate(${-s.cards[c].x * 100}%, ${-s.cards[c].y * 100}%)` }}>{CARD_NAMES[c]}</span>)}
+      </div>
+      <figcaption>{shown.length || s.bar ? <>This is where things sit over your game. To move the cards, press <b>{s.hotkeys.move}</b> while the game is open.</> : "Nothing floats over your game right now."}</figcaption>
+    </figure>
   );
 }
 

@@ -35,7 +35,8 @@
 
 /* On a big screen the text keeps its width, but scenes and artwork run from edge to edge. */
 .app > main > .game-page { max-width: none; }
-.game-page > :not(.lead-scene, .sheet), .sheet > :not(.cover) { max-width: 1200px; margin-inline: auto; }
+.game-page > :not(.lead-scene, .sheet), .sheet > :not(.cover) { max-width: 1200px; margin-inline: auto !important; }
+.app .game-page > .lede { max-width: 1200px; }
 :is(.lead-scene, .cover) { --side: max(0px, (100cqw - 224px - 1200px - 2 * clamp(20px, 5cqw, 60px)) / 2); }
 
 /* A second stamina stays small beside the first. */
@@ -104,7 +105,7 @@
 .game-page > * { animation: rise .45s cubic-bezier(.2, .7, .2, 1); }
 .lead-scene { position: relative; isolation: isolate; overflow: hidden; display: grid; gap: 26px; margin: -34px calc(-1 * clamp(20px, 5cqw, 60px)) 40px; padding: 44px calc(clamp(20px, 5cqw, 60px) + var(--side, 0px)) 40px; }
 .lead-scene > .scene { z-index: -2; mask: linear-gradient(#000 55%, transparent); }
-.lead-scene::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 62%, transparent) 60%, transparent 95%); mask: linear-gradient(#000 60%, transparent); }
+.lead-scene::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 88%, transparent) 38%, color-mix(in srgb, var(--bg) 58%, transparent) 56%, transparent 82%); mask: linear-gradient(#000 60%, transparent); }
 .app .panel { border: 0; border-radius: 0; background: none; padding: 0; }
 .app .panels { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 46px 50px; }
 .app .page .buttons button, .app .chips button { border-radius: var(--r-small); }

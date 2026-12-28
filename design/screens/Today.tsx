@@ -76,6 +76,8 @@ export function Today({ game, go, offer }: PageProps) {
   const list = (l: (typeof c.lists)[number], wide?: boolean) => <Panel key={l.name} title={l.name} side={l.ends} wide={wide}><Ticks game={game} items={l.items} /></Panel>;
   const farm = c.planner?.groups.find((g) => g.today && g.items.length > 0);
   const events = c.backlog?.events ?? [];
+  // Two short lists stand side by side. A long one gets the whole width.
+  const pair = farm !== undefined && farm.items.length <= 4 && events.length > 0 && events.length <= 4;
   return (
     <>
       <header class="lead-scene" style={{ "--tone": c.cover?.tone }}>
@@ -89,9 +91,9 @@ export function Today({ game, go, offer }: PageProps) {
         {first && list(first)}
         {second && list(second)}
         {c.challenges && <Panel title="Challenges" wide><Challenges game={game} items={c.challenges} /></Panel>}
-        {farm && <Panel title="Farm today" side={`${farm.items.length === 1 ? "One thing" : `${farm.items.length} things`} you need`} wide><Needs game={game} group={{ ...farm, items: farm.items.slice(0, 6) }} />{farm.items.length > 6 && <button type="button" class="link" onClick={() => go("planner")}>All {farm.items.length} on your Planner</button>}</Panel>}
+        {farm && <Panel title="Farm today" side={`${farm.items.length === 1 ? "One thing" : `${farm.items.length} things`} you need`} wide={!pair}><Needs game={game} items={farm.items.slice(0, 6)} />{farm.items.length > 6 && <button type="button" class="link" onClick={() => go("planner")}>All {farm.items.length} on your Planner</button>}</Panel>}
         {events.length > 0 && (
-          <Panel title="Before it's gone" side={c.backlog!.pulls ? `About ${c.backlog!.pulls} ${c.pulls?.many.toLowerCase() ?? "pulls"} still in it` : undefined} wide>
+          <Panel title="Before it's gone" side={c.backlog!.pulls ? `About ${c.backlog!.pulls} ${c.pulls?.many.toLowerCase() ?? "pulls"} still in it` : undefined} wide={!pair}>
             <ul class="ending">{events.map((e) => <li key={e.name}><strong>{e.name}</strong><small>{e.ends}</small><b>{e.worth ?? e.pulls}</b></li>)}</ul>
           </Panel>
         )}

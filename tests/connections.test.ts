@@ -323,8 +323,8 @@ describe("HoYoLAB", () => {
     expect(sent).toMatchObject({ avatar_id: 10, avatar_level_current: 80, avatar_level_target: 90, skill_list: [{ id: 5, level_current: 6, level_target: 9 }], weapon: { level_target: 90 } });
     const show = (day: number) => contentOf(store.state, pack, store.state.accounts[0]!, Date.UTC(2026, 11, day, 12)).planner!;
     // The 28th is a Monday, the 29th a Tuesday.
-    expect(show(28).groups).toMatchObject([{ today: true, items: [{ name: "Old Book", left: 12, note: "Quiet Hall, for New Star" }] }]);
-    expect(show(29).groups).toMatchObject([{ today: false, items: [{ note: "Quiet Hall, Mon, Thu, Sun, for New Star" }] }]);
+    expect(show(28).groups).toMatchObject([{ today: true, items: [{ name: "Old Book", left: 12, note: "Quiet Hall", who: [{ name: "New Star" }] }] }]);
+    expect(show(29).groups).toMatchObject([{ today: false, items: [{ note: "Quiet Hall, Mon, Thu, Sun", who: [{ name: "New Star" }], on: expect.arrayContaining([0, 1, 4]) }] }]);
     const n = asked.length;
     await connector.tick();
     expect(asked).toHaveLength(n);

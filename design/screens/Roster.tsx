@@ -1,6 +1,7 @@
 import { useState } from "preact/hooks";
 import { Chips, Form, Head, Panel, Sure, useKept, type PageProps } from "./parts";
 import "./own.css";
+import { Icon } from "./Icons";
 import { Picture } from "./Picture";
 import { TypePiece } from "./TypePiece";
 import type { Game, Person } from "./types";
@@ -10,6 +11,7 @@ export function Roster({ game, offer }: PageProps) {
   const { Sign } = game.skin;
   const [id, open] = useKept(`${name}/person`, "");
   const [group, pick] = useKept(`${name}/group`, "");
+  const [sort, order] = useKept(`${name}/order`, "stars");
   const [find, look] = useState("");
   if (!r) return null;
   const one = r.people.find((p) => p.id === id);
@@ -21,7 +23,14 @@ export function Roster({ game, offer }: PageProps) {
   const word = find.trim().toLowerCase();
   const shown = r.people.filter((p) => (!group || p.group === group) && `${p.name} ${p.kind} ${p.sets.join(" ")}`.toLowerCase().includes(word));
   const groups = [...new Map(r.people.filter((p) => p.group).map((p) => [p.group!, p.tone])).entries()].sort(([a], [b]) => a.localeCompare(b));
-  const stars = [...new Set(shown.map((p) => p.rarity))].sort((a, b) => b - a);
+  const score = (p: Person) => (p.score ? parseInt(p.score) : 101);
+  const orders: Record<string, { name: string; by?: (a: Person, b: Person) => number }> = {
+    stars: { name: "By rarity" }, level: { name: "Highest level", by: (a, b) => b.level - a.level || b.rarity - a.rarity }, low: { name: "Lowest level", by: (a, b) => a.level - b.level || b.rarity - a.rarity },
+    ...(r.people.some((p) => p.score) && { weak: { name: `Weakest ${r.pieces.toLowerCase()} first`, by: (a: Person, b: Person) => score(a) - score(b) } }), name: { name: "By name", by: (a, b) => a.name.localeCompare(b.name) },
+  };
+  const by = orders[sort]?.by;
+  const groupsShown = by ? [{ key: sort, name: "", people: [...shown].sort(by) }]
+    : [...new Set(shown.map((p) => p.rarity))].sort((a, b) => b - a).map((n) => ({ key: `${n}`, name: n ? rarity(n) : "Others", people: shown.filter((p) => p.rarity === n) }));
   return (
     <>
       <Head title={r.many} side={r.people.length ? `${r.people.length}` : undefined}>
@@ -29,20 +38,22 @@ export function Roster({ game, offer }: PageProps) {
           <div class="tools">
             <input class="find" type="search" aria-label="Search" placeholder="Search" value={find} onInput={(e) => look(e.currentTarget.value)} />
             {Sign && groups.length > 1 && <div class="signs" role="group" aria-label="Show only">{groups.map(([g, tone]) => <button key={g} type="button" title={g} aria-label={g} aria-pressed={g === group} style={{ "--tone": tone }} onClick={() => pick(g === group ? "" : g)}><Sign of={g} /></button>)}</div>}
+            <select class="end" aria-label="Sort" value={orders[sort] ? sort : "stars"} onChange={(e) => order(e.currentTarget.value)}>{Object.entries(orders).map(([id, o]) => <option key={id} value={id}>{o.name}</option>)}</select>
           </div>
         )}
       </Head>
       {offer}
-      {stars.map((n) => (
-        <section class="gallery" key={n} aria-label={n ? rarity(n) : r.many}>
-          <h2>{n ? rarity(n) : "Others"}<small>{shown.filter((p) => p.rarity === n).length}</small></h2>
+      {groupsShown.map((g) => (
+        <section class="gallery" key={g.key} aria-label={g.name || r.many}>
+          {g.name && <h2>{g.name}<small>{g.people.length}</small></h2>}
           <ul class="people">
-            {shown.filter((p) => p.rarity === n).map((p) => (
+            {g.people.map((p) => (
               <li key={p.id}>
                 <button type="button" class="person" style={{ "--tone": p.tone }} onClick={() => open(p.id)}>
                   <Picture of={p.card ?? p.art} {...(game.skin.standing && !p.card ? { width: 300, height: 476, class: "art standing" } : { width: 250, height: 340, class: p.card ? "art upright" : "art" })} />
                   {Sign && p.group && <Sign of={p.group} />}
-                  <span class="plaque"><strong>{p.name}</strong><small>Level {p.level}<i />{p.rank}</small></span>
+                  {p.goal && <span class="aim" title="On your Planner"><Icon of="planner" /></span>}
+                  <span class="plaque"><strong>{p.name}</strong><small>Level {p.level}<i />{p.rank}{sort === "weak" && p.score && <><i /><b>{p.score}</b></>}</small></span>
                 </button>
               </li>
             ))}
@@ -112,7 +123,7 @@ function Sheet({ game, p, back, before, next, open }: { game: Game; p: Person; b
                 <li key={i}>
                   <Tile game={game} of={x.pic} sign={x.slot} width={64} />
                   <div><small>{x.slot}, +{x.level}</small><strong>{x.main}</strong></div>
-                  <ul>{x.subs.map((s) => <li key={s}>{s}</li>)}</ul>
+                  <ul>{x.subs.map((s, n) => <li key={s} class={x.counts?.[n] ? "on" : ""}>{s}</li>)}</ul>
                   {x.score && <b class="score">{x.score}</b>}
                 </li>
               ))}

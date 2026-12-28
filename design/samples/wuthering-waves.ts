@@ -19,7 +19,7 @@ export const content: GameContent = {
   energies: [{ id: "energy", name: "Waveplates", short: "Waveplates", now: 186, cap: 240, full: "5h 24m", at: "today at 23:05", sure: "Estimated", spends: [40, 60], extra: { name: "Waveplate Crystals", now: 36, cap: 480, note: "They fill only once Waveplates are full, one every 12 minutes" } }],
   headline: "15 boosted Echo drops, 6 still to use",
   lists: [
-    { name: "Today", ends: "ends in 10h 19m", items: [{ id: "w1", name: "Daily activity", note: "80 of 100 points" }, { id: "w2", name: "Spend Waveplates", done: 1 }, { id: "w3", name: "Synthesis" }] },
+    { name: "Today", daily: true, ends: "ends in 10h 19m", items: [{ id: "w1", name: "Daily activity", note: "80 of 100 points" }, { id: "w2", name: "Spend Waveplates", done: 1 }, { id: "w3", name: "Synthesis" }] },
     { name: "This week", ends: "ends in 6 days", items: [{ id: "w4", name: "Weekly Challenges", times: 3, done: 1 }, { id: "w5", name: "Boosted Echo drops", times: 15, done: 9 }, { id: "w6", name: "Weekly activity", done: 1 }] },
   ],
   timers: [],

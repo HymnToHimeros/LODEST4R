@@ -10,7 +10,7 @@ export const content: GameContent = {
   energies: [{ id: "energy", name: "Sanity", short: "Sanity", now: 276, cap: 360, full: "10h 5m", at: "tomorrow at 03:46", sure: "Estimated", spends: [40, 80], warn: "It fills while you sleep, and anything past 360 is lost. Spend 40 tonight and it lasts until 08:34." }],
   headline: "Spend 40 Sanity before you sleep",
   lists: [
-    { name: "Today", ends: "ends in 16h 19m", items: [{ id: "e1", name: "Daily activity", note: "60 of 100 points" }, { id: "e2", name: "Stock Redistribution" }, { id: "e3", name: "SKPORT sign-in", done: 1 }] },
+    { name: "Today", daily: true, ends: "ends in 16h 19m", items: [{ id: "e1", name: "Daily activity", note: "60 of 100 points" }, { id: "e2", name: "Stock Redistribution" }, { id: "e3", name: "SKPORT sign-in", done: 1 }] },
     { name: "This week", ends: "ends in 6 days", items: [{ id: "e4", name: "Weekly routine", note: "6 of 10 done" }, { id: "e5", name: "Weekly materials", times: 3, done: 1 }] },
   ],
   timers: [{ name: "Depot is full", left: "9h 10m", share: 0.62 }, { name: "Plants ready to pick", left: "2h 5m", share: 0.85 }],

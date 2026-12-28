@@ -120,3 +120,105 @@
   .app .making > li > ul, .app :is(.making, .raising) > li > :is(div, button) { grid-column: 1 / -1; justify-self: start; }
 }
 .app .pair-in > span { display: grid; grid-template-columns: minmax(0, 1fr) 84px; gap: 8px; }
+
+/* The bag: a tray of pieces, and the one that was picked beside it */
+.shelf-and-one { display: grid; grid-template-columns: minmax(0, 1fr) 312px; align-items: start; gap: 40px; }
+.tray { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 20px 14px; }
+.app button.piece { display: grid; justify-items: center; align-content: start; gap: 5px; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 16px; background: none; color: var(--ink); text-align: center; }
+.held { position: relative; display: block; width: 100%; max-width: 104px; }
+.held .tile { width: 100%; border: 1px solid transparent; border-radius: 16px; transition: border-color .2s; }
+.held > i { position: absolute; right: 6px; bottom: 6px; padding: 1px 7px; border-radius: 99px; background: color-mix(in srgb, var(--bg) 78%, transparent); font: 500 12px/1.5 "Hanken Grotesk", sans-serif; font-variant-numeric: tabular-nums; }
+.held .slot { position: absolute; inset: 0 8px 18px; display: grid; place-items: center; border-radius: 0; font: 400 13px/1.25 "Hanken Grotesk", sans-serif; color: var(--soft); padding: 0; margin: 0; border: 0; background: none; }
+.piece[aria-pressed="true"] .tile { border-color: var(--metal); }
+.app .piece > b { font: 500 21px/1 var(--display); font-variant-numeric: lining-nums; }
+.app .piece[aria-pressed="true"] > b { color: var(--metal); }
+.app .piece > small { line-height: 1.3; }
+@media (hover: hover) { .app button.piece:not([aria-pressed="true"]):hover { opacity: 1; } .piece:not([aria-pressed="true"]):hover .tile { border-color: var(--hair-2); } }
+.chosen { position: sticky; top: 0; padding: 26px 24px 22px; border: 1px solid var(--hair); border-radius: var(--r); background: radial-gradient(90% 70% at 90% 0, color-mix(in srgb, var(--glow) 80%, var(--raise)), var(--raise) 80%); }
+.chosen header { display: flex; align-items: center; gap: 18px; }
+.chosen .tile { width: 84px; }
+.app .chosen h2 { font-size: calc(25px * var(--display-size)); line-height: 1.12; margin-top: 4px; }
+.app .chosen .set { margin-top: 16px; color: var(--soft); }
+.app .chosen .subs { margin: 16px 0 20px; }
+.chosen .subs li { padding: 8px 0; border-top: 1px solid var(--hair); color: var(--soft); }
+.app .chosen .subs .on { color: var(--ink); font-weight: 550; }
+.reach p { display: flex; align-items: flex-end; gap: 14px; }
+.app .reach b { font: var(--display-weight) calc(44px * var(--display-size))/.9 var(--display); font-stretch: var(--stretch); font-variant-numeric: lining-nums; color: var(--metal); }
+.app .reach span:not(.track) { font-size: 14px; line-height: 1.35; color: var(--soft); } .reach strong { color: var(--ink); }
+.reach .track { background: linear-gradient(90deg, var(--metal) calc(var(--at) * 100%), color-mix(in srgb, var(--metal) 38%, transparent) 0 calc(max(var(--at), var(--then, 0)) * 100%), var(--hair) 0); }
+.app .pieces > li > ul .on { color: var(--ink); }
+
+/* The planner: people on the way to a goal, and a week to look through */
+.app .page-head > button { margin-inline-start: auto; }
+.app .goals { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; }
+.app .goals > li { position: relative; align-items: flex-start; gap: 16px; padding: 22px 20px 20px; }
+.app .goals .round { width: 58px; }
+.goals li > div { flex: 1; }
+.app .goals strong { font-size: 26px; }
+.goals dl { display: grid; gap: 9px; margin-top: 14px !important; }
+.goals dl > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; font-size: 14px; }
+.goals dt { color: var(--soft); } .goals dd { font-variant-numeric: tabular-nums; font-weight: 550; }
+.goals dd i { margin: 0 6px; font-style: normal; font-weight: 400; color: var(--soft); }
+.goals dl .track { grid-column: 1 / -1; height: 2px; margin: 5px 0 0; }
+.goals .there { opacity: .55; }
+.app .goals .aside { position: absolute; top: 14px; right: 14px; padding: 4px 10px; border-radius: 99px; background: var(--pop); font-size: 13px; }
+@media (hover: hover) { .app .goals .aside { opacity: 0; } .app .goals li:is(:hover, :focus-within) .aside { opacity: 1; } }
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-bottom: 22px; border-block: 1px solid var(--hair); }
+.app .week button { position: relative; display: grid; justify-items: center; align-content: start; gap: 7px; min-height: 96px; padding: 14px 4px 10px; border: 0; border-radius: 0; background: none; color: var(--soft); font-size: 14px; }
+.app .week b { font: 500 29px/1 var(--display); font-variant-numeric: lining-nums; color: var(--ink); }
+.app .week small { font-size: 12px; line-height: 1; color: var(--metal); }
+.app .week button[aria-pressed="true"] { color: var(--ink); background: linear-gradient(transparent, color-mix(in srgb, var(--metal) 13%, transparent)); box-shadow: inset 0 -1px var(--metal); }
+.app .week button[aria-pressed="true"] b { color: var(--metal); }
+.for { flex: none; display: flex; align-items: center; }
+.app .needs .for .round { width: 28px; border: 1px solid var(--bg); } .for .round + .round { margin-inline-start: -9px; }
+.app .needs li > b { text-align: end; } .app .needs li > b small { margin-top: 4px; font: 400 12px/1 "Hanken Grotesk", sans-serif; }
+.needs p > .track { max-width: 190px; height: 2px; margin: 9px 0 0; }
+.app .week + .needs { border-top: 0; margin-top: -10px !important; }
+.start { max-width: 56ch; margin-bottom: 44px; }
+.app .start h2 { margin-bottom: 10px; } .start p { color: var(--soft); margin-bottom: 20px !important; }
+
+/* Lists in columns get one line across the top, however few things are in them */
+:is(.needs, .ending, .swaps) { overflow: hidden; border-top: 1px solid var(--hair); }
+:is(.needs, .ending, .swaps) > li { margin-top: -1px; }
+
+/* Characters */
+.app .tools .end { margin-inline-start: auto; }
+.aim { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: color-mix(in srgb, var(--bg) 88%, transparent); color: var(--metal); }
+.aim .icon { width: 15px; height: 15px; }
+.app .plaque b { color: var(--metal); }
+
+/* All games */
+.posters.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.app .posters.many .poster { min-height: 372px; }
+.app .ahead-of-you { margin-top: 52px; }
+.app .ahead-of-you .ahead { margin: 0; padding: 0; }
+.app .ahead-of-you .ahead ol, .app .ahead-of-you .checks { border-top: 1px solid var(--hair); }
+.app .ahead-of-you .ahead li:first-child { border-top: 0; }
+.app .ahead-of-you .checks li { display: block; padding: 0; }
+.app .ahead-of-you .tick .pin { flex: none; width: 18px; height: 18px; }
+.app .ahead-of-you .ahead li p { display: block; } .app .ahead-of-you .ahead li p small { display: block; }
+
+/* What was found needs no button in plain sight */
+@media (hover: hover) { .app .stock li > .link { opacity: 0; } .app .stock li:is(:hover, :focus-within) > .link { opacity: 1; } }
+.app .wallet > div:only-child { flex: 0 1 260px; }
+
+/* Settings */
+.glance { display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); align-items: end; gap: 30px; margin: 0 0 40px; }
+.glance > div { position: relative; overflow: hidden; aspect-ratio: 16 / 9; border: 1px solid var(--hair-2); border-radius: 18px; }
+.glance img { width: 100%; height: 100%; object-fit: cover; opacity: .75; }
+.glance figcaption { max-width: 36ch; color: var(--soft); font-size: 15px; } .glance figcaption b { color: var(--ink); }
+.g-bar { position: absolute; top: 8px; left: 50%; width: 38%; height: 13px; transform: translateX(-50%); border: 1px solid var(--hair-2); border-radius: 99px; background: var(--glass); }
+.g-card { position: absolute; display: grid; place-items: center; width: 22%; height: 21%; border: 1px solid var(--hair-2); border-radius: 9px; background: var(--glass); font-size: 12px; color: var(--ink); }
+.marks { display: grid; grid-template-columns: repeat(3, 24px); place-content: center; gap: 14px 16px; height: 84px; }
+.marks .pin { width: 24px; height: 24px; }
+
+@container app (max-width: 900px) {
+  .shelf-and-one { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .chosen { order: -1; position: static; }
+  .glance { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+}
+@container app (max-width: 500px) {
+  .app .goals { grid-template-columns: minmax(0, 1fr); }
+  .tray { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+  .app .tools .end { margin: 0; }
+}
