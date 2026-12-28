@@ -3,6 +3,7 @@ import { affordable, chanceByRun, chanceFeatured, duration, prizes, runKey } fro
 import type { Host, Store } from "../core/host";
 import { byDay } from "../core/journal";
 import { choresOf, lengthOf, planRoute, startsGame } from "../core/route";
+import { flowOf, offsetOf } from "../core/flow";
 import { pace, savingsLog } from "../core/savings";
 import { emptyData } from "../core/state";
 import type { AppState, Certainty, Chore, Gain, Session } from "../core/types";
@@ -68,7 +69,8 @@ export function wholeOf(store: Store, host: Host, state: AppState, games: OpenGa
     stop: () => void store.do({ do: "route", route: null }),
   };
 
-  const logs = (g: OpenGame) => savingsLog(g.pack, dataOf(g), now);
+  const logs = (g: OpenGame) => savingsLog(g.pack, dataOf(g), now, offsetOf(g.pack, g.account));
+  const wallet = (g: OpenGame) => flowOf(g.pack, offsetOf(g.pack, g.account), dataOf(g), now).wallet;
   /** What comes in each day, by the plan or else by the months before. */
   const daily = (g: OpenGame) => {
     const d = dataOf(g), first = g.pack.banners[0]!, coin = first.pays[0]!;
@@ -76,17 +78,16 @@ export function wholeOf(store: Store, host: Host, state: AppState, games: OpenGa
     return planned || ((pace(logs(g), now) ?? 0) * coin.perPull) / 30.4;
   };
   const by = (g: OpenGame, at: number) => {
-    const d = dataOf(g), first = g.pack.banners[0]!, coin = first.pays[0]!.currency;
-    return affordable(first, { ...d.wallet, [coin]: Math.floor((d.wallet[coin] ?? 0) + (daily(g) * Math.max(0, at - now)) / DAY) });
+    const first = g.pack.banners[0]!, coin = first.pays[0]!.currency;
+    return affordable(first, { ...wallet(g), [coin]: Math.floor((wallet(g)[coin] ?? 0) + (daily(g) * Math.max(0, at - now)) / DAY) });
   };
 
   const savings = (): SavingsView[] => games.filter((g) => g.pack.banners.length).map((g) => {
     const rows = logs(g);
-    const d = dataOf(g);
     const usual = pace(rows, now);
     const wish = g.content.pulls?.wish;
     const target = wish?.marks.find((m) => m.pulls > 0 && m.name === "Nine in ten")?.pulls;
-    const saved = affordable(g.pack.banners[0]!, d.wallet);
+    const saved = affordable(g.pack.banners[0]!, wallet(g));
     const days = target && usual && target > saved ? ((target - saved) / usual) * 30.4 : 0;
     return {
       game: g, ...words(g), saved, usual,

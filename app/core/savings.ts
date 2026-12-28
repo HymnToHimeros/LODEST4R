@@ -1,13 +1,11 @@
 import { affordable } from "./calc";
+import { dayOf, monthOf } from "./days";
+import { flowOf } from "./flow";
 import type { AccountData, BannerDef, Certainty, GamePack } from "./types";
 
 // The long view on saving: what came in, what was spent and what was left, month by month.
 // Everything is counted in pulls on the banners that share the first banner's savings.
 
-const two = (n: number) => String(n).padStart(2, "0");
-/** On this computer's calendar. */
-export const monthOf = (t: number) => { const d = new Date(t); return `${d.getFullYear()}-${two(d.getMonth() + 1)}`; };
-export const dayOf = (t: number) => `${monthOf(t)}-${two(new Date(t).getDate())}`;
 const start = (month: string, more = 0) => { const [y, m] = month.split("-").map(Number); return new Date(y!, m! - 1 + more, 1).getTime(); };
 
 export interface Month {
@@ -22,7 +20,7 @@ export interface Month {
 
 const main = (b: BannerDef) => !b.apart;
 
-export function savingsLog(pack: GamePack, d: AccountData, now: number, most = 24): Month[] {
+export function savingsLog(pack: GamePack, d: AccountData, now: number, offset = 0, most = 24): Month[] {
   const first = pack.banners[0];
   if (!first) return [];
   const worth = (amounts: Record<string, number>) => affordable(first, amounts);
@@ -35,7 +33,9 @@ export function savingsLog(pack: GamePack, d: AccountData, now: number, most = 2
     const list = main(b) ? spent : apart;
     list.set(monthOf(at), (list.get(monthOf(at)) ?? 0) + 1);
   }
-  const days = Object.keys(d.purse ?? {}).sort();
+  const flow = flowOf(pack, offset, d, now);
+  const purse = { ...d.purse, ...flow.days };
+  const days = Object.keys(purse).sort();
   const here = monthOf(now);
   const from = [Number.isFinite(oldest) ? monthOf(oldest) : here, ...Object.keys(d.log ?? {}), days[0]?.slice(0, 7) ?? here].sort()[0]!;
   const months: string[] = [];
@@ -45,15 +45,15 @@ export function savingsLog(pack: GamePack, d: AccountData, now: number, most = 2
     months.unshift(m);
   }
   /** The savings as last seen before a day. */
-  const before = (day: string) => { const at = days.findLast((x) => x < day); return at === undefined ? undefined : worth(d.purse![at]!); };
+  const before = (day: string) => { const at = days.findLast((x) => x < day); return at === undefined ? undefined : worth(purse[at]!); };
   const has = Object.keys(d.wallet).length > 0;
 
   const rows = months.map((month): Month => {
     const log = d.log?.[month];
     const known = log?.spent ?? (Number.isFinite(oldest) && month >= monthOf(oldest) ? spent.get(month) ?? 0 : undefined);
     const row: Month = { month, apart: apart.get(month) ?? 0, ...(known !== undefined && { spent: { pulls: known, ...(log?.spent !== undefined && { typed: true as const }) } }) };
-    const end = month === here ? (has ? worth(d.wallet) : undefined) : before(`${monthOf(start(month, 1))}-01`);
-    if (end !== undefined && (month === here || days.some((x) => x.startsWith(month)))) row.left = { pulls: end, sure: month === here ? "exact" : "estimated" };
+    const end = month === here ? (has ? worth(flow.wallet) : undefined) : before(`${monthOf(start(month, 1))}-01`);
+    if (end !== undefined && (month === here || days.some((x) => x.startsWith(month)))) row.left = { pulls: end, sure: month === here && !flow.lines.length ? "exact" : "estimated" };
     const parts = (log?.read ?? []).flatMap((e) => {
       const per = price(e.currency);
       if (!per) return [];
@@ -64,7 +64,7 @@ export function savingsLog(pack: GamePack, d: AccountData, now: number, most = 2
     else if (end !== undefined && known !== undefined) {
       const at = before(`${month}-01`);
       const day = days.find((x) => x.startsWith(month));
-      const begin = at ?? (day ? worth(d.purse![day]!) : undefined);
+      const begin = at ?? (day ? worth(purse[day]!) : undefined);
       if (begin !== undefined && (at !== undefined || day! < dayOf(now))) {
         // Counting from the middle of a month, only the pulls since then belong to it.
         const since = at === undefined ? new Date(`${day}T23:59:59`).getTime() : 0;

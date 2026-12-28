@@ -1,4 +1,5 @@
 import { comesBack, duration, nextReset, staminaOf } from "./calc";
+import { helps } from "./flow";
 import { activeAccount, emptyData } from "./state";
 import { lastPlay } from "./plays";
 import type { AppState } from "./types";
@@ -34,7 +35,7 @@ export function worthSaying(s: AppState, now: number): Reminder[] {
     if (r.daily && daily) {
       const ends = nextReset(daily, offset, now);
       const open = pack.checklist.filter((c) => {
-        if (c.reset !== daily.id) return false;
+        if (c.reset !== daily.id || helps(pack, offset, d, c.id, now)) return false;
         const at = d.checks[c.id];
         return !(at !== undefined && comesBack(c, pack.resets, offset, at) > now && (d.counts[c.id] ?? c.times ?? 1) >= (c.times ?? 1));
       });
@@ -42,7 +43,7 @@ export function worthSaying(s: AppState, now: number): Reminder[] {
     }
     const last = (t: number) => t > now && t - now <= 24 * HOUR;
     if (r.ending) {
-      for (const e of d.about.events ?? []) if (!e.done && last(e.ends)) say(`event/${e.name}`, `${e.name} ends in ${left(e.ends)}.`);
+      for (const e of d.about.events ?? []) if (!e.done && !helps(pack, offset, d, "events", now) && last(e.ends)) say(`event/${e.name}`, `${e.name} ends in ${left(e.ends)}.`);
       for (const t of d.about.trials ?? []) if (t.done < t.of && last(t.ends)) say(`trial/${t.name}`, `${t.name} ends in ${left(t.ends)}, ${t.done} of ${t.of} ${t.unit}.`);
     }
     return out;

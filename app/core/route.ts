@@ -1,5 +1,6 @@
 import { openCodes } from "./codes";
 import { comesBack, gameDay, nextReset, staminaOf, withCaps } from "./calc";
+import { helps } from "./flow";
 import { plainName } from "./names";
 import type { Account, AccountData, Chore, GamePack, Route } from "./types";
 
@@ -57,7 +58,7 @@ export function choresOf(pack: GamePack, account: Account, d: AccountData, pace:
     const reset = pack.resets.find((r) => r.id === c.reset);
     const trial = reset && trials.find((t) => plainName(t.name).startsWith(plainName(reset.name)));
     if (trial && reset?.id === c.id) taken.add(trial.name);
-    if (!minutes) continue;
+    if (!minutes || helps(pack, offset, d, c.id, now)) continue;
     const at = d.checks[c.id];
     const times = c.times ?? 1;
     const done = at !== undefined && comesBack(c, pack.resets, offset, at) > now ? Math.min(times, d.counts[c.id] ?? times) : 0;
@@ -83,7 +84,7 @@ export function choresOf(pack: GamePack, account: Account, d: AccountData, pace:
 
   const price = pack.banners[0]?.pays[0];
   for (const e of d.about.events ?? []) {
-    if (e.done || e.ends <= now) continue;
+    if (e.done || e.ends <= now || helps(pack, offset, d, "events", now)) continue;
     const pulls = e.pays && price && e.pays.currency === price.currency ? e.pays.amount / price.perPull : 0;
     const coin = e.pays && pack.currencies.find((c) => c.id === e.pays!.currency)?.name;
     add({ id: `event-${plainName(e.name)}`, what: "event", name: e.name, minutes: 10, worth: (8 + pulls * 3) * urgent(e.ends - now), ends: e.ends, why: `${left(e.ends - now)} left${coin ? `, ${e.pays!.amount.toLocaleString("en-GB")} ${coin} to earn` : ""}.` });

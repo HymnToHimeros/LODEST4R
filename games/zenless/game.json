@@ -214,6 +214,14 @@
     "search",
     "searches"
   ],
+  "rewards": [
+    { "id": "engagement", "name": "Daily errands, 400 Engagement", "gives": {"polychromes": 60}, "sure": "exact", "income": "errands" },
+    { "id": "membership", "name": "Inter-Knot Membership", "reset": "daily", "gives": {"polychromes": 90}, "sure": "exact", "income": "membership" },
+    { "id": "bounty", "name": "Hollow Zero bounty commissions", "gives": {"polychromes": 160}, "sure": "exact" },
+    { "id": "ridu-weekly", "name": "Ridu Weekly", "gives": {"polychromes": 60}, "sure": "exact" },
+    { "id": "shiyu", "name": "Clear Shiyu Defense", "gives": {"polychromes": 780}, "sure": "rule of thumb" },
+    { "id": "deadly-assault", "name": "Clear Deadly Assault", "gives": {"polychromes": 300}, "sure": "rule of thumb" }
+  ],
   "banners": [
     {
       "id": "exclusive",

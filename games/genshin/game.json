@@ -195,6 +195,13 @@
     "wish",
     "wishes"
   ],
+  "rewards": [
+    { "id": "commissions", "name": "Commissions and Katheryne's reward", "gives": {"primogems": 60}, "sure": "exact", "income": "commissions" },
+    { "id": "welkin", "name": "Blessing of the Welkin Moon", "reset": "daily", "gives": {"primogems": 90}, "sure": "exact", "income": "welkin" },
+    { "id": "abyss", "name": "Clear the Spiral Abyss", "gives": {"primogems": 800}, "sure": "rule of thumb" },
+    { "id": "theater", "name": "Clear the Imaginarium Theater", "gives": {"primogems": 1000}, "sure": "rule of thumb" },
+    { "id": "events", "name": "Events", "gives": {}, "sure": "rule of thumb" }
+  ],
   "banners": [
     {
       "id": "character",

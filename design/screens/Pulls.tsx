@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
 import { ChangeArt } from "./ArtPicker";
+import { Counted } from "./Helper";
 import { move } from "./move";
 import { Art, Cover, Doors, Glyph, Line, Panel, Scene, Sure, Toggle, TypeIn, useKept, type Door, type PageProps } from "./parts";
 import { Leaks } from "./Leaks";
@@ -124,7 +125,7 @@ function Save({ game, b }: { game: Game; b: Banner }) {
             <button type="button" class="quiet" onClick={() => act.settleSaved(c.id, "mine")}>Keep mine</button>
           </div>
         ))}
-        <p class="huge small">{b.saved}<span>{word(p, b.saved)} you can pay for</span></p>
+        <p class="huge small">{b.saved}<span>{word(p, b.saved)} you can pay for{p.moves?.typed && <Sure>Estimated</Sure>}</span></p>
       </Panel>
       {w ? (
         <Panel title="What you want">
@@ -151,6 +152,7 @@ function Save({ game, b }: { game: Game; b: Banner }) {
           <dl class="pairs three">{w.marks.map((m) => <div key={m.name}><dt>{m.name}</dt><dd>{m.pulls}</dd><small>{m.more}</small></div>)}</dl>
         </section>
       )}
+      {p.moves && <Counted game={game} m={p.moves} />}
       {p.saving && <Later game={game} s={p.saving} />}
     </div>
   );

@@ -184,6 +184,13 @@
     "Convene",
     "Convenes"
   ],
+  "rewards": [
+    { "id": "activity", "name": "Daily activity, 100 points", "gives": {"astrite": 60}, "sure": "exact", "income": "activity" },
+    { "id": "lunite", "name": "Lunite Subscription", "reset": "daily", "gives": {"astrite": 90}, "sure": "exact", "income": "lunite" },
+    { "id": "gateways", "name": "Fantasies of the Thousand Gateways", "gives": {"astrite": 160}, "sure": "exact" },
+    { "id": "tower", "name": "Clear the Hazard Zone", "gives": {"astrite": 800}, "sure": "rule of thumb" },
+    { "id": "wastes", "name": "Clear the Whimpering Wastes", "gives": {"astrite": 800}, "sure": "rule of thumb" }
+  ],
   "banners": [
     {
       "id": "character",

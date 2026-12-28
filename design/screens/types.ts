@@ -51,7 +51,7 @@ export interface Energy {
 /** A second count that runs beside the first on the same banner, such as one to the featured prize. */
 export interface Count { id: string; name: string; at: number; of: number; note: string }
 
-export interface Item { id: string; name: string; times?: number; done?: number; note?: string }
+export interface Item { id: string; name: string; times?: number; done?: number; note?: string; /** Somebody else does it. */ by?: string }
 
 export interface Banner {
   id: string;
@@ -93,6 +93,32 @@ export interface Banner {
   other?: { since: number; sure?: boolean };
 }
 
+/** Savings that keep count by themselves. `typed` is what they started from, if they are something else by now. */
+export interface Moves {
+  on: boolean;
+  since?: string;
+  typed?: string;
+  /** More went out than anybody knew was there. */
+  short?: boolean;
+  lines: { name: string; note: string; gives: string; out: boolean; sure: string }[];
+}
+
+/** Somebody else who looks after the account. */
+export interface HelperView {
+  on: boolean;
+  who: string;
+  until: string;
+  does: string[];
+  gives: Record<string, number>;
+  /** Days that are left, empty without a last day. */
+  left?: string;
+  /** What is still to come from it, and by when. */
+  next?: string;
+  nextTo?: string;
+  /** `round` says whether this round is done already, for those that take longer than a day. */
+  jobs: { id: string; name: string; when: string; usual?: number; coin?: string; round?: boolean }[];
+}
+
 /** What the savings are for, and how likely it is to get all of it. */
 export interface Wishlist {
   items: { id: string; name: string; prize: string; copies: number; most: number }[];
@@ -108,7 +134,7 @@ export interface Wishlist {
 export interface Ahead { name: string; what: string; day: string; left: string; sure: string; iso: string; pulls?: number; chance?: string }
 
 /** Something that comes round every few weeks, with how far this account is if anybody knows. */
-export interface Challenge { id?: string; name: string; left: string; ticked?: boolean; done?: number; of?: number; unit?: string }
+export interface Challenge { id?: string; name: string; left: string; ticked?: boolean; /** Somebody else does it. */ by?: string; done?: number; of?: number; unit?: string }
 
 /** Saving up until a day. */
 export interface Saving { until: string; days: number; income: { id: string; name: string; note: string; on: boolean }[]; extra: number; unit: string }
@@ -340,7 +366,7 @@ export interface GameContent {
   /** Everybody the game has, owned or not. */
   anyone?: { name: string; art?: string; card?: string; face?: string; tone?: string; artAt?: ArtAt; gameArt?: string; gameFace?: string }[];
   /** `title` names the page where the game's word for it isn't a word for one pull. */
-  pulls?: { title?: string; one: string; many: string; banners: Banner[]; wish?: Wishlist; ahead?: Ahead[]; running?: { name: string; ends: string; prizes: { name: string; art?: string; card?: string; pic?: string }[] }[]; saving?: Saving };
+  pulls?: { title?: string; one: string; many: string; moves?: Moves; banners: Banner[]; wish?: Wishlist; ahead?: Ahead[]; running?: { name: string; ends: string; prizes: { name: string; art?: string; card?: string; pic?: string }[] }[]; saving?: Saving };
   team?: {
     score: number;
     name: string;
@@ -372,6 +398,7 @@ export interface GameContent {
   town?: TownView;
   /** A guess at whether somebody is playing, such as "Probably playing now". */
   playing?: string;
+  helper?: HelperView;
   /** Gift codes: what can still be typed in, and what was. */
   codes?: { how: string; /** Whether they get redeemed by themselves. Missing if that can't be done for this game. */ auto?: boolean; open: CodeView[]; used: CodeView[] };
   /** The last times somebody probably played, newest first. */
@@ -429,6 +456,11 @@ export interface Actions {
   setGoal(id: string, goal: { level: number; gear: number; skills: number } | null): void;
   addNeed(name: string, count: number, days: string): void;
   gotNeed(id: string, count: number): void;
+  /** Null when nobody looks after the account any more. */
+  setHelper?(help: { who?: string; until: string; does: string[]; gives?: Record<string, number> } | null): void;
+  keepCount?(on: boolean): void;
+  /** This round was done before, and what it brought is in the savings. */
+  already?(item: string, on: boolean): void;
   setWish(banner: string, copies: number): void;
   /** Chooses what is shown somewhere, or takes the choice back. */
   setArt?(key: string, choice: ArtChoice | null): void;

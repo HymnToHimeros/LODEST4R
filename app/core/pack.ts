@@ -117,6 +117,12 @@ export function checkPack(raw: unknown): { pack: GamePack } | { problems: string
   const inc = raw.income;
   if (inc !== undefined && !(Array.isArray(inc) && inc.every((i) => isBag(i) && isId(i.id) && isText(i.name) && isNum(i.perDay) && i.perDay > 0))) bad.push("Something in the income list is incomplete.");
 
+  const rew = raw.rewards;
+  if (rew !== undefined && !(Array.isArray(rew) && rew.every((r) => isBag(r) && isId(r.id) && isText(r.name) && sure(r.sure) && isBag(r.gives) &&
+    Object.entries(r.gives).every(([c, n]) => (raw.currencies as Bag[]).some((x) => x.id === c) && isNum(n) && n > 0) && (r.id === "events") === (Object.keys(r.gives).length === 0) &&
+    (r.id === "events" || (r.reset === undefined ? checklist.some((c) => c.id === r.id && c.reset !== undefined) : (raw.resets as Bag[]).some((x) => x.id === r.reset))) &&
+    (r.income === undefined || (Array.isArray(inc) && inc.some((i) => isBag(i) && i.id === r.income)))))) bad.push("Something in the list of rewards is incomplete.");
+
   const v = raw.versions;
   const isDay = (x: unknown) => isText(x) && /^\d{4}-\d{2}-\d{2}$/.test(x) && !Number.isNaN(Date.parse(x));
   if (v !== undefined && !(isBag(v) && isNum(v.days) && v.days >= 1 && isNum(v.half) && v.half > 0 && isNum(v.stream) && v.stream > 0 && Array.isArray(v.list) && v.list.length > 0 &&

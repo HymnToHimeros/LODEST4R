@@ -145,6 +145,11 @@
     "pulls"
   ],
   "pullsTitle": "Headhunting",
+  "rewards": [
+    { "id": "activity", "name": "Daily activity, 100 points", "gives": {"oroberyl": 200}, "sure": "exact", "income": "activity" },
+    { "id": "monthly", "name": "Monthly Pass", "reset": "daily", "gives": {"oroberyl": 200}, "sure": "exact", "income": "monthly" },
+    { "id": "routine", "name": "Weekly routine", "gives": {"oroberyl": 500, "arsenal": 100}, "sure": "exact" }
+  ],
   "banners": [
     {
       "id": "chartered",

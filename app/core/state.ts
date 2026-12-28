@@ -1,6 +1,7 @@
-import { comesBack, countOf, mergePulls, runKey, runOf, staminaNow, staminaOf, withCaps } from "./calc";
+import { comesBack, nextReset, countOf, mergePulls, runKey, runOf, staminaNow, staminaOf, withCaps } from "./calc";
 import { changeMap, withFreshCounts, withoutAuto, type MapChange } from "./map";
-import { dayOf } from "./savings";
+import { dayOf } from "./days";
+import { addGains, amountsIn, eventGains, flowOf, helpEnds, offsetOf, recordGains, resetOf } from "./flow";
 import { gainsOf, lookNow, play, settled } from "./journal";
 import { plainName } from "./names";
 import { checkPack, isNewer } from "./pack";
@@ -8,7 +9,7 @@ import { addKnown, addPlay, movesIn, type Watch } from "./plays";
 import { learn, startsGame } from "./route";
 import { STYLE_IDS } from "./types";
 import type {
-  About, Account, ArtChoice, AccountData, AppState, BagPiece, CardId, Earned, GamePack, Goal, Kept, Leak, LinkGrant, Need, Owned, PullRecord, Route, Session, Settings, StaminaEntry, Redeemed } from "./types";
+  About, Account, ArtChoice, AccountData, AppState, BagPiece, CardId, Earned, GamePack, Goal, Kept, Leak, LinkGrant, Need, Owned, PullRecord, Route, Session, Settings, StaminaEntry, CameIn, Help, Redeemed } from "./types";
 
 export const emptyData = (): AccountData => ({ stamina: {}, caps: {}, capsRead: {}, own: {}, lists: {}, typedPieces: [], checks: {}, counts: {}, counters: {}, guaranteed: {}, wallet: {}, walletRead: {}, walletPending: {}, pending: {}, pulls: {}, about: {}, aboutAt: {}, counted: {}, countPending: {}, goals: [], wants: {}, plan: { until: "", from: [], extra: 0 } });
 
@@ -83,7 +84,11 @@ export type Action =
   | { do: "importPlayed"; accountId: string; from: number; to: number; sign: string; watch?: Watch }
   | { do: "told"; keys: string[] }
   | { do: "settlePending"; accountId: string; staminaId: string; take: "mine" | "import" }
-  | { do: "check"; accountId: string; itemId: string; count: number }
+  | { do: "check"; accountId: string; itemId: string; count: number; /** What it brings is in the savings already. */ had?: boolean }
+  /** Somebody else looks after the account, or no longer does. */
+  | { do: "setHelp"; accountId: string; help: Omit<Help, "from" | "to"> | null }
+  /** Whether the savings keep count by themselves. */
+  | { do: "keepCount"; accountId: string; on: boolean }
   | { do: "setCounter"; accountId: string; key: string; pulls: number }
   | { do: "setGuarantee"; accountId: string; key: string; on: boolean }
   | { do: "hit"; accountId: string; key: string; featured: boolean }
@@ -129,6 +134,18 @@ export function act(old: AppState, a: Action, now: number): AppState {
     return acc && s.packs[acc.packId]?.pack;
   };
   const staminasOf = (accountId: string) => withCaps(packOf(accountId)?.stamina ?? [], s.data[accountId]?.caps);
+  // Savings from before they could keep count begin to do so now.
+  for (const d of Object.values(s.data)) for (const c of Object.keys(d.wallet)) if (d.walletAt?.[c] === undefined) d.walletAt = { ...d.walletAt, [c]: now };
+  const flowNow = (accountId: string) => { const p = packOf(accountId), acc = s.accounts.find((x) => x.id === accountId); return p && acc ? flowOf(p, offsetOf(p, acc), data(accountId), now) : undefined; };
+  /** Something on the checklist is done, or isn't after all. `paid` says whether what it brings has to be added. */
+  const tickReward = (accountId: string, id: string, done: boolean, paid: boolean) => {
+    const p = packOf(accountId), acc = s.accounts.find((x) => x.id === accountId), r = p?.rewards?.find((x) => x.id === id), reset = p && resetOf(p, id);
+    if (!p || !acc || !r || !reset) return;
+    const d = data(accountId), round = (at: number) => nextReset(reset, offsetOf(p, acc), at);
+    const before = d.gains?.find((g) => g.id === id && round(g.at) === round(now));
+    if (done && before) return;
+    d.gains = done ? addGains(d.gains, [{ at: now, id, name: r.name, by: "done", gives: paid ? r.gives : {}, sure: r.sure } satisfies CameIn], now) : d.gains?.filter((g) => g !== before);
+  };
   /** Holds on to what has filled so far behind a stamina that is about to change. */
   const settleAfter = (accountId: string, staminaId: string) => {
     const d = data(accountId);
@@ -278,6 +295,9 @@ export function act(old: AppState, a: Action, now: number): AppState {
       const server = pack?.servers.find((x) => x.id === s.accounts.find((y) => y.id === a.accountId)!.server) ?? pack?.servers[0];
       if (!pack || !item || !server) return old;
       const at = d.checks[item.id];
+      // Only what was still open at a look after the savings were typed in is surely not in them yet.
+      const coin = pack.banners[0]?.pays[0]?.currency;
+      if (a.count >= (item.times ?? 1)) tickReward(a.accountId, item.id, true, a.watch?.from !== undefined && coin !== undefined && a.watch.from >= (d.walletAt?.[coin] ?? Infinity));
       const had = at !== undefined && comesBack(item, pack.resets, server.utcOffset, at) > now ? (d.counts[item.id] ?? item.times ?? 1) : 0;
       // It only ever adds ticks. One made by hand stays.
       if (a.count <= had) return old;
@@ -299,6 +319,7 @@ export function act(old: AppState, a: Action, now: number): AppState {
     case "check": {
       const d = data(a.accountId);
       delete d.backRead?.[a.itemId];
+      tickReward(a.accountId, a.itemId, a.count >= (packOf(a.accountId)?.checklist.find((c) => c.id === a.itemId)?.times ?? 1), !a.had);
       if (a.count > 0) {
         d.checks[a.itemId] = now;
         d.counts[a.itemId] = a.count;
@@ -335,14 +356,15 @@ export function act(old: AppState, a: Action, now: number): AppState {
       if (!packOf(a.accountId)?.currencies.some((c) => c.id === a.currency)) return old;
       const d = data(a.accountId);
       const mine = d.wallet[a.currency];
-      if (mine !== undefined && mine !== a.amount && !d.walletRead[a.currency]) d.walletPending[a.currency] = a.amount;
-      else useWallet(d, a.currency, a.amount);
+      // Agreeing with what was counted since is no reason to ask.
+      if (mine !== undefined && (flowNow(a.accountId)?.wallet[a.currency] ?? mine) !== a.amount && !d.walletRead[a.currency]) d.walletPending[a.currency] = a.amount;
+      else useWallet(d, a.currency, a.amount, now);
       break;
     }
     case "settleWallet": {
       const d = data(a.accountId);
       const found = d.walletPending[a.currency];
-      if (found !== undefined && a.take === "import") useWallet(d, a.currency, found);
+      if (found !== undefined && a.take === "import") useWallet(d, a.currency, found, now);
       delete d.walletPending[a.currency];
       break;
     }
@@ -360,6 +382,8 @@ export function act(old: AppState, a: Action, now: number): AppState {
       const { owned, areas, needs, marks } = d.about;
       const { watch } = a;
       if (watch?.from) for (const sign of movesIn(d.about, a.about, a.some)) d.plays = addPlay(d.plays, watch.from, now, sign, watch);
+      const pack = packOf(a.accountId), acc = s.accounts.find((x) => x.id === a.accountId);
+      if (a.about.events && pack && acc) d.gains = addGains(d.gains, eventGains(pack, offsetOf(pack, acc), { ...d, aboutAt: old.data[a.accountId]?.aboutAt ?? {} }, a.about.events, now), now);
       d.about = { ...d.about, ...a.about };
       if (a.about.marks) d.about.marks = { ...marks, ...a.about.marks };
       if (a.about.owned) d.about.owned = joinOwned(owned, a.about.owned, a.some);
@@ -490,6 +514,7 @@ export function act(old: AppState, a: Action, now: number): AppState {
       const d = data(a.accountId);
       const banner = packOf(a.accountId)?.banners.find((b) => b.id === a.banner);
       if (!banner) return old;
+      d.noted = [...(d.noted ?? []).filter((n) => now - n.at < 400 * 86_400_000), { at: now, banner: banner.id, count: a.count }];
       for (const c of banner.counters) {
         const key = `${banner.id}/${c.id}`;
         d.counters[key] = Math.min(c.hard - 1, (d.counters[key] ?? 0) + a.count);
@@ -546,8 +571,36 @@ export function act(old: AppState, a: Action, now: number): AppState {
     case "setWallet": {
       const d = data(a.accountId);
       d.wallet[a.currency] = Math.max(0, Math.round(a.amount));
+      d.walletAt = { ...d.walletAt, [a.currency]: now };
       delete d.walletRead[a.currency];
       delete d.walletPending[a.currency];
+      break;
+    }
+    case "keepCount": {
+      const d = data(a.accountId);
+      if (!a.on) {
+        // What was counted so far stays, and becomes the number that no longer moves.
+        d.wallet = flowNow(a.accountId)?.wallet ?? d.wallet;
+        d.still = true;
+      } else delete d.still;
+      for (const c of Object.keys(d.wallet)) d.walletAt = { ...d.walletAt, [c]: now };
+      break;
+    }
+    case "setHelp": {
+      const d = data(a.accountId), pack = packOf(a.accountId), acc = s.accounts.find((x) => x.id === a.accountId);
+      if (!pack || !acc) return old;
+      const offset = offsetOf(pack, acc), last = d.help?.at(-1);
+      const list = [...(d.help ?? [])];
+      const going = last && now < helpEnds(pack, offset, last);
+      const daily = pack.resets.find((r) => r.every === "day");
+      if (going) {
+        // Changed before a single day was over, it is still the same agreement.
+        const fresh = !daily || nextReset(daily, offset, last.from) > now;
+        list.pop();
+        if (!fresh) list.push({ ...last, to: now });
+        if (a.help) list.push({ ...a.help, from: fresh ? last.from : now });
+      } else if (a.help) list.push({ ...a.help, from: now });
+      d.help = list.filter((h) => h.to === undefined || now - h.to < 400 * 86_400_000);
       break;
     }
     case "connect": {
@@ -569,10 +622,15 @@ export function act(old: AppState, a: Action, now: number): AppState {
       const d = data(a.accountId);
       d.redeemed = { ...d.redeemed, [a.code]: { ...a.what, at: now } };
       if (a.what.how === "done" || a.what.how === "had") d.own[`codes/${a.code}`] = 1;
+      const pack = packOf(a.accountId);
+      if (a.what.how === "done" && pack) d.gains = addGains(d.gains, [{ at: now, id: `code-${a.code}`, name: a.code, by: "code", gives: amountsIn(pack, d.about.codes?.find((c) => c.code === a.code)?.gives ?? []), sure: "estimated" }], now);
       break;
     }
     case "importEarned": {
       const d = data(a.accountId);
+      const { gains, seen } = recordGains(d, a.months, now);
+      d.gains = addGains(d.gains, gains, now);
+      d.seen = seen;
       for (const [month, read] of Object.entries(a.months)) d.log = { ...d.log, [month]: { ...d.log?.[month], read } };
       break;
     }
@@ -668,7 +726,10 @@ export function act(old: AppState, a: Action, now: number): AppState {
   }
   // The savings of each day, so the months can be compared later.
   if ("accountId" in a && s.data[a.accountId]) {
-    const d = s.data[a.accountId]!;
+    const d = s.data[a.accountId]!, was = old.data[a.accountId];
+    const pack = packOf(a.accountId), acc = s.accounts.find((x) => x.id === a.accountId);
+    // What was counted up to here would be forgotten with a new starting point.
+    if (was && pack && acc && JSON.stringify(d.walletAt) !== JSON.stringify(was.walletAt)) d.purse = { ...d.purse, ...flowOf(pack, offsetOf(pack, acc), was, now).days };
     if (JSON.stringify(d.wallet) !== JSON.stringify(old.data[a.accountId]?.wallet ?? {})) d.purse = { ...d.purse, [dayOf(now)]: { ...d.wallet } };
   }
   s.rev = old.rev + 1;
@@ -705,8 +766,9 @@ function offerCount(d: AccountData, key: string, found: { since: number; sure?: 
   else useCount(d, key, found);
 }
 
-function useWallet(d: AccountData, currency: string, amount: number) {
+function useWallet(d: AccountData, currency: string, amount: number, now: number) {
   d.wallet[currency] = amount;
+  d.walletAt = { ...d.walletAt, [currency]: now };
   d.walletRead[currency] = true;
   delete d.walletPending[currency];
 }

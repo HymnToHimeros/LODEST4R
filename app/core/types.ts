@@ -197,6 +197,12 @@ export interface GamePack {
   currencies: { id: string; name: string }[];
   /** What comes in every day by itself, offered when working out savings. Counted in the first banner's main currency. */
   income?: { id: string; name: string; perDay: number }[];
+  /**
+   * What a thing on the checklist brings, or something of its own that comes back with a `reset`. For savings that keep count by themselves,
+   * and for what somebody else can do on the account. The main kind of money comes first. The one called "events" has no fixed amount.
+   * `income` names the entry of the income list that is the same thing.
+   */
+  rewards?: RewardDef[];
   /** When versions begin. Days written like 2026-12-16, on the server's clock. One without `from` follows the usual rhythm, or comes on the `expected` day: it follows from what the game said, but wasn't announced. */
   versions?: { days: number; /** Days until the second half, and days before a version it is shown off. */ half: number; stream: number; list: { name: string; from?: string; expected?: string; half?: string; stream?: string }[] };
   /** What the game calls a pull, for one and for many. */
@@ -295,6 +301,24 @@ export interface StaminaEntry {
   at: number;
   source: "typed" | "imported";
 }
+
+export interface RewardDef { id: string; name: string; reset?: string; gives: Record<string, number>; sure: Certainty; income?: string }
+
+/** Somebody else looks after the account from a moment until the end of a day, written like 2027-01-31. No day means until it is turned off. */
+export interface Help {
+  from: number;
+  until: string;
+  /** When it was changed or turned off before its last day. */
+  to?: number;
+  who?: string;
+  /** Entries of the rewards or the checklist. */
+  does: string[];
+  /** Another amount than the usual one, for somebody who doesn't get everything. */
+  gives?: Record<string, number>;
+}
+
+/** Something that came in. A `record` covers the time since `from`. One that gives nothing only says that the round was done. */
+export interface CameIn { at: number; from?: number; id: string; name: string; by: "done" | "code" | "event" | "record"; gives: Record<string, number>; sure: Certainty }
 
 /** One pull: its number, when it was, what came out and how rare that is. Kept short because there are thousands. */
 export type PullRecord = [id: string, at: number, name: string, rarity: number, /** Which banner of its kind, where that matters. */ run?: string, /** What is known beyond the name. A free pull counts toward nothing. */ sign?: "free" | "won" | "lost" | ""];
@@ -445,6 +469,17 @@ export interface AccountData {
   walletRead: Record<string, true>;
   /** Savings a connection found, waiting because the person typed something else. */
   walletPending: Record<string, number>;
+  /** When each of the savings was typed in or read. They keep count from there. */
+  walletAt?: Record<string, number>;
+  /** The savings stay as they were typed. */
+  still?: true;
+  /** Who looked after the account and when, oldest first. */
+  help?: Help[];
+  gains?: CameIn[];
+  /** Pulls noted by hand. */
+  noted?: { at: number; banner: string; count: number }[];
+  /** What the game's own record said at the last reading, by kind of money and month. */
+  seen?: Record<string, { at: number; months: Record<string, number> }>;
   /** What came in and went out, by month, written like 2026-12. */
   log?: Record<string, LogMonth>;
   /** What became of each gift code LODEST4R redeemed or tried to. */

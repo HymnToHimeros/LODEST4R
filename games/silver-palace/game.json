@@ -153,6 +153,10 @@
     "Revelation",
     "Revelations"
   ],
+  "rewards": [
+    { "id": "roaming", "name": "City Roaming, 100 steps", "gives": {"crystals": 50}, "sure": "exact" },
+    { "id": "hotel", "name": "Hilbert's Hotel, 3,000 Merits", "gives": {"crystals": 50, "deduction": 1}, "sure": "exact" }
+  ],
   "banners": [
     {
       "id": "character",

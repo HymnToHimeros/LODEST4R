@@ -171,3 +171,12 @@
   .app :is(.raising, .matching), .notes { padding-inline: 20px !important; } .matching { grid-template-columns: minmax(0, 1fr); } .kit { grid-template-columns: 1fr 1fr; } .lines > li { padding: 20px; } .lines header small { margin: 0; flex-basis: 100%; }
   .gifts, .sums { grid-template-columns: 1fr 1fr; margin-inline: 0 !important; } :is(.gifts li, .sums > *) { padding: 0 12px 0 0; border: 0; margin: 0; } .running p { max-width: none; } .running li { min-height: 190px; }
 }
+
+/* Somebody else looks after the account, and savings that keep count. */
+.jobs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 0 44px; }
+.jobs li { display: flex; align-items: center; gap: 16px; border-top: 1px solid var(--hair); }
+.app .jobs .tick { flex: 1; } .app .jobs .tick[aria-pressed="true"] > span { color: var(--ink); }
+.jobs .tick small { display: block; }
+.job-pays { flex: none; display: flex; align-items: center; gap: 10px; color: var(--soft); } .app .job-pays input { width: 96px; text-align: end; }
+.moves b { font-variant-numeric: tabular-nums; text-align: end; color: var(--metal); } .moves b.out { color: var(--soft); }
+@media (max-width: 720px) { .jobs li { flex-wrap: wrap; padding-bottom: 8px; } .job-pays { margin-inline-start: 40px; } }

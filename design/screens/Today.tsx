@@ -2,6 +2,7 @@ import { useContext, useState } from "preact/hooks";
 import { ChangeArt } from "./ArtPicker";
 import { Dial } from "./Orbit";
 import { ToolsHere } from "./Prints";
+import { Helper } from "./Helper";
 import { Clock, Cover, Doors, Form, Panel, Scene, Sure, Ticks, TypeIn, type Door, type PageProps } from "./parts";
 import { Needs } from "./Planner";
 import type { Challenge, Energy as EnergyData, Game } from "./types";
@@ -59,7 +60,7 @@ function Challenges({ game, items }: { game: Game; items: Challenge[] }) {
             <p class={`big ${(c.of ?? 0) > 999 ? "long" : ""}`}>{c.of === undefined ? (whole ? "Done" : "Open") : <>{c.done!.toLocaleString("en-GB")}<span>/{c.of.toLocaleString("en-GB")}</span></>}</p>
             <span class="track" style={{ "--at": c.of ? c.done! / c.of : whole ? 1 : 0 }} />
             <h3>{c.name}</h3>
-            <small>{[c.unit, `ends in ${c.left}`].filter(Boolean).join(", ")}</small>
+            <small>{[c.unit, `ends in ${c.left}`, c.by && `${c.by} does this`].filter(Boolean).join(", ")}</small>
             {c.id && c.of === undefined && <button type="button" class="link" aria-pressed={whole} onClick={() => game.act.tick(c.id!, whole ? 0 : 1)}>{whole ? "Not done after all" : "Mark as done"}</button>}
           </li>
         );
@@ -99,10 +100,10 @@ export function Today({ game, go, offer }: PageProps) {
   const farm = c.planner?.groups.find((g) => g.today && g.items.length > 0);
   const events = c.backlog?.events ?? [];
   const daily = c.lists.filter((l) => l.daily), later = c.lists.filter((l) => !l.daily);
-  const left = (lists: typeof c.lists) => lists.flatMap((l) => l.items).filter((i) => (i.done ?? 0) < (i.times ?? 1)).length;
+  const left = (lists: typeof c.lists) => lists.flatMap((l) => l.items).filter((i) => !i.by && (i.done ?? 0) < (i.times ?? 1)).length;
   const say = (n: number) => (n ? `${n} left` : "All done");
   const list = (l: (typeof c.lists)[number]) => <Panel key={l.name} title={l.name} side={l.ends}><Ticks game={game} items={l.items} /></Panel>;
-  const open = c.challenges?.filter((x) => !(x.ticked || (x.of !== undefined && x.done! >= x.of))).length ?? 0;
+  const open = c.challenges?.filter((x) => !(x.by || x.ticked || (x.of !== undefined && x.done! >= x.of))).length ?? 0;
   const doors: Door[] = [
     ...(daily.length || farm ? [{ id: "day", name: "Today", note: daily.length ? say(left(daily)) : undefined, room: () => (
       <div class="panels">
@@ -117,6 +118,7 @@ export function Today({ game, go, offer }: PageProps) {
       <ul class="ending">{events.map((e) => <li key={e.name}><strong>{e.name}</strong><small>{e.ends}</small><b>{e.worth ?? e.pulls}</b></li>)}</ul>
     ) }] : []),
     ...(c.codes ? [{ id: "codes", name: "Gift codes", note: c.codes.open.length ? `${c.codes.open.length} to use` : c.codes.used.length ? "All used" : "None yet", room: () => <Codes game={game} codes={c.codes!} go={go} /> }] : []),
+    ...(c.helper ? [{ id: "helper", name: "Account manager", note: !c.helper.on ? "Off" : c.helper.left ? `${c.helper.who || "On"}, ${c.helper.left} ${c.helper.left === "1" ? "day" : "days"} left` : c.helper.who || "On", room: () => <Helper game={game} helper={c.helper!} go={go} /> }] : []),
     ...(c.played || c.others ? [{ id: "accounts", name: c.others ? "Accounts" : "Visits", note: c.others ? `${c.others.length + 1} in this game` : "When somebody played", room: () => (
       <div class="panels">
         {c.others && (

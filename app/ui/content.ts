@@ -1,5 +1,5 @@
 import { dressed } from "../../design/screens/art";
-import type { Actions, Banner, Challenge, Energy, GameContent, Item, Person } from "../../design/screens/types";
+import type { Actions, Banner, Challenge, Energy, GameContent, HelperView, Item, Moves, Person } from "../../design/screens/types";
 import { affordable, chanceByRun, chanceFeatured, comesBack, daysUntil, duration, gameDay, mostPulls, nextReset, pieceScore, prizes, statKey, resetShare, runKey, staminaNow, staminaOf, withCaps } from "../core/calc";
 import { betterOnes, outlook, wantsOf } from "../core/gear";
 import type { Store } from "../core/host";
@@ -8,6 +8,7 @@ import type { Pictures } from "../core/pictures";
 import { lastPlay } from "../core/plays";
 import { pullOnce } from "../core/rehearse";
 import { settledCode } from "../core/codes";
+import { flowOf, givesOf, helpEnds, helpLines, helpNow, offsetOf, resetOf, type Line } from "../core/flow";
 import { emptyData, isOn, plainName, visibleLeaks } from "../core/state";
 import { choicesOf, needsOf, ownPages, printOfLine } from "./own";
 import { comingUp } from "../core/versions";
@@ -107,6 +108,10 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
 
   const still = <T extends { ends: number }>(x: T[] = []) => x.filter((e) => e.ends > now).sort((a, b) => a.ends - b.ends);
   const offset = server.utcOffset;
+  const flow = flowOf(pack, offset, d, now);
+  const { wallet } = flow;
+  const help = helpNow(pack, offset, d, now);
+  const helper = help?.who || "Somebody else";
   const main = { day: pack.resets.find((r) => r.every === "day"), week: pack.resets.find((r) => r.every === "week") };
   const list = (name: string, r?: ResetDef): GameContent["lists"][number] => ({ name, ends: r ? `ends in ${duration(nextReset(r, offset, now) - now)}` : "", items: [] as Item[], ...(r?.every === "day" && { daily: true }) });
   const lists = { day: list("Today", main.day), week: list("This week", main.week), later: list("Now and then") };
@@ -135,21 +140,22 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
       timers.push({ name: c.name, left: `${d.backRead?.[c.id] ? "" : "about "}${duration(back - now)}`, share: 1 - (back - now) / (c.cooldownHours * HOUR) });
       soon(back, `${c.name} ready again${d.backRead?.[c.id] ? "" : ", roughly"}`);
     }
-    if (done < times && left < DAY) toDo++;
+    const by = done < times && help?.does.includes(c.id) ? helper : undefined;
+    if (done < times && left < DAY && !by) toDo++;
     // An item named like its own reset is a challenge, which gets a place of its own.
     if (reset && reset.id === c.id) {
       const t = trialOf(reset);
-      challenges.push({ id: c.id, name: reset.name, left: until(reset), ticked: done >= times, ...(t && { done: t.done, of: t.of, unit: t.unit }) });
+      challenges.push({ id: c.id, name: reset.name, left: until(reset), ticked: done >= times, ...(by && { by }), ...(t && { done: t.done, of: t.of, unit: t.unit }) });
       continue;
     }
     const into = reset?.every === "day" || reset?.every === "week" ? reset.every : "later";
-    lists[into].items.push({ id: c.id, name: c.name, times, done, note: c.cooldownHours && done ? `ready in ${d.backRead?.[c.id] ? "" : "about "}${duration(back - now)}` : reset && reset !== main[into as "day" | "week"] ? `ends in ${duration(left)}` : undefined });
+    lists[into].items.push({ id: c.id, name: c.name, times, done, ...(by && { by }), note: by ? `${by} does this` : c.cooldownHours && done ? `ready in ${d.backRead?.[c.id] ? "" : "about "}${duration(back - now)}` : reset && reset !== main[into as "day" | "week"] ? `ends in ${duration(left)}` : undefined });
   }
   const week: GameContent["soon"] = [];
   const ends = (t: number, what: string, about = false) => t - now > 0 && t - now < 7 * DAY && week.push({ hours: (t - now) / HOUR, left: `${about ? "about " : ""}${duration(t - now)}`, what });
   for (const r of pack.resets) {
     const c = challenges.find((x) => x.id === r.id);
-    const whole = c && (c.ticked || (c.of !== undefined && c.done! >= c.of));
+    const whole = c && (c.ticked || c.by !== undefined || (c.of !== undefined && c.done! >= c.of));
     if (c && !whole) ends(trialOf(r)?.ends ?? nextReset(r, offset, now), `${r.name} ends`, !trialOf(r) && r.every === "days");
   }
   for (const t of trials) if (!challenges.some((x) => same(t.name, x.name)) && t.done < t.of) ends(t.ends, `${t.name} ends`);
@@ -161,6 +167,8 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
   const income = pack.income ?? [];
   const grown = income.filter((i) => d.plan.from.includes(i.id)).reduce((n, i) => n + i.perDay * days, d.plan.extra);
   const coin = pack.banners[0]?.pays[0]?.currency;
+  /** What somebody else will bring in by then, without what is planned for already. */
+  const helped = (to: number) => (!help || !coin ? 0 : helpLines(pack, offset, d, now, to).filter((l) => !d.plan.from.includes(pack.rewards!.find((r) => r.id === l.id)!.income ?? "")).reduce((n, l) => n + (l.gives[coin] ?? 0), 0));
 
   const banner = (b: BannerDef, c: CounterDef): Banner => {
     const key = `${b.id}/${c.id}`;
@@ -169,9 +177,9 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     const all = d.pulls[b.id] ?? [];
     const got = prizes(c, all);
     const luck = all.length ? lucks([`${account.id} ${key} ${pack.version} ${all.length} ${all.at(-1)![0]}`], () => luckOf(c, all)) : null;
-    const saved = affordable(b, d.wallet);
+    const saved = affordable(b, wallet);
     const tries = saved || 10;
-    const later = days > 0 && coin ? affordable(b, { ...d.wallet, [coin]: (d.wallet[coin] ?? 0) + grown }) : undefined;
+    const later = days > 0 && coin ? affordable(b, { ...wallet, [coin]: (wallet[coin] ?? 0) + grown + helped(now + days * DAY) }) : undefined;
     const run = b.run && { at: d.counters[runKey(b)] ?? 0, had: d.guaranteed[runKey(b)] ?? false };
     // Losing here only helps by bringing the banner's own guarantee closer, and that one comes once.
     const within = c.featured?.within && run && !run.had ? c.featured.within : undefined;
@@ -194,7 +202,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
       }),
       chance: percent(chanceOf(tries)), chanceSure: SURE[c.certainty],
       most, mostCost: `${amount(most * b.pays[0]!.perPull)} ${money(b.pays[0]!.currency)}`,
-      pays: b.pays.map((p) => ({ id: p.currency, name: money(p.currency), have: d.wallet[p.currency] ?? 0, other: d.walletPending[p.currency] })),
+      pays: b.pays.map((p) => ({ id: p.currency, name: money(p.currency), have: wallet[p.currency] ?? 0, other: d.walletPending[p.currency] })),
       note: c.note,
       ...(later !== undefined && { later: { tries: later, chance: percent(chanceOf(later)) } }),
       other: d.countPending[key],
@@ -223,14 +231,14 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     const wanted = list.some((w) => w.copies > 0);
     const curve = wanted ? curves([`${pack.id} ${pack.version}`, JSON.stringify(list.map((w) => [w.since, w.sure, w.copies, w.run]))], () => chanceCurve(list)) : [];
     const chance = (n: number) => percent(curve[Math.min(n, curve.length - 1)] ?? 0);
-    const saved = affordable(first, d.wallet);
+    const saved = affordable(first, wallet);
     const perDay = income.filter((i) => d.plan.from.includes(i.id)).reduce((n, i) => n + i.perDay, 0);
-    const by = (n: number, extra = 0) => affordable(first, { ...d.wallet, [pay.currency]: (d.wallet[pay.currency] ?? 0) + perDay * n + extra });
+    const by = (n: number, extra = 0) => affordable(first, { ...wallet, [pay.currency]: (wallet[pay.currency] ?? 0) + perDay * n + helped(now + n * DAY) + extra });
     /** How long it takes at this pace, or nothing if nothing comes in. */
     const wait = (pulls: number) => {
       if (pulls <= saved) return "You have enough";
       if (!perDay) return `${amount(pulls - saved)} more`;
-      const n = Math.ceil(((pulls - saved) * pay.perPull - ((d.wallet[pay.currency] ?? 0) % pay.perPull)) / perDay);
+      const n = Math.ceil(((pulls - saved) * pay.perPull - ((wallet[pay.currency] ?? 0) % pay.perPull)) / perDay);
       return `around ${new Date(now + n * DAY).toLocaleDateString("en-GB", { day: "numeric", month: "long", ...(n > 300 && { year: "numeric" }) })}`;
     };
     const half = pullsFor(curve, 0.5), most = pullsFor(curve, 0.9);
@@ -399,6 +407,58 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     const all = [...known, ...typed].map((c) => ({ ...c, gives: c.gives.join("; "), used: (d.own[`codes/${c.code}`] ?? 0) > 0 || settledCode(d.redeemed?.[c.code]), ...(d.redeemed?.[c.code] && { note: d.redeemed[c.code]!.text }), ...(def.page && { page: def.page.replace("{code}", encodeURIComponent(c.code)) }) }));
     return { how: def.how, ...(def.auto && { auto: isOn(state, account.id, def.auto) }), open: all.filter((c) => !c.used), used: all.filter((c) => c.used) };
   };
+  const coinName = (id: string) => pack.currencies.find((x) => x.id === id)?.name ?? id;
+  const sums = (l: Record<string, number>) => Object.entries(l).filter(([, n]) => n).map(([c, n]) => `${n < 0 ? "−" : "+"}${amount(Math.abs(n))} ${coinName(c)}`).join(", ");
+  /** What the savings did by themselves, one line for each thing. */
+  const moves = (): Moves => {
+    const groups = new Map<string, { of: Line[]; gives: Record<string, number> }>();
+    for (const l of flow.lines) {
+      const key = l.by === "pull" ? "pull" : `${l.by}/${l.id}/${l.by === "event" ? l.name : ""}`;
+      const g = groups.get(key) ?? { of: [], gives: {} };
+      g.of.push(l);
+      for (const [c, n] of Object.entries(l.gives)) g.gives[c] = (g.gives[c] ?? 0) + n;
+      groups.set(key, g);
+    }
+    const start = Math.min(...Object.keys(wallet).map((c) => d.walletAt?.[c] ?? now));
+    return {
+      on: !d.still, short: flow.short,
+      since: Number.isFinite(start) ? when(start, now) : undefined,
+      typed: Object.keys(wallet).some((c) => d.wallet[c] !== wallet[c]) ? Object.entries(d.wallet).filter(([, n]) => n > 0).map(([c, n]) => `${amount(n)} ${coinName(c)}`).join(", ") || "Nothing" : undefined,
+      lines: [...groups.values()].reverse().map(({ of, gives }) => {
+        const l = of[0]!;
+        return {
+          name: l.by === "pull" ? `${amount(of.length)} ${pack.pullWords[of.length === 1 ? 0 : 1]}` : l.by === "record" ? "The game's own record" : l.by === "code" ? `Code ${l.name}` : l.name,
+          note: l.by === "help" ? `${of.length === 1 ? "Once" : `${of.length} times`}, by ${d.help?.findLast((h) => h.does.includes(l.id))?.who || "somebody else"}. Not seen, only assumed` : l.by === "done" ? `Done ${of.length === 1 ? "once" : `${of.length} times`}` : l.by === "event" ? "From an event" : l.by === "code" ? "Redeemed" : l.by === "record" ? "Everything it counted since then" : "Taken off",
+          gives: sums(gives), out: l.by === "pull", sure: SURE[l.sure],
+        };
+      }),
+    };
+  };
+  const EVERY = { day: "Every day", week: "Every week", month: "Every month", days: "Every round" } as const;
+  const manager = (): HelperView => {
+    const own = help ?? d.help?.at(-1);
+    const paid = pack.rewards ?? [];
+    const others = pack.checklist.filter((c) => !paid.some((r) => r.id === c.id) && pack.resets.find((r) => r.id === c.reset)?.listed !== false);
+    const ends = help ? helpEnds(pack, offset, help) : now;
+    const to = Math.min(ends, now + 30 * DAY);
+    const next: Record<string, number> = {};
+    for (const l of help ? helpLines(pack, offset, d, now, to) : []) for (const [c, n] of Object.entries(l.gives)) next[c] = (next[c] ?? 0) + n;
+    return {
+      on: help !== undefined, who: own?.who ?? "", until: help?.until ?? "", does: help?.does ?? own?.does ?? paid.filter((r) => pack.checklist.some((c) => c.id === r.id && c.reset === main.day?.id)).map((r) => r.id),
+      gives: own?.gives ?? {},
+      ...(help && { left: help.until ? `${Math.max(1, Math.ceil((ends - now) / DAY))}` : "", next: sums(next), nextTo: Number.isFinite(ends) && ends <= to ? new Date(Date.parse(help.until)).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }) : "the next 30 days" }),
+      jobs: [...paid.map((r) => ({ r, id: r.id, name: r.name })), ...others.map((c) => ({ r: undefined, id: c.id, name: c.name }))].map(({ r, id, name }) => {
+        const reset = resetOf(pack, id), at = d.checks[id];
+        const usual = r && Object.entries(givesOf(pack, r))[0];
+        return {
+          id, name, when: reset ? EVERY[reset.every] : id === "events" ? "What the list of events says" : "Now and then",
+          ...(usual && { usual: usual[1], coin: coinName(usual[0]) }),
+          // Long rounds may be over already, and then nothing more comes before the next one.
+          ...(r && reset && reset.every !== "day" && pack.checklist.some((c) => c.id === id) && { round: at !== undefined && nextReset(reset, offset, at) > now }),
+        };
+      }),
+    };
+  };
   const energy = pack.stamina[0];
   const today = gameDay(main.day, offset, now);
   /** Where somebody stands on the way to their goal. Nothing is said about a part nobody knows. */
@@ -461,8 +521,9 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     signs: pics?.signs ?? {}, energies, timers, next: next.sort((a, b) => a.hours - b.hours), soon: week.sort((a, b) => a.hours - b.hours),
     lists: Object.values(lists).filter((l) => l.items.length > 0),
     headline: has("checklist") ? (toDo ? `${toDo} still to do today` : "Nothing left to do today") : "",
-    ...(has("pulls") && pack.banners.length > 0 && { pulls: { ...(pack.pullsTitle && { title: pack.pullsTitle }), one, many, ...wishlist(), banners: pack.banners.flatMap((b) => b.counters.map((c) => banner(b, c))), running: still(d.about.running).map((r) => ({ ...r, prizes: r.prizes.map((name) => ({ name, art: pics?.person(name)?.art, card: pics?.person(name)?.card, pic: pics?.gear(name) })), ends: `${duration(r.ends - now)} left` })), ...(income.length > 0 && coin && { saving: { until: d.plan.until, days, extra: d.plan.extra, unit: pack.currencies.find((c) => c.id === coin)!.name, income: income.map((i) => ({ id: i.id, name: i.name, note: `${i.perDay} a day`, on: d.plan.from.includes(i.id) })) } }) } }),
+    ...(has("pulls") && pack.banners.length > 0 && { pulls: { ...(pack.pullsTitle && { title: pack.pullsTitle }), one, many, moves: moves(), ...wishlist(), banners: pack.banners.flatMap((b) => b.counters.map((c) => banner(b, c))), running: still(d.about.running).map((r) => ({ ...r, prizes: r.prizes.map((name) => ({ name, art: pics?.person(name)?.art, card: pics?.person(name)?.card, pic: pics?.gear(name) })), ends: `${duration(r.ends - now)} left` })), ...(income.length > 0 && coin && { saving: { until: d.plan.until, days, extra: d.plan.extra, unit: pack.currencies.find((c) => c.id === coin)!.name, income: income.map((i) => ({ id: i.id, name: i.name, note: `${i.perDay} a day`, on: d.plan.from.includes(i.id) })) } }) } }),
     playing: playing(d, now),
+    ...(pack.rewards && { helper: manager() }),
     ...(pack.codes && { codes: codes(pack.codes) }),
     ...(played(d, now).length > 0 && { played: played(d, now) }),
     ...(others.length > 0 && { others }),
@@ -495,7 +556,7 @@ export function actionsFor(store: Store, pack: GamePack, accountId: string, pics
       const c = counter(key), b = pack.banners.find((x) => x.id === bannerOf(key)), d = data();
       if (!c || !b) return undefined;
       const stand = { since: d.counters[key] ?? 0, sure: d.guaranteed[key] ?? false, run: d.counters[runKey(b)] ?? 0, had: d.guaranteed[runKey(b)] ?? false };
-      const saved = affordable(b, d.wallet);
+      const saved = affordable(b, flowOf(pack, offsetOf(pack, store.state.accounts.find((x) => x.id === accountId)!), d, Date.now()).wallet);
       const lost = c.featured?.standard ?? [];
       return {
         stand, saved, chance: c.featured?.within ? chanceByRun(c, stand.since, stand.had ? -Infinity : stand.run, saved) : chanceFeatured(c, stand.since, stand.sure, saved),
@@ -581,6 +642,9 @@ export function actionsFor(store: Store, pack: GamePack, accountId: string, pics
     gotOne: (key, featured) => void store.do({ do: "hit", accountId, key, featured }),
     setSure: (key, on) => void store.do({ do: "setGuarantee", accountId, key, on }),
     settleSaved: (currency, take) => void store.do({ do: "settleWallet", accountId, currency, take }),
+    setHelper: (help) => void store.do({ do: "setHelp", accountId, help }),
+    keepCount: (on) => void store.do({ do: "keepCount", accountId, on }),
+    already: (itemId, on) => void store.do({ do: "check", accountId, itemId, count: on ? pack.checklist.find((c) => c.id === itemId)?.times ?? 1 : 0, had: true }),
     save: (currency, n) => void store.do({ do: "setWallet", accountId, currency, amount: n }),
     setWish: (key, copies) => {
       // Nothing chosen yet means one of the first, and that must not vanish when a second is added.

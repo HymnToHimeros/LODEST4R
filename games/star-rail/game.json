@@ -222,6 +222,15 @@
     "warp",
     "warps"
   ],
+  "rewards": [
+    { "id": "training", "name": "Daily Training", "gives": {"jade": 60}, "sure": "exact", "income": "training" },
+    { "id": "supply", "name": "Express Supply Pass", "reset": "daily", "gives": {"jade": 90}, "sure": "exact", "income": "supply" },
+    { "id": "points", "name": "Weekly Points in the Simulated Universe, Divergent Universe or Currency Wars", "gives": {"jade": 225}, "sure": "exact" },
+    { "id": "chaos", "name": "Clear Memory of Chaos", "gives": {"jade": 800}, "sure": "rule of thumb" },
+    { "id": "fiction", "name": "Clear Pure Fiction", "gives": {"jade": 800}, "sure": "rule of thumb" },
+    { "id": "shadow", "name": "Clear Apocalyptic Shadow", "gives": {"jade": 800}, "sure": "rule of thumb" },
+    { "id": "events", "name": "Events", "gives": {}, "sure": "rule of thumb" }
+  ],
   "banners": [
     {
       "id": "character",
