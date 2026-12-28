@@ -8,6 +8,7 @@ export async function checkPrints({ main, over, home, out, desk, args, shot, che
   await main.click(".app > nav button:has-text('Settings')");
   await main.click(".tabs button:has-text('Games')");
   await main.locator(".shelf .connection", { hasText: "Endfield" }).getByText("Add").click();
+  await main.click(".switcher button[title*='Endfield']");
   await main.click(".app > nav button:has-text('Factory')");
   await main.click(".tabs button:has-text('Blueprints')");
 
