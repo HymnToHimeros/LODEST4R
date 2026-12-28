@@ -2,7 +2,7 @@
 
 A companion app and overlay for games. It shows stamina, reset timers, checklists and pull odds, either in a normal window or as a thin bar and small cards over the game.
 
-**Where it stands:** the skeleton is built, with two made-up games to try things with. The first three games are designed. Genshin Impact works with everything typed in by hand. Live Resin and the daily check-in through HoYoLAB are built, and version 0.2.0 has been tried on a real PC. Versions 0.3.0 and 0.4.0 add wish history, characters, exploration, events, the endgame, a planner, an artifact checker, three more ways to import, an exploration map to lay over the game's own, and a connection for other apps. Genshin Impact comes first, then Honkai: Star Rail, Zenless Zone Zero, Wuthering Waves, Arknights: Endfield and Silver Palace.
+**Where it stands:** version 1.0.0 covers Genshin Impact, Honkai: Star Rail, Zenless Zone Zero, Wuthering Waves, Arknights: Endfield and Silver Palace, in a new design. Everything can be typed in by hand, and each game has optional connections that fill it in. Most connections haven't met a real account yet; [PC-CHECKS.md](docs/PC-CHECKS.md) lists what is still to be tried.
 
 ## What is where
 

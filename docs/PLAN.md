@@ -68,6 +68,7 @@ This covers HoYoLAB (live stamina, daily sign-in), SKPORT for Endfield, Wutherin
 - Version 0.5.0 rebuilds the layout of the whole app ([PAGES.md](PAGES.md)), adds pictures of characters, weapons, gear and materials, mends the map, and joins in Star Rail and Zenless. Neither of those two has met a real account yet
 - Version 0.6.0 adds the last three games (Wuthering Waves, Arknights: Endfield, Silver Palace), and for the first three: luck, targets, coming versions, reminders and fairer gear scores. None of it has met a real account or a real game yet
 - Version 0.7.0 adds maps for the other five games, and blueprints and a guide for Endfield. They haven't met a real game yet
+- Version 1.0.0 is a complete redesign: large character art, one arc with a travelling star for everything that fills up, and the games' own icons everywhere. New app icon, installer pictures and first start too.
 - Before all that, the plan was: the rest of the everyday things: live resin with the game closed, daily sign-in, timers, checklist, wish history, pity and odds
 - Then leaks and planning: upcoming characters and banners, saving pulls for them, your collection, what to farm, and the backlog
 - The team scores come last, in their own thread
@@ -182,6 +183,6 @@ One folder for each thing, with a short note inside saying what it holds. A fold
 ## Still open
 
 1. **How the server is set up,** and when. Leak source decided: Seele Leaks on Telegram. Nanoka can still fill in numbers for test versions.
-2. **The look.** Himeros found the first three styles cheap and rough and asked for cool, luxurious and refined. The second version has fine lines, elegant lettering and a star dial, in three colourings: Midnight, Porcelain and Emerald. Himeros likes it. Each game now gets its own skin on top.
+2. **The look.** Himeros found the first three styles cheap and rough and asked for cool, luxurious and refined. The second version has fine lines, elegant lettering and a star dial, in three colourings: Midnight, Porcelain and Emerald. Himeros liked it at first, then asked for a complete overhaul on 28 December 2026. That is version 1.0's design ([PAGES.md](PAGES.md)); the direction still waits for their verdict.
 
 The socket for other apps is planned for both Himeros's own tools and other people's apps.

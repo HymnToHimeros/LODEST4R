@@ -5,11 +5,11 @@ import { join } from "node:path";
 
 export async function checkPrints({ main, over, home, out, desk, args, shot, check, wait, windows }) {
   const until = async (ok, ms) => { const start = Date.now(); while (!(await ok()) && Date.now() - start < ms) await wait(100); return ok(); };
-  await main.click(".app > nav button:has-text('Settings')");
+  await main.click(".rail .low");
   await main.click(".tabs button:has-text('Games')");
   await main.locator(".shelf .connection", { hasText: "Endfield" }).getByText("Add").click();
   await main.click(".switcher button[title*='Endfield']");
-  await main.click(".app > nav button:has-text('Factory')");
+  await main.click(".pages button:has-text('Factory')");
   await main.click(".tabs button:has-text('Blueprints')");
 
   await main.click("text=Add a blueprint");

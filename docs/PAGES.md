@@ -1,10 +1,18 @@
 # How the app is laid out
 
-Decided on 28 December 2026, after Himeros called the first structure a mess. Every game uses the same layout. A game's own thread fills it and does not change it.
+Decided on 28 December 2026, and redrawn the same day for version 1.0 after Himeros asked for a complete overhaul. Every game uses the same layout. A game's own thread fills it and does not change it.
+
+## The idea: a stage and an orbit
+
+- **The stage.** The top of a page belongs to a character, large, with the one number that matters beside them. Everything else stands below it on quiet plates.
+- **The orbit.** Whatever fills up (stamina, a pull counter, a day) runs along one large arc, and the star of LODEST4R travels on it. It is the only ornament. The app's icon and the installer show the same arc and star.
+- **The games' own icons.** Elements, paths, stamina, currencies, items and the games themselves show the icon players know. They are fetched to the person's own computer (`signs` in `connections/<name>/pictures.ts`, `Glyph` in `design/screens/parts.tsx`). Until one is there, or without a connection to the internet, our own drawing stands in.
+- **One house, six lights.** Lettering, spacing and shapes are the same everywhere. A game brings only its light (`--light`), its metal and where its artwork stands.
+- **Rarity is a colour, not a word.** Gold, violet and blue tiles, as in the games.
 
 ## The menu
 
-The menu belongs to one game at a time. A row of game marks on top switches between games, and shows only when more than one is on. With one game the app opens straight on its Today page.
+The rail on the left holds All games, one icon per game, and Settings. In a narrow window it moves to the bottom. The pages of the open game stand in a line on top, with Connections at the end. With one game the app opens straight on its Today page. The first start asks which games you play and nothing else.
 
 | Page | What is on it | Shows when |
 | --- | --- | --- |
@@ -28,7 +36,7 @@ The menu belongs to one game at a time. A row of game marks on top switches betw
 ## Rules for a page
 
 1. One title, tabs beside it, search and filters below. No second row of tabs.
-2. Open sections with a thin line and room around them. A frame only around the one thing that matters most on the page, such as the counter.
+2. The most important thing stands on the stage without a frame. What belongs together below it shares one plate. No plate inside a plate.
 3. If a connection could fill the page and is off, one line on top says so and turns it on right there, with the same warning as always.
 4. Typing something in sits at the bottom, folded away unless the page is empty.
 5. Every page must work without pictures.
@@ -45,7 +53,10 @@ The menu belongs to one game at a time. A row of game marks on top switches betw
 - **Standing artwork:** if a game's artwork shows people from head to foot, its skin says `standing: true`, and the pages zoom in on the face.
 - **Signs:** a skin may have `Sign`, small drawings for elements or paths, used as filters.
 
-The program and this repository never carry pictures, names or lists from the games.
+The program and this repository never carry pictures, names or lists from the games. What the owners' rules for fan works say, looked up on 28 December 2026:
+
+- **HoYoverse** doesn't prohibit personal, non-commercial use of Genshin Impact's and Honkai: Star Rail's pictures, as long as its copyright line is shown. That line is the `notice` in the game file. Material that isn't out yet is not covered. Neither guide mentions programs, and none was found for Zenless Zone Zero, so its line is copied from Star Rail's. ([Genshin](https://www.hoyolab.com/article/143107), [Star Rail](https://hsr.hoyoverse.com/en-us/news/125457))
+- **Kuro Games'** rules leave software out. **Gryphline's** and **Elementa's** don't mention it. Elementa asks for the words "Unofficial Works", which its `notice` has.
 
 ## What a page can also show
 

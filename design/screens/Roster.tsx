@@ -45,6 +45,7 @@ export function Roster({ game, offer }: PageProps) {
           )}
         </Head>
         {offer}
+        {r.people.length === 0 && <section class="start"><h2>Nobody here yet</h2><p>A connection can bring in everyone you own, with their gear. Or type {an(r.one)} in below, and the picture finds itself.</p><button type="button" onClick={() => document.getElementById("person-name")?.focus()}>Type {an(r.one)} in</button></section>}
         {groupsShown.map((g) => (
           <section class="gallery" key={g.key} aria-label={g.name || r.many}>
             {g.name && <h2>{g.name}<small>{g.people.length}</small></h2>}

@@ -34,7 +34,7 @@ async function connect(folder) {
 }
 /** A character typed in by hand gets its picture, cut to size and kept on this computer. */
 async function typedAndPictured(main) {
-  await main.click(".app > nav button:has-text('Characters')");
+  await main.click(".pages button:has-text('Characters')");
   await main.fill("#person-name", "Furina");
   await main.click(".by-hand button[type=submit]");
   const there = await main.waitForSelector(".person .picture.ready", { timeout: 60000 }).then(() => true, () => false);
@@ -46,12 +46,12 @@ async function typedAndPictured(main) {
   await main.waitForSelector(".cover .picture.ready", { timeout: 60000 }).catch(() => {});
   await wait(1200);
   shot("1-character");
-  for (const page of ["Wishes", "Planner", "Explore", "Bag", "Connections"]) {
-    await main.click(`.app > nav button:has-text('${page}')`);
+  for (const page of ["Wishes", "Planner", "Explore", "Bag"]) {
+    await main.click(`.pages button:has-text('${page}')`);
     await wait(1500);
     shot(`1-${page.toLowerCase()}`);
   }
-  await main.click(".app > nav button:has-text('Today')");
+  await main.click(".pages button:has-text('Today')");
 }
 const windows = () => JSON.parse(desk("windows", String(app.pid)));
 let game;
@@ -61,8 +61,10 @@ try {
   let main;
   for (let i = 0; i < 40 && !main; i++, await wait(250)) main = pages().find((p) => p.url().endsWith("/index.html") || p.url().endsWith("localhost/"));
   log(pages().map((p) => p.url()));
-  await main.locator(".shelf .connection", { hasText: "Genshin" }).getByText("Add").click();
-  await main.waitForSelector(".lead-scene");
+  await main.click(".pick:has-text('Genshin')");
+  shot("1-first-start");
+  await main.click(".first footer button");
+  await main.waitForSelector(".stage .limb");
   await wait(1500);
   shot("1-app");
   await typedAndPictured(main);
@@ -92,7 +94,7 @@ try {
   await checkMap({ main, over: pages().find((p) => p.url().includes("overlay")), home, out, desk, args, shot, check, wait, log, windows });
   await wait(1500);
 
-  await main.click(".app > nav button:has-text('Settings')");
+  await main.click(".rail .low");
   await main.click(".tabs button:has-text('Over the game')");
   await main.click("#desktop-on");
   await main.evaluate(() => 0);
@@ -111,7 +113,7 @@ try {
   check("Windows received the reminder", held.includes("This is what a reminder looks like."), held.slice(0, 300));
   await main.click("#remind-on");
 
-  await main.click(".app > nav button:has-text('Connections')");
+  await main.click(".more button:has-text('Connections')");
   await main.click("#wire-hoyolab-notes");
   await main.click("text=I understand, turn it on");
   const site = await connect(join(home, "logins", "genshin-main_hoyolab"));
@@ -171,7 +173,7 @@ try {
     r.on("error", (e) => done([0, e.code])).on("timeout", () => r.destroy()).end();
   });
   check("no other app can connect before the switch is on", (await read())[0] === 0);
-  await main.click(".app > nav button:has-text('Settings')");
+  await main.click(".rail .low");
   await main.click(".tabs button:has-text('Other apps')");
   await main.click("#link-on");
   await main.click("text=Connect an app");

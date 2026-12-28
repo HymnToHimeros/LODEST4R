@@ -5,6 +5,7 @@ import type { AppState, FeatureId, GamePack } from "../core/types";
 import { available, homeServer } from "../ui/catalog";
 import type { Connector } from "../ui/connections";
 import { Picture } from "../../design/screens/Picture";
+import { skinFor } from "../../design/skins";
 import { Dialog, Switch } from "../ui/parts";
 
 const NAMES: Record<FeatureId, string> = { stamina: "Stamina", checklist: "Checklist", resets: "Reset timers", pulls: "Pull counter" };
@@ -16,7 +17,8 @@ const Badge = ({ pack, icon }: { pack: GamePack; icon?: string }) => <span class
 export function Games({ store, state, connector, icons }: { store: Store; state: AppState; connector: Connector; icons: (id: string) => string | undefined }) {
   const [removing, setRemoving] = useState<GamePack | null>(null);
   const slots = Object.values(state.packs);
-  const rest = available.filter((p) => !state.packs[p.id]);
+  // The made-up games are for trying things out while building, and never reach the finished program.
+  const rest = available.filter((p) => !state.packs[p.id] && (!p.madeUp || import.meta.env.DEV)).sort((a, b) => Number(a.madeUp ?? false) - Number(b.madeUp ?? false) || skinFor(a.id).order - skinFor(b.id).order);
   const trying = (what: string, job: Promise<unknown>) => job.catch((e: Error) => store.say(`${what} ${e.message}`));
 
   async function remove(pack: GamePack, data: "keep" | "delete") {
@@ -47,7 +49,7 @@ export function Games({ store, state, connector, icons }: { store: Store; state:
 
       <section class="shelf">
         <h2>{rest.length ? "Ready to slot in" : "Everything is slotted in"}</h2>
-        {[...rest].sort((a, b) => Number(a.madeUp ?? false) - Number(b.madeUp ?? false)).map((p) => (
+        {rest.map((p) => (
           <div class="connection" key={p.id}>
             <Badge pack={p} icon={icons(p.id)} />
             <div><strong>{p.name}</strong><p>{p.madeUp ? "A made-up game for testing." : `Version ${p.version}`}</p></div>

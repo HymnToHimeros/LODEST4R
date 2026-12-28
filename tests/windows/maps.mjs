@@ -3,7 +3,7 @@ const FETCHED = ["Endfield", "Star Rail", "Wuthering"];
 const OWN = ["Zenless", "Silver Palace"];
 
 export async function checkMaps({ main, shot, check, wait }) {
-  await main.click(".app > nav button:has-text('Settings')");
+  await main.click(".rail .low");
   await main.click(".tabs button:has-text('Games')");
   for (const game of [...FETCHED, ...OWN]) {
     const add = main.locator(".shelf .connection", { hasText: game }).getByText("Add");
@@ -11,7 +11,7 @@ export async function checkMaps({ main, shot, check, wait }) {
   }
   const open = async (game) => {
     await main.click(`.switcher button[title*='${game}']`);
-    await main.click(".app > nav button:has-text('Explore')");
+    await main.click(".pages button:has-text('Explore')");
     return main.waitForSelector(".map-bar", { timeout: 90000 }).then(() => true, () => false);
   };
   const left = async () => Number((await main.locator(".map-bar p b").first().innerText()).replace(/\D/g, ""));
@@ -33,7 +33,7 @@ export async function checkMaps({ main, shot, check, wait }) {
       await main.click("text=Save pin");
       await wait(1500);
       // Another page and back again, so it has to come from what was saved.
-      await main.click(".app > nav button:has-text('Today')");
+      await main.click(".pages button:has-text('Today')");
       await open(game);
     }
     await wait(1000);

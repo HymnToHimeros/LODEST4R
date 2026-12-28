@@ -12,7 +12,7 @@ html, body, #root { height: 100%; margin: 0; background: #061114; }
 .stage.moving { cursor: grab; }
 .ground { position: absolute; top: 0; left: 0; transform-origin: 0 0; overflow: visible; pointer-events: none; }
 .ground path { fill: none; stroke-linejoin: round; }
-.ground text { font: 500 34px/1 "Cormorant", serif; text-anchor: middle; }
+.ground text { font: 400 32px/1 "Marcellus", serif; text-anchor: middle; }
 
 .theirs .depth path { stroke: #a9c5bd; stroke-opacity: .28; }
 .theirs .isles path { fill: #c9c394; stroke: #6f7650; }
