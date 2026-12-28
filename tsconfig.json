@@ -12,7 +12,8 @@
     "noUnusedLocals": true,
     "resolveJsonModule": true,
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    "allowImportingTsExtensions": true
   },
-  "include": ["app", "design", "tests", "vite.config.ts", "vite.preview.config.ts"]
+  "include": ["app", "design", "logic", "tests", "vite.config.ts", "vite.preview.config.ts"]
 }

@@ -1,0 +1,64 @@
+{
+  "id": "hutao",
+  "name": "Hu Tao",
+  "element": "pyro",
+  "weapon": "polearm",
+  "rarity": 5,
+  "ups": ["skill", "burst"],
+  "cost": "combat3.6",
+  "moves": {
+    "skill": {
+      "time": 0.48,
+      "cd": 16,
+      "particles": 5,
+      "buffs": [{"id": "Hu Tao's attack from health", "lasts": 9.8, "to": "self", "stat": "atkFlat", "amount": {"is": "combat2.2", "of": "hp", "capBase": 4}}],
+      "summons": [{"id": "Blood Blossom", "after": 4.9, "lasts": 13, "every": 4, "hits": [[{"at": 0, "mv": [{"is": "combat2.3", "of": "atk"}], "el": "pyro", "type": "skill"}]]}]
+    },
+    "spear": {
+      "time": 0.97,
+      "normals": [0.2],
+      "hits": [
+        {"at": 0.2, "mv": [{"is": "combat1.1", "of": "atk"}], "el": "pyro", "type": "normal", "icd": "normal"},
+        {"at": 0.45, "mv": [{"is": "combat1.8", "of": "atk"}], "el": "pyro", "type": "charged", "icd": "charged", "icdRule": [0.5,99]}
+      ]
+    },
+    "plain": {
+      "time": 1.65,
+      "normals": [0.2,0.38,0.75,1.35],
+      "hits": [
+        {"at": 0.2, "mv": [{"is": "combat1.1", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 0.38, "mv": [{"is": "combat1.2", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 0.75, "mv": [{"is": "combat1.3", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 1.35, "mv": [{"is": "combat1.4", "of": "atk"}], "el": "physical", "type": "normal"}
+      ]
+    },
+    "burst": {"time": 1.6, "cd": 15, "hits": [{"at": 1.1, "mv": [{"is": "combat3.2", "of": "atk"}], "el": "pyro", "type": "burst", "gauge": 2}]}
+  },
+  "always": [
+    {"id": "Hu Tao's Pyro bonus at low health", "notTeam": "heals", "to": "self", "stat": "dmg", "el": "pyro", "amount": {"is": 0.33}},
+    {
+      "id": "Hu Tao's Pyro bonus at low health",
+      "ifTeam": "heals",
+      "to": "self",
+      "stat": "dmg",
+      "el": "pyro",
+      "amount": {"is": 0.1},
+      "guess": "Healing pushes her above half health, where the bonus stops. Rule of thumb."
+    }
+  ],
+  "unsure": ["Her burst is counted at low health. The crit bonus she leaves for others after her skill isn't counted."],
+  "builds": [
+    {
+      "id": "charged",
+      "name": "Charged spear",
+      "role": "Main damage",
+      "weapon": "dragonsbane",
+      "sets": "crimsonwitchofflames",
+      "main": ["hp", "pyro", "cr"],
+      "subs": ["cr", "cd", "em", "hp", "er"],
+      "order": 9,
+      "prepare": [],
+      "field": {"moves": ["skill", "spear", "spear", "spear", "spear", "spear", "spear", "spear", "spear", "spear", "burst"], "fill": "plain"}
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "id": "zhongli",
+  "name": "Zhongli",
+  "element": "geo",
+  "weapon": "polearm",
+  "rarity": 5,
+  "ups": ["skill", "burst"],
+  "cost": "combat3.4",
+  "moves": {
+    "skill": {
+      "time": 1.6,
+      "cd": 12,
+      "hits": [
+        {"at": 0.8, "mv": [{"is": "combat2.4", "of": "atk"}], "el": "geo", "type": "skill", "icd": "skill"},
+        {"at": 0.8, "mv": [{"is": "combat2.1", "of": "atk"}], "el": "geo", "type": "skill", "gauge": 2, "icd": "skill"}
+      ],
+      "summons": [
+        {
+          "id": "Stone Stele",
+          "after": 2.8,
+          "lasts": 18,
+          "every": 2,
+          "hits": [[{"at": 0, "mv": [{"is": "combat2.2", "of": "atk"}], "el": "geo", "type": "skill", "icd": "skill"}]],
+          "particles": 0.5
+        }
+      ],
+      "buffs": [{"id": "Zhongli's shield lowers all resistance", "after": 0.8, "lasts": "combat2.7", "to": "enemy", "stat": "shred", "amount": {"is": 0.2}}]
+    },
+    "burst": {"time": 2.3, "cd": 12, "hits": [{"at": 1.68, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "geo", "type": "burst", "gauge": 4}]}
+  },
+  "always": [
+    {"id": "Zhongli's damage from health", "to": "self", "stat": "add", "type": ["skill"], "amount": {"is": 0.019, "of": "hp"}},
+    {"id": "Zhongli's burst from health", "to": "self", "stat": "add", "type": ["burst"], "amount": {"is": 0.33, "of": "hp"}}
+  ],
+  "comfort": ["shield"],
+  "builds": [
+    {
+      "id": "shield",
+      "name": "Shield",
+      "role": "Shield",
+      "weapon": "blacktassel",
+      "sets": "tenacityofthemillelith",
+      "main": ["hp", "hp", "hp"],
+      "subs": ["hp"],
+      "order": 1,
+      "prepare": ["skill"]
+    }
+  ]
+}

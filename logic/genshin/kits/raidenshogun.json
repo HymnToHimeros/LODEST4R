@@ -1,0 +1,72 @@
+{
+  "id": "raidenshogun",
+  "name": "Raiden Shogun",
+  "element": "electro",
+  "weapon": "polearm",
+  "rarity": 5,
+  "ups": ["burst", "skill"],
+  "cost": "combat3.20",
+  "moves": {
+    "skill": {
+      "time": 0.6,
+      "cd": 10,
+      "hits": [{"at": 0.85, "mv": [{"is": "combat2.1", "of": "atk"}], "el": "electro", "type": "skill"}],
+      "summons": [
+        {
+          "id": "Eye of Stormy Judgment",
+          "after": 0.9,
+          "lasts": "combat2.3",
+          "every": 0.9,
+          "on": "hit",
+          "hits": [[{"at": 0.1, "mv": [{"is": "combat2.2", "of": "atk"}], "el": "electro", "type": "skill", "icd": "eye"}]],
+          "particles": 0.5
+        }
+      ],
+      "buffs": [{"id": "Raiden's burst bonus", "after": 0.9, "lasts": "combat2.3", "to": "team", "stat": "dmg", "type": ["burst"], "amount": {"is": "combat2.4", "of": "burstCost"}}]
+    },
+    "burst": {
+      "time": 1.85,
+      "cd": 18,
+      "hits": [{"at": 1.63, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "electro", "type": "burst", "gauge": 2, "perStack": "combat3.2"}],
+      "energy": [{"to": "team", "is": {"is": "combat3.17", "times": 9}}]
+    },
+    "sword": {
+      "time": 2.25,
+      "normals": [0.2,0.53,0.78],
+      "hits": [
+        {"at": 0.2, "mv": [{"is": "combat3.5", "of": "atk"}], "el": "electro", "type": "burst", "icd": "sword", "perStack": "combat3.3"},
+        {"at": 0.53, "mv": [{"is": "combat3.6", "of": "atk"}], "el": "electro", "type": "burst", "icd": "sword", "perStack": "combat3.3"},
+        {"at": 0.78, "mv": [{"is": "combat3.7", "of": "atk"}], "el": "electro", "type": "burst", "icd": "sword", "perStack": "combat3.3"},
+        {"at": 1.27, "mv": [{"is": "combat3.11", "of": "atk"}], "el": "electro", "type": "burst", "icd": "sword", "perStack": "combat3.3"},
+        {"at": 1.4, "mv": [{"is": "combat3.12", "of": "atk"}], "el": "electro", "type": "burst", "icd": "sword", "perStack": "combat3.3"}
+      ]
+    },
+    "spear": {
+      "time": 2.85,
+      "normals": [0.23,0.45,0.67,1.1,1.8],
+      "hits": [
+        {"at": 0.23, "mv": [{"is": "combat1.1", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 0.45, "mv": [{"is": "combat1.2", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 0.75, "mv": [{"is": "combat1.3", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 1.2, "mv": [{"is": "combat1.4", "of": "atk"},{"is": "combat1.5", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 2, "mv": [{"is": "combat1.6", "of": "atk"}], "el": "physical", "type": "normal"}
+      ]
+    }
+  },
+  "always": [{"id": "Raiden's Electro bonus from energy recharge", "to": "self", "stat": "dmg", "el": "electro", "amount": {"is": 0.4, "of": "er", "over": 1}}],
+  "builds": [
+    {
+      "id": "sword",
+      "name": "Sword out",
+      "role": "Main damage",
+      "weapon": "thecatch",
+      "sets": "emblemofseveredfate",
+      "main": ["er", "electro", "cr"],
+      "subs": ["er", "cr", "cd", "atk"],
+      "order": 0,
+      "early": ["skill"],
+      "prepare": [],
+      "field": {"moves": ["burst", "sword", "sword", "sword"], "fill": "spear"}
+    }
+  ]
+}

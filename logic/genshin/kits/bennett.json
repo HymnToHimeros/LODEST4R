@@ -1,0 +1,47 @@
+{
+  "id": "bennett",
+  "name": "Bennett",
+  "element": "pyro",
+  "weapon": "sword",
+  "rarity": 4,
+  "ups": ["skill", "burst"],
+  "cost": "combat3.7",
+  "moves": {
+    "skill": {"time": 0.68, "cd": 4, "hits": [{"at": 0.27, "mv": [{"is": "combat2.1", "of": "atk"}], "el": "pyro", "type": "skill", "gauge": 2}], "particles": 2.25},
+    "burst": {
+      "time": 0.85,
+      "cd": 15,
+      "hits": [{"at": 0.62, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "pyro", "type": "burst", "gauge": 2}],
+      "buffs": [
+        {"id": "Bennett's attack bonus", "after": 0.6, "lasts": "combat3.5", "to": "active", "stat": "atkFlat", "amount": {"is": "combat3.4", "of": "baseAtk"}},
+        {"id": "Bennett's attack bonus, C1", "con": 1, "after": 0.6, "lasts": "combat3.5", "to": "active", "stat": "atkFlat", "amount": {"is": 0.2, "of": "baseAtk"}},
+        {
+          "id": "Bennett's Pyro bonus, C6",
+          "con": 6,
+          "after": 0.6,
+          "lasts": "combat3.5",
+          "to": "active",
+          "stat": "dmg",
+          "el": "pyro",
+          "weapons": ["sword", "claymore", "polearm"],
+          "amount": {"is": 0.15}
+        }
+      ]
+    }
+  },
+  "comfort": ["heals active"],
+  "unsure": ["At C6 his field turns sword, claymore and polearm normal attacks into Pyro. That isn't counted yet."],
+  "builds": [
+    {
+      "id": "support",
+      "name": "Attack battery",
+      "role": "Attack bonus and healing",
+      "weapon": "favoniussword",
+      "sets": "noblesseoblige",
+      "main": ["er", "pyro", "cr"],
+      "subs": ["er", "cr", "cd", "atk"],
+      "order": 3,
+      "prepare": ["burst", "skill"]
+    }
+  ]
+}

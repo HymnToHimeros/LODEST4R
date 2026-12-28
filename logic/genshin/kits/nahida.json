@@ -1,0 +1,117 @@
+{
+  "id": "nahida",
+  "name": "Nahida",
+  "element": "dendro",
+  "weapon": "catalyst",
+  "rarity": 5,
+  "ups": ["skill", "burst"],
+  "cost": "combat3.9",
+  "moves": {
+    "skill": {
+      "time": 0.42,
+      "cd": 5,
+      "hits": [{"at": 0.22, "mv": [{"is": "combat2.1", "of": "atk"}], "el": "dendro", "type": "skill"}],
+      "summons": [
+        {
+          "id": "Tri-Karma Purification",
+          "notTeam": "electro",
+          "after": 0.22,
+          "lasts": "combat2.6",
+          "every": 2.5,
+          "on": "reaction",
+          "hits": [
+            [{"at": 0.1, "mv": [{"is": "combat2.3", "of": "atk"},{"is": "combat2.4", "of": "em"}], "el": "dendro", "type": "skill", "gauge": 1.5, "icd": "karma", "icdRule": [1,3]}]
+          ],
+          "particles": 0.95
+        },
+        {
+          "id": "Tri-Karma Purification",
+          "ifTeam": "electro",
+          "after": 0.22,
+          "lasts": "combat2.6",
+          "every": 2.17,
+          "on": "reaction",
+          "hits": [
+            [{"at": 0.1, "mv": [{"is": "combat2.3", "of": "atk"},{"is": "combat2.4", "of": "em"}], "el": "dendro", "type": "skill", "gauge": 1.5, "icd": "karma", "icdRule": [1,3]}]
+          ],
+          "particles": 0.95
+        }
+      ]
+    },
+    "burst": {
+      "time": 1.85,
+      "cd": 13.5,
+      "buffs": [
+        {
+          "id": "Nahida's field sharpens her marks",
+          "ifTeam": "pyro",
+          "after": 1.1,
+          "lasts": "combat3.7",
+          "to": "self",
+          "stat": "dmg",
+          "type": ["skill"],
+          "amount": {"is": "combat3.1"}
+        },
+        {
+          "id": "Nahida shares elemental mastery",
+          "notTeam": "hydro",
+          "after": 1.1,
+          "lasts": "combat3.7",
+          "to": "active",
+          "stat": "em",
+          "amount": {"is": 0.25, "of": "teamEm", "cap": 250}
+        },
+        {
+          "id": "Nahida shares elemental mastery",
+          "ifTeam": "hydro",
+          "after": 1.1,
+          "lasts": 20.7,
+          "to": "active",
+          "stat": "em",
+          "amount": {"is": 0.25, "of": "teamEm", "cap": 250}
+        }
+      ]
+    },
+    "normals": {
+      "time": 2.68,
+      "normals": [0.38,0.75,1.55,2.17],
+      "hits": [
+        {"at": 0.38, "mv": [{"is": "combat1.1", "of": "atk"}], "el": "dendro", "type": "normal", "icd": "normal"},
+        {"at": 0.75, "mv": [{"is": "combat1.2", "of": "atk"}], "el": "dendro", "type": "normal", "icd": "normal"},
+        {"at": 1.3, "mv": [{"is": "combat1.3", "of": "atk"}], "el": "dendro", "type": "normal", "icd": "normal"},
+        {"at": 2.17, "mv": [{"is": "combat1.4", "of": "atk"}], "el": "dendro", "type": "normal", "icd": "normal"}
+      ]
+    }
+  },
+  "always": [
+    {"id": "Nahida's marks from mastery", "to": "self", "stat": "dmg", "type": ["skill"], "amount": {"is": 0.001, "of": "em", "over": 200, "cap": 0.8}},
+    {"id": "Nahida's marks crit from mastery", "to": "self", "stat": "cr", "type": ["skill"], "amount": {"is": 0.0003, "of": "em", "over": 200, "cap": 0.24}}
+  ],
+  "unsure": ["With Electro in the team her marks trigger faster only while her burst is active. That's treated as always."],
+  "builds": [
+    {
+      "id": "off-field",
+      "name": "Mark setter",
+      "role": "Off-field Dendro",
+      "weapon": "sacrificialfragments",
+      "sets": "deepwoodmemories",
+      "main": ["em", "dendro", "cr"],
+      "subs": ["er", "em", "cr", "cd"],
+      "order": 1,
+      "prepare": ["skill", "burst"]
+    },
+    {
+      "id": "driver",
+      "name": "On-field Dendro",
+      "role": "On-field Dendro",
+      "weapon": "sacrificialfragments",
+      "sets": "deepwoodmemories",
+      "main": ["em", "dendro", "cr"],
+      "subs": ["er", "em", "cr", "cd"],
+      "order": 1,
+      "early": ["skill", "burst"],
+      "prepare": [],
+      "field": {"moves": [], "fill": "normals"}
+    }
+  ]
+}

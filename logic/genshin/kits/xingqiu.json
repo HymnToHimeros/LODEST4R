@@ -1,0 +1,92 @@
+{
+  "id": "xingqiu",
+  "name": "Xingqiu",
+  "element": "hydro",
+  "weapon": "sword",
+  "rarity": 4,
+  "ups": ["burst", "skill"],
+  "cost": "combat3.4",
+  "moves": {
+    "skill": {
+      "time": 1.1,
+      "cd": 21,
+      "hits": [
+        {"at": 0.2, "mv": [{"is": "combat2.1", "of": "atk"}], "el": "hydro", "type": "skill"},
+        {"at": 0.52, "mv": [{"is": "combat2.2", "of": "atk"}], "el": "hydro", "type": "skill"}
+      ],
+      "particles": 5,
+      "summons": [{"id": "Rain Swords", "after": 1, "lasts": "combat2.4", "every": 2.25, "hits": [[{"at": 0, "el": "hydro", "type": "skill"}]]}]
+    },
+    "burst": {
+      "time": 0.67,
+      "cd": 20,
+      "summons": [
+        {
+          "id": "Sword rain",
+          "con": 6,
+          "after": 0.3,
+          "lasts": 18,
+          "every": 1,
+          "on": "normal",
+          "hits": [
+            [
+              {"at": 0.33, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "hydro", "type": "burst", "icd": "burst"},
+              {"at": 0.38, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "hydro", "type": "burst", "icd": "burst"}
+            ],
+            [
+              {"at": 0.33, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "hydro", "type": "burst", "icd": "burst"},
+              {"at": 0.38, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "hydro", "type": "burst", "icd": "burst"},
+              {"at": 0.43000000000000005, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "hydro", "type": "burst", "icd": "burst"}
+            ],
+            [
+              {"at": 0.33, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "hydro", "type": "burst", "icd": "burst"},
+              {"at": 0.38, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "hydro", "type": "burst", "icd": "burst"},
+              {"at": 0.43000000000000005, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "hydro", "type": "burst", "icd": "burst"},
+              {"at": 0.48000000000000004, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "hydro", "type": "burst", "icd": "burst"},
+              {"at": 0.53, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "hydro", "type": "burst", "icd": "burst"}
+            ]
+          ],
+          "energy": 3
+        },
+        {
+          "id": "Sword rain",
+          "belowCon": 6,
+          "after": 0.3,
+          "lasts": 15,
+          "every": 1,
+          "on": "normal",
+          "hits": [
+            [
+              {"at": 0.33, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "hydro", "type": "burst", "icd": "burst"},
+              {"at": 0.38, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "hydro", "type": "burst", "icd": "burst"}
+            ],
+            [
+              {"at": 0.33, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "hydro", "type": "burst", "icd": "burst"},
+              {"at": 0.38, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "hydro", "type": "burst", "icd": "burst"},
+              {"at": 0.43000000000000005, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "hydro", "type": "burst", "icd": "burst"}
+            ]
+          ]
+        }
+      ],
+      "buffs": [
+        {"id": "Xingqiu lowers Hydro resistance, C2", "con": 2, "after": 1.5, "lasts": 18, "to": "enemy", "stat": "shred", "el": "hydro", "amount": {"is": 0.15}},
+        {"id": "Xingqiu's stronger skill, C4", "con": 4, "lasts": 18, "to": "self", "stat": "amp", "type": ["skill"], "amount": {"is": 0.5}}
+      ]
+    }
+  },
+  "always": [{"id": "Xingqiu's own Hydro bonus", "to": "self", "stat": "dmg", "el": "hydro", "amount": {"is": 0.2}}],
+  "comfort": ["resists"],
+  "builds": [
+    {
+      "id": "off-field",
+      "name": "Sword rain",
+      "role": "Off-field damage",
+      "weapon": "sacrificialsword",
+      "sets": "emblemofseveredfate",
+      "main": ["atk", "hydro", "cr"],
+      "subs": ["er", "cr", "cd", "atk"],
+      "order": 4,
+      "prepare": ["burst", "skill", "skill"]
+    }
+  ]
+}

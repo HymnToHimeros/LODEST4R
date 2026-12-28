@@ -1,0 +1,98 @@
+{
+  "id": "furina",
+  "name": "Furina",
+  "element": "hydro",
+  "weapon": "sword",
+  "rarity": 5,
+  "ups": ["burst", "skill"],
+  "cost": "combat3.8",
+  "moves": {
+    "skill": {
+      "time": 0.9,
+      "cd": 20,
+      "hits": [{"at": 0.3, "mv": [{"is": "combat2.1", "of": "hp"}], "el": "hydro", "type": "skill"}],
+      "summons": [
+        {
+          "id": "Usher",
+          "after": 1.24,
+          "lasts": "combat2.2",
+          "every": 3.37,
+          "hits": [[{"at": 0, "mv": [{"is": "combat2.3", "of": "hp"}], "el": "hydro", "type": "skill", "icd": "Usher", "icdRule": [30,3]}]],
+          "particles": 1
+        },
+        {
+          "id": "Chevalmarin",
+          "after": 1.2,
+          "lasts": "combat2.2",
+          "every": 1.63,
+          "hits": [[{"at": 0, "mv": [{"is": "combat2.4", "of": "hp"}], "el": "hydro", "type": "skill", "icd": "Chevalmarin", "icdRule": [30,3]}]]
+        },
+        {"id": "Crabaletta", "after": 1.19, "lasts": "combat2.2", "every": 5.23, "hits": [[{"at": 0, "mv": [{"is": "combat2.5", "of": "hp"}], "el": "hydro", "type": "skill"}]]}
+      ]
+    },
+    "burst": {
+      "time": 1.85,
+      "cd": 15,
+      "hits": [{"at": 1.63, "mv": [{"is": "combat3.1", "of": "hp"}], "el": "hydro", "type": "burst"}],
+      "buffs": [
+        {
+          "id": "Furina's damage bonus",
+          "ifTeam": "heals team",
+          "after": 1.6,
+          "lasts": "combat3.2",
+          "to": "team",
+          "stat": "dmg",
+          "amount": {"is": "combat3.5", "times": 230},
+          "guess": "Average of 230 Fanfare with a healer for the whole team. Rule of thumb."
+        },
+        {
+          "id": "Furina's damage bonus",
+          "ifTeam": "heals active only",
+          "after": 1.6,
+          "lasts": "combat3.2",
+          "to": "team",
+          "stat": "dmg",
+          "amount": {"is": "combat3.5", "times": 140},
+          "guess": "Average of 140 Fanfare when only one character at a time is healed. Rule of thumb."
+        },
+        {
+          "id": "Furina's damage bonus",
+          "notTeam": "heals",
+          "after": 1.6,
+          "lasts": "combat3.2",
+          "to": "team",
+          "stat": "dmg",
+          "amount": {"is": "combat3.5", "times": 90},
+          "guess": "Average of 90 Fanfare without a healer. Rule of thumb."
+        }
+      ]
+    }
+  },
+  "always": [
+    {"id": "Furina's members hit harder from health", "to": "self", "stat": "dmg", "type": ["skill"], "amount": {"is": 0.000007, "of": "hp", "cap": 0.28}},
+    {"id": "Furina's members use the team's health", "ifTeam": "heals", "to": "self", "stat": "amp", "type": ["skill"], "amount": {"is": 0.4}},
+    {
+      "id": "Furina's members use the team's health",
+      "notTeam": "heals",
+      "to": "self",
+      "stat": "amp",
+      "type": ["skill"],
+      "amount": {"is": 0.25},
+      "guess": "Without a healer, health drops below half and the bonus shrinks. Rule of thumb."
+    }
+  ],
+  "unsure": ["How fast Fanfare builds up depends on healing in the real fight."],
+  "builds": [
+    {
+      "id": "off-field",
+      "name": "Salon Members",
+      "role": "Off-field damage and damage bonus",
+      "weapon": "fleuvecendreferryman",
+      "sets": "goldentroupe",
+      "main": ["hp", "hp", "cr"],
+      "subs": ["er", "cr", "cd", "hp"],
+      "order": 2,
+      "prepare": ["skill", "burst"]
+    }
+  ]
+}

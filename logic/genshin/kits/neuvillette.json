@@ -1,0 +1,63 @@
+{
+  "id": "neuvillette",
+  "name": "Neuvillette",
+  "element": "hydro",
+  "weapon": "catalyst",
+  "rarity": 5,
+  "ups": ["normal", "burst"],
+  "cost": "combat3.4",
+  "moves": {
+    "skill": {"time": 0.4, "cd": 12, "hits": [{"at": 0.38, "mv": [{"is": "combat2.1", "of": "hp"}], "el": "hydro", "type": "skill"}], "particles": 4},
+    "burst": {
+      "time": 2.2,
+      "cd": 18,
+      "hits": [
+        {"at": 1.58, "mv": [{"is": "combat3.1", "of": "hp"}], "el": "hydro", "type": "burst", "icd": "burst"},
+        {"at": 2.25, "mv": [{"is": "combat3.2", "of": "hp"}], "el": "hydro", "type": "burst", "icd": "burst"},
+        {"at": 2.57, "mv": [{"is": "combat3.2", "of": "hp"}], "el": "hydro", "type": "burst", "icd": "burst"}
+      ]
+    },
+    "judgment": {
+      "time": 4,
+      "hits": [
+        {"at": 0.75, "mv": [{"is": "combat1.5", "of": "hp"}], "el": "hydro", "type": "charged", "icd": "charged", "name": "judgment"},
+        {"at": 1.12, "mv": [{"is": "combat1.5", "of": "hp"}], "el": "hydro", "type": "charged", "icd": "charged", "name": "judgment"},
+        {"at": 1.49, "mv": [{"is": "combat1.5", "of": "hp"}], "el": "hydro", "type": "charged", "icd": "charged", "name": "judgment"},
+        {"at": 1.8599999999999999, "mv": [{"is": "combat1.5", "of": "hp"}], "el": "hydro", "type": "charged", "icd": "charged", "name": "judgment"},
+        {"at": 2.23, "mv": [{"is": "combat1.5", "of": "hp"}], "el": "hydro", "type": "charged", "icd": "charged", "name": "judgment"},
+        {"at": 2.6, "mv": [{"is": "combat1.5", "of": "hp"}], "el": "hydro", "type": "charged", "icd": "charged", "name": "judgment"},
+        {"at": 2.9699999999999998, "mv": [{"is": "combat1.5", "of": "hp"}], "el": "hydro", "type": "charged", "icd": "charged", "name": "judgment"},
+        {"at": 3.34, "mv": [{"is": "combat1.5", "of": "hp"}], "el": "hydro", "type": "charged", "icd": "charged", "name": "judgment"}
+      ]
+    }
+  },
+  "always": [
+    {"id": "Neuvillette's stacks from reactions", "to": "self", "stat": "amp", "type": ["charged"], "ifTeam": "hydroReactions:1", "amount": {"is": 0.1}},
+    {"id": "Neuvillette's stacks from reactions", "to": "self", "stat": "amp", "type": ["charged"], "ifTeam": "hydroReactions:2", "amount": {"is": 0.25}},
+    {"id": "Neuvillette's stacks from reactions", "to": "self", "stat": "amp", "type": ["charged"], "ifTeam": "hydroReactions:3", "amount": {"is": 0.6}},
+    {
+      "id": "Neuvillette's Hydro bonus from his own health",
+      "to": "self",
+      "stat": "dmg",
+      "el": "hydro",
+      "amount": {"is": 0.25},
+      "guess": "Up to 30% at full health. 25% is used because the beam costs health."
+    }
+  ],
+  "comfort": [],
+  "unsure": ["How long one beam takes depends on how many droplets he picks up."],
+  "builds": [
+    {
+      "id": "beam",
+      "name": "Water beam",
+      "role": "Main damage",
+      "weapon": "prototypeamber",
+      "sets": "marechausseehunter",
+      "main": ["hp", "hydro", "cd"],
+      "subs": ["er", "cr", "cd", "hp"],
+      "order": 9,
+      "prepare": [],
+      "field": {"moves": ["skill", "judgment", "burst", "judgment"], "fill": "judgment"}
+    }
+  ]
+}

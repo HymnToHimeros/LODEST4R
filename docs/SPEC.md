@@ -177,8 +177,16 @@ Order among the three not set. Each needs its own connections.
 - Secrets live only in the hosting service's secret store or in the Windows-encrypted store. Never in the repository, logs, backups or chat.
 - This changes the fixed rule "no server of my own". The rule's wording is waiting for the person's yes.
 
-## 14c. Team logic core (**to be designed together with the person**)
-Not started on purpose. Game data sources are being researched separately. No scoring code before the person has worked through it.
+## 14c. Team logic core (**first test version, Genshin only**)
+Go-ahead given 2026-12-28. Lives in its own top folder `logic/`, see `logic/README.md`. The app and the logic core import nothing from each other; a test keeps it so.
+- Theory based: every team plays the same fight under the same conditions. Scores are a share of the best team and always labelled estimated.
+- Damage makes the score. Healing, shields and energy needs stand beside it as reasons.
+- Teams within 5% count as equal.
+- Worth of a character to an account = how much the best two teams that share nobody gain with them.
+- Several builds per character, and a build may be made for one partner.
+- Kit files hold pointers to numbers, never the game's numbers or text. The numbers stay on the computer (`logic/.data`).
+- Checked against gcsim, which is only run and compared with.
+- Still to come: the other Genshin characters, leaked characters with a range instead of one number, reading the person's own collection.
 
 ## 14d. Game data (**Proposed**)
 - Sources per game are in the table in PLAN.md. Official and leaked data go in separate folders, each record with source, version and date.
@@ -203,6 +211,7 @@ games/           one folder per game pack
   genshin/
 connections/     hoyolab, skport, kuro-login, pull-history, traffic-import, leaks
 link/            app link, its guide and a small example
+logic/           team logic core, apart from the app (see logic/README.md)
 docs/            PLAN.md, SPEC.md, guides
 art/             icons and artwork
 tests/           checks across the whole app

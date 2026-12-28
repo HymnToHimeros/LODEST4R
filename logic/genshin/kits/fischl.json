@@ -1,0 +1,64 @@
+{
+  "id": "fischl",
+  "name": "Fischl",
+  "element": "electro",
+  "weapon": "bow",
+  "rarity": 4,
+  "ups": ["skill", "burst"],
+  "cost": "combat3.6",
+  "burstEvery": 2,
+  "moves": {
+    "skill": {
+      "time": 0.75,
+      "cd": 25,
+      "hits": [
+        {"at": 0.63, "mv": [{"is": "combat2.2", "of": "atk", "times": 0.5}], "el": "electro", "type": "skill"},
+        {"at": 0.63, "mv": [{"is": 1, "of": "atk"}], "el": "electro", "type": "skill", "con": 2},
+        {"at": 0.3, "mv": [{"is": "combat3.1", "of": "atk", "times": 0.5}], "el": "electro", "type": "burst", "icd": "burst"},
+        {"at": 0.3, "mv": [{"is": 1.11, "of": "atk"}], "el": "electro", "type": "burst", "con": 4}
+      ],
+      "summons": [
+        {
+          "id": "Oz",
+          "after": 1.6,
+          "lasts": 12,
+          "every": 0.985,
+          "hits": [[{"at": 0, "mv": [{"is": "combat2.1", "of": "atk"}], "el": "electro", "type": "skill", "icd": "oz", "icdRule": [5,4]}]],
+          "snapshot": true,
+          "particles": 0.67
+        },
+        {
+          "id": "Oz joins in, C6",
+          "con": 6,
+          "after": 1.6,
+          "lasts": 12,
+          "every": 0.2,
+          "on": "normal",
+          "hits": [[{"at": 0.1, "mv": [{"is": 0.3, "of": "atk"}], "el": "electro", "type": "skill", "icd": "oz", "icdRule": [5,4]}]]
+        },
+        {
+          "id": "Thundering Retribution",
+          "after": 1.6,
+          "lasts": 12,
+          "every": 0.5,
+          "on": "electroReaction",
+          "hits": [[{"at": 0.1, "mv": [{"is": 0.8, "of": "atk"}], "el": "electro", "type": "skill"}]]
+        }
+      ]
+    }
+  },
+  "unsure": ["Players call Oz with the skill in one round and with the burst in the next. Both are averaged into every round."],
+  "builds": [
+    {
+      "id": "off-field",
+      "name": "Oz",
+      "role": "Off-field damage",
+      "weapon": "thestringless",
+      "sets": "goldentroupe",
+      "main": ["atk", "electro", "cr"],
+      "subs": ["cr", "cd", "atk", "em"],
+      "order": 3,
+      "prepare": ["skill"]
+    }
+  ]
+}

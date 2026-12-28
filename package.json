@@ -8,6 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview-page": "vite build --config vite.preview.config.ts",
     "design-page": "vite build --config design/vite.config.ts",
+    "logic-data": "node logic/tools/data.mjs",
+    "logic-page": "node logic/tools/page.ts dist-preview/logic/index.html",
     "test": "vitest run --root . --testTimeout 30000",
     "tauri": "tauri"
   },

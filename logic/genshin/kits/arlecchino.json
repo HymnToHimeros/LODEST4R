@@ -1,0 +1,61 @@
+{
+  "id": "arlecchino",
+  "name": "Arlecchino",
+  "element": "pyro",
+  "weapon": "polearm",
+  "rarity": 5,
+  "ups": ["normal", "burst"],
+  "cost": "combat3.6",
+  "moves": {
+    "skill": {
+      "time": 1,
+      "cd": 20,
+      "hits": [
+        {"at": 0.28, "mv": [{"is": "combat2.1", "of": "atk"}], "el": "pyro", "type": "skill", "icd": "skill", "icdRule": [10,99]},
+        {"at": 0.63, "mv": [{"is": "combat2.2", "of": "atk"}], "el": "pyro", "type": "skill"}
+      ],
+      "particles": 5,
+      "summons": [
+        {
+          "id": "Blood-Debt Directive",
+          "after": 5.6,
+          "lasts": 4,
+          "every": 5,
+          "hits": [[{"at": 0, "mv": [{"is": "combat2.3", "of": "atk"}], "el": "pyro", "type": "skill", "icd": "skill", "icdRule": [10,99]}]]
+        }
+      ]
+    },
+    "absorb": {"time": 0.75, "hits": [{"at": 0.62, "mv": [{"is": "combat1.7", "of": "atk"}], "el": "pyro", "type": "charged"}]},
+    "spear": {
+      "time": 3.6,
+      "normals": [0.18,0.45,0.85,1.4,2.2,2.9],
+      "hits": [
+        {"at": 0.18, "mv": [{"is": "combat1.1", "of": "atk"},{"is": "combat1.12", "of": "atk", "times": 0.6}], "el": "pyro", "type": "normal", "icd": "normal"},
+        {"at": 0.45, "mv": [{"is": "combat1.2", "of": "atk"},{"is": "combat1.12", "of": "atk", "times": 0.6}], "el": "pyro", "type": "normal", "icd": "normal"},
+        {"at": 0.82, "mv": [{"is": "combat1.3", "of": "atk"},{"is": "combat1.12", "of": "atk", "times": 0.6}], "el": "pyro", "type": "normal", "icd": "normal"},
+        {"at": 1.42, "mv": [{"is": "combat1.4", "of": "atk"},{"is": "combat1.12", "of": "atk", "times": 0.6}], "el": "pyro", "type": "normal", "icd": "normal"},
+        {"at": 1.6, "mv": [{"is": "combat1.4", "of": "atk"},{"is": "combat1.12", "of": "atk", "times": 0.6}], "el": "pyro", "type": "normal", "icd": "normal"},
+        {"at": 2.2, "mv": [{"is": "combat1.5", "of": "atk"},{"is": "combat1.12", "of": "atk", "times": 0.6}], "el": "pyro", "type": "normal", "icd": "normal"},
+        {"at": 3.05, "mv": [{"is": "combat1.6", "of": "atk"},{"is": "combat1.12", "of": "atk", "times": 0.6}], "el": "pyro", "type": "normal", "icd": "normal"}
+      ]
+    },
+    "burst": {"time": 2.4, "cd": 15, "hits": [{"at": 1.83, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "pyro", "type": "burst"}]}
+  },
+  "always": [{"id": "Arlecchino's own Pyro bonus", "to": "self", "stat": "dmg", "el": "pyro", "amount": {"is": 0.4}}],
+  "unsure": ["Her Bond of Life shrinks with every hit. An average of 60% is used, worked out from a start of 130% and about 25 hits."],
+  "builds": [
+    {
+      "id": "scythe",
+      "name": "Bond fighter",
+      "role": "Main damage",
+      "weapon": "deathmatch",
+      "sets": "fragmentofharmonicwhimsy",
+      "main": ["atk", "pyro", "cd"],
+      "subs": ["cr", "cd", "atk", "em"],
+      "order": 0,
+      "early": ["skill"],
+      "prepare": [],
+      "field": {"moves": ["absorb", "spear", "spear", "spear"], "fill": "spear"}
+    }
+  ]
+}

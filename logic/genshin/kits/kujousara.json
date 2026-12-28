@@ -1,0 +1,55 @@
+{
+  "id": "kujousara",
+  "name": "Kujou Sara",
+  "element": "electro",
+  "weapon": "bow",
+  "rarity": 4,
+  "ups": ["burst", "skill"],
+  "cost": "combat3.4",
+  "moves": {
+    "skill": {"time": 0.85, "cd": 10, "hits": [{"at": 0.8, "mv": [{"is": "combat2.1", "of": "atk", "times": 0.3}], "el": "electro", "type": "skill", "con": 2}], "particles": 3},
+    "arrow": {
+      "time": 1.2,
+      "hits": [
+        {"at": 0.9, "mv": [{"is": "combat1.7", "of": "atk"}], "el": "electro", "type": "charged"},
+        {"at": 2.4, "mv": [{"is": "combat2.1", "of": "atk"}], "el": "electro", "type": "skill"}
+      ],
+      "buffs": [
+        {"id": "Sara's attack bonus", "after": 2.4, "lasts": "combat2.3", "to": "active", "stat": "atkFlat", "amount": {"is": "combat2.2", "of": "baseAtk"}},
+        {"id": "Sara's Electro crit bonus, C6", "con": 6, "after": 2.4, "lasts": "combat2.3", "to": "active", "stat": "cd", "el": "electro", "amount": {"is": 0.6}}
+      ],
+      "energy": [{"to": "team", "is": {"is": 1.2, "of": "er"}}]
+    },
+    "burst": {
+      "time": 0.95,
+      "cd": 20,
+      "hits": [
+        {"at": 0.85, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "electro", "type": "burst"},
+        {"at": 1.7, "mv": [{"is": "combat3.2", "of": "atk"}], "el": "electro", "type": "burst", "icd": "burst"},
+        {"at": 1.8, "mv": [{"is": "combat3.2", "of": "atk"}], "el": "electro", "type": "burst", "icd": "burst"},
+        {"at": 1.9, "mv": [{"is": "combat3.2", "of": "atk"}], "el": "electro", "type": "burst", "icd": "burst"},
+        {"at": 2, "mv": [{"is": "combat3.2", "of": "atk"}], "el": "electro", "type": "burst", "icd": "burst"},
+        {"at": 2.1, "mv": [{"is": "combat3.2", "of": "atk"}], "el": "electro", "type": "burst", "icd": "burst", "con": 4},
+        {"at": 2.2, "mv": [{"is": "combat3.2", "of": "atk"}], "el": "electro", "type": "burst", "icd": "burst", "con": 4}
+      ],
+      "buffs": [
+        {"id": "Sara's attack bonus", "after": 0.85, "lasts": "combat2.3", "to": "active", "stat": "atkFlat", "amount": {"is": "combat2.2", "of": "baseAtk"}},
+        {"id": "Sara's Electro crit bonus, C6", "con": 6, "after": 0.85, "lasts": "combat2.3", "to": "active", "stat": "cd", "el": "electro", "amount": {"is": 0.6}}
+      ]
+    }
+  },
+  "builds": [
+    {
+      "id": "electro-support",
+      "name": "Electro booster",
+      "role": "Attack and crit bonus for one Electro fighter",
+      "for": ["raidenshogun"],
+      "weapon": "favoniuswarbow",
+      "sets": "noblesseoblige",
+      "main": ["er", "electro", "cr"],
+      "subs": ["er", "cr", "cd", "atk"],
+      "order": 8.5,
+      "prepare": ["skill", "arrow", "burst"]
+    }
+  ]
+}

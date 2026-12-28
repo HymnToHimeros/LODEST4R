@@ -1,0 +1,55 @@
+{
+  "id": "kaedeharakazuha",
+  "name": "Kazuha",
+  "element": "anemo",
+  "weapon": "sword",
+  "rarity": 5,
+  "ups": ["skill", "burst"],
+  "cost": "combat3.6",
+  "moves": {
+    "skill": {
+      "time": 1.6,
+      "cd": 6,
+      "hits": [
+        {"at": 0.17, "mv": [{"is": "combat2.1", "of": "atk"}], "el": "anemo", "type": "skill"},
+        {"at": 1.25, "mv": [{"is": "combat1.12", "of": "atk"}], "el": "anemo", "type": "plunge"},
+        {"at": 1.25, "mv": [{"is": 2, "of": "atk"}], "el": "swirled", "type": "plunge", "name": "absorbed"}
+      ],
+      "particles": 3
+    },
+    "burst": {
+      "time": 1.5,
+      "cd": 15,
+      "hits": [{"at": 1.37, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "anemo", "type": "burst", "gauge": 2}],
+      "summons": [
+        {
+          "id": "Autumn Whirlwind",
+          "after": 2.33,
+          "lasts": 7.9,
+          "every": 1.95,
+          "hits": [
+            [
+              {"at": 0, "mv": [{"is": "combat3.2", "of": "atk"}], "el": "anemo", "type": "burst"},
+              {"at": 0.02, "mv": [{"is": "combat3.3", "of": "atk"}], "el": "swirled", "type": "burst"}
+            ]
+          ],
+          "snapshot": true
+        }
+      ]
+    }
+  },
+  "always": [{"id": "Kazuha's elemental bonus", "on": "swirl", "lasts": 8, "to": "team", "stat": "dmg", "el": "swirled", "amount": {"is": 0.0004, "of": "em"}}],
+  "builds": [
+    {
+      "id": "support",
+      "name": "Elemental bonus",
+      "role": "Damage bonus and grouping",
+      "weapon": "ironsting",
+      "sets": "viridescentvenerer",
+      "main": ["em", "em", "em"],
+      "subs": ["er", "em", "cr", "cd"],
+      "order": 7,
+      "prepare": ["skill", "burst"]
+    }
+  ]
+}

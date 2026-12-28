@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Logic core, first test</title>
+<meta name="claude:search" content="A Genshin Impact team ranking for 16 characters. Switch off the characters you don't own and see your best teams in percent with reasons, the best two teams at once, and which missing character would help most. Dark plum and rose gold.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant:wght@400;500;600&family=Hanken+Grotesk:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#120e18;--glow:#3a2338;--raise:#1b1522;--ink:#f3ebe7;--soft:#b7a8b1;--hair:#f0cdbf2b;--hair2:#f0cdbf66;--metal:#e9bfab;--hot:#f3a59a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(90% 620px at 75% 0,var(--glow),transparent) var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",sans-serif;overflow-x:clip}
+main{max-width:1080px;margin:auto;padding:36px 20px 70px}
+h1,h2,h3{font-family:Cormorant,serif;font-weight:500;line-height:1.08;margin:0}
+h1{font-size:clamp(36px,7vw,52px);font-weight:400}h2{font-size:30px;margin-bottom:6px}h3{font-size:22px}
+p{margin:0}.soft,small{color:var(--soft)}small{font-size:14px}
+section{border-top:1px solid var(--hair);padding:30px 0;margin-top:30px}
+.lead{max-width:62ch;margin-top:10px;color:var(--soft)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+button{font:500 15px/1.2 "Hanken Grotesk",sans-serif;color:var(--ink);background:transparent;border:1px solid var(--hair);min-height:44px;padding:8px 14px;border-radius:99px;cursor:pointer}
+button:focus-visible{outline:2px solid var(--metal);outline-offset:3px}
+.chips button{display:flex;align-items:center;gap:8px;color:var(--soft);text-decoration:line-through;opacity:.65}
+.chips button[aria-pressed=true]{color:var(--ink);border-color:var(--hair2);text-decoration:none;opacity:1}
+i{width:9px;height:9px;border-radius:50%;background:var(--c);flex:none;display:inline-block}
+.hero{display:grid;grid-template-columns:200px minmax(0,1fr);gap:34px;align-items:center;margin-top:18px}
+.dial{position:relative;width:200px;aspect-ratio:1}.dial svg{width:100%;height:100%}
+.dial div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.dial b{font:400 66px/.9 Cormorant,serif;font-variant-numeric:lining-nums}.dial span{color:var(--soft);font-size:14px}
+ul{list-style:none;margin:12px 0 0;padding:0}.why li{padding-left:22px;position:relative;margin:5px 0}
+.why li::before{content:"";position:absolute;left:2px;top:9px;width:7px;height:7px;transform:rotate(45deg);background:var(--metal)}
+.why .weak::before{background:none;border:1px solid var(--hot)}.why .weak{color:var(--hot)}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;margin-top:28px}
+.four>div{border-top:1px solid var(--hair2);padding-top:12px}.four p{font-size:15px;margin-top:4px}
+.bar{height:3px;background:var(--hair);margin:10px 0 4px}.bar u{display:block;height:100%;background:var(--c)}
+.order{margin-top:22px;color:var(--soft);max-width:80ch}.order b{color:var(--ink);font-weight:500}
+.list button{display:grid;grid-template-columns:54px minmax(0,1fr) 26%;gap:14px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--hair);border-radius:0;padding:12px 4px}
+.list button[aria-current=true]{background:var(--raise)}.list strong{font:500 24px/1 Cormorant,serif;font-variant-numeric:lining-nums;color:var(--metal)}
+.list .bar{margin:0;--c:var(--metal)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:14px}.pair>div{border-left:1px solid var(--hair2);padding-left:16px}
+.worth li{display:grid;grid-template-columns:90px minmax(0,1fr);gap:14px;padding:12px 0;border-bottom:1px solid var(--hair);align-items:baseline}
+.worth strong{white-space:nowrap;font:500 26px/1 Cormorant,serif;color:var(--metal);font-variant-numeric:lining-nums}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin:18px 0}.facts b{display:block;font:400 44px/1 Cormorant,serif;color:var(--metal);font-variant-numeric:lining-nums}
+.plain li{margin:7px 0;padding-left:16px;position:relative}.plain li::before{content:"";position:absolute;left:0;top:12px;width:7px;height:1px;background:var(--metal)}
+@media(max-width:700px){.hero{grid-template-columns:1fr;gap:20px;justify-items:center}.hero>div:last-child{width:100%}.four{grid-template-columns:1fr 1fr}.pair,.facts{grid-template-columns:1fr}.list button{grid-template-columns:52px minmax(0,1fr)}.list .bar{display:none}}
+</style></head><body><main>
+<h1>Which team is strongest?</h1>
+<p class="lead">First test of the LODEST4R logic core, with 16 Genshin characters. Switch off the ones you don't own. 100% is the best team from what's left. Every score is an estimate.</p>
+<div class="chips" id="who"></div>
+<section id="top" aria-live="polite"></section>
+<section><h2>Your teams, best first</h2><p class="soft">Tap one to see why. Teams within 5% of each other are equal.</p><div class="list" id="list"></div></section>
+<section><h2>Two teams at once</h2><p class="soft">The strongest pair for the Abyss, with nobody used twice.</p><div class="pair" id="pair"></div></section>
+<section><h2>Who would help your account most</h2><div id="worth"></div></section>
+<section><h2>How far to trust this</h2>
+<div class="facts"><div><b>128</b>teams also run through gcsim, a free team simulator</div><div><b id="f1"></b>of them within 25% of its damage, half within <span id="f2"></span></div><div><b id="f3"></b>match in the order of teams, where 1 is a perfect match</div></div>
+<ul class="plain">
+<li>One enemy that stands still, level 100, 10% resistance. Groups of enemies would favour other teams.</li>
+<li>Everybody is level 90 with talents at 9 and the same amount of good artifact rolls. 4-star characters have all constellations, 5-star ones have none. Weapons are 4-star ones.</li>
+<li>Our numbers are usually a bit higher than gcsim's. That happens to nearly every team, so it changes the order less than the size.</li>
+<li>Teams with Nahida and a Pyro character are the least certain. In the worst case ours was 56% above gcsim's.</li>
+</ul>
+<ul class="plain soft" id="unsure"></ul>
+<p class="soft" style="margin-top:22px"><small>Free, non-commercial and unofficial. Genshin Impact and its characters belong to HoYoverse.</small></p></section>
+</main>
+<script>{
+/*CORE*/
+/*DATA*/
+const FACTS=["115","11%","0.90"];
+const C={pyro:"#e9785a",hydro:"#5aaee0",electro:"#a98be6",dendro:"#8fc25c",anemo:"#66cdb0",geo:"#dcb558",cryo:"#a5dbe8"};
+const $=i=>document.getElementById(i),P=Object.fromEntries(PEOPLE.map(p=>[p.id,p]));
+const off=new Set();try{JSON.parse(localStorage.getItem("logic-off")||"[]").forEach(x=>P[x]&&off.add(x))}catch{}
+const all=TEAMS.map(t=>({members:t.m,strength:t.s,detail:t}));
+const names=t=>t.members.map(m=>P[m].name).join(", ");
+let shown=null;
+const dot=id=>`<i style="--c:${C[P[id].el]}"></i>`;
+function value(){
+  const own=PEOPLE.map(p=>p.id).filter(x=>!off.has(x));
+  const w=worth(all,own,[...off]);
+  const plus=n=>n===Infinity?"New":n<.005?"+0%":`+${Math.round(n*100)}%`;
+  $("worth").innerHTML=off.size?`<p class="soft">How much stronger your best two teams get together, or your best one if you cannot fill two yet. Estimated.</p><ul class="worth">${w.map(x=>`<li><strong>${plus(x.two)}</strong><span><b>${P[x.id].name}</b>${x.two<.005?". No real gain for what you own now.":`, best with ${x.with.map(m=>P[m].name).join(", ")}. ${x.one===Infinity?"Makes your first full team possible":`Your single best team: ${plus(x.one)}`}.`}</span></li>`).join("")}</ul>`:"<p class=soft>Switch off the characters you don't own, and this shows what each of them would add to your account.</p>";
+}
+function draw(){
+  const mine=rank(all.filter(t=>t.members.every(m=>!off.has(m))));
+  $("who").innerHTML=PEOPLE.map(p=>`<button id="c-${p.id}" aria-pressed="${!off.has(p.id)}" data-id="${p.id}">${dot(p.id)}${p.name}</button>`).join("");
+  const t=mine.find(x=>x.members.join()===shown)||mine[0];
+  if(!t){$("top").innerHTML="<h2>No full team left</h2><p class=soft>Switch a few characters back on. A team needs somebody who fights on the field.</p>";$("list").innerHTML=$("pair").innerHTML="";value();return}
+  const d=t.detail,s=Math.round(t.score*100);
+  $("top").innerHTML=`<div class="hero"><div class="dial"><svg viewBox="0 0 200 200" fill="none"><circle cx="100" cy="100" r="92" stroke="var(--hair)"/><circle cx="100" cy="100" r="92" stroke="var(--metal)" stroke-width="2" stroke-dasharray="${578*t.score} 600" transform="rotate(-90 100 100)"/></svg><div><b>${s}</b><span>percent, estimated</span></div></div><div><h2>${names(t)}</h2><ul class="why">${d.good.map(x=>`<li>${x}</li>`).join("")}${d.weak.map(x=>`<li class="weak">${x}</li>`).join("")}</ul></div></div>
+  <div class="four">${d.m.map((m,i)=>`<div style="--c:${C[P[m].el]}"><h3>${P[m].name}</h3><p>${d.b[i][0]}</p><div class="bar"><u style="width:${d.d[i]}%"></u></div><small>${d.d[i]}% of the damage${d.l[i]===null?"":`<br>${d.l[i]>0?`Without them: ${d.l[i]}% weaker`:"Without them: about the same"}`}</small><p><small>${d.b[i][1]}<br>4 of ${d.b[i][2]}<br>${d.b[i][3]}</small></p></div>`).join("")}</div>
+  <p class="order"><b>One round:</b> ${d.order.join(". ")}.</p>`;
+  $("list").innerHTML=mine.slice(0,12).map((x,i)=>`<button id="t-${i}" data-t="${x.members.join()}" aria-current="${x===t}"><strong>${Math.round(x.score*100)}%</strong><span>${names(x)}</span><span class="bar"><u style="width:${x.score*100}%"></u></span></button>`).join("");
+  const pair=bestPair(mine);
+  $("pair").innerHTML=pair?pair.map((x,i)=>`<div><h3>Team ${i+1}</h3><p>${names(x)}</p><small>${Math.round(x.strength/mine[0].strength*100)}% of your best</small></div>`).join(""):"<p>Not enough characters for two teams.</p>";
+  value();
+}
+$("who").onclick=e=>{const b=e.target.closest("button");if(!b)return;const x=b.dataset.id;off.has(x)?off.delete(x):off.add(x);shown=null;try{localStorage.setItem("logic-off",JSON.stringify([...off]))}catch{}draw();$("c-"+x).focus({preventScroll:true})};
+$("list").onclick=e=>{const b=e.target.closest("button");if(!b)return;shown=b.dataset.t;draw();$("top").scrollIntoView({behavior:"smooth"})};
+$("f1").textContent=FACTS[0];$("f2").textContent=FACTS[1];$("f3").textContent=FACTS[2];
+$("unsure").innerHTML=PEOPLE.flatMap(p=>p.unsure.map(u=>`<li>${p.name}: ${u}</li>`)).join("");
+draw();
+}</script></body></html>

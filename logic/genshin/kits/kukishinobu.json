@@ -1,0 +1,96 @@
+{
+  "id": "kukishinobu",
+  "name": "Kuki Shinobu",
+  "element": "electro",
+  "weapon": "sword",
+  "rarity": 4,
+  "ups": ["skill", "burst"],
+  "cost": "combat3.7",
+  "moves": {
+    "skill": {
+      "time": 0.83,
+      "cd": 15,
+      "hits": [{"at": 0.18, "mv": [{"is": "combat2.1", "of": "atk"}], "el": "electro", "type": "skill", "icd": "skill"}],
+      "summons": [
+        {
+          "id": "Grass Ring",
+          "con": 2,
+          "after": 1.6,
+          "lasts": 15,
+          "every": 1.5,
+          "hits": [[{"at": 0, "mv": [{"is": "combat2.4", "of": "atk"}], "el": "electro", "type": "skill", "icd": "skill"}]],
+          "particles": 0.45
+        },
+        {
+          "id": "Grass Ring",
+          "belowCon": 2,
+          "after": 1.6,
+          "lasts": 12,
+          "every": 1.5,
+          "hits": [[{"at": 0, "mv": [{"is": "combat2.4", "of": "atk"}], "el": "electro", "type": "skill", "icd": "skill"}]],
+          "particles": 0.45
+        },
+        {
+          "id": "Thundergrass Mark, C4",
+          "con": 4,
+          "after": 0.5,
+          "lasts": 15,
+          "every": 5,
+          "on": "normal",
+          "hits": [[{"at": 0.1, "mv": [{"is": 0.097, "of": "hp"}], "el": "electro", "type": "skill"}]]
+        }
+      ]
+    },
+    "normals": {
+      "time": 2.6,
+      "normals": [0.2,0.55,1,1.6],
+      "hits": [
+        {"at": 0.2, "mv": [{"is": "combat1.1", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 0.55, "mv": [{"is": "combat1.2", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 1, "mv": [{"is": "combat1.3", "of": "atk"}], "el": "physical", "type": "normal"},
+        {"at": 1.6, "mv": [{"is": "combat1.4", "of": "atk"}], "el": "physical", "type": "normal"}
+      ]
+    }
+  },
+  "always": [{"id": "Kuki's ring from mastery", "to": "self", "stat": "add", "type": ["skill"], "amount": {"is": 0.25, "of": "em"}}],
+  "comfort": ["heals active"],
+  "unsure": ["Her burst is left out. Players rarely use it in these teams."],
+  "builds": [
+    {
+      "id": "hyperbloom",
+      "name": "Core popper",
+      "role": "Hyperbloom and healing",
+      "needs": ["dendro", "hydro"],
+      "weapon": "ironsting",
+      "sets": "flowerofparadiselost",
+      "main": ["em", "em", "em"],
+      "subs": ["em", "hp"],
+      "order": 6,
+      "prepare": ["skill"]
+    },
+    {
+      "id": "hyperbloom-driver",
+      "name": "On-field core popper",
+      "role": "Hyperbloom, on-field",
+      "needs": ["dendro", "hydro"],
+      "weapon": "ironsting",
+      "sets": "flowerofparadiselost",
+      "main": ["em", "em", "em"],
+      "subs": ["em", "hp"],
+      "order": 6,
+      "prepare": [],
+      "field": {"moves": ["skill"], "fill": "normals"}
+    },
+    {
+      "id": "healer",
+      "name": "Healer",
+      "role": "Healing",
+      "weapon": "favoniussword",
+      "sets": "tenacityofthemillelith",
+      "main": ["hp", "hp", "hp"],
+      "subs": ["hp"],
+      "order": 6,
+      "prepare": ["skill"]
+    }
+  ]
+}

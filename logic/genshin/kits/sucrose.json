@@ -1,0 +1,77 @@
+{
+  "id": "sucrose",
+  "name": "Sucrose",
+  "element": "anemo",
+  "weapon": "catalyst",
+  "rarity": 4,
+  "ups": ["skill", "burst"],
+  "cost": "combat3.5",
+  "moves": {
+    "skill": {
+      "time": 0.93,
+      "cd": 15,
+      "hits": [{"at": 0.7, "mv": [{"is": "combat2.1", "of": "atk"}], "el": "anemo", "type": "skill"}],
+      "particles": 4,
+      "buffs": [{"id": "Sucrose shares elemental mastery", "after": 0.7, "lasts": 8, "to": "others", "stat": "em", "amount": {"is": 0.2, "of": "em"}}]
+    },
+    "burst": {
+      "time": 0.78,
+      "cd": 20,
+      "summons": [
+        {
+          "id": "Large Wind Spirit",
+          "after": 2.28,
+          "lasts": 6.2,
+          "every": 1.88,
+          "hits": [
+            [
+              {"at": 0, "mv": [{"is": "combat3.1", "of": "atk"}], "el": "anemo", "type": "burst"},
+              {"at": 0.02, "mv": [{"is": "combat3.2", "of": "atk"}], "el": "swirled", "type": "burst"}
+            ]
+          ],
+          "snapshot": true
+        }
+      ],
+      "buffs": [
+        {"id": "Sucrose shares elemental mastery", "after": 2.28, "lasts": 14, "to": "others", "stat": "em", "amount": {"is": 0.2, "of": "em"}},
+        {"id": "Sucrose's elemental bonus, C6", "con": 6, "after": 2.3, "lasts": 8, "to": "team", "stat": "dmg", "el": "swirled", "amount": {"is": 0.2}}
+      ]
+    },
+    "normals": {
+      "time": 2.12,
+      "normals": [0.28,0.58,1.18,1.73],
+      "hits": [
+        {"at": 0.28, "mv": [{"is": "combat1.1", "of": "atk"}], "el": "anemo", "type": "normal", "icd": "normal"},
+        {"at": 0.58, "mv": [{"is": "combat1.2", "of": "atk"}], "el": "anemo", "type": "normal", "icd": "normal"},
+        {"at": 1.18, "mv": [{"is": "combat1.3", "of": "atk"}], "el": "anemo", "type": "normal", "icd": "normal"},
+        {"at": 1.73, "mv": [{"is": "combat1.4", "of": "atk"}], "el": "anemo", "type": "normal", "icd": "normal"}
+      ]
+    }
+  },
+  "always": [{"id": "Sucrose's mastery gift", "on": "swirl", "lasts": 8, "to": "others", "stat": "em", "el": "swirled", "amount": {"is": 50}}],
+  "builds": [
+    {
+      "id": "support",
+      "name": "Mastery sharer",
+      "role": "Mastery and attack bonus",
+      "weapon": "thrillingtalesofdragonslayers",
+      "sets": "viridescentvenerer",
+      "main": ["em", "em", "em"],
+      "subs": ["er", "em"],
+      "order": 8,
+      "prepare": ["burst", "skill"]
+    },
+    {
+      "id": "driver",
+      "name": "On-field swirler",
+      "role": "On-field swirls",
+      "weapon": "sacrificialfragments",
+      "sets": "viridescentvenerer",
+      "main": ["em", "em", "em"],
+      "subs": ["er", "em"],
+      "order": 8,
+      "prepare": [],
+      "field": {"moves": ["burst", "skill", "skill"], "fill": "normals"}
+    }
+  ]
+}
