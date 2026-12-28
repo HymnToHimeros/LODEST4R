@@ -45,4 +45,20 @@ export async function checkWhole({ main, check, shot, wait }) {
   await wait(2500);
   check("the card can be copied", (await main.textContent(".card-maker [role=status]")).startsWith("Copied"), await main.textContent(".card-maker [role=status]"));
   await main.click(".card-maker button:has-text('Close')");
+  // Somebody else looks after the account, and the savings say so.
+  await main.click('.switcher button[aria-label="Genshin Impact"]');
+  await main.click(".pages button:has-text('Today')");
+  await main.click(".doors button:has-text('Account manager')");
+  await main.waitForSelector(".helper", { timeout: 8000 });
+  await main.fill("#helper-until", "2030-01-31");
+  await main.click("#helper-on");
+  check("an account manager can be turned on until a day", await main.waitForSelector(".doors button:has-text('days left')", { timeout: 8000 }).then(() => true, () => false));
+  await main.click(".jobs button:has-text('Abyss')");
+  check("what they do can be chosen", (await main.getAttribute(".jobs button:has-text('Abyss')", "aria-pressed")) === "true");
+  await wait(900);
+  shot("6-manager");
+  await main.click("#helper-on");
+  await main.click(".doors button:has-text('Gift codes')");
+  check("redeeming codes is offered and off", await main.waitForSelector("text=LODEST4R can redeem these for you", { timeout: 8000 }).then(() => true, () => false));
+  shot("6-codes");
 }

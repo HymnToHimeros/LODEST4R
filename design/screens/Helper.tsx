@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import { Panel, Sure, Toggle, type PageProps } from "./parts";
-import type { Game, HelperView, Moves } from "./types";
+import type { Game, GameContent, HelperView, Moves } from "./types";
 
 const n = (x: number) => x.toLocaleString("en-GB");
 
@@ -21,7 +21,8 @@ export function Helper({ game, helper: h, go }: { game: Game; helper: HelperView
           <div><label for="helper-until">Until, with that day</label><input id="helper-until" type="date" value={now.until} onChange={(e) => change({ until: e.currentTarget.value })} /></div>
           <div><label for="helper-who">Who, if you like</label><input key={now.who} id="helper-who" maxLength={30} autocomplete="off" defaultValue={now.who} onChange={(e) => change({ who: e.currentTarget.value.trim() })} /></div>
         </div>
-        {h.on && h.next && <p class="huge small">{h.next}<span>still to come by {h.nextTo}<Sure>Estimated</Sure></span></p>}
+        {h.on && h.next && <p class="huge small">{h.next}<span>still to come by {h.nextTo}</span></p>}
+        {h.on && h.next && <Sure>Estimated</Sure>}
         <p class="note">Everything counts once its day, week or round is over, also while this computer is off. Nobody can see whether it really was done, so it is always marked as estimated. Type in the real number any time, and it counts on from there.</p>
       </Panel>
       <Panel title="What they do" wide>
@@ -52,9 +53,17 @@ export function Helper({ game, helper: h, go }: { game: Game; helper: HelperView
         </Panel>
       )}
       {moves && <Counted game={game} m={moves} go={() => go("pulls")} />}
+      {content.played && <Visits played={content.played} />}
     </div>
   );
 }
+
+/** When somebody probably played, so it can be seen whether they come at all. */
+export const Visits = ({ played }: { played: NonNullable<GameContent["played"]> }) => (
+  <Panel title="When somebody played" side={played.every((p) => p.sure) ? "Exact" : played.some((p) => p.sure) ? "Estimated unless marked" : "Estimated"} wide>
+    <ul class="rows">{played.map((p) => <li key={p.when}><span>{p.when}{p.sure && ", exact"}<small>{p.why}</small></span>{p.away && <b>Not on this computer</b>}</li>)}</ul>
+  </Panel>
+);
 
 /** What the savings did by themselves since they were typed in. */
 export function Counted({ game, m, go }: { game: Game; m: Moves; go?: () => void }) {

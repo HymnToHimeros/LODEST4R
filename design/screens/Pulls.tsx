@@ -125,7 +125,8 @@ function Save({ game, b }: { game: Game; b: Banner }) {
             <button type="button" class="quiet" onClick={() => act.settleSaved(c.id, "mine")}>Keep mine</button>
           </div>
         ))}
-        <p class="huge small">{b.saved}<span>{word(p, b.saved)} you can pay for{p.moves?.typed && <Sure>Estimated</Sure>}</span></p>
+        <p class="huge small">{b.saved}<span>{word(p, b.saved)} you can pay for</span></p>
+        {p.moves?.typed && <Sure>Estimated</Sure>}
       </Panel>
       {w ? (
         <Panel title="What you want">

@@ -28,3 +28,11 @@ Stygian Onslaught has no timer of its own, because it follows versions. HoYoLAB 
 `time` says how many minutes things usually take, for "I have 20 minutes". These are our own guesses, a rule of thumb, until the app has seen how long the person takes. "Monthly savings record" reads the game's own monthly page. Its address and fields come from genshin.py 1.7.32 and were never tried with a real login.
 
 Genshin Impact belongs to HoYoverse. This is free, non-commercial and unofficial.
+
+## What things pay
+
+For savings that keep count (`rewards`). Commissions 60, Blessing 90, Spiral Abyss 800, Imaginarium Theater 1,000. From [the wiki](https://genshin-impact.fandom.com/wiki/Primogem) and [Insider Gaming](https://insider-gaming.com/primogem-count-genshin-impact-7-4/), looked up on 28 December 2026. For the endgame it is what a full clear pays, a rule of thumb.
+
+## Redeeming codes
+
+Through HoYoverse's own gift website, with the HoYoLAB sign-in (`connections/hoyolab/redeem.ts`). Learned from genshin.py 1.7.32. Never tried with a real login.

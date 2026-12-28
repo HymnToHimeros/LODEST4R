@@ -144,13 +144,13 @@ export function flowOf(pack: GamePack, offset: number, d: AccountData, now: numb
     } else {
       const b = pack.banners.find((y) => y.id === x.pull.banner)!;
       const mine = b.pays.filter((p) => x.at > start(p.currency));
-      // The game takes tickets first, and only then what can be turned into them.
+      // How many there were is certain. What they were paid with is not written anywhere. The game takes tickets first, and only then what can be turned into them.
       const pay = mine.find((p) => p.currency !== coin && wallet[p.currency]! >= p.perPull) ?? mine.find((p) => p.currency === coin) ?? mine[0];
       if (!pay) continue;
       const takes = Math.min(wallet[pay.currency]!, pay.perPull);
       if (takes < pay.perPull) short = true;
       wallet[pay.currency] = Math.round((wallet[pay.currency]! - takes) * 100) / 100;
-      done.push({ at: x.at, id: b.id, name: b.name, by: "pull", gives: { [pay.currency]: -takes }, sure: "exact" });
+      done.push({ at: x.at, id: b.id, name: b.name, by: "pull", gives: { [pay.currency]: -takes }, sure: "estimated" });
     }
     days[dayOf(x.at)] = { ...wallet };
   }

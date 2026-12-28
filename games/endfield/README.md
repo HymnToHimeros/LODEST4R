@@ -51,3 +51,11 @@ The same connection also reads what each machine draws and how big it is (77 mac
 `time` says how many minutes things usually take, for "I have 20 minutes". These are our own guesses, a rule of thumb, until the app has seen how long the person takes. No monthly record of the game's own was found, so the savings log is worked out or typed in.
 
 Arknights: Endfield belongs to Hypergryph and is published worldwide by Gryphline. This is free, non-commercial and unofficial.
+
+## What things pay
+
+For savings that keep count (`rewards`). Daily activity 200, Monthly Pass 200, Weekly Routine 500 and 100 Arsenal Tickets. From [endfieldtools.dev](https://endfieldtools.dev/free-pulls/) and [talos2codex](https://talos2codex.com/guides/resource-planner/), looked up on 28 December 2026. For the endgame it is what a full clear pays, a rule of thumb.
+
+## Redeeming codes
+
+Gryphline takes them only inside the game (Settings, Platform & Account), so they can't be redeemed for you.

@@ -107,6 +107,8 @@ Leaks are tagged "leaked, unconfirmed" with their source and date. When somethin
 - "I have 20 minutes": the best way through all your games in the time you have
 - A savings log: pulls earned, spent and left each month, and how your savings develop
 - A journal of what each session brought, one calendar for all games, and your pulls as a night sky you can keep as wallpaper
+- Gift codes that redeem themselves in Genshin, Star Rail and Zenless, off until you switch it on
+- An account manager switch: who plays for you, until when and what they do. Your savings count up with it, and your own pulls come off by themselves
 - Pretend pulls from your real count, a picture card of any character, and a search over everything
 
 Connecting other apps opens once Genshin's everyday things work, so there is something to share.
@@ -152,6 +154,7 @@ How it will be:
 | Automatic collection import | Yes | Yes | Yes | From a scanner's file | Yes | Typed in |
 | Listening to the game, risky | Yes | Yes | Yes | Not possible | Not possible | Not possible |
 | Gift codes | Yes | Yes | Yes | Yes | Yes | Yes |
+| Codes redeemed by themselves | Yes, not tried yet | Yes, not tried yet | Yes, not tried yet | Not possible, only in the game | Not possible, only in the game | Not possible yet |
 | Who played while you were away | Estimated | Estimated | Estimated | Estimated | Exact | Not found |
 | Leaks | Partly | Partly | Partly | Partly | Not checked | Not checked |
 | Team scores | We build it | We build it | We build it | We build it | We build it | We build it |

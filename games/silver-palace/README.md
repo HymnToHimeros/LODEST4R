@@ -37,3 +37,11 @@ No way was found to get live stamina, a daily sign-in or the characters somebody
 `time` says how many minutes things usually take, for "I have 20 minutes". These are our own guesses, a rule of thumb, until the app has seen how long the person takes. No monthly record of the game's own was found, so the savings log is worked out or typed in.
 
 Silver Palace belongs to Elementa. This is free, non-commercial and unofficial.
+
+## What things pay
+
+For savings that keep count (`rewards`). City Roaming 50 a day, Hilbert's Hotel 50 and a Deduction Shot a week. From [Kaiden.gg](https://www.kaiden.gg/silver-palace/guides/version-1-0-free-pulls-guide/) and [VGTimes](https://vgtimes.com/guides/178329-silver-palace-how-to-farm-reactor-crystals-fast-f2p.html), looked up on 28 December 2026. For the endgame it is what a full clear pays, a rule of thumb.
+
+## Redeeming codes
+
+There is an official gift website, but it wants a sign-in of its own that our window can't pick up. So the app copies the code and opens the website.

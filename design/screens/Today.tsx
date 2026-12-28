@@ -2,7 +2,7 @@ import { useContext, useState } from "preact/hooks";
 import { ChangeArt } from "./ArtPicker";
 import { Dial } from "./Orbit";
 import { ToolsHere } from "./Prints";
-import { Helper } from "./Helper";
+import { Helper, Visits } from "./Helper";
 import { Clock, Cover, Doors, Form, Panel, Scene, Sure, Ticks, TypeIn, type Door, type PageProps } from "./parts";
 import { Needs } from "./Planner";
 import type { Challenge, Energy as EnergyData, Game } from "./types";
@@ -119,18 +119,14 @@ export function Today({ game, go, offer }: PageProps) {
     ) }] : []),
     ...(c.codes ? [{ id: "codes", name: "Gift codes", note: c.codes.open.length ? `${c.codes.open.length} to use` : c.codes.used.length ? "All used" : "None yet", room: () => <Codes game={game} codes={c.codes!} go={go} /> }] : []),
     ...(c.helper ? [{ id: "helper", name: "Account manager", note: !c.helper.on ? "Off" : c.helper.left ? `${c.helper.who || "On"}, ${c.helper.left} ${c.helper.left === "1" ? "day" : "days"} left` : c.helper.who || "On", room: () => <Helper game={game} helper={c.helper!} go={go} /> }] : []),
-    ...(c.played || c.others ? [{ id: "accounts", name: c.others ? "Accounts" : "Visits", note: c.others ? `${c.others.length + 1} in this game` : "When somebody played", room: () => (
+    ...((c.played && !c.helper) || c.others ? [{ id: "accounts", name: c.others ? "Accounts" : "Visits", note: c.others ? `${c.others.length + 1} in this game` : "When somebody played", room: () => (
       <div class="panels">
         {c.others && (
           <Panel title="Your other accounts">
             <ul class="rows">{c.others.map((o) => <li key={o.id}><span>{o.name}<small>{[o.energy, o.playing].filter(Boolean).join(". ")}</small></span><button type="button" class="quiet small" onClick={() => game.act.useAccount(o.id)}>Open</button></li>)}</ul>
           </Panel>
         )}
-        {c.played && (
-          <Panel title="When somebody played" side={c.played.every((p) => p.sure) ? "Exact" : c.played.some((p) => p.sure) ? "Estimated unless marked" : "Estimated"}>
-            <ul class="rows">{c.played.map((p) => <li key={p.when}><span>{p.when}{p.sure && ", exact"}<small>{p.why}</small></span>{p.away && <b>Not on this computer</b>}</li>)}</ul>
-          </Panel>
-        )}
+        {!c.helper && c.played && <Visits played={c.played} />}
       </div>
     ) }] : []),
   ];

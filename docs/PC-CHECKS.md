@@ -134,13 +134,17 @@ None of this has met a real account. For each, good means it matches what you kn
 19. **A card.** Open a character, press "Make a card", then "Save". Good: the picture is in Pictures, LODEST4R, with the artwork you chose and without your UID.
 20. **Search.** Press Ctrl+K, type part of a character's name, press Enter. Good: that character opens.
 
+21. **Codes that redeem themselves.** Genshin, Star Rail or Zenless. Connections, "Redeem gift codes by itself", turn it on, accept the warning, sign in if a window asks. Wait two minutes, then open Today, Gift codes. Good: codes stand under "Used or over" with what became of each, and the gifts of the redeemed ones are in the game's mail. Not good: a message that the answer is unknown. Send us its words. It uses real codes, so one that is redeemed is gone for that account.
+22. **Account manager.** Type in what you have under Wishes, Saving. Then Today, Account manager: turn it on, pick a last day, tick dailies. Under "Done already this time?" turn on what this round had before. Look again after the next daily reset. Good: the savings are higher by what the dailies pay, marked as estimated, and "Counted by itself" says why.
+23. **Pulls come off.** With pull history on, pull once in the game and wait until the history has it (up to an hour or more). Good: the savings are lower by that pull, with the ticket used first. Type in the real number at any time: it counts on from there.
+
 ## Exploration map
 
 Have Genshin open in borderless window mode. The build on GitHub tries the shortcut, the mouse, following and marking over a picture that stands in for the game. The real game is up to you.
 
-21. **The first question.** Open the game's map and press Alt+4. Choose "By themselves". Within a few seconds a line at the top should say "Following your map" and the pins should lie on the right places. If not, note what that line says.
-22. **Moving.** Drag and zoom the game's map as always. The pins should stay on it, and the game should stay smooth. Close the game's map: the pins hide. Open it: they come back.
-23. **Marking.** Click a pin: its card opens and the game notices nothing. "Found it" makes it go away. The other mouse button marks a pin found at once. Undo brings it back. Explore, then Map, in the app shows the same marks.
-24. **Areas at 100%.** Mondstadt's pins are gone, but those at Windrest Peak and Dornman Port are still there. Press "Areas", open Mondstadt, then Windrest Peak: Dornman Port has its own count. Typing 60 into one area in the app window changes only that area and the total of its region. Under "Other maps", the Frost Moon opens as its own map.
-25. **By hand.** Under Automatic, switch "Follow my map" off, press "Line up by hand", lay the map over yours and press "It fits".
-26. **Mark what I open** (in Automatic, off at first). Close the map, walk up to a chest you haven't opened, wait two seconds, open it and stand still. A line such as "Common Chest marked at 14:05" should appear. If it says something else, note the words. It needs the game in English and the round map facing north.
+24. **The first question.** Open the game's map and press Alt+4. Choose "By themselves". Within a few seconds a line at the top should say "Following your map" and the pins should lie on the right places. If not, note what that line says.
+25. **Moving.** Drag and zoom the game's map as always. The pins should stay on it, and the game should stay smooth. Close the game's map: the pins hide. Open it: they come back.
+26. **Marking.** Click a pin: its card opens and the game notices nothing. "Found it" makes it go away. The other mouse button marks a pin found at once. Undo brings it back. Explore, then Map, in the app shows the same marks.
+27. **Areas at 100%.** Mondstadt's pins are gone, but those at Windrest Peak and Dornman Port are still there. Press "Areas", open Mondstadt, then Windrest Peak: Dornman Port has its own count. Typing 60 into one area in the app window changes only that area and the total of its region. Under "Other maps", the Frost Moon opens as its own map.
+28. **By hand.** Under Automatic, switch "Follow my map" off, press "Line up by hand", lay the map over yours and press "It fits".
+29. **Mark what I open** (in Automatic, off at first). Close the map, walk up to a chest you haven't opened, wait two seconds, open it and stand still. A line such as "Common Chest marked at 14:05" should appear. If it says something else, note the words. It needs the game in English and the round map facing north.

@@ -49,7 +49,7 @@ The rail on the left holds the opening page, one icon per game, and Settings. In
 | Savings | One line per game. One opens with its months | Every month | always |
 | Journal | Two weeks at a glance, then one session at a time | | always |
 | Sky | The night sky, edge to edge | | always |
-| Today | The character and the clock | Today, this week, challenges, resets, what to farm, events, gift codes, other accounts | always |
+| Today | The character and the clock | Today, this week, challenges, resets, what to farm, events, gift codes, account manager, other accounts | always |
 | Characters | A gallery of upright pictures. One opens as a full page with weapon, gear, talents and goal as its parts | | the game file has `collection` |
 | Team | The team builder | | it has something to show |
 | Wishes (the game's own word) | The pull clock and the counter | Running now, Saving, History, On this banner, Rehearse, Coming up | the game has a pull counter |
@@ -95,7 +95,8 @@ Every one of these is optional, and a game without it looks as before.
 - **A gear piece:** `counts`, which of its extra stats are wanted, so those stand out.
 - **Today:** `warn` on a stamina, for a line such as "it fills while you sleep". Two staminas can stand side by side if the game's skin says so.
 - **Gift codes** on Today, switched on by `codes` in the game file: copy, open the maker's page, tick off, add by hand.
-- **When somebody played** on Today: the last signs of somebody playing, exact where the game says so and estimated everywhere else.
+- **Account manager** on Today, switched on by `rewards` in the game file. "Counted by itself" stands there and under Saving.
+- **When somebody played** in the same place: the last signs of somebody playing, exact where the game says so and estimated everywhere else.
 - **All games** has two lists of its own. "Before a break" says what to spend so nothing is lost in 4 to 24 hours. "Gone within a week" gathers events, banners and challenges that aren't done.
 - **The first visit:** on Today one line offers everything that needs no login and carries low risk in one go, after a list of what each one is and where it asks. Anything with a login, a file or more risk keeps its own switch and warning.
 - **Explore:** without percentages from a website, the marks on the map say how far a region is. A typed number wins. The three areas with the most left in chests are named.

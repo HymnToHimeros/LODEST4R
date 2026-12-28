@@ -50,3 +50,11 @@ Not in here yet: Annihilation Simulacrum and Threshold Simulation (no fixed date
 `time` says how many minutes things usually take, for "I have 20 minutes". These are our own guesses, a rule of thumb, until the app has seen how long the person takes. "Monthly savings record" reads the game's own monthly page. Its address and fields come from genshin.py 1.7.32 and were never tried with a real login.
 
 Zenless Zone Zero belongs to HoYoverse. This is free, non-commercial and unofficial.
+
+## What things pay
+
+For savings that keep count (`rewards`). Errands 60, Membership 90, bounties 160, Ridu Weekly 60, Shiyu Defense 780, Deadly Assault 300. From [GachaCalculator](https://gachacalculator.com/games/zenless-zone-zero/guides/polychrome-per-version) and [TimeSaver](https://timesaver.gg/blog/zzz-polychrome-farming), looked up on 28 December 2026. For the endgame it is what a full clear pays, a rule of thumb.
+
+## Redeeming codes
+
+Through HoYoverse's own gift website, with the HoYoLAB sign-in (`connections/hoyolab/redeem.ts`). Learned from genshin.py 1.7.32. Never tried with a real login.

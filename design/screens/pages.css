@@ -180,3 +180,6 @@
 .job-pays { flex: none; display: flex; align-items: center; gap: 10px; color: var(--soft); } .app .job-pays input { width: 96px; text-align: end; }
 .moves b { font-variant-numeric: tabular-nums; text-align: end; color: var(--metal); } .moves b.out { color: var(--soft); }
 @media (max-width: 720px) { .jobs li { flex-wrap: wrap; padding-bottom: 8px; } .job-pays { margin-inline-start: 40px; } }
+.helper .toggle { margin-bottom: 18px; } .helper .huge { margin-top: 26px; }
+.helper .huge + .certain { display: block; margin: 10px 0 0; }
+@media (max-width: 720px) { .app .helper .huge.small { display: block; font-size: 40px; line-height: 1.15; } .helper .huge span { display: block; } }

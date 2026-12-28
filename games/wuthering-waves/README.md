@@ -51,3 +51,11 @@ Kuro publishes no way to read them. This does what the game's own launcher does:
 `time` says how many minutes things usually take, for "I have 20 minutes". These are our own guesses, a rule of thumb, until the app has seen how long the person takes. No monthly record of the game's own was found, so the savings log is worked out or typed in.
 
 Kuro's rules for fan works leave out software, so this app has no permission from them. Wuthering Waves belongs to Kuro Games. This is free, non-commercial and unofficial.
+
+## What things pay
+
+For savings that keep count (`rewards`). Daily activity 60, Subscription 90, Thousand Gateways 160 a week, Tower and Wastes 800 each. From [GachaCalculator](https://gachacalculator.com/games/wuthering-waves/guides/astrite-per-version) and [tooltip.gg](https://tooltip.gg/wuthering-waves/endgame/), looked up on 28 December 2026. For the endgame it is what a full clear pays, a rule of thumb.
+
+## Redeeming codes
+
+Kuro takes them only inside the game, so they can't be redeemed for you.

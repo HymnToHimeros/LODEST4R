@@ -422,7 +422,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     const start = Math.min(...Object.keys(wallet).map((c) => d.walletAt?.[c] ?? now));
     return {
       on: !d.still, short: flow.short,
-      since: Number.isFinite(start) ? when(start, now) : undefined,
+      since: Number.isFinite(start) && Object.keys(wallet).length ? new Date(start).toLocaleDateString("en-GB", { day: "numeric", month: "long" }) : undefined,
       typed: Object.keys(wallet).some((c) => d.wallet[c] !== wallet[c]) ? Object.entries(d.wallet).filter(([, n]) => n > 0).map(([c, n]) => `${amount(n)} ${coinName(c)}`).join(", ") || "Nothing" : undefined,
       lines: [...groups.values()].reverse().map(({ of, gives }) => {
         const l = of[0]!;
