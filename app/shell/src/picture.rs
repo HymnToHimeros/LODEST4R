@@ -17,6 +17,15 @@ fn name(url: &str, w: u32, h: u32) -> String {
     format!("picture-{}-{sum:x}-{w}x{h}.png", &file[..file.len().min(60)])
 }
 
+/// The whole picture, no side longer than `most`.
+fn whole(bytes: &[u8], most: u32) -> Option<Vec<u8>> {
+    let p = image::load_from_memory(bytes).ok()?;
+    let small = if p.width().max(p.height()) > most { p.resize(most, most, FilterType::CatmullRom) } else { p };
+    let mut out = std::io::Cursor::new(Vec::new());
+    small.write_to(&mut out, ImageFormat::Png).ok()?;
+    Some(out.into_inner())
+}
+
 /// Fills the whole size and cuts off what sticks out, evenly on both sides. Never makes a picture bigger.
 fn cut(bytes: &[u8], w: u32, h: u32) -> Option<Vec<u8>> {
     let p = image::load_from_memory(bytes).ok()?;
@@ -29,8 +38,9 @@ fn cut(bytes: &[u8], w: u32, h: u32) -> Option<Vec<u8>> {
     Some(out.into_inner())
 }
 
+/// A height of 0 asks for the whole picture, with `w` as its longest side.
 pub async fn get(dir: &Path, url: &str, w: u32, h: u32) -> Result<Vec<u8>, String> {
-    if !(16..=2048).contains(&w) || !(16..=2048).contains(&h) {
+    if !(16..=2048).contains(&w) || !(h == 0 || (16..=2048).contains(&h)) {
         return Err("That size can't be used.".into());
     }
     let name = name(url, w, h);
@@ -51,7 +61,7 @@ pub async fn get(dir: &Path, url: &str, w: u32, h: u32) -> Result<Vec<u8>, Strin
     };
     drop(fetch);
     let _turn = TURNS.acquire().await.map_err(|e| e.to_string())?;
-    let small = tauri::async_runtime::spawn_blocking(move || cut(&bytes, w, h)).await.map_err(|e| e.to_string())?.ok_or("That picture is damaged.")?;
+    let small = tauri::async_runtime::spawn_blocking(move || if h == 0 { whole(&bytes, w) } else { cut(&bytes, w, h) }).await.map_err(|e| e.to_string())?.ok_or("That picture is damaged.")?;
     kept::keep(&file, &small);
     Ok(small)
 }
@@ -68,6 +78,8 @@ mod tests {
         assert_eq!(size(30, 50), (30, 50));
         assert_eq!(size(100, 50), (100, 50));
         assert_eq!(size(400, 400), (100, 100));
+        let all = image::load_from_memory(&whole(png.get_ref(), 60).unwrap()).unwrap();
+        assert_eq!((all.width(), all.height()), (60, 30));
         assert!(cut(b"no picture", 30, 30).is_none());
     }
 

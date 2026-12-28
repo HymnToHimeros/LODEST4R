@@ -10,6 +10,8 @@ export interface OverlayMode {
   moving: boolean;
   /** The exploration map is open. */
   map: boolean;
+  /** The blueprints and the guide are open beside the game. */
+  desk: boolean;
 }
 
 /** What the screens need from whatever they run in: the Windows shell or a plain web page. */
@@ -37,6 +39,12 @@ export interface Host {
   askOpen(hosts: string[], a: Ask): Promise<string>;
   /** A public list from the web, or the copy on this PC if it is younger than `days`. */
   kept(name: string, url: string, days: number): Promise<string>;
+  /** Keeps a picture of the person's own on this PC, made smaller, and gives the name to ask for it by. */
+  savePicture(picture: Blob): Promise<string>;
+  dropPicture(name: string): Promise<void>;
+  copy(text: string): Promise<void>;
+  /** Shows a website in the person's own browser. */
+  openPage(url: string): Promise<void>;
   /** Starts a small program beside the app. Windows asks the person first if it needs more rights. */
   startHelper(name: string): Promise<void>;
   lookHelper(): Promise<{ state: string; text: string; data: unknown }>;

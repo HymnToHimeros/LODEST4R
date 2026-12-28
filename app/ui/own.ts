@@ -1,8 +1,9 @@
-import type { GameContent } from "../../design/screens/types";
+import type { GameContent, GuideView, Print } from "../../design/screens/types";
 import { comesBack, duration } from "../core/calc";
 import type { Pictures } from "../core/pictures";
 import { plainName } from "../core/state";
-import type { AccountData, Certainty, GamePack, Kept, Recipe } from "../core/types";
+import type { AccountData, Certainty, GamePack, GuideDef, Kept, Recipe } from "../core/types";
+import { codeTrouble, powerOf, readCodes, readParts, writeParts } from "../core/prints";
 import { allSteps, lineFor, totals, type Step } from "../core/works";
 
 // The pages only some games have. A game piece says which ones it wants, and nothing here knows which game that is.
@@ -29,7 +30,61 @@ export function recipesOf(d: AccountData): Recipe[] {
 }
 export const choicesOf = (d: AccountData) => [...new Set(recipesOf(d).map((r) => r.out[0]))].sort((a, b) => a.localeCompare(b));
 
-export function ownPages(pack: GamePack, d: AccountData, offset: number, now: number, energy: (id: string) => number | null, pics?: Pictures): Pick<GameContent, "album" | "workshop" | "works" | "records" | "town"> {
+/** A blueprint as it was kept, made ready to show. */
+function printOf(pack: GamePack, d: AccountData, x: Kept, server: string, pics?: Pictures): Print {
+  const def = pack.pages?.works?.prints;
+  const parts = readParts(text(x, "parts")).map((p) => {
+    const id = plainName(p.name);
+    return { ...p, id, placed: Math.min(p.count || 1, d.own[`print/${x.id}/${id}`] ?? 0), pic: pics?.thing(p.name) };
+  });
+  const from = pack.servers.find((s) => s.id === x.server);
+  const drawn = Number(x.power) || undefined;
+  const sum = powerOf(parts, d.about.machines);
+  const [w, h] = [Number(x.width), Number(x.height)];
+  const typed = Object.fromEntries(Object.entries(x).filter(([k]) => k !== "id").map(([k, v]) => [k, String(v)]));
+  return {
+    id: x.id, name: x.name, note: text(x, "note"), typed, parts,
+    codes: readCodes(text(x, "code"), def?.code).map((code) => ({ code, trouble: codeTrouble(code, def?.code) })),
+    ...(from && { server: from.name }),
+    ...(from && def?.perServer && from.id !== server && { foreign: `This one is from ${from.name}. The game only takes codes from your own server, so build it by looking.` }),
+    ...(w > 0 && h > 0 && { size: [w, h] as [number, number] }),
+    ...(x.makes && { makes: `${text(x, "makes")}${Number(x.rate) ? `, ${num(Number(x.rate))} a minute` : ""}` }),
+    ...(drawn ? { power: { value: num(drawn), sure: x.from === "plan" ? "Worked out from the recipes" : "As typed in" } } : sum !== undefined && { power: { value: num(sum), sure: "Added up from the machines on the list" } }),
+    ...(x.pic && { pic: text(x, "pic") }), ...(x.by && { by: text(x, "by") }), ...(x.link && { link: text(x, "link") }),
+    placed: parts.reduce((n, p) => n + p.placed, 0), of: parts.reduce((n, p) => n + (p.count || 1), 0),
+  };
+}
+
+/** What a planned line has to be built from, to keep it as a blueprint. */
+export function printOfLine(d: AccountData, name: string, rate: number): Record<string, string> {
+  const t = totals(lineFor(recipesOf(d), name, rate));
+  return {
+    name: `${name}, ${num(rate)} a minute`, makes: name, rate: String(rate), power: String(t.power), parts: writeParts(t.placed), from: "plan",
+    note: t.raw.length ? `Bring in every minute: ${t.raw.map(([n, k]) => `${num(k)} ${n}`).join(", ")}. Belts and pylons aren't counted.` : "",
+  };
+}
+
+const MINE = "mine";
+function guideOf(def: GuideDef, d: AccountData): GuideView {
+  const texts = d.about.texts ?? [];
+  const fits = (title: string) => def.topics.find((t) => t.also?.some((w) => title.toLowerCase().includes(w.toLowerCase()))) ?? def.topics.at(-1)!;
+  const mine = listOf(d, "notes").map((n) => ({ id: n.id, title: n.name, text: text(n, "text"), sure: "Your own note", mine: true }));
+  return {
+    name: def.name, links: def.links,
+    topics: [
+      ...def.topics.map((t) => ({
+        id: t.id, name: t.name,
+        notes: [
+          ...t.notes.map((n) => ({ id: `${t.id}-${plainName(n.title)}`, title: n.title, text: n.text, sure: `${SURE[n.sure]}. ${n.from}` })),
+          ...texts.filter((x) => fits(x.title) === t).map((x) => ({ id: `game-${plainName(x.title)}`, title: x.title, text: x.text, sure: "The game's own words" })),
+        ],
+      })).filter((t) => t.notes.length > 0),
+      ...(mine.length ? [{ id: MINE, name: "My notes", notes: mine }] : []),
+    ],
+  };
+}
+
+export function ownPages(pack: GamePack, d: AccountData, server: string, offset: number, now: number, energy: (id: string) => number | null, pics?: Pictures): Pick<GameContent, "album" | "workshop" | "works" | "guide" | "records" | "town"> {
   const p = pack.pages;
   if (!p) return {};
   const own = (page: string, id: string) => d.own[`${page}/${id}`] ?? 0;
@@ -128,6 +183,7 @@ export function ownPages(pack: GamePack, d: AccountData, offset: number, now: nu
     const rate = Number(kept?.rate) || 6;
     const end = want ? lineFor(recipes, want, rate) : undefined;
     const t = end && totals(end);
+    const prints = listOf(d, "prints").map((x) => printOf(pack, d, x, server, pics));
     out.works = {
       name: p.works.name, power: limit,
       sums: [
@@ -138,16 +194,19 @@ export function ownPages(pack: GamePack, d: AccountData, offset: number, now: nu
       lines: lines.map(({ l, end }) => {
         const t = totals(end);
         const chain = [...new Map(allSteps(end).reverse().map((s) => [s.item, s])).values()];
-        return { id: l.id, name: l.name, rate: each(Number(l.rate) || 1), note: end.machine ? `${num(t.machines)} machines, ${num(t.power)} power` : "No recipe is known for this", steps: chain.map(step) };
+        return { id: l.id, name: l.name, rate: each(Number(l.rate) || 1), each: String(Number(l.rate) || 1), wrong: !end.machine, note: end.machine ? `${num(t.machines)} machines, ${num(t.power)} power` : "No recipe is known for this", steps: chain.map(step) };
       }),
       typed: listOf(d, "recipes").map((r) => ({ id: r.id, name: r.name, note: `${each(Number(r.rate) || 1)} from one ${text(r, "machine") || "machine"}` })),
       ...(end && t && want && { plan: {
         want, rate, choices, branches: rows(end).map((b) => b.map(step)), end: step(end), sure: p.works.sure,
         totals: [{ name: "Machines", value: num(t.machines) }, { name: "Power", value: num(t.power) }, ...t.raw.slice(0, 4).map(([name, n]) => ({ name: `${name} a minute`, value: num(n) }))],
       } }),
-      prints: listOf(d, "prints").map((x) => ({ id: x.id, name: x.name, note: text(x, "note"), code: text(x, "code") })),
+      prints, pinned: prints.find((x) => x.id === listOf(d, "pinned")[0]?.name), wide: own("print", "wide") || 2, solid: own("print", "solid") || 85,
+      ...(p.works.prints && { sharing: { how: p.works.prints.how, servers: pack.servers.map(({ id, name }) => ({ id, name })), mine: server } }),
     };
   }
+
+  if (p.guide) out.guide = guideOf(p.guide, d);
 
   if (p.records) {
     const typed = listOf(d, "records");

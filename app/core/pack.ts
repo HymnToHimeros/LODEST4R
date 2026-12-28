@@ -97,7 +97,11 @@ export function checkPack(raw: unknown): { pack: GamePack } | { problems: string
       (p.luck === undefined || (isBag(p.luck) && texts(p.luck, "name", "note") && checklist.some((c) => c.id === (p.luck as Bag).item))),
     workshop: (p) => isText(p.name) && sure(p.stepsSure) && isBag(p.steps) && Object.values(p.steps).length > 0 && Object.values(p.steps).every((s) => Array.isArray(s) && s.length > 0 && s.every((n) => isNum(n) && n > 0)) &&
       (p.matches === undefined || (isBag(p.matches) && texts(p.matches, "name", "note", "sure"))),
-    works: (p) => texts(p, "name", "sure"),
+    works: (p) => texts(p, "name", "sure") && (p.prints === undefined || (isBag(p.prints) && isText(p.prints.how) &&
+      (p.prints.code === undefined || (isBag(p.prints.code) && isText(p.prints.code.starts) && (p.prints.code.others === undefined || allBags(p.prints.code.others, (o) => texts(o, "starts", "note"))))))),
+    guide: (p) => isText(p.name) && Array.isArray(p.topics) && p.topics.length > 0 &&
+      allBags(p.topics, (t) => isId(t.id) && isText(t.name) && (t.also === undefined || (Array.isArray(t.also) && t.also.every(isText))) && allBags(t.notes, (n) => texts(n, "title", "text", "from") && sure(n.sure))) &&
+      allBags(p.links, (l) => texts(l, "name", "by", "note", "url") && /^https:\/\//.test(l.url as string)),
     records: (p) => isText(p.name) && allBags(p.groups, (g) => isId(g.id) && texts(g, "name", "note")),
     town: (p) => texts(p, "name", "unit", "note", "from") && sure(p.certainty) && isNum(p.perPoint) && stamina.some((s) => s.id === p.stamina) &&
       allBags(p.ways, (w) => texts(w, "name", "note") && isNum(w.cost) && w.cost > 0) && allBags(p.owned, (o) => isId(o.id) && texts(o, "name", "note") && isNum(o.perMinute)) &&

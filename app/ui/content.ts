@@ -5,7 +5,7 @@ import type { Store } from "../core/host";
 import { byMonth, chanceCurve, luckOf, pullsFor, type Wish } from "../core/luck";
 import type { Pictures } from "../core/pictures";
 import { emptyData, plainName, visibleLeaks } from "../core/state";
-import { choicesOf, needsOf, ownPages } from "./own";
+import { choicesOf, needsOf, ownPages, printOfLine } from "./own";
 import { comingUp } from "../core/versions";
 import type { About, Account, AccountData, AppState, BagPiece, BannerDef, Certainty, CounterDef, GamePack, Goal, MarkDef, Need, Owned, Piece, ResetDef, StaminaDef } from "../core/types";
 
@@ -413,7 +413,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
       ...(col.bag && { bag: { ...bags([d.about, d.wants, d.typedPieces, pics], bag)!, ...read(d.about.bag ? "bag" : "owned") } }),
       roster: { one: col.one, many: col.many, gear: col.gear, pieces: col.pieces, skills: col.skills, maxLevel: col.maxLevel, maxRank: col.maxRank, maxSkill: col.maxSkill ?? 10, rarities: col.rarities, people: all, ...form(), ...read("owned") },
     }),
-    ...ownPages(pack, d, offset, now, (id) => energies.find((e) => e.id === id)?.now ?? null, pics),
+    ...ownPages(pack, d, server.id, offset, now, (id) => energies.find((e) => e.id === id)?.now ?? null, pics),
     ...(pack.notice && { notice: pack.notice }),
     leaksOn: state.settings.showLeaks,
     leaks: [...versions.values()],
@@ -426,6 +426,7 @@ export function actionsFor(store: Store, pack: GamePack, accountId: string): Act
   const data = () => store.state.data[accountId] ?? emptyData();
   const own = (key: string, value: number) => ({ do: "own" as const, accountId, key, value });
   const drop = (list: string, id: string) => ({ do: "drop" as const, accountId, list, id });
+  const placed = (id: string) => Object.keys(data().own).filter((k) => k.startsWith(`print/${id}/`)).map((k) => own(k, 0));
   return {
     own: (page, itemId, value) => {
       const d = data();
@@ -456,11 +457,35 @@ export function actionsFor(store: Store, pack: GamePack, accountId: string): Act
     keep: (list, item) => {
       const name = item.name ?? "";
       if (!name) return;
+      if (list === "build") {
+        // A planned line, to be laid over the game and ticked off while building.
+        const line = printOfLine(data(), name, Number(item.rate) || 1);
+        const had = data().lists.prints?.find((x) => x.name === line.name && x.from === "plan");
+        const id = had?.id ?? `plan-${plainName(line.name!)}`;
+        return void store.do({ do: "keep", accountId, list: "prints", item: { ...had, ...line, id, name: line.name! } }, { do: "keep", accountId, list: "pinned", item: { id: "pinned", name: id } });
+      }
       // Two of the same piece can be wanted for two characters, so the name alone isn't enough.
       const itemId = [plainName(name), plainName(item.who ?? item.stat ?? item.group ?? ""), ...(list === "raises" ? [plainName(item.stat ?? "")] : [])].filter(Boolean).join("-");
       void store.do({ do: "keep", accountId, list, item: { ...item, id: itemId, name } });
     },
     drop: (list, itemId) => void store.do(drop(list, list === "album" ? plainName(itemId) : itemId), ...(list === "raises" ? [own(`step/${itemId}`, 0), own(`tries/${itemId}`, 0)] : [])),
+    prints: {
+      save: (p, id) => {
+        const all = data().lists.prints ?? [];
+        const name = p.name || (p.by ? `Blueprint from ${p.by}` : p.makes || "Blueprint");
+        const plain = plainName(name) || "blueprint";
+        let made = id ?? plain;
+        for (let n = 2; !id && all.some((x) => x.id === made); n++) made = `${plain}-${n}`;
+        const filled = Object.fromEntries(Object.entries(p).filter(([, v]) => v !== ""));
+        void store.do({ do: "keep", accountId, list: "prints", item: { ...filled, id: made, name } });
+        return made;
+      },
+      drop: (id) => void store.do(drop("prints", id), ...placed(id), ...(data().lists.pinned?.[0]?.name === id ? [drop("pinned", "pinned")] : [])),
+      pin: (id) => void store.do(id ? { do: "keep", accountId, list: "pinned", item: { id: "pinned", name: id } } : drop("pinned", "pinned")),
+      place: (id, part, count) => void store.do(own(`print/${id}/${part}`, Math.max(0, count))),
+      again: (id) => void store.do(...placed(id)),
+      look: (change) => void store.do(...Object.entries(change).map(([k, v]) => own(`print/${k}`, v))),
+    },
     addPiece: (p) => void store.do({ do: "typePiece", accountId, piece: { id: `piece-${Date.now()}`, slot: p.slot, name: p.name, set: p.name, rarity: 5, level: p.level, main: [p.main, ""], subs: p.subs.map(([n, v]) => [n.replace(/%$/, ""), n.endsWith("%") && !v.endsWith("%") ? `${v}%` : v, 1]), ...(p.who && { who: p.who }) } }),
     dropPiece: (pieceId) => void store.do({ do: "dropPiece", accountId, id: pieceId }),
     spend: (staminaId, n) => void store.do({ do: "spendStamina", accountId, staminaId, amount: n }),

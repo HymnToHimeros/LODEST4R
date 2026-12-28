@@ -28,11 +28,12 @@ export function newState(): AppState {
         checklist: { on: true, x: 0.02, y: 0.48 },
         resets: { on: true, x: 0.98, y: 0.14 },
         pulls: { on: false, x: 0.98, y: 0.55 },
+        print: { on: true, x: 0.98, y: 0.94 },
       },
       onDesktop: false,
       reminders: { on: false, stamina: true, hours: 1, daily: true, ending: true },
       pictures: true,
-      hotkeys: { deck: "Alt+1", overlay: "Alt+2", move: "Alt+3", map: "Alt+4" },
+      hotkeys: { deck: "Alt+1", overlay: "Alt+2", move: "Alt+3", map: "Alt+4", desk: "Alt+5" },
     },
   };
 }

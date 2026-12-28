@@ -1,5 +1,6 @@
 import { Amount, Form, Head, Panel, Sure, useKept, type PageProps } from "./parts";
 import { Picture } from "./Picture";
+import { Prints } from "./Prints";
 import type { FlowStep } from "./types";
 import "./own.css";
 
@@ -12,6 +13,8 @@ export function Works({ game, offer }: PageProps) {
   if (!w) return null;
   const { plan } = w;
   const { act } = game;
+  /** Laid over the game and opened, ready to be ticked off. */
+  const build = (name: string, rate: string) => { act.keep?.("build", { name, rate }); show("prints"); };
   return (
     <>
       <Head title={w.name} tabs={[["lines", "Lines"], ["plan", "Plan a line"], ["prints", "Blueprints"]]} at={view} go={show} />
@@ -24,7 +27,7 @@ export function Works({ game, offer }: PageProps) {
           <ul class="lines">
             {w.lines.map((l) => (
               <li key={l.id}>
-                <header><h2>{l.name}</h2><b>{l.rate}</b><small class={l.wrong ? "wrong" : ""}>{l.note}</small>{act.drop && <button type="button" class="link" aria-label={`Remove the line for ${l.name}`} onClick={() => act.drop!("lines", l.id)}>Remove</button>}</header>
+                <header><h2>{l.name}</h2><b>{l.rate}</b><small class={l.wrong ? "wrong" : ""}>{l.note}</small>{!l.wrong && <button type="button" class="link" aria-label={`Build ${l.name} over the game`} onClick={() => build(l.name, l.each)}>Build it over the game</button>}{act.drop && <button type="button" class="link" aria-label={`Remove the line for ${l.name}`} onClick={() => act.drop!("lines", l.id)}>Remove</button>}</header>
                 <ol class="flow">{l.steps.map((s) => <Step key={s.note} s={s} />)}</ol>
               </li>
             ))}
@@ -39,6 +42,7 @@ export function Works({ game, offer }: PageProps) {
             <select aria-label="What" value={plan.want} onChange={(e) => act.own?.("works", "want", plan.choices.indexOf(e.currentTarget.value))}>{plan.choices.map((c) => <option key={c}>{c}</option>)}</select>
             <span>every minute</span>
             <button type="button" onClick={() => { act.keep?.("lines", { name: plan.want, rate: String(plan.rate) }); show("lines"); }}>Keep this line</button>
+            <button type="button" class="quiet" onClick={() => build(plan.want, String(plan.rate))}>Build it over the game</button>
           </section>
           <Panel title="What it takes" wide>
             <div class="tree">
@@ -62,13 +66,7 @@ export function Works({ game, offer }: PageProps) {
           </details>
         </>
       )}
-      {view === "prints" && (
-        <>
-          <ul class="rows">{w.prints.map((p) => <li key={p.id}><span>{p.name}<small>{p.note}</small></span><code>{p.code}</code>{act.drop && <button type="button" class="link" aria-label={`Remove ${p.name}`} onClick={() => act.drop!("prints", p.id)}>Remove</button>}</li>)}</ul>
-          {!w.prints.length && <p class="note">Keep the codes of blueprints you like here, so you find them again.</p>}
-          <details class="by-hand" open={!w.prints.length}><summary>Add a blueprint</summary><Form id="print" button="Add" fields={[{ name: "name", label: "Name" }, { name: "code", label: "Code" }, { name: "note", label: "Note", free: true }]} send={(v) => act.keep?.("prints", v)} /></details>
-        </>
-      )}
+      {view === "prints" && <Prints game={game} />}
     </>
   );
 }

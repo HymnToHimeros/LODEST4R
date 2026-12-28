@@ -1,12 +1,14 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod front;
+mod hand;
 mod helper;
 mod kept;
 mod link;
 mod login;
 mod look;
 mod overlay;
+mod own;
 mod picture;
 mod remind;
 mod secrets;
@@ -30,7 +32,9 @@ struct Shell {
     deck_open: bool,
     moving: bool,
     map_open: bool,
-    /// The mouse is on a pin or a button of the map layer. Everywhere else it belongs to the game.
+    /// The blueprints and the guide are open beside the game.
+    desk_open: bool,
+    /// The mouse is on a pin or a button of the map layer, or on the open desk. Everywhere else it belongs to the game.
     map_holds: bool,
     /// Show the overlay on the empty desktop too, when no game is in front.
     on_desktop: bool,
@@ -45,6 +49,7 @@ struct OverlayMode {
     deck: bool,
     moving: bool,
     map: bool,
+    desk: bool,
 }
 
 #[derive(Deserialize)]
@@ -54,6 +59,7 @@ struct Hotkeys {
     #[serde(rename = "move")]
     move_cards: String,
     map: String,
+    desk: String,
 }
 
 type Shared<'a> = State<'a, Mutex<Shell>>;
@@ -63,8 +69,8 @@ fn from_main(w: &WebviewWindow) -> Result<(), String> {
 }
 
 fn overlay_mode(s: &Shell) -> OverlayMode {
-    let game = if s.hidden_by_person && !s.deck_open && !s.map_open { None } else { s.front.as_ref().map(|(t, _)| t.clone()) };
-    OverlayMode { deck: s.deck_open && game.is_some(), moving: s.moving && game.is_some(), map: s.map_open && game.is_some(), game }
+    let game = if s.hidden_by_person && !s.deck_open && !s.map_open && !s.desk_open { None } else { s.front.as_ref().map(|(t, _)| t.clone()) };
+    OverlayMode { deck: s.deck_open && game.is_some(), moving: s.moving && game.is_some(), map: s.map_open && game.is_some(), desk: s.desk_open && game.is_some(), game }
 }
 
 /// Shows or hides the overlay and decides whether clicks pass through to the game.
@@ -74,7 +80,7 @@ fn refresh_overlay(app: &AppHandle) {
         let s = shell.lock().unwrap();
         (overlay_mode(&s), s.front.as_ref().map(|(_, r)| *r), s.map_holds)
     };
-    overlay::place(app, at.filter(|_| mode.game.is_some()), mode.deck || mode.moving || (mode.map && map_holds));
+    overlay::place(app, at.filter(|_| mode.game.is_some()), mode.deck || mode.moving || ((mode.map || mode.desk) && map_holds));
     let _ = app.emit_to(overlay::LABEL, "overlay-mode", mode);
 }
 
@@ -90,6 +96,7 @@ fn overlay_done(app: AppHandle, shell: Shared) {
         s.deck_open = false;
         s.moving = false;
         s.map_open = false;
+        s.desk_open = false;
         s.map_holds = false;
     }
     refresh_overlay(&app);
@@ -98,7 +105,38 @@ fn overlay_done(app: AppHandle, shell: Shared) {
 /// A picture from the web, cut to the size it is shown at.
 #[tauri::command]
 async fn picture(app: AppHandle, url: String, width: u32, height: u32) -> Result<tauri::ipc::Response, String> {
-    picture::get(&store::dir(&app)?, &url, width, height).await.map(tauri::ipc::Response::new)
+    let dir = store::dir(&app)?;
+    match url.strip_prefix("own:") {
+        Some(name) => own::read(&dir, name).map(tauri::ipc::Response::new),
+        None => picture::get(&dir, &url, width, height).await.map(tauri::ipc::Response::new),
+    }
+}
+
+/// Keeps a picture the person chose, and gives the name to ask for it by.
+#[tauri::command]
+async fn own_picture(app: AppHandle, window: WebviewWindow, request: tauri::ipc::Request<'_>) -> Result<String, String> {
+    from_main(&window)?;
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else { return Err("That isn't a picture.".into()) };
+    let (dir, bytes) = (store::dir(&app)?, bytes.clone());
+    tauri::async_runtime::spawn_blocking(move || own::keep(&dir, &bytes)).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn own_picture_drop(app: AppHandle, window: WebviewWindow, name: String) -> Result<(), String> {
+    from_main(&window)?;
+    own::forget(&store::dir(&app)?, &name)
+}
+
+/// Only ever puts something on the clipboard. Nothing in LODEST4R reads it.
+#[tauri::command]
+async fn copy_text(text: String) -> Result<(), String> {
+    hand::copy(&text)
+}
+
+#[tauri::command]
+fn open_page(window: WebviewWindow, url: String) -> Result<(), String> {
+    from_main(&window)?;
+    hand::open(&url)
 }
 
 /// Takes the mouse from the game while it is on something of ours, or gives it back.
@@ -109,17 +147,17 @@ fn overlay_hold(app: AppHandle, shell: Shared, on: bool) {
         s.map_holds = on;
         overlay_mode(&s)
     };
-    overlay::hold(&app, mode.deck || mode.moving || (mode.map && on));
+    overlay::hold(&app, mode.deck || mode.moving || ((mode.map || mode.desk) && on));
 }
 
-/// While the map layer is open, tells it where the mouse is, because it doesn't notice by itself while the game has the mouse.
+/// While the map layer or the desk is open, tells it where the mouse is, because it doesn't notice by itself while the game has the mouse.
 fn watch_mouse(app: AppHandle) {
     let mut last = (i32::MIN, 0);
     loop {
         let over = {
             let shell = app.state::<Mutex<Shell>>();
             let s = shell.lock().unwrap();
-            s.front.as_ref().filter(|_| s.map_open).map(|(_, r)| *r)
+            s.front.as_ref().filter(|_| s.map_open || s.desk_open).map(|(_, r)| *r)
         };
         let Some(r) = over else {
             last.0 = i32::MIN;
@@ -166,14 +204,14 @@ fn set_titles(window: WebviewWindow, shell: Shared, titles: Vec<String>, on_desk
     Ok(())
 }
 
-/// Sets all four shortcuts, and says which one another program already uses.
+/// Sets all five shortcuts, and says which one another program already uses.
 #[tauri::command]
 fn set_hotkeys(app: AppHandle, window: WebviewWindow, keys: Hotkeys) -> Result<(), String> {
     from_main(&window)?;
     let g = app.global_shortcut();
     g.unregister_all().map_err(|e| e.to_string())?;
     let mut failed = Vec::new();
-    for (text, what) in [(keys.deck, 0u8), (keys.overlay, 1), (keys.move_cards, 2), (keys.map, 3)] {
+    for (text, what) in [(keys.deck, 0u8), (keys.overlay, 1), (keys.move_cards, 2), (keys.map, 3), (keys.desk, 4)] {
         let set = Shortcut::from_str(&text).map_err(|e| e.to_string()).and_then(|k| {
             g.on_shortcut(k, move |app, _, e| {
                 if e.state != ShortcutState::Pressed {
@@ -190,6 +228,7 @@ fn set_hotkeys(app: AppHandle, window: WebviewWindow, keys: Hotkeys) -> Result<(
                             s.deck_open = !s.deck_open;
                             s.moving = false;
                             s.map_open = false;
+                            s.desk_open = false;
                         }
                         1 => s.hidden_by_person = !s.hidden_by_person,
                         3 => {
@@ -197,10 +236,19 @@ fn set_hotkeys(app: AppHandle, window: WebviewWindow, keys: Hotkeys) -> Result<(
                             s.map_holds = false;
                             s.moving = false;
                             s.deck_open = false;
+                            s.desk_open = false;
+                        }
+                        4 => {
+                            s.desk_open = !s.desk_open;
+                            s.map_holds = false;
+                            s.moving = false;
+                            s.deck_open = false;
+                            s.map_open = false;
                         }
                         _ => {
                             s.moving = !s.moving;
                             s.map_open = false;
+                            s.desk_open = false;
                             s.deck_open = false;
                             s.hidden_by_person = false;
                         }
@@ -331,7 +379,7 @@ fn watch_front(app: AppHandle) {
             if s.front.is_none() {
                 s.deck_open = false;
                 s.moving = false;
-                // The map stays open, so it is still there after a look at another window.
+                // The map and the desk stay open, so they are still there after a look at another window.
                 s.map_holds = false;
             }
         }
@@ -357,7 +405,7 @@ fn main() {
         .manage(helper::Shared::default())
         .manage(Mutex::new(link::Link::default()))
         .invoke_handler(tauri::generate_handler![
-            load_state, save_state, set_titles, set_hotkeys, overlay_mode_now, overlay_done, overlay_hold, kept, picture,
+            load_state, save_state, set_titles, set_hotkeys, overlay_mode_now, overlay_done, overlay_hold, kept, picture, own_picture, own_picture_drop, copy_text, open_page,
             look::look_map, look::look_follow, look::look_collect,
             login_open, login_look, login_close, login_ask, login_typed, login_forget, browser_forget,
             remind::remind, open_ask, helper_start, helper_look, helper_stop, link_set

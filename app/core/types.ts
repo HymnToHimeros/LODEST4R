@@ -215,7 +215,9 @@ export interface PagesDef {
   album?: { name: string; one: string; many: string; kinds: string[]; luck?: { item: string; name: string; note: string } };
   /** Things that are made. `steps` says how a piece is raised: tries after which each step is certain, by kind. */
   workshop?: { name: string; steps: Record<string, number[]>; stepsSure: Certainty; matches?: { name: string; note: string; sure: string } };
-  works?: { name: string; sure: string };
+  works?: { name: string; sure: string; prints?: PrintsDef };
+  /** The game's rules in short, to look up here or over the game. */
+  guide?: GuideDef;
   /** Challenges that stay until they are cleared, with the groups they can be typed into. */
   records?: { name: string; groups: { id: string; name: string; note: string }[] };
   /** What a second stamina is worth, what earns by itself, and a rank. */
@@ -225,6 +227,25 @@ export interface PagesDef {
     owned: { id: string; name: string; perMinute: number; note: string }[];
     standing: { name: string; /** What each level takes in all, the first one included. */ levels: number[] };
   };
+}
+
+/** What a code for sharing a layout looks like. */
+export interface CodeRule { starts: string; others?: { starts: string; note: string }[] }
+/** Layouts players share by code. */
+export interface PrintsDef {
+  code?: CodeRule;
+  /** Where a code is typed in, in the game. */
+  how: string;
+  /** A code made on one server is refused on another. */
+  perServer?: true;
+}
+export interface GuideNote { title: string; text: string; sure: Certainty; /** Where it was found. */ from: string }
+export interface GuideDef {
+  name: string;
+  /** `also` are words in the titles of a connection's texts that belong here. The first topic that fits takes one, and the last takes the rest. */
+  topics: { id: string; name: string; also?: string[]; notes: GuideNote[] }[];
+  /** Good reading by others. */
+  links: { name: string; by: string; url: string; note: string }[];
 }
 
 /** Leaks live beside a game piece, never inside it. */
@@ -322,6 +343,10 @@ export interface About {
   makes?: { name: string; slot: string; set?: string; needs: [name: string, amount: number][] }[];
   /** What a factory can turn into what. Amounts are for one round of `seconds`. */
   recipes?: Recipe[];
+  /** Every machine there is, with the ground it covers. */
+  machines?: Machine[];
+  /** The game's own explanations. */
+  texts?: { title: string; text: string }[];
   /** What each weapon wants from the thing put into it, and the places that give all or most of it. */
   matches?: { name: string; wants: string[]; where: string[] }[];
   /** Traits already on a weapon, by its name. */
@@ -329,6 +354,7 @@ export interface About {
   records?: { group: string; note: string; ends?: number; items: { id: string; name: string; note?: string; done: boolean }[] }[];
 }
 
+export interface Machine { name: string; power: number; width: number; depth: number }
 export interface Recipe { machine: string; power: number; seconds: number; out: [name: string, amount: number]; more?: [name: string, amount: number][]; in: [name: string, amount: number][] }
 
 /** Something typed in on a page of its own: what it holds depends on the page. */
@@ -406,8 +432,8 @@ export interface LinkGrant {
 
 export const STYLE_IDS = ["own", "midnight", "porcelain", "emerald"] as const;
 export type StyleId = (typeof STYLE_IDS)[number];
-export type CardId = "stamina" | "resets" | "checklist" | "pulls";
-export const CARDS: CardId[] = ["stamina", "resets", "checklist", "pulls"];
+export type CardId = "stamina" | "resets" | "checklist" | "pulls" | "print";
+export const CARDS: CardId[] = ["stamina", "resets", "checklist", "pulls", "print"];
 
 export interface Settings {
   style: StyleId;
@@ -423,7 +449,7 @@ export interface Settings {
   cards: Record<CardId, { on: boolean; x: number; y: number }>;
   /** Show the overlay on the desktop too, when no game is in front. */
   onDesktop: boolean;
-  hotkeys: { deck: string; overlay: string; move: string; map: string };
+  hotkeys: { deck: string; overlay: string; move: string; map: string; desk: string };
 }
 
 export interface AppState {

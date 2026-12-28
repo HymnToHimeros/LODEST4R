@@ -34,6 +34,11 @@ const host: Host = {
   forgetBrowser: async () => {},
   kept: async () => { throw new Error("This only works in the Windows app."); },
   askOpen: async () => { throw new Error("This only works in the Windows app."); },
+  // Here it is put into the saved text itself, because there is no folder to keep it in.
+  savePicture: (picture) => new Promise((done, failed) => { const r = new FileReader(); r.onload = () => done(String(r.result)); r.onerror = () => failed(new Error("That picture couldn't be read.")); r.readAsDataURL(picture); }),
+  dropPicture: async () => {},
+  copy: (text) => navigator.clipboard.writeText(text),
+  openPage: async (url) => void open(url, "_blank", "noopener"),
   startHelper: async () => { throw new Error("This only works in the Windows app."); },
   lookHelper: async () => ({ state: "off", text: "", data: null }),
   stopHelper: async () => {},
@@ -51,10 +56,10 @@ function Preview() {
   const state = useStore(store);
   const [side, setSide] = useState<"app" | "game">("app");
   const [game, setGame] = useState("");
-  const [mode, setMode] = useState<"play" | "deck" | "move">("play");
+  const [mode, setMode] = useState<"play" | "deck" | "move" | "desk">("play");
   const on = Object.values(state.packs).filter((p) => p.enabled).map((p) => p.pack);
   const current = on.find((p) => p.id === game) ?? on[0];
-  const overlay: OverlayMode = { game: current?.windowTitles[0] ?? null, deck: mode === "deck", moving: mode === "move", map: false };
+  const overlay: OverlayMode = { game: current?.windowTitles[0] ?? null, deck: mode === "deck", moving: mode === "move", map: false, desk: mode === "desk" };
   return (
     <div class="preview">
       <header>
@@ -72,11 +77,12 @@ function Preview() {
         <div class="play">
           <div class="stage">
             <img src={skinFor(current?.id ?? "").scene} alt="A drawn scene, standing in for the running game" />
-            {current ? <Overlay store={store} mode={overlay} done={() => setMode("play")} /> : <p class="none">No game is switched on, so the overlay draws nothing. Add one in Settings, Games.</p>}
+            {current ? <Overlay store={store} mode={overlay} done={() => setMode("play")} copy={host.copy} /> : <p class="none">No game is switched on, so the overlay draws nothing. Add one in Settings, Games.</p>}
           </div>
           <footer>
             <button type="button" disabled={!current} onClick={() => setMode(mode === "deck" ? "play" : "deck")}>Full-screen view</button>
             <button type="button" disabled={!current} onClick={() => setMode(mode === "move" ? "play" : "move")}>Move the cards</button>
+            {current?.pages?.guide && <button type="button" onClick={() => setMode(mode === "desk" ? "play" : "desk")}>Blueprints and guide</button>}
             {on.length > 1 && <button type="button" onClick={() => setGame(on[(on.indexOf(current!) + 1) % on.length]!.id)}>Switch game</button>}
           </footer>
         </div>

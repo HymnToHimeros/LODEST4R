@@ -36,6 +36,6 @@ describe("the pages a connection says it can fill", () => {
   const games = readdirSync(join(__dirname, "../games"), { withFileTypes: true }).filter((d) => d.isDirectory() && !d.name.startsWith("_"));
   it.each(games.map((g) => g.name))("exist: %s", (name) => {
     const pack = JSON.parse(readFileSync(join(__dirname, "../games", name, "game.json"), "utf8")) as GamePack;
-    for (const c of pack.connections) for (const p of c.pages ?? []) expect(["today", "people", "team", "pulls", "planner", "explore", "bag", "album", "workshop", "works", "records", "town"]).toContain(p);
+    for (const c of pack.connections) for (const p of c.pages ?? []) expect(["today", "people", "team", "pulls", "planner", "explore", "bag", "album", "workshop", "works", "guide", "records", "town"]).toContain(p);
   });
 });

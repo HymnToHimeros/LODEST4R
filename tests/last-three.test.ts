@@ -37,7 +37,7 @@ async function setup(pack: GamePack, server: string, answer: (a: Ask, key?: stri
   const asked: Ask[] = [];
   const ask = async (a: Ask, key?: string) => { asked.push(a); return answer(a, key); };
   const host: Host = {
-    load: async () => ({ text, previous: null }), save: async (t) => { text = t; return true; }, onOtherSave: () => {}, setTitles: async () => {}, setHotkeys: async () => {},
+    savePicture: async () => "own:x.png", dropPicture: async () => {}, copy: async () => {}, openPage: async () => {}, load: async () => ({ text, previous: null }), save: async (t) => { text = t; return true; }, onOtherSave: () => {}, setTitles: async () => {}, setHotkeys: async () => {},
     signIn: async () => "", openLogin: async () => {}, lookLogin: async () => "new", closeLogin: async () => {}, forgetLogin: async () => {}, forgetBrowser: async () => {},
     startHelper: async () => {}, stopHelper: async () => {}, remind: async () => {}, setLink: async () => {}, lookHelper: async () => ({ state: "off", text: "", data: null }),
     kept: (_name, url) => ask({ method: "GET", url, headers: {} }), askOpen: (_hosts, a) => ask(a), ask: (key, a) => ask(a, key), ...more,

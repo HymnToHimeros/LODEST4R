@@ -29,6 +29,17 @@ The numbers and names the app needs, as plain data. No code and no images. Looke
 
 **AKEData** (`connections/akedata`), a fan website with the game's own numbers, for recipes, gear, Essences, what goals need and pictures. No login. Its lists were read for real: 306 recipes, 291 pieces of gear and 83 weapons. Nothing of it is in this repository.
 
+The same connection also reads what each machine draws and how big it is (77 machines), and the game's own handbook (124 texts) for the Guide's search. Read on the person's computer, never stored here.
+
+**Talos Pioneers** (`connections/talos`), a fan website where players share blueprints. Asked only when somebody presses Look, one page of 25 at a time. Its [terms](https://talospioneers.com/en/api-terms) allow personal, non-commercial tools that name and link the source, and forbid copying the collection. Every blueprint found there shows its maker and a link. It says which machines a layout uses, but not dependably how many, so counts are left open until typed in.
+
+## Blueprints and the guide
+
+- Codes of the worldwide game begin with `EFO01`, those of mainland China with `EF01`. They only work on the same group of servers. Players' guides agree.
+- A blueprint is at most 50 by 50 tiles and can't hold the PAC. 100 of your own and 100 shared ones fit. Players' guides agree.
+- No public way was found to read a code into its contents.
+- The guide's short notes are our own words. Each says how sure it is and where it comes from. Longer guides by others are only linked, never copied.
+
 ## Worked out here
 
 - **Factory lines** follow the recipes back to what comes out of the ground, with every machine at full speed. Where there are several ways, the plainest one is taken. Event recipes and machines that turn something into gas and back come last.

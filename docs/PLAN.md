@@ -90,6 +90,7 @@ Leaks are tagged "leaked, unconfirmed" with their source and date. When somethin
 **Step 5: Wuthering Waves, Endfield and Silver Palace**
 - Built on 28 December 2026. None of it has met a real account yet
 - Endfield: Sanity, sign-in, operators, areas, trials and pull history through SKPORT. Gear, factory lines, Essences and goals from a fan website
+- Endfield also has blueprints (your own, from friends, or shared by players) and a short guide, both over the running game on Alt+5
 - Wuthering Waves: pull history from the game's own file or a pasted link, a list of every Echo, what goals need, banners and events, all without a login. Waveplates are typed in, or read live if you switch that on and accept its risk
 - Silver Palace: both staminas, the city, challenges and characters typed in. Pull history from a file of another tool
 - What nobody publishes was worked out, and says *estimated* or *rule of thumb*
