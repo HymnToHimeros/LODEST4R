@@ -1,3 +1,4 @@
+import { dressed } from "../../design/screens/art";
 import type { Actions, Banner, Challenge, Energy, GameContent, Item, Person } from "../../design/screens/types";
 import { affordable, chanceByRun, chanceFeatured, comesBack, daysUntil, duration, gameDay, mostPulls, nextReset, pieceScore, prizes, statKey, resetShare, runKey, staminaNow, staminaOf, withCaps } from "../core/calc";
 import { betterOnes, outlook, wantsOf } from "../core/gear";
@@ -49,6 +50,7 @@ const curves = once<object, number[]>(30);
 const lucks = once<object, ReturnType<typeof luckOf>>(30);
 const bags = once<object, GameContent["bag"]>(8);
 const people = once<object, Person[]>(8);
+const everyone = once<object, NonNullable<GameContent["anyone"]>>(8);
 
 const span = (p: Play) => (p.to - p.from < 60_000 ? `at ${clock(p.to)}` : `between ${clock(p.from)} and ${clock(p.to)}`);
 
@@ -275,7 +277,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
       id: o.id, name: o.name, rarity: o.rarity || look?.rarity || 0, level: o.level, rank: `${col!.rank}${o.rank}`, kind: [group, o.kind ?? look?.kind].filter(Boolean).join(", "), group, type: o.kind ?? look?.kind, art: look?.art, card: look?.card, face: look?.face,
       ranks: Array.from({ length: col!.maxRank }, (_, i) => ({ pic: look?.ranks[i], on: i < o.rank })),
       tone: group && col!.tones[group], typed: o.typed, goal: d.goals.find((g) => g.id === o.id || plainName(g.name) === plainName(o.name)),
-      ...(d.cover === o.id && { cover: true }), ...(wantsOf(col!, d, o.id).guessed && { guessed: true }), better: upgrades(o),
+      ...(wantsOf(col!, d, o.id).guessed && { guessed: true }), better: upgrades(o),
       stats: choices(o.id), score: scores.length ? whole(scores.reduce((a, b) => a + b, 0) / scores.length) : undefined, 
       // Some have an extra skill in between, but the first two and the last are always in this order.
       skills: (o.skills ?? []).map((s, i, all) => ({ ...s, pic: look?.named ? look.named[s.name] : look?.skills[i < 2 ? i : i === all.length - 1 ? 2 : 9] })),
@@ -334,8 +336,9 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
       ...form(),
       name: col!.bag!, pieces: col!.pieces, gear: col!.gear, stats: choices(""), slots,
       sets: [...new Set(all.map((p) => p.set))].sort(), items: all.map((p) => ({ p, n: scoreOf(p, "") ?? 0 })).sort((a, b) => b.n - a.n).map(({ p }) => ({ ...piece(p, ""), ...judge(p), set: p.set, who: p.who, stars: p.rarity, left: p.level < full.max ? `${Math.ceil((full.max - p.level) / full.step)} upgrades to go` : undefined })),
-      weapons: (d.about.bag?.gear ?? []).toSorted((a, b) => b.level - a.level || a.name.localeCompare(b.name)).map((w) => ({ name: w.name, pic: pics?.gear(w.name), note: [`Level ${w.level}`, `${col!.gearRank}${w.rank}`, w.who].filter(Boolean).join(", ") })),
-      things: Object.entries(d.about.bag?.things ?? {}).map(([name, count]) => ({ name, count, pic: pics?.thing(name) })).sort((a, b) => a.name.localeCompare(b.name)),
+      weapons: (d.about.bag?.gear ?? []).toSorted((a, b) => b.level - a.level || a.name.localeCompare(b.name)).map((w) => ({ name: w.name, pic: pics?.gear(w.name), kind: pics?.gearKind?.(w.name), note: [`Level ${w.level}`, `${col!.gearRank}${w.rank}`, w.who].filter(Boolean).join(", ") })),
+      things: Object.entries(d.about.bag?.things ?? {}).map(([name, count]) => ({ name, count, pic: pics?.thing(name), kind: pics?.kind?.(name) })).sort((a, b) => a.name.localeCompare(b.name)),
+      kinds: pics?.kinds ?? [],
     };
   };
 
@@ -451,7 +454,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
   }
 
   const [one, many] = pack.pullWords.map((w) => w.charAt(0).toUpperCase() + w.slice(1)) as [string, string];
-  return {
+  return dressed({
     id: pack.id, name: pack.name, short: pack.shortName ?? pack.name, account: account.name, server: server.name,
     signs: pics?.signs ?? {}, energies, timers, next: next.sort((a, b) => a.hours - b.hours), soon: week.sort((a, b) => a.hours - b.hours),
     lists: Object.values(lists).filter((l) => l.items.length > 0),
@@ -473,7 +476,9 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     ...(pack.notice && { notice: pack.notice }),
     leaksOn: state.settings.showLeaks,
     leaks: [...versions.values()],
-  };
+    gallery: state.gallery,
+    ...(pics?.everyone && { anyone: everyone([pics], () => pics.everyone!.map((name) => { const l = pics.person(name); return { name, art: l?.art, card: l?.card, face: l?.face, tone: l?.element && col?.tones[l.element] }; }).sort((a, b) => a.name.localeCompare(b.name))) }),
+  }, state.art[pack.id]);
 }
 
 export function actionsFor(store: Store, pack: GamePack, accountId: string): Actions {
@@ -566,7 +571,9 @@ export function actionsFor(store: Store, pack: GamePack, accountId: string): Act
       if (!store.state.data[accountId]?.wish && first && first !== key) void store.do({ do: "setWish", accountId, key: first, copies: 1 });
       void store.do({ do: "setWish", accountId, key, copies });
     },
-    setCover: (id) => void store.do({ do: "setCover", accountId, id }),
+    setArt: (key, choice) => void store.do({ do: "setArt", packId: pack.id, key, choice }),
+    keepArt: (address) => void store.do({ do: "keepArt", address }),
+    dropArt: (address) => void store.do({ do: "dropArt", address }),
     settlePity: (key, take) => void store.do({ do: "settleCounter", accountId, key, take }),
     addPerson: (p) => void store.do({ do: "addOwned", accountId, owned: { id: `typed-${p.name.toLowerCase()}`, ...p } }),
     dropPerson: (personId) => void store.do({ do: "removeOwned", accountId, id: personId }),

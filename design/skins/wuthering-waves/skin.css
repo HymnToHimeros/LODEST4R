@@ -1,3 +1,10 @@
 /* Storm ink and sea glass. The house mixes the rest of the colours from these. */
 .skin-wuthering-waves { --light: #2f7f9c;  --world-w: 620px; --world-h: 620px; --world-low: -190px; }
 .own.skin-wuthering-waves, .own .skin-wuthering-waves { --metal: #b3e2de; --metal-a: #effbf8; --metal-b: #74b3ba; }
+.dial.wave .ripple { fill: none; stroke: var(--hair-2); stroke-width: .8; opacity: .7; }
+.dial.wave .ripple.far { stroke-dasharray: 1 5; opacity: .6; }
+.dial.wave .bars path { stroke: var(--hair-2); stroke-width: 1.5; stroke-linecap: round; opacity: .6; }
+.dial.wave .bars .on { stroke: var(--metal); opacity: 1; }
+.dial.wave .mark { transform: rotate(calc(var(--at) * 360deg)) translateY(-88px); }
+.dial.wave .mark path { stroke: var(--metal-a); stroke-width: 1.4; }
+.dial.wave .mark circle { fill: var(--metal-a); }

@@ -33,7 +33,7 @@ export const content: GameContent = {
   bag: {
     name: "Bag", pieces: "Artifacts", gear: "Weapon", stats: [{ id: "a", name: "CRIT Rate%", on: true }, { id: "b", name: "CRIT DMG%", on: true }, { id: "c", name: "ATK%", on: false }], slots: ["Flower", "Sands"], sets: ["Marechaussee Hunter"],
     items: [{ slot: "Sands", name: "Sample", set: "Sample Set", stars: 5, level: 20, main: "HP 46.6%", subs: ["CRIT DMG 21.0%", "CRIT Rate 10.1%"], score: "76%", who: "Main damage" }, { slot: "Flower", name: "Sample", set: "Sample Set", stars: 5, level: 0, main: "HP 717", subs: ["CRIT Rate 3.9%", "ATK 14"], score: "14%", left: "5 upgrades to go" }],
-    weapons: [{ name: "Sample spear", note: "Level 90, R1, Main damage" }], things: [{ name: "Sample flower", count: 28 }],
+    weapons: [{ name: "Sample spear", note: "Level 90, R1, Main damage" }], things: [{ name: "Sample flower", count: 28 }], kinds: [],
   },
   planner: {
     goals: [{ id: "a", name: "Main damage", text: "Level 90, weapon 90, talents 9", tone: "#e0714f" }],

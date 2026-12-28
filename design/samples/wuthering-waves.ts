@@ -63,7 +63,7 @@ export const content: GameContent = {
   bag: {
     name: "Bag", pieces: "Echoes", gear: "Weapon", stats, slots: ["Cost 4", "Cost 3", "Cost 1"], sets: [...new Set(worn.map((w) => w.name))],
     items: worn.map((w, i) => ({ ...w, set: w.name, who: i < 3 ? "Resonator A" : undefined, stars: 5 })),
-    weapons: [], things: [],
+    weapons: [], things: [], kinds: [],
   },
   leaksOn: false, leaks: [],
   next: [{ hours: 5.4, time: "23:05", what: "Waveplates full" }],

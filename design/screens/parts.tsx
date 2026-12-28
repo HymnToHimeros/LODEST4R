@@ -1,7 +1,9 @@
 import type { ComponentChildren } from "preact";
-import { useState } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
+import { Icon } from "./Icons";
+import { move } from "./move";
 import { Picture } from "./Picture";
-import type { Game, Item } from "./types";
+import type { ArtAt, Energy, Game, Item, Place } from "./types";
 
 const kept = new Map<string, unknown>();
 /** Remembers which page or tab was open. Never used for anything typed in. */
@@ -25,6 +27,39 @@ export function Head({ title, side, tabs, at, go, children }: { title: string; s
     </header>
   );
 }
+
+/** The way back, one step at a time. */
+export const Crumbs = ({ of, here }: { of: [name: string, go: () => void][]; here?: string }) => (
+  <nav class="crumbs" aria-label="Back">{of.map(([name, go]) => <button key={name} type="button" onClick={go}><Icon of="back" />{name}</button>)}{here && <span>{here}</span>}</nav>
+);
+
+export interface Door { id: string; name: string; note?: string; room: () => ComponentChildren }
+
+/** A few large doors side by side, and only one room open behind them. So a page never shows everything at once. */
+export function Doors({ id, label, doors }: { id: string; label: string; doors: Door[] }) {
+  const [at, open] = useKept(id, "");
+  const line = useRef<HTMLDivElement>(null);
+  const here = doors.find((d) => d.id === at) ?? doors[0];
+  if (!here) return null;
+  return (
+    <>
+      <div class="doors" role="group" aria-label={label} ref={line}>
+        {doors.map((d) => (
+          <button key={d.id} type="button" aria-pressed={d === here} onClick={() => { move(() => open(d.id)); line.current?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }}>
+            <strong>{d.name}</strong>{d.note && <small>{d.note}</small>}
+          </button>
+        ))}
+      </div>
+      <div class="room-of" key={here.id}>{here.room()}</div>
+    </>
+  );
+}
+
+/** What fills up, on the game's own clock. */
+export const Clock = ({ game, energy: e }: { game: Game; energy: Energy }) => {
+  const { Dial } = game.skin;
+  return <Dial share={Math.min(1, (e.now ?? 0) / e.cap)}><Glyph game={game} of={e.id} size={44} /><b class={String(e.now).length > 3 ? "long" : ""}>{e.now ?? "–"}</b><span>of {e.cap}</span></Dial>;
+};
 
 /** The game's own small icon for something, or the skin's drawn one until it is there. */
 export function Glyph({ game, of, size = 24, label }: { game: Game; of?: string; size?: number; label?: string }) {
@@ -145,13 +180,16 @@ export function Chips({ label, items, change }: { label: string; items: { id: st
   return <div class="chips many" role="group" aria-label={label}>{items.map((i) => <button key={i.id} type="button" aria-pressed={i.on} onClick={() => change(i.id, !i.on)}>{i.name}</button>)}</div>;
 }
 
-/** Somebody's artwork, large enough to stand on a stage. */
-export const Art = ({ game, of }: { game: Game; of?: string }) => <Picture of={of} width={1000} height={0} class={`art ${game.skin.standing ? "standing" : ""}`} />;
+/** Somebody's artwork, large enough to stand on a stage. `at` is where the person put it. */
+export const Art = ({ game, of, at }: { game: Game; of?: string; at?: ArtAt }) => (
+  <span class={`art-at ${at ? "placed" : ""}`} style={at && { "--x": `${at.x}%`, "--y": `${at.y}%`, "--zoom": at.zoom }}><Picture of={of} width={1000} height={0} class={`art ${game.skin.standing && !at ? "standing" : ""}`} /></span>
+);
 
-/** Whoever is on the cover, standing in the scene on the right. */
-export function Cover({ game }: { game: Game }) {
-  const { cover: c } = game.content;
-  return c?.art ? <Art game={game} of={c.art} /> : null;
+/** Whoever was chosen for this page, standing in the scene on the right. */
+export function Cover({ game, place }: { game: Game; place: Place }) {
+  const { covers, cover } = game.content;
+  const c = covers ? covers[place] : cover;
+  return c?.art ? <Art key={c.art} game={game} of={c.art} at={c.at} /> : null;
 }
 
 export function Scene({ game }: { game: Game }) {

@@ -8,7 +8,7 @@ import { addKnown, addPlay, movesIn, type Watch } from "./plays";
 import { learn, startsGame } from "./route";
 import { STYLE_IDS } from "./types";
 import type {
-  About, Account, AccountData, AppState, BagPiece, CardId, Earned, GamePack, Goal, Kept, Leak, LinkGrant, Need, Owned, PullRecord, Route, Session, Settings, StaminaEntry,
+  About, Account, ArtChoice, AccountData, AppState, BagPiece, CardId, Earned, GamePack, Goal, Kept, Leak, LinkGrant, Need, Owned, PullRecord, Route, Session, Settings, StaminaEntry,
 } from "./types";
 
 export const emptyData = (): AccountData => ({ stamina: {}, caps: {}, capsRead: {}, own: {}, lists: {}, typedPieces: [], checks: {}, counts: {}, counters: {}, guaranteed: {}, wallet: {}, walletRead: {}, walletPending: {}, pending: {}, pulls: {}, about: {}, aboutAt: {}, counted: {}, countPending: {}, goals: [], wants: {}, plan: { until: "", from: [], extra: 0 } });
@@ -24,6 +24,8 @@ export function newState(): AppState {
     connections: {},
     leaks: [],
     grants: [],
+    art: {},
+    gallery: [],
     settings: {
       style: "own",
       link: false, showLeaks: false,
@@ -74,7 +76,9 @@ export type Action =
   | { do: "addNeed"; accountId: string; need: Omit<Need, "typed" | "id"> }
   | { do: "gotNeed"; accountId: string; id: string; count: number }
   | { do: "setPlan"; accountId: string; change: Partial<AccountData["plan"]> }
-  | { do: "setCover"; accountId: string; id: string }
+  | { do: "setArt"; packId: string; key: string; choice: ArtChoice | null }
+  | { do: "keepArt"; address: string }
+  | { do: "dropArt"; address: string }
   | { do: "setWish"; accountId: string; key: string; copies: number }
   | { do: "importBack"; accountId: string; itemId: string; at: number; watch?: Watch }
   | { do: "importPlayed"; accountId: string; from: number; to: number; sign: string; watch?: Watch }
@@ -397,12 +401,19 @@ export function act(old: AppState, a: Action, now: number): AppState {
       d.plan = { ...d.plan, ...a.change };
       break;
     }
-    case "setCover": {
-      const d = data(a.accountId);
-      if (a.id) d.cover = a.id;
-      else delete d.cover;
+    case "setArt": {
+      const { [a.key]: _, ...rest } = s.art[a.packId] ?? {};
+      s.art[a.packId] = a.choice ? { ...rest, [a.key]: a.choice } : rest;
       break;
     }
+    case "keepArt":
+      s.gallery = [a.address, ...s.gallery.filter((x) => x !== a.address)];
+      break;
+    case "dropArt":
+      s.gallery = s.gallery.filter((x) => x !== a.address);
+      // A cut-out made from it is a picture of its own and stays.
+      s.art = Object.fromEntries(Object.entries(s.art).map(([id, all]) => [id, Object.fromEntries(Object.entries(all).filter(([, c]) => c.pic !== a.address))]));
+      break;
     case "setWish":
       data(a.accountId).wish = { ...data(a.accountId).wish, [a.key]: Math.max(0, Math.round(a.copies)) };
       break;

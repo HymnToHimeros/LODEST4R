@@ -490,6 +490,9 @@ export interface Settings {
   hotkeys: { deck: string; overlay: string; move: string; map: string; desk: string };
 }
 
+export interface ArtAt { x: number; y: number; zoom: number }
+export interface ArtChoice { who?: string; pic?: string; from?: string; at?: ArtAt; none?: boolean }
+
 /** One thing to do in the time there is. */
 export interface Chore {
   /** The same thing has the same id every day. */
@@ -551,6 +554,10 @@ export interface AppState {
   leaks: Leak[];
   grants: LinkGrant[];
   settings: Settings;
+  /** Pictures chosen in place of the game's own, by game and by the place they fill. No import ever touches them. */
+  art: Record<string, Record<string, ArtChoice>>;
+  /** The person's own pictures, newest first. The pictures themselves stay on this PC and are in no backup. */
+  gallery: string[];
   /** Reminders already given for what is true right now. */
   told?: string[];
   /** The way through the games somebody is on. */

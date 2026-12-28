@@ -2,6 +2,9 @@ import type { ComponentChildren } from "preact";
 import { Album } from "./Album";
 import { Bag } from "./Bag";
 import { Explore } from "./Explore";
+import { Icon } from "./Icons";
+import { move } from "./move";
+import { Crumbs, Scene } from "./parts";
 import { Guide } from "./Guide";
 import { Planner } from "./Planner";
 import { Pulls } from "./Pulls";
@@ -17,22 +20,45 @@ import type { Game } from "./types";
 const PAGES = { today: Today, people: Roster, team: Team, pulls: Pulls, planner: Planner, album: Album, workshop: Workshop, works: Works, guide: Guide, town: Town, records: Records, explore: Explore, bag: Bag };
 type PageId = keyof typeof PAGES;
 
-/** The pages a game has, in the order of the menu. */
-export function pagesOf({ content: c, map }: Pick<Game, "content" | "map">): { id: string; name: string }[] {
+export interface PageName { id: string; name: string; /** The pages behind this one. */ rooms?: { id: string; name: string }[] }
+
+/** What a page behind World is for, in a few words. */
+const WHAT: Record<string, string> = {
+  explore: "The map, and how much of every area is done", works: "What every line makes, and your blueprints", guide: "Short help, topic by topic",
+  town: "What the city pays and what it wants from you", records: "The stages you have not cleared yet",
+};
+
+/** The pages a game has, in the order of the menu. What belongs to its world shares one entry. */
+export function pagesOf({ content: c, map }: Pick<Game, "content" | "map">): PageName[] {
+  const world = [...(map || c.backlog ? [{ id: "explore", name: "Explore" }] : []), ...(["works", "guide", "town", "records"] as const).flatMap((id) => (c[id] ? [{ id, name: c[id].name }] : []))];
   return [
     { id: "today", name: "Today" },
     ...(c.roster ? [{ id: "people", name: c.roster.many }] : []),
     ...(c.team ? [{ id: "team", name: "Team" }] : []),
     ...(c.pulls ? [{ id: "pulls", name: c.pulls.title ?? c.pulls.many }] : []),
     ...(c.planner ? [{ id: "planner", name: "Planner" }] : []),
-    ...(["album", "workshop", "works", "guide", "town", "records"] as const).flatMap((id) => (c[id] ? [{ id, name: c[id].name }] : [])),
-    ...(map || c.backlog ? [{ id: "explore", name: "Explore" }] : []),
+    ...(["album", "workshop"] as const).flatMap((id) => (c[id] ? [{ id, name: c[id].name }] : [])),
+    ...(world.length > 1 ? [{ id: "world", name: "World", rooms: world }] : world),
     ...(c.bag ? [{ id: "bag", name: c.bag.name }] : []),
   ];
+}
+
+/** Everything outside the characters: one tall door for each place to go. */
+function World({ game, go, rooms }: { game: Game; go: (page: string) => void; rooms: { id: string; name: string }[] }) {
+  return (
+    <div class="gate">
+      <Scene game={game} />
+      <h1>World</h1>
+      <div class="gates">{rooms.map((r) => <button key={r.id} type="button" onClick={() => move(() => go(r.id))}><Icon of={r.id} /><strong>{r.name}</strong><small>{WHAT[r.id]}</small></button>)}</div>
+    </div>
+  );
 }
 
 /** One page of a game. `offer` is shown on top, `map` is a page that lives elsewhere. */
 export function GamePage({ game, page, go, map, offer }: { game: Game; page: string; go: (page: string) => void; map?: () => ComponentChildren; offer?: ComponentChildren }) {
   const Page = PAGES[page as PageId] ?? Today;
-  return <div class={`game-page skin-${game.skin.id}`}><Page game={game} go={go} map={map} offer={offer} />{game.content.notice && <p class="note owner">{game.content.notice}</p>}</div>;
+  const world = pagesOf(game).find((p) => p.id === "world")?.rooms;
+  if (page === "world" && world) return <div class={`game-page skin-${game.skin.id}`}><World game={game} go={go} rooms={world} /></div>;
+  const behind = world?.some((r) => r.id === page);
+  return <div class={`game-page skin-${game.skin.id}`}>{behind && <Crumbs of={[["World", () => move(() => go("world"))]]} />}<Page game={game} go={go} map={map} offer={offer} />{game.content.notice && <p class="note owner">{game.content.notice}</p>}</div>;
 }

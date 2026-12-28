@@ -1,3 +1,11 @@
 /* Deep indigo and silver. The house mixes the rest of the colours from these. */
 .skin-star-rail { --light: #5a56d6;  --world-w: 760px; --world-h: 760px; }
 .own.skin-star-rail, .own .skin-star-rail { --metal: #cdd4fb; --metal-a: #ffffff; --metal-b: #949ce0; }
+.dial.orbit .rail { stroke: var(--hair-2); stroke-width: 1; }
+.dial.orbit .arc { stroke: var(--metal); stroke-width: 1.8; stroke-dasharray: var(--at) 1; transform: rotate(-90deg); }
+.dial.orbit .ties path { stroke: var(--hair-2); stroke-width: 1.2; opacity: .55; }
+.dial.orbit .ties .on { stroke: var(--metal); opacity: .9; }
+.dial.orbit .paths ellipse { stroke: var(--hair-2); fill: none; opacity: .5; }
+.dial.orbit .mark { transform: rotate(calc(var(--at) * 360deg)) translateY(-88px) rotate(calc(var(--at) * -360deg)); }
+.dial.orbit .mark circle { fill: var(--metal-a); }
+.dial.orbit .mark ellipse { fill: none; stroke: var(--metal-a); stroke-width: 2; }

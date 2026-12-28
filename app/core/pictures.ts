@@ -19,9 +19,16 @@ export interface Look {
 export interface Pictures {
   /** `id` is the number the account knows them by, if any. */
   person(name: string, id?: string): Look | undefined;
+  /** The name of everybody there is. */
+  everyone?: string[];
   gear(name: string): string | undefined;
   piece(set: string, slot: string): string | undefined;
   thing(name: string): string | undefined;
+  /** Which of `kinds` something in the bag belongs to, and what kind of weapon something is. */
+  kind?(name: string): string | undefined;
+  gearKind?(name: string): string | undefined;
+  /** What the bag is sorted into, in the order it should stand. */
+  kinds?: string[];
   /**
    * The game's own small icons, by the word the app uses: an element, a weapon type, the id of a stamina or a currency.
    * "game" is the icon of the game itself.

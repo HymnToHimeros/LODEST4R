@@ -1,7 +1,8 @@
 import { useContext, useState } from "preact/hooks";
-import { Dial, Limb } from "./Orbit";
+import { ChangeArt } from "./ArtPicker";
+import { Dial } from "./Orbit";
 import { ToolsHere } from "./Prints";
-import { Cover, Form, Glyph, Line, Panel, Scene, Sure, Ticks, TypeIn, type PageProps } from "./parts";
+import { Clock, Cover, Doors, Form, Glyph, Line, Panel, Scene, Sure, Ticks, TypeIn, type Door, type PageProps } from "./parts";
 import { Needs } from "./Planner";
 import type { Challenge, Energy as EnergyData, Game } from "./types";
 
@@ -12,7 +13,7 @@ export function Energy({ game, energy: e, small }: { game: Game; energy: EnergyD
   const { now } = e;
   return (
     <div class="energy">
-      {small ? <Dial share={(now ?? 0) / e.cap}><Glyph game={game} of={e.id} size={26} /></Dial> : <p class="amount"><Glyph game={game} of={e.id} size={64} /><b>{now ?? "–"}</b><span>/{e.cap}</span></p>}
+      {small ? <Dial share={(now ?? 0) / e.cap}><Glyph game={game} of={e.id} size={26} /></Dial> : <Clock game={game} energy={e} />}
       <div class="energy-text">
         <h2>{small ? <>{e.short} <b>{now ?? "–"}<i>/{e.cap}</i></b></> : e.name}</h2>
         {now === null ? <p>Not known yet</p> : e.full ? <p>Full in <strong>{e.full}</strong>{!small && <>, {e.at}</>}</p> : now < e.cap ? <p>Not filling yet</p> : <p><strong>Full</strong></p>}
@@ -98,46 +99,53 @@ function Codes({ game, codes }: { game: PageProps["game"]; codes: NonNullable<Pa
 
 export function Today({ game, go, offer }: PageProps) {
   const { content: c } = game;
-  const [first, second, ...rest] = c.lists;
-  const list = (l: (typeof c.lists)[number], wide?: boolean) => <Panel key={l.name} title={l.name} side={l.ends} wide={wide}><Ticks game={game} items={l.items} /></Panel>;
   const farm = c.planner?.groups.find((g) => g.today && g.items.length > 0);
   const events = c.backlog?.events ?? [];
-  // Two short lists stand side by side. A long one gets the whole width.
-  const pair = farm !== undefined && farm.items.length <= 4 && events.length > 0 && events.length <= 4;
-  return (
-    <>
-      <header class={`stage ${c.energies.length > 1 ? "two" : ""}`} style={{ "--tone": c.cover?.tone }}>
-        <Scene game={game} />
-        <Cover game={game} />
-        <h1 class="unseen">Today</h1>
-        {c.energies[0] && <Limb share={(c.energies[0].now ?? 0) / c.energies[0].cap} />}
-        <div class="stage-text">{c.energies.map((e) => <Energy key={e.id} game={game} energy={e} />)}</div>
-        {c.timers.length > 0 && <ul class="clocks">{c.timers.slice(0, 5).map((t) => <li key={t.name} style={{ "--at": t.share }}><strong>{t.left}</strong><span>{t.name}</span></li>)}</ul>}
-      </header>
-      {offer}
+  const daily = c.lists.filter((l) => l.daily), later = c.lists.filter((l) => !l.daily);
+  const left = (lists: typeof c.lists) => lists.flatMap((l) => l.items).filter((i) => (i.done ?? 0) < (i.times ?? 1)).length;
+  const say = (n: number) => (n ? `${n} left` : "All done");
+  const list = (l: (typeof c.lists)[number]) => <Panel key={l.name} title={l.name} side={l.ends}><Ticks game={game} items={l.items} /></Panel>;
+  const open = c.challenges?.filter((x) => !(x.ticked || (x.of !== undefined && x.done! >= x.of))).length ?? 0;
+  const doors: Door[] = [
+    ...(daily.length || farm ? [{ id: "day", name: "Today", note: daily.length ? say(left(daily)) : undefined, room: () => (
       <div class="panels">
-        {first && list(first)}
-        {second && list(second)}
-        {c.challenges && <Panel title="Challenges" wide><Challenges game={game} items={c.challenges} /></Panel>}
-        {farm && <Panel title="Farm today" side={`${farm.items.length === 1 ? "One thing" : `${farm.items.length} things`} you need`} wide={!pair}><Needs game={game} items={farm.items.slice(0, 6)} />{farm.items.length > 6 && <button type="button" class="link" onClick={() => go("planner")}>All {farm.items.length} on your Planner</button>}</Panel>}
-        {events.length > 0 && (
-          <Panel title="Before it's gone" side={c.backlog!.pulls ? `About ${c.backlog!.pulls} ${c.pulls?.many.toLowerCase() ?? "pulls"} still in it` : undefined} wide={!pair}>
-            <ul class="ending">{events.map((e) => <li key={e.name}><strong>{e.name}</strong><small>{e.ends}</small><b>{e.worth ?? e.pulls}</b></li>)}</ul>
-          </Panel>
-        )}
-        {rest.map((l) => list(l, true))}
-        {c.codes && <Codes game={game} codes={c.codes} />}
-        {c.played && (
-          <Panel title="When somebody played" side={c.played.every((p) => p.sure) ? "Exact" : c.played.some((p) => p.sure) ? "Estimated unless marked" : "Estimated"} wide>
-            <ul class="rows">{c.played.map((p) => <li key={p.when}><span>{p.when}{p.sure && ", exact"}<small>{p.why}</small></span>{p.away && <b>Not on this computer</b>}</li>)}</ul>
-          </Panel>
-        )}
+        {daily.map(list)}
+        {farm && <Panel title="Farm today" side={`${farm.items.length === 1 ? "One thing" : `${farm.items.length} things`} you need`}><Needs game={game} items={farm.items.slice(0, 5)} />{farm.items.length > 5 && <button type="button" class="link" onClick={() => go("planner")}>All {farm.items.length} on your Planner</button>}</Panel>}
+      </div>
+    ) }] : []),
+    ...(later.length ? [{ id: "week", name: "This week", note: say(left(later)), room: () => <div class="panels">{later.map(list)}</div> }] : []),
+    ...(c.challenges?.length ? [{ id: "challenges", name: "Challenges", note: open ? `${open} open` : "All done", room: () => <Challenges game={game} items={c.challenges!} /> }] : []),
+    ...(c.timers.length ? [{ id: "clocks", name: "Resets", note: `${c.timers[0]!.name} in ${c.timers[0]!.left}`, room: () => <ul class="clocks">{c.timers.map((t) => <li key={t.name} style={{ "--at": t.share }}><Dial share={t.share} /><p><strong>{t.left}</strong><span>{t.name}</span></p></li>)}</ul> }] : []),
+    ...(events.length ? [{ id: "events", name: "Before it's gone", note: c.backlog!.pulls ? `About ${c.backlog!.pulls} ${c.pulls?.many.toLowerCase() ?? "pulls"} still in it` : `${events.length} running`, room: () => (
+      <ul class="ending">{events.map((e) => <li key={e.name}><strong>{e.name}</strong><small>{e.ends}</small><b>{e.worth ?? e.pulls}</b></li>)}</ul>
+    ) }] : []),
+    ...(c.codes ? [{ id: "codes", name: "Gift codes", note: c.codes.open.length ? `${c.codes.open.length} to use` : c.codes.used.length ? "All used" : "None yet", room: () => <Codes game={game} codes={c.codes!} /> }] : []),
+    ...(c.played || c.others ? [{ id: "accounts", name: c.others ? "Accounts" : "Visits", note: c.others ? `${c.others.length + 1} in this game` : "When somebody played", room: () => (
+      <div class="panels">
         {c.others && (
-          <Panel title="Your other accounts" wide>
+          <Panel title="Your other accounts">
             <ul class="rows">{c.others.map((o) => <li key={o.id}><span>{o.name}<small>{[o.energy, o.playing].filter(Boolean).join(". ")}</small></span><button type="button" class="quiet small" onClick={() => game.act.useAccount(o.id)}>Open</button></li>)}</ul>
           </Panel>
         )}
+        {c.played && (
+          <Panel title="When somebody played" side={c.played.every((p) => p.sure) ? "Exact" : c.played.some((p) => p.sure) ? "Estimated unless marked" : "Estimated"}>
+            <ul class="rows">{c.played.map((p) => <li key={p.when}><span>{p.when}{p.sure && ", exact"}<small>{p.why}</small></span>{p.away && <b>Not on this computer</b>}</li>)}</ul>
+          </Panel>
+        )}
       </div>
+    ) }] : []),
+  ];
+  return (
+    <>
+      <header class={`stage daily ${c.energies.length > 1 ? "two" : ""}`} style={{ "--tone": c.cover?.tone }}>
+        <Scene game={game} />
+        <Cover game={game} place="today" />
+        <h1 class="unseen">Today</h1>
+        <ChangeArt game={game} spot={{ place: "today" }} />
+        <div class="halls">{c.energies.map((e) => <Energy key={e.id} game={game} energy={e} />)}</div>
+      </header>
+      {offer}
+      <Doors id={`${c.id}/door`} label="Today" doors={doors} />
     </>
   );
 }

@@ -11,9 +11,12 @@
 }
 [data-style="midnight"] {
   color-scheme: dark; --light: #8d3f6c;
-  --bg: color-mix(in oklab, #100c15 87%, var(--light)); --glow: color-mix(in oklab, #1b1423 40%, var(--light)); --raise: color-mix(in oklab, #1a1422 81%, var(--light)); --pop: color-mix(in oklab, #1c1625 79%, var(--light)); --field: color-mix(in oklab, #0b0810 91%, var(--light)); --glass: color-mix(in oklab, #120d18 88%, var(--light) 12%);
   --ink: #f8f1ec; --soft: #c5b6bf; --hair: #fbe3d81f; --hair-2: #fbe3d84d;
   --metal: #edbfa8; --metal-a: #fce5d7; --metal-b: #cf937c; --on-metal: #2a1620; --hot: #ffab9c;
+}
+/* The opening page takes on the light of whichever game stands in it. */
+[data-style="midnight"], .own .home-page {
+  --bg: color-mix(in oklab, #100c15 87%, var(--light)); --glow: color-mix(in oklab, #1b1423 40%, var(--light)); --raise: color-mix(in oklab, #1a1422 81%, var(--light)); --pop: color-mix(in oklab, #1c1625 79%, var(--light)); --field: color-mix(in oklab, #0b0810 91%, var(--light)); --glass: color-mix(in oklab, #120d18 88%, var(--light) 12%);
 }
 [data-style="porcelain"] {
   color-scheme: light; --light: #b8607f !important;

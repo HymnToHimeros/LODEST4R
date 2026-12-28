@@ -36,7 +36,7 @@
 .pages button::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 0; height: 9px; translate: -50% 0; background: var(--metal); clip-path: polygon(0 45%, calc(50% - 4px) 45%, 50% 0, calc(50% + 4px) 45%, 100% 45%, 100% 58%, calc(50% + 4px) 58%, 50% 100%, calc(50% - 4px) 58%, 0 58%); transition: width .3s cubic-bezier(.2, .7, .2, 1); }
 .pages button[aria-current]::after { width: 100%; }
 @media (hover: hover) { .app :is(.pages, .more, .rail) button:hover { color: var(--ink); filter: none; } }
-.app main { grid-area: 1 / 1 / 3 / 2; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--hair-2) transparent; padding: 124px var(--side) 70px; animation: arrive .3s; }
+.app main { grid-area: 1 / 1 / 3 / 2; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--hair-2) transparent; padding: 124px var(--side) 70px; }
 .app main:first-child { padding-top: 40px; }
 .app main > :not(.game-page, .home-page, dialog), .game-page > :not(.stage), .sheet > :not(.stage), .browse > div > * { margin-inline: 0; }
 
@@ -66,11 +66,11 @@
 /* ---- The stage: somebody stands on it, and the orbit parts them from the words ---- */
 .stage { --tall: 570px; position: relative; isolation: isolate; overflow: hidden; min-height: var(--tall); margin: -124px calc(-1 * var(--side)) 34px; padding: 112px var(--side) 0; display: grid; grid-template-rows: 1fr auto; background: radial-gradient(60% 80% at 74% 40%, color-mix(in oklab, var(--bg), var(--tone, var(--light)) 52%), transparent 75%), linear-gradient(90deg, var(--bg) 20%, color-mix(in oklab, var(--bg), var(--light) 22%)); }
 .stage > .scene { z-index: -3; opacity: .5; mask: linear-gradient(90deg, transparent 25%, #000 70%), linear-gradient(#000 60%, transparent); mask-composite: intersect; }
-.stage:has(> .art.ready) > .scene { opacity: .2; }
-.stage > .art { position: absolute; z-index: -2; inset: 0 var(--stage-x, 0px) 0 auto; width: var(--stage-w, min(76%, 1180px)); mask: linear-gradient(90deg, transparent 4%, #000 34%), linear-gradient(#000 78%, transparent); mask-composite: intersect; }
-.stage > .art img { object-position: 50% var(--stage-y, 26%); scale: 1.06; }
-.stage > .standing { width: min(62%, 860px); }
-.stage > .standing img { object-position: 50% 6%; scale: 1; }
+.stage:has(.art.ready) > .scene { opacity: .2; }
+.stage .art { position: absolute; z-index: -2; inset: 0 var(--stage-x, 0px) 0 auto; width: var(--stage-w, min(76%, 1180px)); mask: linear-gradient(90deg, transparent 4%, #000 34%), linear-gradient(#000 78%, transparent); mask-composite: intersect; }
+.stage .art img { object-position: 50% var(--stage-y, 26%); scale: 1.06; }
+.stage .standing { width: min(62%, 860px); }
+.stage .standing img { object-position: 50% 6%; scale: 1; }
 .stage::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, var(--bg) 14%, color-mix(in srgb, var(--bg) 62%, transparent) 34%, transparent 54%), linear-gradient(transparent 78%, var(--bg)); }
 .stage > .limb { top: 72px; height: calc(var(--tall) - 160px); left: calc(var(--side) + 72px); z-index: 0; overflow: visible; }
 .stage-text { position: relative; z-index: 1; align-self: center; width: min(360px, 100%); display: grid; gap: 22px; padding-block: 12px 30px; }
@@ -153,7 +153,6 @@
 /* ---- All games ---- */
 .home-page { display: grid; gap: 40px; }
 .app main:has(> .home-page) { padding: 0 0 60px; }
-.home-page > :not(.worlds) { padding-inline: var(--side); }
 .day { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; padding-top: 24px; margin-bottom: -20px; }
 .app .day h1 { font-size: 34px; } .day p { color: var(--soft); } .day strong { color: var(--ink); }
 .worlds { display: flex; gap: 2px; height: clamp(440px, 68vh, 760px); }
@@ -240,7 +239,7 @@
 .cover { --tall: 640px; }
 .cover .stage-text { gap: 12px; align-self: end; width: min(460px, 60%); padding-bottom: 44px; justify-items: start; }
 .app .cover h1 { font-size: clamp(48px, 7cqw, 84px); line-height: .95; margin-inline-start: -3px; }
-.stage.cover > .art { width: min(82%, 1300px); } .stage.cover > .standing { width: min(66%, 900px); }
+.stage.cover .art { width: min(82%, 1300px); } .stage.cover .standing { width: min(66%, 900px); }
 .cover .stars i { width: 22px; height: 22px; clip-path: path("M11 0Q12.700 9.300 22 11 12.700 12.700 11 22 9.300 12.700 0 11 9.300 9.300 11 0Z"); }
 .cover nav.back { position: absolute; z-index: 2; top: 118px; inset-inline: var(--side); display: flex; justify-content: space-between; gap: 10px; }
 .cover nav.back span { display: flex; gap: 8px; }
@@ -298,7 +297,7 @@
   .path { padding: 0 0 0 8px; } .path > svg { display: none; } .path .now { top: 0; left: 25px !important; translate: -50% -30%; }
   .path ol { height: auto; padding-top: 30px; } .path ol::before { content: ""; position: absolute; top: 10px; bottom: 30px; left: 17px; border-inline-start: 1.5px solid var(--hair-2); }
   .path li { position: relative; top: 0; left: 0 !important; width: auto; translate: none; } .path li > div { display: grid; grid-template-columns: 34px 62px minmax(0, 1fr); align-items: center; gap: 14px; padding: 9px 0; text-align: start; } .path time { margin: 0; } .path p { font-size: 16px; text-align: start; margin: 0; max-width: none; justify-self: start; }
-  .stage { --tall: 620px; } .stage > .art { width: 190%; right: -62%; bottom: auto; height: 420px; mask: linear-gradient(#000 60%, transparent); } .stage > .standing { width: 100%; right: -14%; height: 460px; }
+  .stage { --tall: 620px; } .stage .art { width: 190%; right: -62%; bottom: auto; height: 420px; mask: linear-gradient(#000 60%, transparent); } .stage .standing { width: 100%; right: -14%; height: 460px; }
   .stage::after { background: linear-gradient(transparent 22%, color-mix(in srgb, var(--bg) 82%, transparent) 52%, var(--bg) 74%); }
   .stage > .limb { display: none; } .whose { flex-wrap: wrap; }
   .stage-text { align-self: end; width: 100%; padding-top: 220px; } .cover .stage-text { width: 100%; }
@@ -307,7 +306,7 @@
   .clocks { grid-auto-flow: row; grid-template-columns: 1fr 1fr; } .clocks li:nth-child(odd) { padding-inline-start: 0; border-inline-start: 0; } .clocks li:nth-child(n + 3) { border-top: 1px solid var(--hair); }
   .app .cover h1 { font-size: 54px; } .cover nav.back span { display: none; }
   .ranks { position: static; width: auto; overflow: visible; margin-bottom: 26px; } .ranks::before { content: none; } .ranks ul { display: flex; justify-content: space-between; } .ranks li { position: static; transform: none; margin: 0; width: 46px; height: 46px; }
-  .stage.cover > .art { width: 200%; right: -56%; height: 520px; } .stage.cover > .standing { width: 108%; right: -14%; height: 560px; }
+  .stage.cover .art { width: 200%; right: -56%; height: 520px; } .stage.cover .standing { width: 108%; right: -14%; height: 560px; }
   .pieces, .pieces:has(> :nth-child(6)) { grid-template-columns: 1fr 1fr; }
   .needs, .ending, .swaps { grid-template-columns: minmax(0, 1fr); }
   .people { grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 12px 10px; }
@@ -338,4 +337,5 @@
 .room { timeline-scope: --page; } .room > main { scroll-timeline: --page block; }
 .top::before { content: ""; position: absolute; z-index: -1; inset: 0 0 -12px; background: linear-gradient(var(--bg) 84%, transparent); opacity: 0; animation: appear linear both; animation-timeline: --page; animation-range: 0 70px; pointer-events: none; }
 @keyframes appear { to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .top::before { opacity: 1; } }
+/* It follows the hand and moves nothing, so it stays when less motion is asked for. */
+@media (prefers-reduced-motion: reduce) { .app .room > .top.top::before { animation: appear linear both !important; animation-timeline: --page !important; animation-range: 0 70px !important; } }
