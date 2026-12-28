@@ -85,7 +85,7 @@ async function setup(answers: Record<string, unknown> = {}) {
   const host: Host = {
     load: async () => ({ text, previous: null }), save: async (t) => { text = t; return true; }, onOtherSave: () => {}, setTitles: async () => {}, setHotkeys: async () => {},
     openLogin: async () => {}, lookLogin: async () => "new", closeLogin: async () => {}, forgetLogin: async () => {}, forgetBrowser: async () => {},
-    startHelper: async () => {}, stopHelper: async () => {}, setLink: async () => {}, lookHelper: async () => ({ state: "off", text: "", data: null }),
+    startHelper: async () => {}, stopHelper: async () => {}, remind: async () => {}, setLink: async () => {}, lookHelper: async () => ({ state: "off", text: "", data: null }),
     askOpen: async (_hosts, a) => { asked.push(a); return JSON.stringify(open[Object.keys(open).find((n) => a.url.endsWith(n))!]); },
     ask: (_key, a) => answer(a),
   };
@@ -167,7 +167,7 @@ describe("HoYoLAB for Zenless", () => {
     expect(c.roster!.people[0]!.pieces).toMatchObject([{ slot: "Slot 1", main: "HP 1,870", subs: ["CRIT Rate 4.8%"] }, { slot: "Slot 2" }]);
     expect(c.backlog).toMatchObject({ pulls: 2, events: [{ name: "Fair", worth: "320 Polychromes" }] });
     expect(c.backlog!.areas).toMatchObject([{ name: "Big Street", share: 0.45 }, { name: "Old Hollow", share: 1 }]);
-    expect(c.trials).toMatchObject([{ name: "Lost Void", done: 3000, of: 8000 }, { name: "Shiyu Defense", done: 90_000 }, { name: "Deadly Assault", done: 7, of: 9 }]);
+    expect(c.challenges).toMatchObject([{ name: "Shiyu Defense", done: 90_000 }, { name: "Deadly Assault", done: 7, of: 9 }, { name: "Lost Void", done: 3000, of: 8000 }]);
     expect(c.pulls!.running).toMatchObject([{ name: "Exclusive", prizes: [{ name: "New Agent" }] }]);
   });
   it("still brings the Agents when a smaller part is missing, but says when the login died", async () => {

@@ -134,6 +134,7 @@ export class Connector {
       ...Object.entries(got.counts ?? {}).map(([key, found]) => ({ do: "importCount" as const, accountId: account.id, key, found })),
       ...Object.entries(got.wallet ?? {}).map(([currency, amount]) => ({ do: "importWallet" as const, accountId: account.id, currency, amount })),
       ...(got.about ? [{ do: "importAbout" as const, accountId: account.id, about: got.about, some: got.some }] : []),
+      ...(got.back ?? []).map((r) => ({ do: "importBack" as const, accountId: account.id, ...r })),
       ...(got.done ?? []).map((r) => ({ do: "importDone" as const, accountId: account.id, ...r })),
     );
   }

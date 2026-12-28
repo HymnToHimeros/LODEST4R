@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "zenless",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": "Zenless Zone Zero",
   "shortName": "Zenless",
   "badge": "ZZ",
@@ -191,6 +191,24 @@
       "perDay": 90
     }
   ],
+  "versions": {
+    "days": 42,
+    "half": 21,
+    "stream": 12,
+    "list": [
+      {
+        "name": "3.4",
+        "from": "2026-12-02",
+        "half": "2027-01-01"
+      },
+      {
+        "name": "3.5"
+      },
+      {
+        "name": "3.6"
+      }
+    ]
+  },
   "pullWords": [
     "search",
     "searches"
@@ -435,6 +453,29 @@
     "firstStats": [
       "CRIT Rate%",
       "CRIT DMG%"
+    ],
+    "leads": [
+      {
+        "has": "CRIT",
+        "wants": [
+          "CRIT Rate%",
+          "CRIT DMG%"
+        ]
+      },
+      {
+        "has": "PEN",
+        "wants": [
+          "CRIT Rate%",
+          "CRIT DMG%"
+        ]
+      },
+      {
+        "has": "Anomaly",
+        "wants": [
+          "Anomaly Proficiency",
+          "ATK%"
+        ]
+      }
     ]
   },
   "connections": [

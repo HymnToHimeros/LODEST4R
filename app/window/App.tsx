@@ -3,6 +3,7 @@ import { Frame, type Spot } from "../../design/screens/Frame";
 import { GamePage } from "../../design/screens/GamePage";
 import { Home } from "../../design/screens/Home";
 import { PictureLoader } from "../../design/screens/Picture";
+import { toSay } from "../core/reminders";
 import { viewForApp } from "../core/state";
 import type { Host, Store } from "../core/host";
 import { MapPage } from "../map/MapPage";
@@ -38,6 +39,19 @@ export function App({ store, host }: { store: Store; host: Host }) {
     const t = setInterval(() => void connector.tick(), 60_000);
     return () => clearInterval(t);
   }, [connector]);
+
+  // Looked at once a minute, also while the window is closed to the tray.
+  useEffect(() => {
+    const look = async () => {
+      const { messages, said } = toSay(store.state, Date.now());
+      if (JSON.stringify(said) === JSON.stringify(store.state.told ?? [])) return;
+      await store.do({ do: "told", keys: said });
+      for (const m of messages) await host.remind(m.title, m.text).catch((e: Error) => store.say(`The reminder couldn't be shown. ${e.message}`));
+    };
+    void look();
+    const t = setInterval(() => void look(), 60_000);
+    return () => clearInterval(t);
+  }, [store, host]);
 
   const titles = Object.values(state.packs).filter((p) => p.enabled).flatMap((p) => p.pack.windowTitles).join("\n");
   const { onDesktop } = state.settings;
@@ -81,7 +95,7 @@ export function App({ store, host }: { store: Store; host: Host }) {
             <Games store={store} state={state} connector={connector} />
           </section>
         ))}
-        {at.page === "settings" && <SettingsPage store={store} state={state} connector={connector} />}
+        {at.page === "settings" && <SettingsPage host={host} store={store} state={state} connector={connector} />}
       </Frame>
     </PictureLoader.Provider>
   );

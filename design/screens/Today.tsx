@@ -1,7 +1,7 @@
 import { useState } from "preact/hooks";
-import { Line, Panel, Scene, Sure, Ticks, TypeIn, type PageProps } from "./parts";
+import { Cover, Line, Panel, Scene, Sure, Ticks, TypeIn, type PageProps } from "./parts";
 import { Needs } from "./Planner";
-import type { Energy as EnergyData, Game } from "./types";
+import type { Challenge, Energy as EnergyData, Game } from "./types";
 
 export function Energy({ game, energy: e, small }: { game: Game; energy: EnergyData; small?: boolean }) {
   const { skin, act } = game;
@@ -45,6 +45,26 @@ export function Timers({ game }: { game: Game }) {
   return <ul class="rows across">{game.content.timers.map((t) => <li key={t.name}><span>{t.name}</span><strong>{t.left}</strong><Line game={game} at={t.share} /></li>)}</ul>;
 }
 
+/** The big challenges that come round every few weeks. Without a connection each one is simply something to tick. */
+function Challenges({ game, items }: { game: Game; items: Challenge[] }) {
+  return (
+    <ul class="challenges">
+      {items.map((c) => {
+        const whole = c.ticked || (c.of !== undefined && c.done! >= c.of);
+        return (
+          <li key={c.name} class={whole ? "whole" : ""}>
+            <p class={`big ${(c.of ?? 0) > 999 ? "long" : ""}`}>{c.of === undefined ? (whole ? "Done" : "Open") : <>{c.done!.toLocaleString("en-GB")}<span>/{c.of.toLocaleString("en-GB")}</span></>}</p>
+            <span class="track" style={{ "--at": c.of ? c.done! / c.of : whole ? 1 : 0 }} />
+            <h3>{c.name}</h3>
+            <small>{[c.unit, `ends in ${c.left}`].filter(Boolean).join(", ")}</small>
+            {c.id && c.of === undefined && <button type="button" class="link" aria-pressed={whole} onClick={() => game.act.tick(c.id!, whole ? 0 : 1)}>{whole ? "Not done after all" : "Mark as done"}</button>}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export function Today({ game, go, offer }: PageProps) {
   const { content: c } = game;
   const [first, second, ...rest] = c.lists;
@@ -53,8 +73,9 @@ export function Today({ game, go, offer }: PageProps) {
   const events = c.backlog?.events ?? [];
   return (
     <>
-      <header class="lead-scene">
+      <header class="lead-scene" style={{ "--tone": c.cover?.tone }}>
         <Scene game={game} />
+        <Cover game={game} />
         <h1 class="unseen">Today</h1>
         {c.energies.map((e) => <Energy key={e.id} game={game} energy={e} />)}
       </header>
@@ -62,28 +83,14 @@ export function Today({ game, go, offer }: PageProps) {
       <div class="panels">
         {first && list(first)}
         {second && list(second)}
-        {farm && <Panel title="Farm today" wide><Needs game={game} group={{ ...farm, items: farm.items.slice(0, 6) }} />{farm.items.length > 6 && <button type="button" class="link" onClick={() => go("planner")}>All {farm.items.length} on your Planner</button>}</Panel>}
+        {c.challenges && <Panel title="Challenges" wide><Challenges game={game} items={c.challenges} /></Panel>}
+        {farm && <Panel title="Farm today" side={`${farm.items.length === 1 ? "One thing" : `${farm.items.length} things`} you need`} wide><Needs game={game} group={{ ...farm, items: farm.items.slice(0, 6) }} />{farm.items.length > 6 && <button type="button" class="link" onClick={() => go("planner")}>All {farm.items.length} on your Planner</button>}</Panel>}
         {events.length > 0 && (
           <Panel title="Before it's gone" side={c.backlog!.pulls ? `About ${c.backlog!.pulls} ${c.pulls?.many.toLowerCase() ?? "pulls"} still in it` : undefined} wide>
             <ul class="ending">{events.map((e) => <li key={e.name}><strong>{e.name}</strong><small>{e.ends}</small><b>{e.worth ?? e.pulls}</b></li>)}</ul>
           </Panel>
         )}
-        {c.trials && (
-          <Panel title="Challenges" wide>
-            <ul class="trials">
-              {c.trials.map((t) => (
-                <li key={t.name}>
-                  <p class="big">{t.done}<span>/{t.of}</span></p>
-                  <div class="pips" aria-hidden="true">{Array.from({ length: Math.min(12, t.of) }, (_, i) => <i key={i} class={i < Math.round((t.done / t.of) * Math.min(12, t.of)) ? "on" : ""} />)}</div>
-                  <h3>{t.name}</h3>
-                  <small>{t.unit}, ends in {t.ends}</small>
-                </li>
-              ))}
-            </ul>
-          </Panel>
-        )}
         {rest.map((l) => list(l, true))}
-        {c.timers.length > 0 && <Panel title="On a timer" wide><Timers game={game} /></Panel>}
         {c.others && (
           <Panel title="Your other accounts" wide>
             <ul class="rows">{c.others.map((o) => <li key={o.id}><span>{o.name}<small>{[o.energy, o.playing].filter(Boolean).join(". ")}</small></span><button type="button" class="quiet small" onClick={() => game.act.useAccount(o.id)}>Open</button></li>)}</ul>

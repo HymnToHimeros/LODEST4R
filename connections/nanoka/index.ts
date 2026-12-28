@@ -65,6 +65,21 @@ function place(id: string): string | undefined {
   return undefined;
 }
 
+/**
+ * About how much Battery Charge one of these costs. What one enemy card (20 Battery) gives at level 50 comes from the
+ * Zenless Zone Zero Wiki, read on 28 December 2026. Three of one kind make one of the next, which is how the kinds are weighed.
+ */
+export function batteryFor(id: string): number | undefined {
+  if (id === "10") return 20 / 25_000;
+  if (id === AGENT_LOG) return (20 * LOG_EXP) / 12_600;
+  if (id === ENGINE_MODULE) return (20 * LOG_EXP) / 16_200;
+  // Expert Challenge: about five for 40 Battery.
+  if (/^1105\d\d$/.test(id)) return 8;
+  const [, kind, step] = /^(1001|1002|1010)([123])\d$/.exec(id) ?? [];
+  if (!kind) return undefined;
+  return (20 / { "1001": 16.5, "1002": 13.5, "1010": 19.5 }[kind]!) * 3 ** (Number(step) - 1);
+}
+
 const costs: Connection = {
   id: "zenless-costs",
   open: ["static.nanoka.cc"],
@@ -87,7 +102,8 @@ const costs: Connection = {
         const had = needs.get(id);
         const amount = (had?.amount ?? 0) + n;
         const from = place(id);
-        needs.set(id, { id, name: items[id]?.name ?? `Item ${id}`, amount, left: amount, ...(from && { from }), who: [...new Set([...(had?.who ?? []), who])] });
+        const each = batteryFor(id);
+        needs.set(id, { id, name: items[id]?.name ?? `Item ${id}`, amount, left: amount, ...(from && { from }), ...(each && { each }), who: [...new Set([...(had?.who ?? []), who])] });
       }
     };
     for (const goal of goals) {

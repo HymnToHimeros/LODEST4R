@@ -57,6 +57,17 @@ These need Zenless and your own HoYoLAB account. Add Zenless in Settings, Games 
 - **What to farm.** Turn it on and set a goal for an Agent. Good: the materials match what the game lists for that Agent.
 - **Public profile.** Type your UID at "Name and server", then turn it on. Good: the Agents on your profile appear.
 
+## Luck, planning and reminders
+
+None of this has met a real account. For each, good means it matches what you know about yours.
+
+- **Reminders.** Settings, Reminders, switch on "Remind me", press "Show me one". Good: a small message appears in the corner of Windows. Nothing appears if Windows itself is set to "Do not disturb".
+- **Over a game.** With a reminder due while you play, good means the game keeps the mouse and the keyboard.
+- **History.** Wishes, History. Good: the average and the won chances match what another tracker says.
+- **Expeditions and the realm.** With live Resin on, "Now and then" on Today should say when both are ready, close to what the game says.
+- **Better ones in your bag.** Needs the bag, through a file or the traffic import. Good: the pieces it offers are in the game, and nobody wears them.
+- **The cover.** Open a character, "Put on the cover". Good: they stand on Today and on All games.
+
 ## Exploration map
 
 Have Genshin open in borderless window mode. The build on GitHub tries the shortcut, the mouse, following and marking over a picture that stands in for the game. The real game is up to you.

@@ -78,6 +78,14 @@ Leaks are tagged "leaked, unconfirmed" with their source and date. When somethin
 - Zenless: the game file and its connections are built (Battery, check-in, Agents, events, the endgame, search history, savings, public profile, file import, what goals cost). It has its pages and pictures too. Not yet tried with a real account
 - Zenless gets no import by listening to the game's traffic: the one open tool for it breaks with every game version
 
+**More for Genshin, Star Rail and Zenless (built 28 December 2026)**
+- Wishes: how lucky you are, the chance of getting exactly what you want, and a calendar of the next versions with what you will have saved by then
+- Characters and bag: fairer scores for supports, better pieces from your own bag, what is worth levelling and what could go
+- Planner and Explore: how many days of stamina your goals take, and what is still left in chests
+- Today and All games: a character of your choice on the cover, every challenge in one place
+- Reminders from Windows, off until you switch them on
+- Where no data exists it is worked out and says so
+
 **Step 5: Wuthering Waves, Endfield and Silver Palace**
 - Design first here too, then the code
 - Each has a different company behind it and needs its own connections.

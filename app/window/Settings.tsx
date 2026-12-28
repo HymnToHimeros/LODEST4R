@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import type { Store } from "../core/host";
+import type { Host, Store } from "../core/host";
 import { backupText } from "../core/state";
 import { CARDS, SCOPES, type AppState, type CardId, type LinkScope, type StyleId } from "../core/types";
 import { version } from "../../package.json";
@@ -13,9 +13,9 @@ export const STYLES: [StyleId, string][] = [["own", "Game colours"], ["midnight"
 export const CARD_NAMES: Record<CardId, string> = { stamina: "Stamina", resets: "Resets", checklist: "Checklist", pulls: "Pulls" };
 const KEYS = [["deck", "Full-screen view"], ["overlay", "Show or hide the overlay"], ["move", "Move the cards"], ["map", "Exploration map"]] as const;
 
-const TABS: [string, string][] = [["look", "Look"], ["over", "Over the game"], ["games", "Games"], ["apps", "Other apps"], ["backup", "Backup"]];
+const TABS: [string, string][] = [["look", "Look"], ["over", "Over the game"], ["remind", "Reminders"], ["games", "Games"], ["apps", "Other apps"], ["backup", "Backup"]];
 
-export function SettingsPage({ store, state, connector }: { store: Store; state: AppState; connector: Connector }) {
+export function SettingsPage({ host, store, state, connector }: { host: Host; store: Store; state: AppState; connector: Connector }) {
   const [tab, open] = useKept("settings", "look");
   const [backup, setBackup] = useState(false);
   const s = state.settings;
@@ -59,6 +59,7 @@ export function SettingsPage({ store, state, connector }: { store: Store; state:
         </form>
       </section>
       </>}
+      {tab === "remind" && <Reminders host={host} store={store} state={state} />}
       {tab === "games" && <Games store={store} state={state} connector={connector} />}
       {tab === "apps" && <OtherApps store={store} state={state} />}
       {tab === "backup" && (
@@ -70,6 +71,27 @@ export function SettingsPage({ store, state, connector }: { store: Store; state:
       <p class="source">LODEST4R {version}</p>
       {backup && <Backup store={store} state={state} close={() => setBackup(false)} />}
     </>
+  );
+}
+
+/** Ordinary Windows messages, so Windows itself keeps them back during a game if the person wants that. */
+function Reminders({ host, store, state }: { host: Host; store: Store; state: AppState }) {
+  const r = state.settings.reminders;
+  const change = (x: Partial<typeof r>) => void store.do({ do: "settings", change: { reminders: { ...r, ...x } } });
+  return (
+    <section>
+      <p>A small message from Windows when something is worth coming back for. It works while LODEST4R sits in the tray, and never takes the mouse or the keyboard from a game.</p>
+      <ul class="rows">
+        <li><span>Remind me<small>Off until you want it</small></span><Switch id="remind-on" on={r.on} label="Remind me" onChange={(on) => change({ on })} /></li>
+        {r.on && <>
+          <li><span>Stamina is nearly full</span><Switch id="remind-stamina" on={r.stamina} label="Stamina is nearly full" onChange={(stamina) => change({ stamina })} /></li>
+          {r.stamina && <li><label for="remind-hours">How long before</label><select id="remind-hours" value={r.hours} onChange={(e) => change({ hours: Number(e.currentTarget.value) })}>{[[0, "Once it is full"], [0.5, "Half an hour"], [1, "One hour"], [2, "Two hours"], [4, "Four hours"]].map(([n, name]) => <option key={n} value={n}>{name}</option>)}</select></li>}
+          <li><span>Daily things still open<small>Three hours before the daily reset</small></span><Switch id="remind-daily" on={r.daily} label="Daily things still open" onChange={(daily) => change({ daily })} /></li>
+          <li><span>Something ends<small>Events and challenges you haven't finished, a day before</small></span><Switch id="remind-ending" on={r.ending} label="Something ends" onChange={(ending) => change({ ending })} /></li>
+        </>}
+      </ul>
+      {r.on && <button type="button" class="quiet drop" onClick={() => void host.remind("LODEST4R", "This is what a reminder looks like.").catch((e: Error) => store.say(e.message))}>Show me one</button>}
+    </section>
   );
 }
 

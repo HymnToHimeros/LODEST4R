@@ -11,7 +11,10 @@ export function Roster({ game, offer }: PageProps) {
   const [find, look] = useState("");
   if (!r) return null;
   const one = r.people.find((p) => p.id === id);
-  if (one) return <Sheet game={game} p={one} back={() => open("")} />;
+  if (one) {
+    const i = r.people.indexOf(one);
+    return <Sheet key={one.id} game={game} p={one} back={() => open("")} before={r.people[i - 1]} next={r.people[i + 1]} open={open} />;
+  }
   const rarity = (n: number) => r.rarities?.[n] ?? `${n} stars`;
   const word = find.trim().toLowerCase();
   const shown = r.people.filter((p) => (!group || p.group === group) && `${p.name} ${p.kind} ${p.sets.join(" ")}`.toLowerCase().includes(word));
@@ -55,7 +58,7 @@ export function Roster({ game, offer }: PageProps) {
   );
 }
 
-function Sheet({ game, p, back }: { game: Game; p: Person; back: () => void }) {
+function Sheet({ game, p, back, before, next, open }: { game: Game; p: Person; back: () => void; before?: Person; next?: Person; open: (id: string) => void }) {
   const r = game.content.roster!;
   const { Sign } = game.skin;
   const [tuning, tune] = useState(false);
@@ -63,12 +66,19 @@ function Sheet({ game, p, back }: { game: Game; p: Person; back: () => void }) {
     <div class="sheet" style={{ "--tone": p.tone }}>
       <header class="cover">
         <Picture of={p.art} {...(game.skin.standing ? { width: 466, height: 740, class: "art standing" } : { width: 1000, height: 500, class: "art" })} />
-        <button type="button" class="quiet back" onClick={back}>‹ All {r.many.toLowerCase()}</button>
+        <nav class="back" aria-label={r.many}>
+          <button type="button" class="quiet" onClick={back}>‹ All {r.many.toLowerCase()}</button>
+          <span>
+            {before && <button type="button" class="quiet" onClick={() => open(before.id)}>{before.name}</button>}
+            {next && <button type="button" class="quiet" onClick={() => open(next.id)}>{next.name} ›</button>}
+          </span>
+        </nav>
         <div>
           <p class="kind">{Sign && p.group && <Sign of={p.group} />}{[p.kind, p.rarity && (r.rarities?.[p.rarity] ?? `${p.rarity} stars`)].filter(Boolean).join(", ")}</p>
           <h1>{p.name}</h1>
-          <p class="level">Level <b>{p.level}</b><i />{p.rank}</p>
+          <p class="level">Level <b>{p.level}</b><i />{p.rank}{p.score && <><i /><b>{p.score}</b> {r.pieces.toLowerCase()}</>}</p>
           {p.ranks.some((x) => x.pic) && <ul class="ranks" aria-hidden="true">{p.ranks.map((x, i) => <li key={i} class={x.on ? "on" : ""}><Picture of={x.pic} width={26} /></li>)}</ul>}
+          {p.art && <button type="button" class="link" aria-pressed={p.cover ?? false} onClick={() => game.act.setCover(p.cover ? "" : p.id)}>{p.cover ? "Take off the cover" : `Put on the cover of ${game.content.short}`}</button>}
         </div>
       </header>
       <div class="panels">
@@ -86,8 +96,20 @@ function Sheet({ game, p, back }: { game: Game; p: Person; back: () => void }) {
                 </li>
               ))}
             </ul>
-            {p.score && <p class="verdict"><b>{p.score}</b> on average, for {p.stats.filter((s) => s.on).map((s) => s.name).join(", ") || "no stats yet"}. <Sure>Rule of thumb</Sure> <button type="button" class="link" aria-expanded={tuning} onClick={() => tune(!tuning)}>{tuning ? "Done" : "Choose the stats"}</button></p>}
+            {p.score && <p class="verdict"><b>{p.score}</b> on average, for {p.stats.filter((s) => s.on).map((s) => s.name).join(", ") || "no stats yet"}{p.guessed && ", guessed from the main stats worn"}. <Sure>Rule of thumb</Sure> <button type="button" class="link" aria-expanded={tuning} onClick={() => tune(!tuning)}>{tuning ? "Done" : "Choose the stats"}</button></p>}
             {(tuning || !p.score) && <><p class="note">Pick the extra stats that matter for {p.name}. The score says how close each piece comes to the best one possible for them.</p><Chips label="Stats that count" items={p.stats} change={(id, on) => game.act.want(p.id, id, on)} /></>}
+          </Panel>
+        )}
+        {p.better && p.better.length > 0 && (
+          <Panel title="Better ones in your bag" side="Same set and main stat, nobody wears them" wide>
+            <ul class="swaps">{p.better.map((x) => (
+              <li key={x.slot}>
+                <Picture of={x.pic} width={64} class="tile" />
+                <p><strong>{x.slot}, {x.main}</strong><small>{x.set}, now +{x.level}</small></p>
+                <p class="climb"><span>{x.from}</span><b>{x.to}</b></p>
+              </li>
+            ))}</ul>
+            <p class="note">The second number is what it will probably reach at its highest level. <Sure>Estimated</Sure></p>
           </Panel>
         )}
         <Panel title="Goal" side={p.goal ? "On your Planner" : undefined} wide>

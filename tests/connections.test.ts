@@ -53,7 +53,7 @@ async function setup(answers: Record<string, unknown | unknown[]> = {}, looks: (
     closeLogin: async () => void log.push("close"),
     forgetLogin: async (key) => void log.push(`forget ${key}`),
     askOpen: async (hosts, a) => { asked.push(a); return JSON.stringify(answers[new URL(a.url).host] ?? {}); },
-    startHelper: async (n) => void log.push(`start ${n}`), stopHelper: async () => void log.push("stop"), setLink: async () => {},
+    startHelper: async (n) => void log.push(`start ${n}`), stopHelper: async () => void log.push("stop"), remind: async () => {}, setLink: async () => {},
     lookHelper: async () => (helper.shift() ?? { state: "off", text: "", data: null }),
     forgetBrowser: async (key) => void log.push(`erase ${key}`),
     ask: async (_key, a) => {
@@ -304,7 +304,7 @@ describe("HoYoLAB", () => {
     // A typed area stays as typed.
     expect(c.backlog!.areas).toMatchObject([{ name: "Big place", share: 0.905, note: "Least explored: Small place, 40%" }, { name: "done place", share: 0.5, typed: true }]);
     expect(c.backlog).toMatchObject({ pulls: 2, events: [{ name: "Fair", worth: "420 Primogems" }] });
-    expect(c.trials).toMatchObject([{ name: "Abyss", done: 33, of: 36 }]);
+    expect(c.challenges!.find((x) => x.name === "Abyss")).toMatchObject({ done: 33, of: 36 });
     expect(c.pulls!.running).toMatchObject([{ prizes: [{ name: "New Star" }] }]);
   });
   it("works out what a goal still needs, as soon as the goal changes", async () => {

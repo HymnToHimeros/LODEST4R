@@ -10,7 +10,7 @@ export const content: GameContent = {
     { name: "This week", ends: "ends in 8h 17m", items: [{ id: "t5", name: "Weekly bosses at half Resin", times: 3, done: 2 }, { id: "t6", name: "Reputation bounties" }, { id: "t7", name: "Battle Pass missions", done: 1 }] },
   ],
   timers: [{ name: "Expeditions", left: "3h 40m", share: 0.82 }, { name: "Parametric Transformer", left: "2d 6h", share: 0.67 }, { name: "Teapot coins full", left: "19h", share: 0.45 }],
-  trials: [{ name: "Spiral Abyss", ends: "20 days", done: 33, of: 36, unit: "stars" }, { name: "Imaginarium Theater", ends: "4 days", done: 8, of: 10, unit: "acts" }, { name: "Stygian Onslaught", ends: "30 days", done: 4, of: 6, unit: "levels" }],
+  challenges: [{ name: "Spiral Abyss", left: "20 days", done: 33, of: 36, unit: "stars" }, { name: "Imaginarium Theater", left: "4 days", done: 8, of: 10, unit: "acts" }, { name: "Stygian Onslaught", left: "30 days", done: 4, of: 6, unit: "levels" }],
   pulls: {
     one: "Wish", many: "Wishes",
     banners: [
@@ -31,7 +31,7 @@ export const content: GameContent = {
     events: [{ name: "Main version event", ends: "9 days left", pulls: 6 }, { name: "Combat event", ends: "4 days left", pulls: 3 }, { name: "Web event", ends: "2 days left", pulls: 2 }],
   },
   bag: {
-    name: "Bag", pieces: "Artifacts", gear: "Weapon", stats: [{ id: "a", name: "CRIT Rate%", on: true }, { id: "b", name: "CRIT DMG%", on: true }, { id: "c", name: "ATK%", on: false }], slots: ["Flower", "Sands"],
+    name: "Bag", pieces: "Artifacts", gear: "Weapon", stats: [{ id: "a", name: "CRIT Rate%", on: true }, { id: "b", name: "CRIT DMG%", on: true }, { id: "c", name: "ATK%", on: false }], slots: ["Flower", "Sands"], sets: ["Marechaussee Hunter"],
     items: [{ slot: "Sands", name: "Sample", set: "Sample Set", stars: 5, level: 20, main: "HP 46.6%", subs: ["CRIT DMG 21.0%", "CRIT Rate 10.1%"], score: "76%", who: "Main damage" }, { slot: "Flower", name: "Sample", set: "Sample Set", stars: 5, level: 0, main: "HP 717", subs: ["CRIT Rate 3.9%", "ATK 14"], score: "14%", left: "5 upgrades to go" }],
     weapons: [{ name: "Sample spear", note: "Level 90, R1, Main damage" }], things: [{ name: "Sample flower", count: 28 }],
   },

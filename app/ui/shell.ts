@@ -21,6 +21,7 @@ export const shellHost: Host = {
   startHelper: (name) => invoke<void>("helper_start", { name }).catch(fail),
   lookHelper: () => invoke<{ state: string; text: string; data: unknown }>("helper_look").catch(fail),
   stopHelper: () => invoke<void>("helper_stop").catch(fail),
+  remind: (title, text) => invoke<void>("remind", { title, text }).catch(fail),
   setLink: (on, views) => invoke<void>("link_set", { on, views }).catch(fail),
   forgetBrowser: (browser) => invoke<void>("browser_forget", { browser }).catch(fail),
 };

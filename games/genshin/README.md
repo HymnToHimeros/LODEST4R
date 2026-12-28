@@ -15,8 +15,13 @@ The numbers and names the app needs, as plain data. No code and no images. Looke
 | HoYoLAB check-in at midnight UTC+8 | | **Not confirmed**, from memory |
 | Fates in the shop come back on the 1st | | **Not confirmed**, from memory |
 | Parametric Transformer, 166 hours | Rule of thumb | Sources say 6 days 22 hours or 7 days |
+| Realm Currency, 80 hours | Rule of thumb | 2,400 at most at 30 an hour, the best a realm can do. HoYoLAB gives the real time |
+| Version 7.3 from 16 December 2026, second half from 5 January 2027 | | Announced. Everything after it follows the usual 42 days, 21 to the second half and about 12 from the preview, a **rule of thumb** |
+| Resin for one material | Rule of thumb | Averages players collected at the highest difficulty, Genshin Impact Wiki, 28 December 2026. For 20 Resin: talent books worth 10.1 of the lowest kind, weapon materials worth 16.7, 122,500 EXP or 60,000 Mora. For 40: 2.56 from an ordinary boss. For 30: 2.4 from a weekly boss. Gemstones aren't counted |
+| Primogems in chests | Estimated | The least each kind gives: Exquisite 2, Precious 5, Luxurious 10. Same wiki |
+| Extra stats guessed from the main stats worn | Rule of thumb | Our own list, `leads` |
 | Expeditions, 20 hours | | The longest kind only |
 
-Not in here yet: Stygian Onslaught (it follows versions, not a fixed date), the Chronicled banner, Realm Currency.
+Not in here yet: Stygian Onslaught (it follows versions, not a fixed date), the Chronicled banner.
 
 Genshin Impact belongs to HoYoverse. This is free, non-commercial and unofficial.

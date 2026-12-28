@@ -103,6 +103,10 @@ export interface CollectionDef {
   pieceLevels?: { max: number; step: number };
   /** The ones that count until the person picks others. */
   firstStats: string[];
+  /** What somebody who wears a main stat probably wants as extra stats. The first one whose `has` is in the name counts. */
+  leads?: { has: string; wants: string[] }[];
+  /** What still lies around in an area, by how its kind begins on the map, in the first banner's main currency. The least that is known. */
+  finds?: Record<string, number>;
   /** False if nobody can say how far an area is explored, so there is no page for it. */
   areas?: false;
   /** The groups of weekdays some places are open on, 0 is Sunday. */
@@ -151,6 +155,8 @@ export interface GamePack {
   currencies: { id: string; name: string }[];
   /** What comes in every day by itself, offered when working out savings. Counted in the first banner's main currency. */
   income?: { id: string; name: string; perDay: number }[];
+  /** When versions begin. Days written like 2026-12-16, on the server's clock. One without `from` follows the usual rhythm. */
+  versions?: { days: number; /** Days until the second half, and days before a version it is shown off. */ half: number; stream: number; list: { name: string; from?: string; half?: string }[] };
   /** What the game calls a pull, for one and for many. */
   pullWords: [string, string];
   banners: BannerDef[];
@@ -227,6 +233,8 @@ export interface Need {
   days?: number[];
   /** Who it is for. */
   who?: string[];
+  /** About how much stamina one of them costs, on average. Missing if nobody knows. */
+  each?: number;
   typed?: true;
 }
 
@@ -255,6 +263,10 @@ export interface AccountData {
   goals: Goal[];
   /** The stats that matter, by character. An empty name is for the bag as a whole. */
   wants: Record<string, string[]>;
+  /** Whose picture is on the cover, by their id. */
+  cover?: string;
+  /** How many of each prize the savings are for, by "banner/counter". */
+  wish?: Record<string, number>;
   /** Saving up until a day, written like 2027-01-31. `from` names entries in the game's income. */
   plan: { until: string; from: string[]; extra: number };
   /** When the stamina last dropped between two readings, so somebody was probably playing. */
@@ -268,6 +280,8 @@ export interface AccountData {
   stamina: Record<string, StaminaEntry>;
   /** Checklist item to the moment it was ticked. */
   checks: Record<string, number>;
+  /** Items whose moment came from a connection, not from a tick. */
+  backRead?: Record<string, true>;
   /** How many times, for items done more than once. */
   counts: Record<string, number>;
   /** "banner/counter" to pulls since the last hit. */
@@ -315,6 +329,8 @@ export interface Settings {
   /** Lets approved apps on this computer read what they were granted. */
   link: boolean;
   bar: boolean;
+  /** Messages from Windows. `hours` is how long before the stamina is full. */
+  reminders: { on: boolean; stamina: boolean; hours: number; daily: boolean; ending: boolean };
   /** Position as a share of the game window, 0 to 1. */
   cards: Record<CardId, { on: boolean; x: number; y: number }>;
   /** Show the overlay on the desktop too, when no game is in front. */
@@ -335,4 +351,6 @@ export interface AppState {
   leaks: Leak[];
   grants: LinkGrant[];
   settings: Settings;
+  /** Reminders already given for what is true right now. */
+  told?: string[];
 }

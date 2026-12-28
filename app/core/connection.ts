@@ -33,6 +33,8 @@ export interface Reading {
   stamina?: { staminaId: string; value: number; at: number }[];
   /** Things already done, to be ticked. Never unticks anything. */
   done?: { itemId: string; count: number }[];
+  /** When things that take a while are ready again. */
+  back?: { itemId: string; at: number }[];
   /** New pulls by banner. */
   pulls?: Record<string, PullRecord[]>;
   /** Pulls since the last hit, by "banner/counter". `sure` is left out if nobody knows. */

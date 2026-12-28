@@ -21,7 +21,7 @@ describe("what the screens are given", () => {
     expect(c.pulls!.banners.map((b) => b.since)).toEqual([0, 0, 0]);
     expect(c.next).toEqual([]);
     // Parts that don't exist yet are left out, not shown empty.
-    expect([c.team, c.trials]).toEqual([undefined, undefined]);
+    expect([c.team, c.cover]).toEqual([undefined, undefined]);
     expect(c.backlog).toMatchObject({ pulls: null, areas: [], events: [] });
     expect(c.roster!.people).toEqual([]);
   });

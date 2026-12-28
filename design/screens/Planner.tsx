@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import { Head, TypeIn, type PageProps } from "./parts";
+import { Head, Sure, TypeIn, type PageProps } from "./parts";
 import { Picture } from "./Picture";
 import type { Game, Planner as Data } from "./types";
 
@@ -13,7 +13,7 @@ export function Needs({ game, group }: { game: Game; group: Group }) {
       {group.items.map((n) => (
         <li key={n.id}>
           <Picture of={n.pic} width={52} class="tile" />
-          <p><strong>{n.name}</strong><small>{n.note}</small></p>
+          <p><strong>{n.name}</strong><small>{[n.note, n.cost].filter(Boolean).join(". ")}</small></p>
           {n.typed ? <button type="button" class="quiet small" aria-label={`Got some ${n.name}, ${n.left} left`} onClick={() => count(counting === n.id ? "" : n.id)}>{n.left}</button> : <b>{n.left.toLocaleString("en-GB")}</b>}
           {counting === n.id && <TypeIn label="How many did you get?" max={99999} set={(x) => game.act.gotNeed(n.id, x)} close={() => count("")} />}
         </li>
@@ -40,6 +40,12 @@ export function Planner({ game, go, offer }: PageProps) {
         ))}
         {r && <li class="more"><button type="button" class="quiet" onClick={() => go("people")}>{p.goals.length ? "Add a goal" : `Pick a ${r.one.toLowerCase()} to raise`}</button></li>}
       </ul>
+      {p.effort && (
+        <section class="effort">
+          <p class="huge">{p.effort.days}<span>{p.effort.days === 1 ? "day" : "days"} of {p.effort.unit} for all of it</span></p>
+          <p>About <strong>{p.effort.amount} {p.effort.unit}</strong>. You get {p.effort.daily} a day. {p.effort.left} <Sure>Rule of thumb</Sure></p>
+        </section>
+      )}
       {p.groups.map((g) => <section key={g.name} class="part"><h2>{g.name}</h2><Needs game={game} group={g} /></section>)}
       <details class="by-hand"><summary>Add a material by hand</summary>
         <form class="boxes" onSubmit={(e) => {

@@ -21,6 +21,12 @@ interface Notes {
   is_extra_task_reward_received: boolean;
   remain_resin_discount_num: number;
   resin_discount_num_limit: number;
+  /** Empty until somebody is sent out. */
+  expeditions?: { remained_time: string }[];
+  /** Left out of the answer by accounts that don't have it yet. */
+  transformer?: { obtained: boolean; recovery_time?: { Day: number; Hour: number; Minute: number; Second: number; reached: boolean } };
+  max_home_coin?: number;
+  home_coin_recovery_time?: string;
 }
 
 export function read(n: Notes, secondsPerPoint: number, now: number): Reading {
@@ -31,7 +37,15 @@ export function read(n: Notes, secondsPerPoint: number, now: number): Reading {
   if (n.is_extra_task_reward_received) done.push({ itemId: "commissions", count: 1 });
   const bosses = n.resin_discount_num_limit - n.remain_resin_discount_num;
   if (bosses > 0) done.push({ itemId: "bosses", count: bosses });
-  return { stamina: [{ staminaId: "resin", value: n.current_resin, at }], done };
+  const back: NonNullable<Reading["back"]> = [];
+  // They are worth collecting once the last one is back.
+  const trips = (n.expeditions ?? []).map((e) => Number(e.remained_time)).filter(Number.isFinite);
+  if (trips.length) back.push({ itemId: "expeditions", at: now + Math.max(...trips) * 1000 });
+  const wait = n.transformer?.obtained ? n.transformer.recovery_time : undefined;
+  if (wait) back.push({ itemId: "transformer", at: wait.reached ? now : now + (((wait.Day * 24 + wait.Hour) * 60 + wait.Minute) * 60 + wait.Second) * 1000 });
+  const realm = Number(n.home_coin_recovery_time);
+  if (n.max_home_coin && Number.isFinite(realm)) back.push({ itemId: "realm", at: now + realm * 1000 });
+  return { stamina: [{ staminaId: "resin", value: n.current_resin, at }], done, ...(back.length > 0 && { back }) };
 }
 
 const RECORD = "https://sg-public-api.hoyolab.com/event/game_record/genshin/api";

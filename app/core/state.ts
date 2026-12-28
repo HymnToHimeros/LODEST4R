@@ -30,6 +30,7 @@ export function newState(): AppState {
         pulls: { on: false, x: 0.98, y: 0.55 },
       },
       onDesktop: false,
+      reminders: { on: false, stamina: true, hours: 1, daily: true, ending: true },
       pictures: true,
       hotkeys: { deck: "Alt+1", overlay: "Alt+2", move: "Alt+3", map: "Alt+4" },
     },
@@ -65,6 +66,10 @@ export type Action =
   | { do: "addNeed"; accountId: string; need: Omit<Need, "typed" | "id"> }
   | { do: "gotNeed"; accountId: string; id: string; count: number }
   | { do: "setPlan"; accountId: string; change: Partial<AccountData["plan"]> }
+  | { do: "setCover"; accountId: string; id: string }
+  | { do: "setWish"; accountId: string; key: string; copies: number }
+  | { do: "importBack"; accountId: string; itemId: string; at: number }
+  | { do: "told"; keys: string[] }
   | { do: "settlePending"; accountId: string; staminaId: string; take: "mine" | "import" }
   | { do: "check"; accountId: string; itemId: string; count: number }
   | { do: "setCounter"; accountId: string; key: string; pulls: number }
@@ -238,6 +243,7 @@ export function act(old: AppState, a: Action, now: number): AppState {
     }
     case "check": {
       const d = data(a.accountId);
+      delete d.backRead?.[a.itemId];
       if (a.count > 0) {
         d.checks[a.itemId] = now;
         d.counts[a.itemId] = a.count;
@@ -332,6 +338,37 @@ export function act(old: AppState, a: Action, now: number): AppState {
       d.plan = { ...d.plan, ...a.change };
       break;
     }
+    case "setCover": {
+      const d = data(a.accountId);
+      if (a.id) d.cover = a.id;
+      else delete d.cover;
+      break;
+    }
+    case "setWish":
+      data(a.accountId).wish = { ...data(a.accountId).wish, [a.key]: Math.max(0, Math.round(a.copies)) };
+      break;
+    case "importBack": {
+      const item = packOf(a.accountId)?.checklist.find((x) => x.id === a.itemId);
+      if (!item?.cooldownHours) return old;
+      const d = data(a.accountId);
+      const at = d.checks[item.id];
+      // One ticked by hand stays until it has run out. Only a moment read earlier may change or go away.
+      if (at !== undefined && !d.backRead?.[item.id] && at + item.cooldownHours * 3_600_000 > now) return old;
+      if (a.at > now) {
+        d.checks[item.id] = a.at - item.cooldownHours * 3_600_000;
+        d.counts[item.id] = item.times ?? 1;
+        d.backRead = { ...d.backRead, [item.id]: true };
+      } else if (d.backRead?.[item.id]) {
+        delete d.checks[item.id];
+        delete d.counts[item.id];
+        delete d.backRead[item.id];
+      } else return old;
+      break;
+    }
+    case "told":
+      if (JSON.stringify(s.told ?? []) === JSON.stringify(a.keys)) return old;
+      s.told = a.keys;
+      break;
     case "setArea": {
       const d = data(a.accountId);
       const old = d.about.areas?.find((x) => sameName(x, a));
@@ -513,7 +550,7 @@ export function readState(text: string): AppState | null {
     const data = Object.fromEntries(Object.entries(v.data ?? {}).map(([id, d]) => [id, withFreshCounts({ ...emptyData(), ...d })]));
     // A look that no longer exists falls back to the standard one.
     const style = STYLE_IDS.includes(v.settings.style) ? v.settings.style : fresh.settings.style;
-    return { ...fresh, ...v, packs, data, settings: { ...fresh.settings, ...v.settings, style, hotkeys: { ...fresh.settings.hotkeys, ...v.settings.hotkeys }, cards: { ...fresh.settings.cards, ...v.settings.cards } } };
+    return { ...fresh, ...v, packs, data, settings: { ...fresh.settings, ...v.settings, style, reminders: { ...fresh.settings.reminders, ...v.settings.reminders }, hotkeys: { ...fresh.settings.hotkeys, ...v.settings.hotkeys }, cards: { ...fresh.settings.cards, ...v.settings.cards } } };
   } catch {
     return null;
   }
