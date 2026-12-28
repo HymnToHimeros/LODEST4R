@@ -39,6 +39,12 @@ Nobody has tried any of this with a real account yet. Every address answered wit
 - A goal's skill level counts for the core skill too: its six steps are spread over the twelve levels.
 - Somebody standing right at a level limit, such as 50, is counted as not promoted yet.
 
+## Worked out here
+
+- **Coming versions:** 3.4 from 2 December 2026 and its second half from 1 January 2027 are announced. After that the usual 42 days, 21 to the second half and about 12 from the preview, a rule of thumb.
+- **Battery for one material**, a rule of thumb from the Zenless Zone Zero Wiki, 28 December 2026. One enemy card (20 Battery) at level 50 gives, counted in the lowest kind with three making one of the next: 16.5 chips, 13.5 seals or 19.5 components. Or 12,600 Agent EXP, 16,200 W-Engine EXP or 25,000 Dennies. Expert Challenge: about 5 for 40 Battery. Notorious Hunt isn't counted, because the first three each week are free.
+- **Extra stats** are guessed from the main stats worn, with our own list `leads`.
+
 Not in here yet: Annihilation Simulacrum and Threshold Simulation (no fixed dates, and no known highest score), Bangboo you own, Backup Battery.
 
 Zenless Zone Zero belongs to HoYoverse. This is free, non-commercial and unofficial.

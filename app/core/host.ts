@@ -39,6 +39,8 @@ export interface Host {
   startHelper(name: string): Promise<void>;
   lookHelper(): Promise<{ state: string; text: string; data: unknown }>;
   stopHelper(): Promise<void>;
+  /** Shows a message in the corner of the screen, the way Windows does for every program. */
+  remind(title: string, text: string): Promise<void>;
   /** What approved apps may read, by the fingerprint of their key. */
   setLink(on: boolean, views: Record<string, string>): Promise<void>;
 }

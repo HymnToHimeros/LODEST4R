@@ -36,6 +36,7 @@ const host: Host = {
   startHelper: async () => { throw new Error("This only works in the Windows app."); },
   lookHelper: async () => ({ state: "off", text: "", data: null }),
   stopHelper: async () => {},
+  remind: async (title, text) => { console.log(`${title}: ${text}`); },
   setLink: async () => {},
 };
 

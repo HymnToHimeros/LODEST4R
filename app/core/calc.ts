@@ -157,7 +157,7 @@ export function mergePulls(old: PullRecord[], more: PullRecord[]): PullRecord[] 
   return [...new Map([...old, ...more].map((r) => [r[0], r])).values()].sort(later);
 }
 
-type Prize = { name: string; at: number; pulls: number; won?: boolean; free?: true };
+type Prize = { name: string; at: number; pulls: number; won?: boolean; /** It counts toward nothing: it came from a free pull, or it isn't the one this count is about. */ aside?: "free" | "other" };
 function follow(c: CounterDef, all: PullRecord[]): { got: Prize[]; since: number } {
   const got: Prize[] = [];
   /** Where a count starts again with each banner, every banner has one of its own. */
@@ -167,14 +167,19 @@ function follow(c: CounterDef, all: PullRecord[]): { got: Prize[]; since: number
     const [, at, name, rarity, , sign] = r;
     const counted = rarity === (c.rarity ?? 5) && !c.ignores?.includes(name);
     if (sign === "free") {
-      if (counted) got.push({ name, at, pulls: 0, free: true });
+      if (counted) got.push({ name, at, pulls: 0, aside: "free" });
       continue;
     }
     const pulls = (counts.get(run(r)) ?? 0) + 1;
-    counts.set(run(r), counted ? 0 : pulls);
+    const other = counted && c.onlyFeatured && sign === "lost";
+    counts.set(run(r), counted && !other ? 0 : pulls);
     if (!counted) continue;
+    if (other) {
+      got.push({ name, at, pulls, aside: "other" });
+      continue;
+    }
     // After a lost chance the next one is always the featured one, whatever its name.
-    const sure = got.findLast((p) => !p.free)?.won === false && !c.featured?.within;
+    const sure = got.findLast((p) => !p.aside)?.won === false && !c.featured?.within;
     const byName = c.featured?.standard && (sure || (c.featured.either?.includes(name) ? undefined : !c.featured.standard.includes(name)));
     const won = sign === "won" ? true : sign === "lost" ? false : byName;
     got.push({ name, at, pulls, ...(won !== undefined && { won }) });
@@ -188,7 +193,7 @@ export const prizes = (c: CounterDef, all: PullRecord[]) => follow(c, all).got;
 /** Where a counter stands according to the pull history. */
 export function countOf(c: CounterDef, all: PullRecord[]): { since: number; sure?: boolean } {
   const { got, since } = follow(c, all);
-  const last = got.findLast((p) => !p.free);
+  const last = got.findLast((p) => !p.aside);
   return { since: Math.min(c.hard - 1, since), ...(last?.won !== undefined && !c.featured?.within && { sure: !last.won }) };
 }
 
@@ -196,7 +201,7 @@ export function countOf(c: CounterDef, all: PullRecord[]): { since: number; sure
 export function runOf(b: BannerDef, all: PullRecord[]): { since: number; sure: boolean } {
   const run = all.at(-1)?.[4];
   const here = all.filter((r) => r[4] === run);
-  return { since: here.filter((r) => r[5] !== "free").length, sure: b.counters.some((c) => prizes(c, here).some((p) => p.won && !p.free)) };
+  return { since: here.filter((r) => r[5] !== "free").length, sure: b.counters.some((c) => prizes(c, here).some((p) => p.won && !p.aside)) };
 }
 
 /** The key under which the pulls on one banner are kept. */

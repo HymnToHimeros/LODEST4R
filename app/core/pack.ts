@@ -76,6 +76,8 @@ export function checkPack(raw: unknown): { pack: GamePack } | { problems: string
     Array.isArray(col.openDays) && col.openDays.every((g) => Array.isArray(g) && g.every((n) => isNum(n) && n >= 0 && n <= 6)) &&
     (col.bag === undefined || isText(col.bag)) && [col.fixed, col.slots].every((l) => l === undefined || (Array.isArray(l) && l.length > 0 && l.every(isText))) &&
     (col.rolls === undefined || (isBag(col.rolls) && isNum(col.rolls.open) && col.rolls.open > 0 && isNum(col.rolls.more))) &&
+    (col.leads === undefined || (Array.isArray(col.leads) && col.leads.every((l) => isBag(l) && isText(l.has) && Array.isArray(l.wants) && l.wants.every((n) => isText(n) && n in (col.stats as Bag))))) &&
+    (col.finds === undefined || (isBag(col.finds) && Object.values(col.finds).every((n) => isNum(n) && n >= 0))) &&
     (col.areas === undefined || col.areas === false) &&
     (col.maxSkill === undefined || (isNum(col.maxSkill) && col.maxSkill > 0)) &&
     (col.rarities === undefined || (isBag(col.rarities) && Object.values(col.rarities).every(isText))) &&
@@ -103,6 +105,11 @@ export function checkPack(raw: unknown): { pack: GamePack } | { problems: string
 
   const inc = raw.income;
   if (inc !== undefined && !(Array.isArray(inc) && inc.every((i) => isBag(i) && isId(i.id) && isText(i.name) && isNum(i.perDay) && i.perDay > 0))) bad.push("Something in the income list is incomplete.");
+
+  const v = raw.versions;
+  const isDay = (x: unknown) => isText(x) && /^\d{4}-\d{2}-\d{2}$/.test(x) && !Number.isNaN(Date.parse(x));
+  if (v !== undefined && !(isBag(v) && isNum(v.days) && v.days >= 1 && isNum(v.half) && v.half > 0 && isNum(v.stream) && v.stream > 0 && Array.isArray(v.list) && v.list.length > 0 &&
+    v.list.every((x, i) => isBag(x) && isText(x.name) && (isDay(x.from) || (i > 0 && x.from === undefined)) && (x.half === undefined || isDay(x.half))))) bad.push("The list of versions is incomplete.");
 
   const f = raw.features;
   if (!isBag(f) || !FEATURES.every((k) => ["supported", "manual", "absent"].includes(f[k] as string))) {

@@ -69,6 +69,9 @@ export interface Banner {
   gifts?: (Count & { got?: boolean })[];
   /** All pulls made on this one banner. `had` is true once the featured one came. `next` if the count starts anew with the next banner. */
   run?: { at: number; had?: boolean; next: boolean; other?: number };
+  /** What the history says about luck. `better` is the share of players who needed more, in percent. */
+  luck?: { average: string; usual: string; better: number; best: number; worst: number; won?: string; usualWon?: string; of: number };
+  months?: { name: string; pulls: number }[];
   /** `least` marks one whose count began before the history does. */
   last?: { name: string; pulls: number; won?: boolean; least?: boolean; face?: string }[];
   /** What the savings will have grown to by the chosen day. */
@@ -79,13 +82,32 @@ export interface Banner {
   other?: { since: number; sure?: boolean };
 }
 
+/** What the savings are for, and how likely it is to get all of it. */
+export interface Wishlist {
+  items: { id: string; name: string; prize: string; copies: number; most: number }[];
+  /** Chance by pulls made, 0 to 1, from no pull to `most` in even steps. */
+  curve: number[];
+  most: number;
+  now: { pulls: number; chance: string };
+  later?: { pulls: number; chance: string; day: string };
+  marks: { name: string; pulls: number; more: string }[];
+}
+
+/** A day on which something new begins. */
+export interface Ahead { name: string; what: string; day: string; left: string; sure: string; iso: string; pulls?: number; chance?: string }
+
+/** Something that comes round every few weeks, with how far this account is if anybody knows. */
+export interface Challenge { id?: string; name: string; left: string; ticked?: boolean; done?: number; of?: number; unit?: string }
+
 /** Saving up until a day. */
 export interface Saving { until: string; days: number; income: { id: string; name: string; note: string; on: boolean }[]; extra: number; unit: string }
 
 export interface Planner {
   goals: { id: string; name: string; text: string; tone?: string; face?: string }[];
   /** Things to farm, by when they can be farmed. The first group is what is open today. */
-  groups: { name: string; today?: boolean; items: { id: string; name: string; left: number; note: string; typed?: boolean; pic?: string }[] }[];
+  groups: { name: string; today?: boolean; items: { id: string; name: string; left: number; note: string; cost?: string; typed?: boolean; pic?: string }[] }[];
+  /** About what all of it costs. `days` is without buying anything. */
+  effort?: { amount: string; unit: string; days: number; daily: string; left: string };
   /** Choices for when something can be farmed. */
   days: { id: string; name: string }[];
   read?: string;
@@ -107,7 +129,8 @@ export interface BagView {
   /** Missing if pieces can't be typed in by hand. */
   type?: PieceForm;
   /** Best first. */
-  items: (PieceView & { set: string; who?: string; stars: number; left?: string })[];
+  items: (PieceView & { set: string; who?: string; stars: number; left?: string; /** What it will probably reach. */ likely?: string; /** Whose set and stats it suits best. */ suits?: string; worth?: boolean; spare?: boolean })[];
+  sets: string[];
   weapons: { name: string; note: string; pic?: string }[];
   things: { name: string; count: number; pic?: string }[];
   read?: string;
@@ -142,6 +165,12 @@ export interface Person {
   score?: string;
   /** Which extra stats count for this one. */
   stats: Choice[];
+  /** The stats were guessed from the main stats this one wears. */
+  guessed?: boolean;
+  /** Pieces in the bag that would probably do better. */
+  better?: { slot: string; main: string; set: string; level: number; from: string; to: string; pic?: string }[];
+  /** On the cover of the game. */
+  cover?: boolean;
   typed?: boolean;
   goal?: { level: number; gear: number; skills: number };
 }
@@ -230,9 +259,11 @@ export interface GameContent {
   headline: string;
   lists: { name: string; ends: string; items: Item[] }[];
   timers: { name: string; left: string; share: number }[];
-  trials?: { name: string; ends: string; done: number; of: number; unit: string }[];
+  challenges?: Challenge[];
+  /** Whoever is on the cover. */
+  cover?: { name: string; art?: string; card?: string; tone?: string };
   /** `title` names the page where the game's word for it isn't a word for one pull. */
-  pulls?: { title?: string; one: string; many: string; banners: Banner[]; running?: { name: string; ends: string; prizes: { name: string; art?: string; card?: string; pic?: string }[] }[]; saving?: Saving };
+  pulls?: { title?: string; one: string; many: string; banners: Banner[]; wish?: Wishlist; ahead?: Ahead[]; running?: { name: string; ends: string; prizes: { name: string; art?: string; card?: string; pic?: string }[] }[]; saving?: Saving };
   team?: {
     score: number;
     name: string;
@@ -250,6 +281,8 @@ export interface GameContent {
     /** What `pulls` counts. */
     what?: string;
     parts: { name: string; pulls: number }[];
+    /** At least this much still lies around, by the marks on the map. */
+    chests?: { pulls: number; worth: string };
     areas: { id?: string; name: string; share: number; note?: string; pulls?: number; typed?: boolean }[];
     events: { name: string; ends: string; pulls?: number; worth?: string }[];
     read?: string;
@@ -292,6 +325,9 @@ export interface Actions {
   setGoal(id: string, goal: { level: number; gear: number; skills: number } | null): void;
   addNeed(name: string, count: number, days: string): void;
   gotNeed(id: string, count: number): void;
+  setWish(banner: string, copies: number): void;
+  /** Nobody in particular if it is empty. */
+  setCover(person: string): void;
   setSaving(change: { until?: string; extra?: number }): void;
   setIncome(id: string, on: boolean): void;
   useAccount(id: string): void;

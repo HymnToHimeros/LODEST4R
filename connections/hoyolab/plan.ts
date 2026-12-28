@@ -23,6 +23,25 @@ export function weekdays(raw: (string | number)[]): number[] | undefined {
   return d.includes(0) && !d.includes(6) ? d : d.map((n) => (n + 1) % 7);
 }
 
+/** Weekly bosses by the last digits of what they drop, 113001 and up. Everything else there comes from ordinary bosses. */
+const WEEKLY = [[3, 8], [13, 15], [17, 19], [25, 27], [32, 34], [41, 43], [46, 48], [54, 56], [60, 63], [68, 70], [73, 75], [81, 83], [87, 89], [94, 96]];
+
+/**
+ * About how much Resin one of these costs. Averages collected by players at the highest difficulty, from the Genshin Impact Wiki,
+ * read on 28 December 2026. Three of one kind craft into one of the next, which is how the kinds are weighed against each other.
+ */
+export function resinFor(id: number): number | undefined {
+  if (id === 202) return 20 / 60_000;
+  // A ley line gives 122,500 EXP. The three books are worth 1,000, 5,000 and 20,000.
+  if (id >= 104001 && id <= 104003) return ([1000, 5000, 20_000][id - 104001]! * 20) / 122_500;
+  if (id >= 104301 && id <= 104318) return (20 / 10.12) * 3 ** ((id - 104301) % 3);
+  if (id >= 104320 && id < 104400) return (20 / 10.12) * 3 ** ((id - 104320) % 3);
+  if (id > 114000 && id < 115000) return (20 / 16.7) * 3 ** ((id - 114001) % 4);
+  if (id > 113000 && id < 113098) return WEEKLY.some(([a, b]) => id - 113000 >= a! && id - 113000 <= b!) ? 30 / 2.4 : 40 / 2.56;
+  // Gemstones come along with the bosses, and what lies in the open world costs none.
+  return undefined;
+}
+
 export function readCosts(c: Costs, names: Map<number, string>): Need[] {
   const groups = Object.values(c.overall_material_consume ?? {}).flatMap((g) => g ?? []);
   return (c.overall_consume ?? []).map((m) => {
@@ -31,7 +50,7 @@ export function readCosts(c: Costs, names: Map<number, string>): Need[] {
     const from = place?.dungeon_name ?? where.find((g) => g.monster?.monster_name)?.monster?.monster_name;
     const days = place && weekdays(place.drop_day ?? []);
     const who = [...new Set(where.flatMap((g) => [...(g.avatars ?? []), ...(g.weapons ?? [])]).flatMap((x) => names.get(x.id) ?? []))];
-    return { id: String(m.id), name: m.name, amount: m.num, left: c.has_user_info ? Math.max(0, m.lack_num ?? m.num) : m.num, ...(from && { from }), ...(days && { days }), ...(who.length && { who }) };
+    return { id: String(m.id), name: m.name, amount: m.num, left: c.has_user_info ? Math.max(0, m.lack_num ?? m.num) : m.num, ...(from && { from }), ...(days && { days }), ...(resinFor(m.id) && { each: resinFor(m.id) }), ...(who.length && { who }) };
   });
 }
 

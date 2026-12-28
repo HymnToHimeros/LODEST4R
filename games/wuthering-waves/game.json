@@ -159,6 +159,18 @@
       "perDay": 90
     }
   ],
+  "versions": {
+    "days": 42,
+    "half": 21,
+    "stream": 10,
+    "list": [
+      {
+        "name": "4.0",
+        "from": "2026-12-22",
+        "half": "2027-01-12"
+      }
+    ]
+  },
   "pullWords": [
     "Convene",
     "Convenes"
@@ -447,13 +459,13 @@
       "uses": "The names and levels of the Resonators you set goals for. No login.",
       "sentTo": "Nanoka (nanoka.cc), a fan website with the game's own numbers. It only sees which Resonators are looked up, not whose they are.",
       "couldGoWrong": "The website is run by fans, so it can be down or be late after a game update.",
-      "gives": "The materials your goals on the Planner page still need, in full, because your bag can't be read. Experience items are not counted.",
+      "gives": "The materials your goals on the Planner page still need, in full, because your bag can't be read. Experience items, the Shell Credits for levels and the small bonuses beside the skills are not counted.",
       "instead": "Type the materials you need into the Planner by hand."
     },
     {
       "id": "wuthering-echoes",
       "name": "List of Echoes",
-      "short": "Every Echo there is and where it lives, so you only tick off what you have. No login.",
+      "short": "Every Echo there is, with its cost and sets, so you only tick off what you have. No login.",
       "pages": [
         "album"
       ],
@@ -461,7 +473,7 @@
       "uses": "Nothing of yours. No login.",
       "sentTo": "Nanoka (nanoka.cc), a fan website with the game's own numbers. It only sees that its list is fetched.",
       "couldGoWrong": "The website is run by fans, so it can be down or be late after a game update.",
-      "gives": "Every Echo there is, with its cost and place. What you have, you tick off yourself.",
+      "gives": "Every Echo there is, with its cost and the sets it belongs to. What you have, you tick off yourself.",
       "instead": "Type in the Echoes you are missing."
     },
     {

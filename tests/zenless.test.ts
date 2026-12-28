@@ -85,7 +85,7 @@ async function setup(answers: Record<string, unknown> = {}) {
   const host: Host = {
     load: async () => ({ text, previous: null }), save: async (t) => { text = t; return true; }, onOtherSave: () => {}, setTitles: async () => {}, setHotkeys: async () => {},
     openLogin: async () => {}, lookLogin: async () => "new", closeLogin: async () => {}, forgetLogin: async () => {}, forgetBrowser: async () => {},
-    startHelper: async () => {}, stopHelper: async () => {}, setLink: async () => {}, lookHelper: async () => ({ state: "off", text: "", data: null }),
+    startHelper: async () => {}, stopHelper: async () => {}, remind: async () => {}, setLink: async () => {}, lookHelper: async () => ({ state: "off", text: "", data: null }),
     kept: async () => "",
     askOpen: async (_hosts, a) => { asked.push(a); return JSON.stringify(open[Object.keys(open).find((n) => a.url.endsWith(n))!]); },
     ask: (_key, a) => answer(a),
@@ -168,7 +168,7 @@ describe("HoYoLAB for Zenless", () => {
     expect(c.roster!.people[0]!.pieces).toMatchObject([{ slot: "Slot 1", main: "HP 1,870", subs: ["CRIT Rate 4.8%"] }, { slot: "Slot 2" }]);
     expect(c.backlog).toMatchObject({ pulls: 2, events: [{ name: "Fair", worth: "320 Polychromes" }] });
     expect(c.backlog!.areas).toMatchObject([{ name: "Big Street", share: 0.45 }, { name: "Old Hollow", share: 1 }]);
-    expect(c.trials).toMatchObject([{ name: "Lost Void", done: 3000, of: 8000 }, { name: "Shiyu Defense", done: 90_000 }, { name: "Deadly Assault", done: 7, of: 9 }]);
+    expect(c.challenges).toMatchObject([{ name: "Shiyu Defense", done: 90_000 }, { name: "Deadly Assault", done: 7, of: 9 }, { name: "Lost Void", done: 3000, of: 8000 }]);
     expect(c.pulls!.running).toMatchObject([{ name: "Exclusive", prizes: [{ name: "New Agent" }] }]);
   });
   it("still brings the Agents when a smaller part is missing, but says when the login died", async () => {
@@ -274,13 +274,13 @@ describe("Zenless without a login", () => {
 describe("Zenless pictures", () => {
   const pics = find({
     agents: { 1901: { en: "New Agent - Two", icon: "IconRole71", rank: 4, element: 202, type: 3 } }, engines: { 14001: { en: "Long Engine", icon: "Weapon_S_1" } },
-    sets: { 31000: { en: { name: "Fine Set" }, icon: "UI/Some/Where/SuitFine.png" } }, items: { 10: { name: "Denny", icon: "Assets/Some/IconCoin.png" }, 11: { name: "Broken", icon: "https://elsewhere.example/a?b" } },
+    sets: { 31000: { en: { name: "Fine Set" }, icon: "UI/Some/Where/SuitFine.png" }, 32700: { en: { name: "Fine & Good" }, icon: "UI/Some/Where/SuitFine&Good.png" } }, items: { 10: { name: "Denny", icon: "Assets/Some/IconCoin.png" }, 11: { name: "Broken", icon: "https://elsewhere.example/a?b" } },
   });
   it("finds Agents by number or name, and everything else by name", () => {
     const look = { art: "https://static.nanoka.cc/assets/zzz/IconRole71.webp", face: "https://static.nanoka.cc/assets/zzz/IconRoleCircle71.webp", rarity: 5, element: "Ice", kind: "Anomaly" };
     for (const [name, number] of [["?", "1901"], ["?", "name-1901"], ["NewAgentTwo", "typed-x"]]) expect(pics.person(name!, number)).toMatchObject(look);
     expect(pics.person("Nobody")).toBeUndefined();
-    expect([pics.gear("LongEngine"), pics.piece("fine set"), pics.thing("Denny"), pics.thing("Broken")]).toEqual(["Weapon_S_1", "SuitFine", "IconCoin", undefined].map((f) => f && `https://static.nanoka.cc/assets/zzz/${f}.webp`));
+    expect([pics.gear("LongEngine"), pics.piece("fine set"), pics.piece("Fine & Good"), pics.thing("Denny"), pics.thing("Broken")]).toEqual(["Weapon_S_1", "SuitFine", "SuitFine%26Good", "IconCoin", undefined].map((f) => f && `https://static.nanoka.cc/assets/zzz/${f}.webp`));
   });
   it("reads only the live version", async () => {
     const urls: string[] = [];

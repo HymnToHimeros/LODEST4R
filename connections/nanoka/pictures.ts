@@ -7,7 +7,7 @@ import { ELEMENTS, SPECIALTIES } from "../names/zenless";
 const DATA = "https://static.nanoka.cc";
 const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 /** The lists write "IconRole01" or a long path ending in "IconCoin.png". */
-const file = (s?: string) => { const m = s?.match(/(?:^|\/)([\w-]+)(?:\.png)?$/); return m ? `${DATA}/assets/zzz/${m[1]}.webp` : undefined; };
+const file = (s?: string) => { const m = s?.match(/(?:^|\/)([\w&' -]+)(?:\.png)?$/); return m ? `${DATA}/assets/zzz/${encodeURIComponent(m[1]!)}.webp` : undefined; };
 
 interface Lists {
   agents: Record<string, { en?: string; icon?: string; rank?: number; element?: number; type?: number }>;

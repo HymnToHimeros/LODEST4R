@@ -8,11 +8,11 @@ The menu belongs to one game at a time. A row of game marks on top switches betw
 
 | Page | What is on it | Shows when |
 | --- | --- | --- |
-| Today | Stamina, what to do today and this week, what to farm, events ending soon, challenges, timers, other accounts | always |
+| Today | A character on the cover, stamina, what to do today and this week, challenges, what to farm, events ending soon, other accounts | always |
 | Characters | A picture for each, sorted by rarity. Tapping one opens its own page with gear, skills, pieces and goal | the game file has `collection` |
 | Team | The team builder | it has something to show |
-| Wishes (the game's own word) | Tabs: Counter, History, Saving, Coming up (leaks) | the game has a pull counter |
-| Planner | Goals, what they still need, what is open today | the game file has `collection` |
+| Wishes (the game's own word) | Tabs: Counter, History (luck, months, every prize), Saving (what you want and the chance of it), Coming up (next versions, then leaks) | the game has a pull counter |
+| Planner | Goals, how many days of stamina they take, what they still need, what is open today | the game file has `collection` |
 | Explore | Tabs: Map (if the game has one) and Areas | the game file has `collection`, unless its `areas` is false |
 | Bag (the game's own word) | Tabs: gear pieces, weapons, materials | the game file has `collection` |
 | Echoes, or another collection (the game's own word) | What is found, what is missing and where, what is left this week | the content has `album` |
@@ -21,7 +21,7 @@ The menu belongs to one game at a time. A row of game marks on top switches betw
 | Trials | Only the stages not cleared yet | the content has `records` |
 | City | What the second stamina buys, property income, popularity | the content has `town` |
 | Connections | Every way this account can fill itself, each with a switch | the game file has `connections` |
-| Settings | Tabs: Look, Over the game, Games, Other apps, Backup | always |
+| Settings | Tabs: Look, Over the game, Reminders, Games, Other apps, Backup | always |
 
 ## Rules for a page
 
@@ -34,6 +34,7 @@ The menu belongs to one game at a time. A row of game marks on top switches betw
 ## What a game has to bring
 
 - **In `game.json`:** the words and limits of the game (`collection`, with `rarities`, `maxSkill` and `pieceLevels` where they differ from Genshin's, and `areas: false` if nobody can say how far an area is explored), and for each connection `short` (one line for lists) and `pages` (which of `today`, `people`, `pulls`, `planner`, `explore`, `bag` it can fill). The first connection naming a page is the one offered there.
+- **Optional, in `game.json`:** `versions` for the calendar, `collection.leads` for guessing wanted stats, `collection.finds` for what chests hold, and a checklist item with the same id as its reset for a challenge. Whatever is missing simply isn't shown.
 - **Pictures:** `connections/<name>/pictures.ts`, with a default export of the `PictureSource` in `app/core/pictures.ts`. It loads public lists and answers four questions: a person by name or id, a weapon by name, a gear piece by set and slot, a material by name. See `connections/enka/pictures.ts`. A person may also have `card`, an upright picture for the gallery, and `named`, skill pictures by the skill's name (`connections/star-rail/pictures.ts`). The shell cuts each picture to size and keeps the small copy on the person's computer.
 - **Standing artwork:** if a game's artwork shows people from head to foot, its skin says `standing: true`, and the pages zoom in on the face.
 - **Signs:** a skin may have `Sign`, small drawings for elements or paths, used as filters.

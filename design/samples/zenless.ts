@@ -10,7 +10,7 @@ export const content: GameContent = {
     { name: "This week", ends: "ends in 8h 17m", items: [{ id: "t5", name: "Notorious Hunt", times: 3, done: 1 }, { id: "t6", name: "Hollow Zero bounty", done: 1 }, { id: "t7", name: "New Eridu City Fund tasks" }] },
   ],
   timers: [{ name: "Video store sales", left: "8h 17m", share: 0.65 }, { name: "Bangboo errand", left: "2h 30m", share: 0.87 }],
-  trials: [{ name: "Shiyu Defense", ends: "11 days", done: 6, of: 7, unit: "S ranks" }, { name: "Deadly Assault", ends: "4 days", done: 7, of: 9, unit: "stars" }, { name: "Hollow Zero", ends: "8 hours", done: 8, of: 12, unit: "stages" }],
+  challenges: [{ name: "Shiyu Defense", left: "11 days", done: 6, of: 7, unit: "S ranks" }, { name: "Deadly Assault", left: "4 days", done: 7, of: 9, unit: "stars" }, { name: "Hollow Zero", left: "8 hours", done: 8, of: 12, unit: "stages" }],
   pulls: {
     one: "Search", many: "Searches",
     banners: [

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "genshin",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "name": "Genshin Impact",
   "shortName": "Genshin",
   "badge": "GI",
@@ -136,6 +136,11 @@
       "cooldownHours": 20
     },
     {
+      "id": "realm",
+      "name": "Collect the Realm Currency before it's full",
+      "cooldownHours": 80
+    },
+    {
       "id": "transformer",
       "name": "Parametric Transformer",
       "cooldownHours": 166
@@ -167,6 +172,24 @@
       "perDay": 90
     }
   ],
+  "versions": {
+    "days": 42,
+    "half": 21,
+    "stream": 12,
+    "list": [
+      {
+        "name": "7.3",
+        "from": "2026-12-16",
+        "half": "2027-01-05"
+      },
+      {
+        "name": "7.4"
+      },
+      {
+        "name": "7.5"
+      }
+    ]
+  },
   "pullWords": [
     "wish",
     "wishes"
@@ -320,14 +343,63 @@
     "firstStats": [
       "CRIT Rate%",
       "CRIT DMG%"
-    ]
+    ],
+    "leads": [
+      {
+        "has": "CRIT",
+        "wants": [
+          "CRIT Rate%",
+          "CRIT DMG%"
+        ]
+      },
+      {
+        "has": "Healing",
+        "wants": [
+          "HP%",
+          "Energy Recharge%"
+        ]
+      },
+      {
+        "has": "DMG",
+        "wants": [
+          "CRIT Rate%",
+          "CRIT DMG%"
+        ]
+      },
+      {
+        "has": "Elemental Mastery",
+        "wants": [
+          "Elemental Mastery",
+          "Energy Recharge%"
+        ]
+      },
+      {
+        "has": "HP%",
+        "wants": [
+          "HP%"
+        ]
+      },
+      {
+        "has": "DEF%",
+        "wants": [
+          "DEF%"
+        ]
+      }
+    ],
+    "finds": {
+      "Exquisite Chest": 2,
+      "Precious Chest": 5,
+      "Luxurious Chest": 10
+    }
   },
   "connections": [
     {
       "id": "hoyolab-notes",
       "name": "Live Resin",
       "short": "Resin that is right with the game closed, updated every 10 minutes. Ticks off commissions and weekly bosses too.",
-      "pages": ["today"],
+      "pages": [
+        "today"
+      ],
       "risk": "medium",
       "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password.",
       "sentTo": "Only HoYoLAB and HoYoverse's own servers (hoyolab.com and mihoyo.com).",
@@ -350,7 +422,10 @@
       "id": "hoyolab-account",
       "name": "Characters, exploration and events",
       "short": "Characters with their gear, exploration, events and challenges, updated every hour.",
-      "pages": ["people", "explore"],
+      "pages": [
+        "people",
+        "explore"
+      ],
       "risk": "medium",
       "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password. The same sign-in as Live Resin.",
       "sentTo": "Only HoYoLAB and HoYoverse's own servers (hoyolab.com and mihoyo.com).",
@@ -362,7 +437,9 @@
       "id": "hoyolab-plan",
       "name": "What to farm",
       "short": "What your goals still need, counted against your bag, and what is open today.",
-      "pages": ["planner"],
+      "pages": [
+        "planner"
+      ],
       "risk": "medium",
       "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password. The same sign-in as Live Resin.",
       "sentTo": "Only HoYoLAB and HoYoverse's own servers (hoyolab.com and mihoyo.com).",
@@ -374,7 +451,9 @@
       "id": "hoyolab-wishes",
       "name": "Wish history",
       "short": "Every wish of about the last year. Sets your counters and guarantee, and keeps the wishes from then on.",
-      "pages": ["pulls"],
+      "pages": [
+        "pulls"
+      ],
       "risk": "high",
       "uses": "The same HoYoLAB sign-in, but with one more cookie, your account cookie. HoYoverse needs it to hand out a key to your wish history that works for about a day. LODEST4R never sees your password.",
       "sentTo": "Only HoYoverse's own servers (hoyoverse.com and mihoyo.com).",
@@ -397,7 +476,9 @@
       "id": "good-file",
       "name": "File from another tool",
       "short": "Characters, artifacts, weapons and materials from a file that Genshin Optimizer or a scanner wrote.",
-      "pages": ["bag"],
+      "pages": [
+        "bag"
+      ],
       "risk": "low",
       "uses": "A file you pick, in the format called GOOD. Genshin Optimizer and most scanners can write one.",
       "sentTo": "Nowhere. It is read on this computer.",

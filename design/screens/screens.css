@@ -424,3 +424,110 @@ ol.last li { grid-template-columns: minmax(0, 1.4fr) minmax(40px, 1fr) 44px; }
   .switcher { display: contents; }
 }
 @media (prefers-reduced-motion: reduce) { :is(.app, .over-stage) :is(*, *::before, *::after) { transition: none !important; animation: none !important; } }
+
+/* Whoever is on the cover */
+.lead-scene > .art { position: absolute; inset: 0 0 0 max(30%, 100% - 1050px); z-index: -2; mask: linear-gradient(90deg, transparent, #000 42%), linear-gradient(#000 62%, transparent); mask-composite: intersect; }
+.lead-scene > .art img { object-position: 50% 22%; }
+.lead-scene > .standing { left: auto; width: min(560px, 62%); }
+.lead-scene > .standing img { object-position: 50% 4%; }
+.poster > .art { position: absolute; inset: 0 0 24%; z-index: -2; mask: linear-gradient(#000 70%, transparent); }
+.poster > .art img { transform: scale(1.12); object-position: 50% 30%; transition: opacity .5s, transform 1.2s cubic-bezier(.2, .7, .2, 1); }
+.poster > .standing img { transform: none; object-position: 50% 4%; }
+@media (hover: hover) { .poster:hover > .art img { transform: scale(1.16); } .poster:hover > .standing img { transform: scale(1.04); } }
+.app .cover button.link { margin-top: 14px; }
+
+/* Challenges */
+.challenges { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 34px 44px; }
+.panel-head + .challenges { margin-top: 18px; }
+.app .challenges .big { font-size: calc(50px * var(--display-size)); }
+.app .challenges .big.long { font-size: calc(34px * var(--display-size)); line-height: 1.54; }
+.app .challenges h3 { font: 550 16px/1.3 "Hanken Grotesk", sans-serif; color: var(--ink); letter-spacing: 0; }
+.challenges small { display: block; }
+.challenges .whole { opacity: .62; }
+
+/* Luck, odds and effort: the one framed thing on their page */
+.app :is(.panel.luck, .panel.odds, .effort) { padding: 34px 32px 28px; border: 1px solid var(--hair); border-radius: var(--r); background: radial-gradient(80% 130% at 90% 0, color-mix(in srgb, var(--glow) 80%, var(--raise)), var(--raise) 80%); }
+.app :is(.luck, .odds, .effort) .huge { font-size: calc(92px * var(--display-size)); line-height: .85; }
+:is(.luck, .odds, .effort) .huge span { max-width: 24ch; }
+.app .pairs.four { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin: 34px 0 20px; gap: 24px 30px; }
+.app .pairs.three { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 28px; }
+.odds .then { margin-top: 18px; color: var(--soft); } .odds .then strong { color: var(--ink); }
+.app .effort { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 20px 44px; margin-bottom: 44px; padding: 28px 32px; }
+.effort > p:last-child { color: var(--soft); } .effort strong { color: var(--ink); }
+
+/* The curve of chance */
+.curve { margin: 34px 0 0; }
+.curve > div { position: relative; height: 220px; touch-action: pan-y; }
+.curve svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.curve > div > svg path { fill: none; vector-effect: non-scaling-stroke; }
+.curve > div > svg .grid { stroke: var(--hair); stroke-width: 1; }
+.curve > div > svg .edge { stroke: var(--metal); stroke-width: 2; stroke-linejoin: round; }
+.curve > div > svg .under { fill: color-mix(in srgb, var(--metal) 10%, transparent); }
+.curve :is(.pin, .dot) { position: absolute; transform: translate(-50%, -50%); }
+.curve .pin { width: 26px; height: 26px; color: var(--ink); filter: drop-shadow(0 0 3px var(--raise)) drop-shadow(0 0 3px var(--raise)); }
+.curve .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--metal); box-shadow: 0 0 0 3px var(--raise); }
+.curve .tip { position: absolute; top: 0; bottom: 0; padding: 0 10px; border-inline-start: 1px solid var(--hair-2); color: var(--soft); font-size: 14px; white-space: nowrap; pointer-events: none; }
+.curve .tip b { color: var(--ink); }
+.curve figcaption { display: flex; justify-content: space-between; margin-top: 10px; color: var(--soft); font-size: 13px; }
+
+/* Pulls by month */
+.months { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0 10px; margin-top: 14px !important; }
+.months li { display: grid; grid-template-rows: 22px 120px auto; justify-items: center; align-items: end; }
+.months i { width: min(22px, 60%); min-height: 1px; border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--metal) 72%, transparent); }
+.months li:is(:hover, :focus-visible) i { background: var(--metal); }
+.app .months b { grid-row: 1; font-weight: 400; font-size: 13px; color: var(--soft); opacity: 0; transition: opacity .2s; }
+.app .months :is(.top, li:hover b, li:focus-visible b) { opacity: 1; }
+.app .months li:is(:hover, :focus-visible) b { opacity: 1; color: var(--ink); }
+.months small { grid-row: 3; width: 100%; padding-top: 8px; border-top: 1px solid var(--hair); text-align: center; }
+.last.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 50px; }
+.last.two li:nth-child(2) { border-top: 0; }
+
+.wallet { align-items: flex-end; }
+.app .huge.small span { max-width: 24ch; }
+
+/* What the savings are for */
+.wants li { display: flex; align-items: center; gap: 14px; padding: 12px 0; }
+.wants li + li { border-top: 1px solid var(--hair); }
+.wants span { flex: 1; } .wants small { display: block; }
+.app .wants b { width: 1.2em; font: 500 28px/1 var(--display); font-variant-numeric: lining-nums; text-align: center; }
+.app .income .toggle { justify-content: space-between; }
+
+/* The next versions */
+.ahead-list li { display: grid; grid-template-columns: 22px 170px minmax(0, 1fr) auto; align-items: center; gap: 4px 20px; padding: 13px 0; border-top: 1px solid var(--hair); }
+.ahead-list li:first-child { border-top: 0; }
+.ahead-list .pin { width: 12px; height: 12px; margin-left: 5px; opacity: .6; } .ahead-list .main .pin { width: 22px; height: 22px; margin: 0; opacity: 1; }
+.ahead-list small { display: block; }
+.app .ahead-list .main > p:not(.have) { font: 500 23px/1.2 var(--display); font-variant-numeric: lining-nums; }
+.app .ahead-list p .certain { font: 400 13px/1.4 "Hanken Grotesk", sans-serif; }
+.ahead-list .have { text-align: end; color: var(--soft); } .app .ahead-list .have strong { color: var(--ink); font: 500 25px/1 var(--display); font-variant-numeric: lining-nums; }
+
+/* One character, continued */
+.app .cover nav.back { right: calc(clamp(20px, 5cqw, 60px) + var(--side, 0px)); display: flex; justify-content: space-between; gap: 10px; background: none; }
+.cover nav.back span { display: flex; gap: 8px; }
+.app .cover nav.back button { min-height: 38px; padding-block: 7px; background: color-mix(in srgb, var(--bg) 60%, transparent); }
+.swaps { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 0 50px; }
+.swaps li { display: flex; align-items: center; gap: 18px; padding: 13px 0; border-top: 1px solid var(--hair); }
+.swaps p { flex: 1; } .swaps small { display: block; }
+.app .swaps .climb { flex: none; display: flex; align-items: baseline; gap: 14px; color: var(--soft); }
+.app .swaps .climb b { font: 500 27px/1 var(--display); color: var(--metal); font-variant-numeric: lining-nums; }
+.app .score small { margin-top: 5px; font: 400 12px/1.2 "Hanken Grotesk", sans-serif; }
+
+/* Settings */
+.app .rows li > select:not([multiple], [size]) { width: auto; min-width: 180px; }
+
+/* Notes keep their width but start where everything else starts */
+.game-page > .note { max-width: 1200px; }
+
+@container app (max-width: 700px) {
+  .last.two, .app .effort { grid-template-columns: minmax(0, 1fr); }
+  .last.two li:nth-child(2) { border-top: 1px solid var(--hair); }
+  .app .pairs.three { grid-template-columns: 1fr; }
+  .app .pairs.three > div { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+  .pairs.three dd { order: 0 !important; margin-left: auto !important; } .pairs.three small { flex-basis: 100%; }
+  .app :is(.panel.luck, .panel.odds, .effort) { padding: 24px 20px; }
+  .app :is(.luck, .odds, .effort) .huge { font-size: 68px; }
+  .months { gap: 0 3px; } .months small { font-size: 11px !important; }
+  .ahead-list li { grid-template-columns: 22px minmax(0, 1fr) auto; } .ahead-list time { grid-column: 2; } .ahead-list li > p:not(.have) { grid-column: 2; } .ahead-list .have { grid-area: 1 / 3 / 3; }
+  .cover nav.back span { display: none; }
+  .lead-scene > .art { inset: 0; opacity: .5; }
+}

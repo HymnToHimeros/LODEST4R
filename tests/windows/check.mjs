@@ -99,6 +99,14 @@ try {
   check("the overlay shows on the desktop when asked", windows().find((w) => w.title === "LODEST4R overlay")?.visible);
   await main.click("#desktop-on");
 
+  await main.click(".tabs button:has-text('Reminders')");
+  await main.click("#remind-on");
+  await main.click("text=Show me one");
+  await wait(1500);
+  shot("7b-reminder");
+  check("a reminder can be shown", (await main.locator(".notice").count()) === 0);
+  await main.click("#remind-on");
+
   await main.click(".app > nav button:has-text('Connections')");
   await main.click("#wire-hoyolab-notes");
   await main.click("text=I understand, turn it on");

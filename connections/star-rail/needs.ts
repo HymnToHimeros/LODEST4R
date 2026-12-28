@@ -30,6 +30,17 @@ export function costOf(goal: Goal, who: Owned | undefined, c: CharacterFile, con
   return out;
 }
 
+/**
+ * About how much Trailblaze Power one of these costs at the highest difficulty, from the Honkai: Star Rail Wiki, read on 28 December 2026:
+ * 24,000 Credits or 45,000 EXP for 10 Power, and 5 or 6 pieces from a Stagnant Shadow for 30.
+ * Nobody publishes how often trace materials drop, so they have no number.
+ */
+export function powerFor(id: number): number | undefined {
+  if (id === 2) return 10 / 24_000;
+  if (id === 213) return (10 * 20_000) / 45_000;
+  return id > 110_400 && id < 110_500 ? 30 / 5.5 : undefined;
+}
+
 /** Adds everything up, and takes off what is in the bag. */
 export function sumUp(parts: { who: string; costs: Cost[] }[], names: Record<string, { item_name: string }>, bag?: Bag): Need[] {
   const all = new Map<number, { amount: number; who: Set<string> }>();
@@ -43,7 +54,8 @@ export function sumUp(parts: { who: string; costs: Cost[] }[], names: Record<str
   const things = bag && Object.keys(bag.things).length ? bag.things : {};
   return [...all].map(([id, { amount, who }]) => {
     const name = names[id]?.item_name ?? `Item ${id}`;
-    return { id: String(id), name, amount, left: Math.max(0, amount - (things[name] ?? 0)), who: [...who] };
+    const each = powerFor(id);
+    return { id: String(id), name, amount, left: Math.max(0, amount - (things[name] ?? 0)), ...(each && { each }), who: [...who] };
   });
 }
 

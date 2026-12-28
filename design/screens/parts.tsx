@@ -1,5 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
+import { Picture } from "./Picture";
 import type { Game, Item } from "./types";
 
 const kept = new Map<string, unknown>();
@@ -124,6 +125,12 @@ export function Toggle({ id, label, on, change }: { id: string; label: string; o
 /** Several things to switch on side by side. */
 export function Chips({ label, items, change }: { label: string; items: { id: string; name: string; on: boolean }[]; change: (id: string, on: boolean) => void }) {
   return <div class="chips many" role="group" aria-label={label}>{items.map((i) => <button key={i.id} type="button" aria-pressed={i.on} onClick={() => change(i.id, !i.on)}>{i.name}</button>)}</div>;
+}
+
+/** Whoever is on the cover, standing in the scene on the right. */
+export function Cover({ game }: { game: Game }) {
+  const { cover: c } = game.content;
+  return c?.art ? <Picture of={c.art} {...(game.skin.standing ? { width: 466, height: 740, class: "art standing" } : { width: 1000, height: 500, class: "art" })} /> : null;
 }
 
 export function Scene({ game }: { game: Game }) {

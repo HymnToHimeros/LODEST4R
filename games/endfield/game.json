@@ -122,6 +122,17 @@
       "perDay": 200
     }
   ],
+  "versions": {
+    "days": 42,
+    "half": 21,
+    "stream": 11,
+    "list": [
+      {
+        "name": "1.7",
+        "from": "2026-11-25"
+      }
+    ]
+  },
   "pullWords": [
     "pull",
     "pulls"

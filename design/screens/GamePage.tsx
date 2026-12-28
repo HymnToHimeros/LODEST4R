@@ -33,5 +33,5 @@ export function pagesOf(c: GameContent): { id: string; name: string }[] {
 /** One page of a game. `offer` is shown on top, `map` is a page that lives elsewhere. */
 export function GamePage({ game, page, go, map, offer }: { game: Game; page: string; go: (page: string) => void; map?: () => ComponentChildren; offer?: ComponentChildren }) {
   const Page = PAGES[page as PageId] ?? Today;
-  return <div class={`game-page skin-${game.skin.id}`}><Page game={game} go={go} map={map} offer={offer} /></div>;
+  return <div class={`game-page skin-${game.skin.id}`}><Page game={game} go={go} map={map} offer={offer} />{game.content.notice && <p class="note owner">{game.content.notice}</p>}</div>;
 }

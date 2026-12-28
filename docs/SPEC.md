@@ -72,6 +72,20 @@ Reuse the HoYoLAB connection. Own rules, team logic and gear logic.
 
 Zenless (built 28 December 2026, not tried with a real account): facts, sources and decisions are in `games/zenless/README.md`.
 
+### Step 4b: more from the same data (built 28 December 2026)
+Himeros asked for more features in the games that exist, and for missing data to be worked out by ourselves. What is worked out always says *estimated* or *rule of thumb*. None of it has met a real account yet.
+
+- **Luck** (`app/core/luck.ts`): average pulls against the usual, how many players would have needed more, won and lost chances, pulls by month. The first prize on record is left out, because its count may have begun earlier, and so are guaranteed ones when counting won chances.
+- **What the savings are for:** any number of copies from every banner paid with the same money as the first. The chance of getting all of it is exact arithmetic on the chances in the game file, which are themselves estimated.
+- **Coming versions** (`app/core/versions.ts`, `versions` in the game file): announced days, then the usual rhythm. Versions nobody has announced get no name. Leaks stay a job for the server.
+- **Judging pieces** (`app/core/gear.ts`): without a choice of your own, the wanted stats are guessed from the main stats worn (`collection.leads`). Nobody's skills are read, so this is not the team logic. It gives what a piece will probably reach, better free pieces for a character, what is worth levelling and what suits nobody.
+- **What farming costs:** a connection may give a need `each`, the average stamina for one. Sources are in the README of each game. A need without it is said not to be counted.
+- **Chests** (`collection.finds`): only areas marked on the map, and only the least each kind gives.
+- **Challenges:** a checklist item with the same id as its reset is a challenge. It has one place on Today, and an end read from the account beats the counted one.
+- **Things that take a while** (`Reading.back`): expeditions, the transformer and the realm come back when HoYoLAB says so. A tick made by hand is never changed.
+- **Reminders** (`app/core/reminders.ts`, `app/shell/src/remind.rs`): off until switched on. Ordinary Windows messages, one for each game at a time, and each thing once for as long as it is true.
+- **Cover:** a character of your choice stands on Today and on All games. Without a choice it is the one raised the most.
+
 ### Step 5: Wuthering Waves, Endfield, Silver Palace
 Order among the three not decided. **Suggested by Claude, not chosen by Himeros:** Endfield, then Wuthering Waves, then Silver Palace, because Endfield connects best and Silver Palace is newest. Each needs its own connections.
 

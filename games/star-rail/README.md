@@ -18,6 +18,9 @@ The numbers and names the app needs, as plain data. No code and no images. Looke
 | Fate collaboration warps | Counters of their own | In the game's rules |
 | Highest single roll of each extra stat | | Exact, from the game's own files |
 | Express Supply Pass | 90 Stellar Jade a day | Its store page and guides agree |
+| Version 4.8 from 23 December 2026 | | Announced. The second half (21 days in), version 5.0 (after 42 days) and the previews (about 12 days before) are a **rule of thumb** |
+| Power for one material | Rule of thumb | Honkai: Star Rail Wiki, 28 December 2026. For 10 Power: 24,000 Credits or 45,000 EXP. For 30: 5 or 6 pieces from a Stagnant Shadow. **Nobody publishes** how often trace materials drop, so they aren't counted, and neither is Echo of War |
+| Extra stats guessed from the main stats worn | Rule of thumb | Our own list, `leads` |
 | Assignments | Rewards stop growing after 30 hours | From the game's own files |
 | Passes in the Embers Exchange come back on the 1st | | Monthly is exact. The day is **not confirmed** |
 | HoYoLAB check-in at midnight UTC+8 | | **Not confirmed** |

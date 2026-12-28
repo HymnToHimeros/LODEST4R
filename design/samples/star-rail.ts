@@ -10,7 +10,7 @@ export const content: GameContent = {
     { name: "This week", ends: "ends in 8h 17m", items: [{ id: "t5", name: "Echo of War", times: 3, done: 2 }, { id: "t6", name: "Universe points", done: 1 }, { id: "t7", name: "Nameless Honor missions" }] },
   ],
   timers: [{ name: "Assignments", left: "6h 5m", share: 0.7 }, { name: "Next Reserve point", left: "after Power is full", share: 0 }],
-  trials: [{ name: "Memory of Chaos", ends: "15 days", done: 34, of: 36, unit: "stars" }, { name: "Pure Fiction", ends: "29 days", done: 12, of: 12, unit: "stars" }, { name: "Apocalyptic Shadow", ends: "1 day", done: 9, of: 12, unit: "stars" }],
+  challenges: [{ name: "Memory of Chaos", left: "15 days", done: 34, of: 36, unit: "stars" }, { name: "Pure Fiction", left: "29 days", done: 12, of: 12, unit: "stars" }, { name: "Apocalyptic Shadow", left: "1 day", done: 9, of: 12, unit: "stars" }],
   pulls: {
     one: "Warp", many: "Warps",
     banners: [

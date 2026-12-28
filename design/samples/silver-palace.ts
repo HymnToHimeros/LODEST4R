@@ -17,7 +17,7 @@ export const content: GameContent = {
     { name: "This week", ends: "ends in 6 days", items: [{ id: "s5", name: "Case Review", times: 3, done: 1 }, { id: "s6", name: "Weekly Records" }] },
   ],
   timers: [],
-  trials: [{ name: "Hilbert's Hotel", ends: "6 days", done: 1800, of: 3000, unit: "Merits" }, { name: "Thought Experiment", ends: "", done: 7, of: 10, unit: "stages, stays for good" }, { name: "Brainstorm", ends: "13 days", done: 2, of: 4, unit: "stages" }],
+  challenges: [{ name: "Hilbert's Hotel", left: "6 days", done: 1800, of: 3000, unit: "Merits" }, { name: "Thought Experiment", left: "", done: 7, of: 10, unit: "stages, stays for good" }, { name: "Brainstorm", left: "13 days", done: 2, of: 4, unit: "stages" }],
   pulls: {
     one: "Revelation", many: "Revelations",
     banners: [

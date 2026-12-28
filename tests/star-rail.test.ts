@@ -170,7 +170,7 @@ async function setup() {
   const host: Host = {
     load: async () => ({ text, previous: null }), save: async (t) => { text = t; return true; },
     onOtherSave: () => {}, setTitles: async () => {}, setHotkeys: async () => {}, openLogin: async () => {}, lookLogin: async () => "new", closeLogin: async () => {}, forgetLogin: async () => {}, forgetBrowser: async () => {},
-    startHelper: async () => {}, stopHelper: async () => {}, setLink: async () => {}, lookHelper: async () => ({ state: "off", text: "", data: null }),
+    startHelper: async () => {}, stopHelper: async () => {}, remind: async () => {}, setLink: async () => {}, lookHelper: async () => ({ state: "off", text: "", data: null }),
     kept: async () => "",
     askOpen: async (hosts, a) => {
       const u = new URL(a.url);
@@ -289,7 +289,7 @@ describe("Star Rail's connections", () => {
     await t.on("star-rail-needs");
     // Level 60 to 80: the steps at 60 and 70. Basic ATK 2 to 6, Skill 6 to 8, Memosprite Skill 5 to 6.
     expect(t.data().about.needs).toEqual([
-      { id: "2", name: "Credit", amount: 11_000, left: 11_000, who: ["New Star"] },
+      { id: "2", name: "Credit", amount: 11_000, left: 11_000, each: 1 / 2400, who: ["New Star"] },
       { id: "900", name: "Leaf", amount: 4 + 20 + 100, left: 109, who: ["New Star"] },
       { id: "901", name: "Bead", amount: 11, left: 11, who: ["New Star"] },
     ]);

@@ -23,7 +23,7 @@ export const content: GameContent = {
     { name: "This week", ends: "ends in 6 days", items: [{ id: "w4", name: "Weekly Challenges", times: 3, done: 1 }, { id: "w5", name: "Boosted Echo drops", times: 15, done: 9 }, { id: "w6", name: "Weekly activity", done: 1 }] },
   ],
   timers: [],
-  trials: [{ name: "Tower of Adversity", ends: "16 days", done: 27, of: 30, unit: "crests" }, { name: "Whimpering Wastes", ends: "9 days", done: 8, of: 12, unit: "stages" }, { name: "Endstate Matrix", ends: "23 days", done: 1, of: 2, unit: "goals" }],
+  challenges: [{ name: "Tower of Adversity", left: "16 days", done: 27, of: 30, unit: "crests" }, { name: "Whimpering Wastes", left: "9 days", done: 8, of: 12, unit: "stages" }, { name: "Endstate Matrix", left: "23 days", done: 1, of: 2, unit: "goals" }],
   pulls: {
     one: "Convene", many: "Convenes",
     banners: [
@@ -61,7 +61,7 @@ export const content: GameContent = {
     ],
   },
   bag: {
-    name: "Bag", pieces: "Echoes", gear: "Weapon", stats, slots: ["Cost 4", "Cost 3", "Cost 1"],
+    name: "Bag", pieces: "Echoes", gear: "Weapon", stats, slots: ["Cost 4", "Cost 3", "Cost 1"], sets: [...new Set(worn.map((w) => w.name))],
     items: worn.map((w, i) => ({ ...w, set: w.name, who: i < 3 ? "Resonator A" : undefined, stars: 5 })),
     weapons: [], things: [],
   },

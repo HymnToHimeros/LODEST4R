@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "star-rail",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": "Honkai: Star Rail",
   "shortName": "Star Rail",
   "badge": "SR",
@@ -198,6 +198,23 @@
       "perDay": 90
     }
   ],
+  "versions": {
+    "days": 42,
+    "half": 21,
+    "stream": 12,
+    "list": [
+      {
+        "name": "4.8",
+        "from": "2026-12-23"
+      },
+      {
+        "name": "5.0"
+      },
+      {
+        "name": "5.1"
+      }
+    ]
+  },
   "pullWords": [
     "warp",
     "warps"
@@ -444,6 +461,43 @@
     "firstStats": [
       "CRIT Rate%",
       "CRIT DMG%"
+    ],
+    "leads": [
+      {
+        "has": "CRIT",
+        "wants": [
+          "CRIT Rate%",
+          "CRIT DMG%"
+        ]
+      },
+      {
+        "has": "Healing",
+        "wants": [
+          "HP%",
+          "SPD"
+        ]
+      },
+      {
+        "has": "DMG",
+        "wants": [
+          "CRIT Rate%",
+          "CRIT DMG%"
+        ]
+      },
+      {
+        "has": "Break Effect",
+        "wants": [
+          "Break Effect%",
+          "SPD"
+        ]
+      },
+      {
+        "has": "Effect Hit",
+        "wants": [
+          "Effect Hit Rate%",
+          "SPD"
+        ]
+      }
     ],
     "areas": false
   },

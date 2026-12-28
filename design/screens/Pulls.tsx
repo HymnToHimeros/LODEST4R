@@ -3,7 +3,7 @@ import { Head, Line, Panel, Sure, Toggle, TypeIn, useKept, type PageProps } from
 import "./own.css";
 import { Leaks } from "./Leaks";
 import { Picture } from "./Picture";
-import type { Banner, Count, Game, Saving } from "./types";
+import type { Banner, Count, Game, Saving, Wishlist } from "./types";
 
 export function Pity({ game, banner: b }: { game: Game; banner: Banner }) {
   return <Line game={game} at={b.since / b.hard} soft={b.soft === undefined ? undefined : b.soft / b.hard} />;
@@ -19,7 +19,7 @@ export function Pulls({ game, offer }: PageProps) {
     <>
       <Head title={p.title ?? p.many} tabs={[["now", "Counter"], ["past", "History"], ["save", "Saving"], ["next", "Coming up"]]} at={view} go={show} />
       {view !== "next" && offer}
-      {view !== "next" && p.banners.length > 1 && (
+      {(view === "now" || view === "past") && p.banners.length > 1 && (
         <div class="chips" role="group" aria-label="Banner">
           {p.banners.map((x) => <button key={x.id} type="button" aria-pressed={x === b} onClick={() => choose(x.id)}>{x.name}</button>)}
         </div>
@@ -40,68 +40,176 @@ export function Pulls({ game, offer }: PageProps) {
           )}
         </div>
       )}
-      {view === "past" && (b.last ? (
-        <section class="part">
-          <h2>Your last {b.prize}s{b.kept !== undefined && <small>{b.kept.toLocaleString("en-GB")} {word(p, b.kept)} on record</small>}</h2>
-          <ul class="last">
-            {b.last.map((l, i) => (
-              <li key={i}>
-                <Picture of={l.face} width={52} class="round" />
-                <span>{l.name}{l.won === false && <small>not the featured one</small>}</span>
-                <span class="track" style={{ "--at": l.pulls / b.hard }} /><strong>{l.pulls}{l.least && "+"}</strong>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : <p class="note">No {b.prize} on record yet.</p>)}
-      {view === "save" && (
-        <div class="panels" key={b.id}>
-          <Panel title="What you've saved">
-            <div class="wallet">
-              {b.pays.map((c) => (
-                <div key={`${c.id} ${c.have}`}>
-                  <label for={`save-${c.id}`}>{c.name}</label>
-                  <input id={`save-${c.id}`} type="number" inputMode="numeric" min="0" max="9999999" placeholder="0" defaultValue={c.have || ""}
-                    onChange={(e) => game.act.save(c.id, Number(e.currentTarget.value) || 0)} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
-                </div>
-              ))}
-            </div>
-            {b.pays.filter((c) => c.other !== undefined).map((c) => (
-              <div class="ask" key={c.id}>
-                <p>The connection says <strong>{c.other!.toLocaleString("en-GB")}</strong> {c.name}. You typed something else, so nothing was replaced.</p>
-                <button type="button" onClick={() => game.act.settleSaved(c.id, "import")}>Use {c.other!.toLocaleString("en-GB")}</button>
-                <button type="button" class="quiet" onClick={() => game.act.settleSaved(c.id, "mine")}>Keep mine</button>
-              </div>
-            ))}
-            <p class="huge small">{b.saved}<span>{word(p, b.saved)} you can pay for</span></p>
-          </Panel>
-          <Panel title="Your odds">
-            <dl class="pairs">
-              <div><dt>Chance of {b.featured ?? "one"} {b.saved ? "with all you've saved" : `in the next ${b.tries}`}</dt><dd>{b.chance}</dd><Sure>{b.chanceSure}</Sure></div>
-              <div><dt>{word(p, b.most)} at most for {b.featured ?? "one"}</dt><dd>{b.most}</dd><small>{b.mostCost}</small></div>
-            </dl>
-          </Panel>
-          {p.saving && <Later game={game} b={b} s={p.saving} />}
-        </div>
-      )}
-      {view === "next" && <Leaks game={game} />}
+      {view === "past" && (b.last ? <History game={game} b={b} /> : <p class="note">No {b.prize} on record yet. Your history comes in through a connection.</p>)}
+      {view === "save" && <Save game={game} b={p.banners[0]!} />}
+      {view === "next" && <Coming game={game} go={() => show("save")} />}
     </>
   );
 }
 
-function Later({ game, b, s }: { game: Game; b: Banner; s: Saving }) {
-  const { act, content } = game;
+function History({ game, b }: { game: Game; b: Banner }) {
+  const p = game.content.pulls!;
+  const [all, open] = useState(false);
+  const { luck: l, months = [], last = [] } = b;
+  const top = Math.max(1, ...months.map((m) => m.pulls));
   return (
-    <Panel title="Saving until a day" wide>
+    <div class="panels" key={b.id}>
+      {l && (
+        <section class="panel wide luck">
+          <p class="huge">{l.better}%<span>of players needed more {p.many.toLowerCase()} for as many</span></p>
+          <dl class="pairs four">
+            <div><dt>{word(p, 2)} for each on average</dt><dd>{l.average}</dd><small>usual is {l.usual}</small></div>
+            {l.won && <div><dt>times it was the featured one</dt><dd>{l.won}</dd><small>usual is {l.usualWon}, guaranteed ones left out</small></div>}
+            <div><dt>quickest</dt><dd>{l.best}</dd></div>
+            <div><dt>longest wait</dt><dd>{l.worst}</dd></div>
+          </dl>
+          <Sure>Estimated</Sure>
+          {l.of < 5 && <p class="note">With only {l.of} on record this says little yet.</p>}
+        </section>
+      )}
+      <Panel title={`${p.many} by month`} side={b.kept !== undefined ? `${b.kept.toLocaleString("en-GB")} on record` : undefined} wide>
+        <ol class="months">{months.map((m, i) => <li key={i} title={`${m.name}: ${m.pulls}`} tabIndex={0} aria-label={`${m.name}, ${m.pulls}`}><b class={m.pulls === top ? "top" : ""}>{m.pulls || ""}</b><i style={{ height: `${(m.pulls / top) * 100}%` }} /><small>{m.name}</small></li>)}</ol>
+      </Panel>
+      <Panel title={`Every ${b.prize}`} wide>
+        <ul class="last two">
+          {last.slice(0, all ? last.length : 12).map((x, i) => (
+            <li key={i}>
+              <Picture of={x.face} width={52} class="round" />
+              <span>{x.name}{x.won === false && <small>not the featured one</small>}</span>
+              <span class="track" style={{ "--at": x.pulls / b.hard }} /><strong>{x.pulls}{x.least && "+"}</strong>
+            </li>
+          ))}
+        </ul>
+        {last.length > 12 && <button type="button" class="quiet drop" onClick={() => open(!all)}>{all ? "Show fewer" : `Show all ${last.length}`}</button>}
+      </Panel>
+    </div>
+  );
+}
+
+function Save({ game, b }: { game: Game; b: Banner }) {
+  const { act } = game;
+  const p = game.content.pulls!;
+  const w = p.wish;
+  // Every kind of money the banners take, each once.
+  const pays = [...new Map(p.banners.flatMap((x) => x.pays).map((x) => [x.id, x])).values()];
+  return (
+    <div class="panels">
+      <Panel title="What you've saved">
+        <div class="wallet">
+          {pays.map((c) => (
+            <div key={`${c.id} ${c.have}`}>
+              <label for={`save-${c.id}`}>{c.name}</label>
+              <input id={`save-${c.id}`} type="number" inputMode="numeric" min="0" max="9999999" placeholder="0" defaultValue={c.have || ""}
+                onChange={(e) => act.save(c.id, Number(e.currentTarget.value) || 0)} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
+            </div>
+          ))}
+        </div>
+        {pays.filter((c) => c.other !== undefined).map((c) => (
+          <div class="ask" key={c.id}>
+            <p>The connection says <strong>{c.other!.toLocaleString("en-GB")}</strong> {c.name}. You typed something else, so nothing was replaced.</p>
+            <button type="button" onClick={() => act.settleSaved(c.id, "import")}>Use {c.other!.toLocaleString("en-GB")}</button>
+            <button type="button" class="quiet" onClick={() => act.settleSaved(c.id, "mine")}>Keep mine</button>
+          </div>
+        ))}
+        <p class="huge small">{b.saved}<span>{word(p, b.saved)} you can pay for</span></p>
+      </Panel>
+      {w ? (
+        <Panel title="What you want">
+          <ul class="wants">
+            {w.items.map((i) => (
+              <li key={i.id}>
+                <span>{i.name}<small>{i.prize}</small></span>
+                <button type="button" class="quiet small" aria-label={`One fewer from ${i.name}`} disabled={i.copies === 0} onClick={() => act.setWish(i.id, i.copies - 1)}>−</button>
+                <b>{i.copies}</b>
+                <button type="button" class="quiet small" aria-label={`One more from ${i.name}`} disabled={i.copies >= i.most} onClick={() => act.setWish(i.id, i.copies + 1)}>+</button>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ) : <Panel title="Your odds"><dl class="pairs"><div><dt>Chance of {b.featured ?? "one"}</dt><dd>{b.chance}</dd><Sure>{b.chanceSure}</Sure></div><div><dt>{word(p, b.most)} at most</dt><dd>{b.most}</dd><small>{b.mostCost}</small></div></dl></Panel>}
+      {w && w.curve.length > 0 && (
+        <section class="panel wide odds">
+          <div>
+            <p class="huge">{w.now.chance}<span>chance of {w.items.reduce((n, i) => n + i.copies, 0) > 1 ? "all of it" : "getting it"} with the {w.now.pulls} {word(p, w.now.pulls)} you have</span></p>
+            {w.later && <p class="then"><strong>{w.later.chance}</strong> by {w.later.day}, with {w.later.pulls} {word(p, w.later.pulls)}</p>}
+            <Sure>Estimated</Sure>
+          </div>
+          <Curve game={game} w={w} />
+          <dl class="pairs three">{w.marks.map((m) => <div key={m.name}><dt>{m.name}</dt><dd>{m.pulls}</dd><small>{m.more}</small></div>)}</dl>
+        </section>
+      )}
+      {p.saving && <Later game={game} s={p.saving} />}
+    </div>
+  );
+}
+
+/** How the chance grows with every pull. The game's own mark stands where the savings are. */
+function Curve({ game, w }: { game: Game; w: Wishlist }) {
+  const { Mark } = game.skin;
+  const p = game.content.pulls!;
+  const [at, point] = useState<number | null>(null);
+  const n = w.curve.length - 1;
+  const y = (share: number) => w.curve[Math.round(Math.min(1, share) * n)]!;
+  const d = w.curve.map((c, i) => `${((i / n) * 1000).toFixed(1)} ${((1 - c) * 220).toFixed(1)}`).join("L");
+  const place = (share: number) => ({ left: `${Math.min(1, share) * 100}%`, top: `${(1 - y(share)) * 100}%` });
+  const now = w.now.pulls / w.most;
+  return (
+    <figure class="curve" aria-label={`Chance by ${p.many.toLowerCase()}, from none to ${w.most}`}>
+      <div onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); point(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))); }} onPointerLeave={() => point(null)}>
+        <svg viewBox="0 0 1000 220" preserveAspectRatio="none" aria-hidden="true">
+          <path class="grid" d="M0 0H1000M0 110H1000M0 220H1000" />
+          <path class="under" d={`M0 220L${d}L1000 220Z`} />
+          <path class="edge" d={`M${d}`} />
+        </svg>
+        {w.later && <i class="dot" style={place(w.later.pulls / w.most)} />}
+        <span class="pin" style={place(now)}><Mark /></span>
+        {at !== null && <span class="tip" style={{ left: `${at * 100}%` }}><b>{Math.round(y(at) * 100)}%</b> with {Math.round(at * w.most)}</span>}
+      </div>
+      <figcaption><span>0</span><span>{Math.round(w.most / 2)}</span><span>{w.most} {word(p, w.most)}</span></figcaption>
+    </figure>
+  );
+}
+
+function Later({ game, s }: { game: Game; s: Saving }) {
+  const { act, content } = game;
+  const days = (content.pulls!.ahead ?? []).filter((a) => a.what !== "is shown off").slice(0, 4);
+  return (
+    <Panel title="Saving until a day" side={s.days ? `${s.days} ${s.days === 1 ? "day" : "days"} to go` : undefined} wide>
+      {days.length > 0 && <div class="chips many" role="group" aria-label="Pick a day">{days.map((a) => <button key={a.iso} type="button" aria-pressed={a.iso === s.until} onClick={() => act.setSaving({ until: a.iso })}>{a.name}{a.what === "second half" && ", second half"}</button>)}</div>}
       <div class="wallet">
         <div><label for="until">Until</label><input id="until" type="date" value={s.until} onChange={(e) => act.setSaving({ until: e.currentTarget.value })} /></div>
         <div><label for="extra">Extra {s.unit} you expect</label><input id="extra" type="number" inputMode="numeric" min="0" max="9999999" placeholder="0" defaultValue={s.extra || ""} onChange={(e) => act.setSaving({ extra: Number(e.currentTarget.value) || 0 })} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} /></div>
       </div>
       <div class="income">{s.income.map((i) => <Toggle key={i.id} id={`income-${i.id}`} label={`${i.name}, ${i.note}`} on={i.on} change={(on) => act.setIncome(i.id, on)} />)}</div>
-      {b.later
-        ? <dl class="pairs"><div><dt>{word(content.pulls!, b.later.tries)} in {s.days} {s.days === 1 ? "day" : "days"}</dt><dd>{b.later.tries}</dd></div><div><dt>Chance of {b.featured ?? "one"} by then</dt><dd>{b.later.chance}</dd><Sure>Estimated</Sure></div></dl>
-        : <p class="note">Pick a day to see what you will have by then.</p>}
+      {!s.days && <p class="note">Pick a day to see what you will have by then.</p>}
     </Panel>
+  );
+}
+
+/** The next versions in order, with what will be saved up by then. Leaks come after, on their own. */
+function Coming({ game, go }: { game: Game; go: () => void }) {
+  const { skin: { Mark }, content: { pulls } } = game;
+  const p = pulls!;
+  return (
+    <>
+      {p.ahead && p.ahead.length > 0 && (
+        <section class="part">
+          <h2>The next versions<small>{p.wish?.curve.length ? "The chance is for what you want under Saving" : ""}</small></h2>
+          <ol class="ahead-list">
+            {p.ahead.map((a) => (
+              <li key={a.iso + a.what} class={a.what === "begins" ? "main" : ""}>
+                <span class="pin"><Mark /></span>
+                <time dateTime={a.iso}>{a.day}<small>{a.left}</small></time>
+                <p>{a.name} {a.what}<Sure>{a.sure}</Sure></p>
+                {a.pulls !== undefined && <p class="have"><strong>{a.pulls}</strong> {word(p, a.pulls)}{a.chance && <small>{a.chance === "100%" ? "certain" : `${a.chance} chance`}</small>}</p>}
+              </li>
+            ))}
+          </ol>
+          <button type="button" class="link" onClick={go}>Change what you save for</button>
+        </section>
+      )}
+      <section class="part"><h2>Leaks</h2><Leaks game={game} /></section>
+    </>
   );
 }
 

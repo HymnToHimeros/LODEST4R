@@ -1,4 +1,4 @@
-import { Form, Head, useKept, type PageProps } from "./parts";
+import { Form, Head, Sure, useKept, type PageProps } from "./parts";
 
 export function Explore({ game, map, offer }: PageProps) {
   const { name, backlog: b } = game.content;
@@ -12,6 +12,7 @@ export function Explore({ game, map, offer }: PageProps) {
         <>
           {offer}
           {b.areas.length === 0 && <p class="note">No areas yet. Type one in below.</p>}
+          {b.chests && <section class="effort"><p class="huge">{b.chests.pulls}<span>{game.content.pulls?.many.toLowerCase()} at least still lie in chests</span></p><p>About <strong>{b.chests.worth}</strong>, counting the least each kind of chest gives, in the areas you have marked on the map. Quests and shrines come on top. <Sure>Estimated</Sure></p></section>}
           <ul class="areas">
             {b.areas.map((a) => (
               <li key={a.id ?? a.name} class={a.share >= 1 ? "whole" : ""}>
