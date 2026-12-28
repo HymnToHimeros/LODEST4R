@@ -29,7 +29,7 @@ export function everything(games: Game[], own: { id: string; name: string; what?
         ...(c.codes?.open ?? []).map((x) => it(x.code, `Gift code. ${x.gives}`, "today", { icon: "add", opens: [[`${c.id}/door`, "codes"]], words: "code" })),
         ...(c.guide?.topics ?? []).flatMap((t) => t.notes.map((x) => it(x.title, `${c.guide!.name}, ${t.name}`, "guide", { icon: "guide", opens: [[`${n}/guide`, t.id]], words: x.text }))),
         ...(c.lists ?? []).flatMap((l) => l.items.map((i) => it(i.name, l.name, "today", { icon: "today" }))),
-        ...(c.backlog?.areas ?? []).map((a) => it(a.name, `${Math.round(a.share * 100)}% explored`, "explore", { icon: "explore", opens: [[`${n}/explore`, "areas"]] })),
+        ...(c.backlog?.areas ?? []).map((a) => it(a.name, a.tally ? `${a.tally[0]} of ${a.tally[1]} parts explored` : `${Math.floor(a.share * 100)}% explored`, "explore", { icon: "explore", opens: [[`${n}/explore`, "areas"]] })),
         ...(c.backlog?.events ?? []).map((e) => it(e.name, `Event, ${e.ends}`, "today", { icon: "calendar" })),
         ...(c.album?.items ?? []).map((a) => it(a.name, `${c.album!.name}, ${a.have ? "found" : "missing"}`, "album", { icon: "album", pic: a.pic })),
       ];

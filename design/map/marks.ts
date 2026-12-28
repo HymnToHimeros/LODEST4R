@@ -2,7 +2,7 @@ import type { MapContent, Mark, Place, Sheet } from "./types";
 
 /** What the person said always wins, then what the app saw, then what the area's percentage suggests. */
 export function marker(c: Pick<MapContent, "said" | "seen" | "areas" | "kinds" | "assume">): (p: Place) => Mark {
-  const full = new Set(c.areas.filter((a) => (a.percent ?? 0) >= 100 && !a.unsure).map((a) => a.id));
+  const full = new Set(c.areas.filter((a) => (a.percent ?? 0) >= 100 && !a.unsure && !a.open?.length).map((a) => a.id));
   const counts = new Set(c.kinds.filter((k) => k.counts).map((k) => k.id));
   return (p) => {
     const said = c.said[p.id];

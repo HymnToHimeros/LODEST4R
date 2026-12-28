@@ -1,3 +1,4 @@
+import { explored } from "../core/explored";
 import { dressed } from "../../design/screens/art";
 import type { Actions, Banner, Challenge, Energy, GameContent, HelperView, Item, Moves, Person } from "../../design/screens/types";
 import { affordable, isHeard, chanceByRun, chanceFeatured, comesBack, daysUntil, duration, gameDay, mostPulls, nextReset, pieceScore, prizes, statKey, resetShare, runKey, staminaNow, staminaOf, withCaps } from "../core/calc";
@@ -369,6 +370,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
   const events = still(d.about.events).filter((e) => !e.done);
   const left = events.reduce((n, e) => n + (e.pays && e.pays.currency === price?.currency ? e.pays.amount : 0), 0);
   const areas = d.about.areas ?? [];
+  const tops = explored(areas, d.map, col?.regions);
   /** Only once something there was marked, because an untouched map says nothing. */
   const unmarked = (area: string) => {
     const kinds = Object.values(d.map?.left[area] ?? {});
@@ -393,23 +395,33 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
   const marked = known ? [] : [...regions.keys()].filter((r) => touched(r) && !areas.some((a) => a.name === r));
   /** Only regions the person has worked on with the map, and never an area twice. */
   const chests = () => {
-    const tops = [...areas.filter((a) => !areas.some((p) => p.id === a.parent)).map((a) => a.name), ...marked].filter((r) => touched(r));
-    const worth = tops.reduce((sum, r) => sum + onMap(r).reduce((n, a) => n + worthOf(a, r), 0), 0);
+    const regionsHere = [...tops.map((a) => a.name), ...marked].filter((r) => touched(r));
+    const worth = regionsHere.reduce((sum, r) => sum + onMap(r).reduce((n, a) => n + worthOf(a, r), 0), 0);
     if (!price || worth < price.perPull) return {};
-    const best = tops.flatMap((r) => (regions.get(r) ?? []).map((name) => ({ name, worth: worthOf(name, r) }))).filter((a) => a.worth > 0).sort((a, b) => b.worth - a.worth).slice(0, 3);
+    const best = regionsHere.flatMap((r) => (regions.get(r) ?? []).map((name) => ({ name, worth: worthOf(name, r) }))).filter((a) => a.worth > 0).sort((a, b) => b.worth - a.worth).slice(0, 3);
     const coins = pack.currencies.find((c) => c.id === price.currency)!.name;
     return { chests: { pulls: Math.floor(worth / price.perPull), amount: worth, worth: `${amount(worth)} ${coins}`, best: best.map((a) => ({ name: a.name, worth: `${amount(a.worth)} ${coins}` })) } };
   };
   const backlog = (): GameContent["backlog"] => ({
     ...chests(),
     pulls: d.about.events && price ? Math.floor(left / price.perPull) : null, what: "left in the events running now", parts: [],
-    areas: [...areas.filter((a) => !areas.some((p) => p.id === a.parent)).sort((a, b) => Number(a.share >= 1) - Number(b.share >= 1) || b.share - a.share).map((a) => {
-      const low = areas.filter((x) => x.parent === a.id && x.share < 1).sort((x, y) => x.share - y.share)[0];
-      return { id: a.id, name: a.name, share: a.share, typed: a.typed, note: [a.typed ? `${Math.round(a.share * 100)}%, typed in` : a.share >= 1 ? "Finished" : low ? `Least explored: ${low.name}, ${Math.floor(low.share * 100)}%` : "Explored", unmarked(a.name)].filter(Boolean).join(". ") };
+    areas: [...tops.map((a) => {
+      const percent = (n?: number) => (n === undefined ? "no number yet" : `${Math.floor(n * 100)}%`);
+      const low = a.open.filter((x) => x.share !== undefined).sort((x, y) => x.share! - y.share!)[0];
+      const own = areas.find((x) => x.id === a.id)!.share;
+      const some = a.open.slice(0, 3).map((p) => `${p.name} (${percent(p.share)})`).join(", ") + (a.open.length > 3 ? ` and ${a.open.length - 3} more` : "");
+      const stand = a.full ? (unmarked(a.name) ? "100%" : "Finished") : own >= 1 ? `Still open: ${some}` : a.typed ? `${Math.floor(own * 100)}%, typed in` : low ? `Least explored: ${low.name}, ${percent(low.share)}` : "Explored";
+      return {
+        id: a.id, name: a.name, share: a.share, typed: a.typed, full: a.full, note: [stand, unmarked(a.name)].filter(Boolean).join(". "),
+        ...(own >= 1 && !a.full && { tally: [a.parts.length - a.open.length + 1, a.parts.length + 1] as [number, number] }),
+        ...(a.parts.length > 0 && { parts: a.parts.map((p) => ({ name: p.name, share: p.share, note: [p.share !== undefined && p.share >= 1 ? (unmarked(p.name) ? "100%" : "Finished") : percent(p.share), unmarked(p.name)].filter(Boolean).join(", ") })) }),
+      };
     }), ...marked.map((name) => {
       const [left, all] = lying(onMap(name));
-      return { name, share: 1 - left / all, note: `${amount(all - left)} of ${amount(all)} marked on your map` };
-    }).sort((a, b) => Number(a.share >= 1) - Number(b.share >= 1) || b.share - a.share)],
+      // Maps of a world that nobody has counted yet keep it open.
+      const more = Object.entries(d.map?.within ?? {}).filter(([n, top]) => top === name && !d.map!.left[n]).length;
+      return { name, share: Math.min(1 - left / all, more ? 0.99 : 1), full: left === 0 && !more, note: `${amount(all - left)} of ${amount(all)} marked on your map${more ? `. ${more} more ${more === 1 ? "map isn't" : "maps aren't"} counted yet` : ""}` };
+    })],
     events: events.map((e) => ({ name: e.name, ends: `${e.guess ? "about " : ""}${duration(e.ends - now)} left${e.guess ? ", until the next version" : ""}`, worth: e.pays ? `${amount(e.pays.amount)} ${pack.currencies.find((c) => c.id === e.pays!.currency)?.name ?? ""}` : "" })),
     ...read("events", "areas"),
   });

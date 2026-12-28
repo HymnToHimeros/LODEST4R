@@ -8,40 +8,48 @@ const paper: DrawGround = (g, lay, w, h, dots) => {
   g.save();
   g.scale(dots, dots);
   g.globalAlpha = 0.12;
-  g.strokeStyle = getComputedStyle(g.canvas).color;
   g.beginPath();
   for (let x = ((lay.x % step) + step) % step; x < w; x += step) { g.moveTo(x, 0); g.lineTo(x, h); }
   for (let y = ((lay.y % step) + step) % step; y < h; y += step) { g.moveTo(0, y); g.lineTo(w, y); }
   g.stroke();
   g.restore();
+  return false;
 };
+
+/** Stands for a square the website doesn't have, so that nobody waits for it. */
+const NONE = typeof Image === "undefined" ? (null as never) : new Image();
 
 /** Draws the map picture. Fetches only the squares in sight, in the sharpness that is needed. */
 export function groundOf(p: Picture | undefined, faint = false) {
   return (again: () => void): DrawGround => {
-    if (!p) return faint ? () => {} : paper;
+    if (!p) return faint ? () => false : paper;
+    /** Whether a square that was wanted isn't here yet. */
+    let lacks = false;
     const squares = new Map<string, HTMLImageElement | null>();
     const square = (url: string) => {
       if (!url) return null;
       const have = squares.get(url);
-      if (have !== undefined) return have;
+      if (have) return have;
+      if (have === null) { lacks = true; return null; }
       squares.set(url, null);
+      lacks = true;
       void getPicture(url).then(async (src) => {
         const i = new Image();
         i.src = src;
         await i.decode();
         squares.set(url, i);
         again();
-      }).catch(() => {});
+      }).catch(() => { squares.set(url, NONE); });
       return null;
     };
-    const piece = (g: CanvasRenderingContext2D, i: HTMLImageElement | null, edges: number[], dots: number) => {
+    const piece = (g: OffscreenCanvasRenderingContext2D, i: HTMLImageElement | null, edges: number[], dots: number) => {
       // Edges on whole dots, so no seam shows between two squares.
       const [x, y, r, b] = edges.map((v) => Math.round(v * dots)) as [number, number, number, number];
-      if (i) g.drawImage(i, x, y, r - x, b - y);
+      if (i && i !== NONE) g.drawImage(i, x, y, r - x, b - y);
     };
     return (g, lay, w, h, dots) => {
-      if (squares.size > 500) squares.clear();
+      lacks = false;
+      if (squares.size > 900) squares.clear();
       const halved = Math.min(p.halvings, Math.max(0, Math.floor(Math.log2(1 / (lay.s * dots)) + 0.35)));
       const layer = (by: number) => {
         const span = p.fixed ? p.tile : p.tile * 2 ** by;
@@ -63,6 +71,7 @@ export function groundOf(p: Picture | undefined, faint = false) {
         layer(halved);
       }
       g.restore();
+      return lacks;
     };
   };
 }

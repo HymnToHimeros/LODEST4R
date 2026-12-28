@@ -49,7 +49,7 @@ export class Painter {
     this.colours = { bg: c("--bg"), metal: c("--metal"), bright: c("--metal-a"), deep: c("--metal-b"), on: c("--on-metal"), soft: c("--soft") };
   }
 
-  draw(g: CanvasRenderingContext2D, lay: Lay, w: number, h: number, dots: number, scene: Scene) {
+  draw(g: OffscreenCanvasRenderingContext2D, lay: Lay, w: number, h: number, dots: number, scene: Scene) {
     const r = scene.lining ? 14 : radius(lay.s);
     const edge = r / lay.s + 8 / lay.s;
     const layers: [Place, Mark][][] = [[], [], [], []];

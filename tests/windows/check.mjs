@@ -231,7 +231,7 @@ try {
   }
 
   await checkPrints({ main, over: pages().find((p) => p.url().includes("overlay")), home, out, desk, args, shot, check, wait, windows });
-  await checkMaps({ main, shot, check, wait });
+  await checkMaps({ main, over: pages().find((p) => p.url().includes("overlay")), out, desk, args, shot, check, wait, windows });
   await checkWhole({ main, check, shot, wait });
 } catch (e) {
   log(e);

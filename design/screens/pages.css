@@ -104,12 +104,14 @@
 @media (hover: hover) { .app .stock li > .link { opacity: 0; } .app .stock li:is(:hover, :focus-within) > .link { opacity: 1; } }
 
 /* ---- Exploring ---- */
-.areas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 14px; }
-.areas li { position: relative; display: flex; align-items: center; gap: 18px; padding: 18px 20px; border: 1px solid var(--hair); border-radius: 14px; background: var(--raise); }
+.areas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 14px; align-items: start; }
+.areas > li { position: relative; display: flex; align-items: center; gap: 18px; padding: 18px 20px; border: 1px solid var(--hair); border-radius: 14px; background: var(--raise); }
 .areas .dial { width: 104px; } .areas .ticks { display: none; } .areas .dial .arc { stroke-width: 6; } .areas .dial .mark { transform: rotate(calc(var(--at) * 360deg)) translateY(-88px) rotate(calc(var(--at) * -360deg)) scale(1.7); }
 .areas .dial-text { grid-auto-flow: column; align-items: baseline; place-content: center; } .app .areas .dial-text > b { font-size: 32px !important; } .areas .dial-text > span { font-size: 15px; }
-.app .areas h2 { font-size: 21px; margin-bottom: 4px; } .app .areas li > button { position: absolute; top: 8px; right: 8px; border-color: transparent; background: none; }
-.app .areas .whole { border-color: color-mix(in srgb, var(--metal) 50%, transparent); }
+.app .areas h2 { font-size: 21px; margin-bottom: 4px; } .app .areas > li > button { position: absolute; top: 8px; right: 8px; border-color: transparent; background: none; }
+.area-parts { margin-top: 8px; } .area-parts summary { cursor: pointer; color: var(--metal); } .app .areas .area-parts ul { margin: 6px 0 0 !important; } .area-parts li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; padding: 7px 0; border-top: 1px solid var(--hair); } .area-parts .whole small { color: var(--metal); }
+.areas > li:has([open]) { align-items: flex-start; } .areas > li > div:last-of-type { flex: 1; min-width: 0; }
+.app .areas > .whole { border-color: color-mix(in srgb, var(--metal) 50%, transparent); }
 
 /* ---- Pieces that are only there or not, and collections ---- */
 .kit { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 20px; margin-top: 16px !important; } .kit .tile { width: 100%; max-width: 112px; margin-bottom: 10px; }

@@ -49,7 +49,7 @@ export function Overlay({ store, mode, done, copy, inGame }: { store: Store; mod
   if (mode.map && source) {
     return (
       <div class={`overlay map ${look.class}`} data-style={look["data-style"]}>
-        <MapOver key={game.account.id} store={store} state={state} accountId={game.account.id} source={source} close={done} />
+        <MapOver key={game.account.id} store={store} state={state} accountId={game.account.id} source={source} regions={game.pack.collection?.regions} close={done} />
         {collects}
       </div>
     );

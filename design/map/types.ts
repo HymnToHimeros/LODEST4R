@@ -46,6 +46,8 @@ export interface Sheet {
 
 /** What a game calls things, for the texts around its map. */
 export interface Words {
+  /** One sentence for a map nobody offers any pins for. */
+  empty?: string;
   /** An example for the search. */
   find: string;
   /** Names for a new pin where nothing can be typed. */
@@ -72,6 +74,8 @@ export interface Area {
   parent?: string;
   /** Only a named place. The game gives no percentage for these. */
   spot?: boolean;
+  /** Parts of it that aren't finished, or that nobody knows about. It then isn't finished either, whatever its number says. */
+  open?: string[];
   /** Why its pins stay open although it is at 100%. */
   unsure?: string;
 }

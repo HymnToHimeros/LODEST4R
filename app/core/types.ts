@@ -157,6 +157,8 @@ export interface CollectionDef {
   finds?: Record<string, number>;
   /** The same for areas where the kinds give something else, by the area's name. */
   findsIn?: Record<string, Record<string, number>>;
+  /** The regions in the order the game has them, with the parts a region's percentage says nothing about. */
+  regions?: { name: string; alone?: { name: string; also?: string[] }[] }[];
   /** The groups of weekdays some places are open on, 0 is Sunday. */
   openDays: number[][];
   /** A colour for each element. */

@@ -74,7 +74,11 @@ describe("what the account says about an area", () => {
     const p = content.places.find((p) => p.area === "north" && p.kind === "chest")!;
     const with1 = (x: typeof a) => ({ ...content, said: {}, areas: [{ ...x, id: "north" }] });
     expect(markOf(with1(a), p)).toBe("open");
-    expect(markOf(with1(of([known[0]!])["1"]!), p)).toBe("assumed");
+    // The region says 100%, but nobody knows about Windrest Peak.
+    const alone = of([known[0]!]);
+    expect(alone["1"]!.open).toEqual(["Windrest Peak"]);
+    expect(markOf(with1(alone["1"]!), p)).toBe("open");
+    expect(markOf(with1(of([known[0]!, { id: "w", name: "Windrest Peak", share: 1 }])["1"]!), p)).toBe("assumed");
   });
   it("throws old counts away when the borders changed", () => {
     const old = { map: { ...noMarks(), left: { Mondstadt: {} as Record<string, [number, number]> }, said: { 1: "found" as const } } };

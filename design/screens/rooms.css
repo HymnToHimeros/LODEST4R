@@ -171,7 +171,7 @@
 .app .room-of .needs { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 0 90px; } .app .room-of .panel .needs { grid-template-columns: minmax(0, 1fr); }
 
 /* Exploring, collections, trials */
-.app .areas { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 54px 40px; margin-top: 50px !important; } .app .areas li { padding: 0; border: 0; background: none; gap: 24px; } .app .areas .dial { width: 150px; } .app .areas .dial-text > b { font-size: 42px !important; } .app .areas h2 { font-size: 26px; }
+.app .areas { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 54px 40px; margin-top: 50px !important; } .app .areas > li { padding: 0; border: 0; background: none; gap: 24px; } .app .areas .dial { width: 150px; } .app .areas .dial-text > b { font-size: 42px !important; } .app .areas h2 { font-size: 26px; }
 .tally { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 40px 100px; margin-bottom: 20px; } .app .tally section { margin: 0 !important; } .app .tally .line { margin: 30px 12px 24px 0; }
 .record-top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 10px 40px; } .record-top > p:last-child { text-align: end; color: var(--soft); } .app .record .pips { margin: 30px 0 34px; } .record .pips i { height: 6px; } .app .record { margin: 0 !important; }
 
@@ -196,9 +196,11 @@
 
 /* The map takes the whole window, and the way back lies on it */
 .game-page:has(> .map-frame) { display: grid; grid-template-rows: auto auto minmax(0, 1fr); } .game-page > .map-frame { grid-area: 1 / 1 / 4 / 2; height: var(--high); margin: -124px calc(-1 * var(--side)) 0 !important; border: 0; border-radius: 0; }
-.game-page:has(> .map-frame) > :is(.crumbs, .page-head) { position: relative; z-index: 6; pointer-events: none; } .game-page:has(> .map-frame) > :is(.crumbs, .page-head) > * { pointer-events: auto; } .game-page:has(> .map-frame) > .crumbs { grid-area: 1 / 1; } .game-page:has(> .map-frame) > .page-head { grid-area: 2 / 1; margin: 0; align-self: start; } .game-page:has(> .map-frame) > .page-head h1 { pointer-events: none; } .app .game-page:has(> .map-frame) .tabs button { background: color-mix(in srgb, var(--bg) 82%, transparent); }
-.game-page > .map-frame::after { content: ""; position: absolute; z-index: 4; inset: 0 0 auto; height: 260px; background: linear-gradient(var(--bg) 20%, transparent); pointer-events: none; }
-.game-page:has(> .map-frame) { isolation: isolate; } .map-frame .map-panel { top: 236px; max-height: calc(100% - 330px); } .map-frame :is(.map-size, .map-floors) { top: 236px; }
+.game-page:has(> .map-frame) > :is(.crumbs, .page-head) { position: relative; z-index: 6; pointer-events: none; } .game-page:has(> .map-frame) > :is(.crumbs, .page-head) > * { pointer-events: auto; } .game-page:has(> .map-frame) > .crumbs { grid-area: 1 / 1; } .game-page:has(> .map-frame) > .page-head { grid-area: 1 / 1; margin: 0; align-self: start; justify-self: end; }
+/* The way back already names the place, and the title would lie on the map. */
+.game-page:has(> .map-frame) > .page-head h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .app .game-page:has(> .map-frame) .tabs button { background: color-mix(in srgb, var(--bg) 82%, transparent); }
+.game-page > .map-frame::after { content: ""; position: absolute; z-index: 4; inset: 0 0 auto; height: 190px; background: linear-gradient(var(--bg) 20%, transparent); pointer-events: none; }
+.game-page:has(> .map-frame) { isolation: isolate; } .game-page .map-frame :is(.map-name, .map-size, .map-floors, .map-panel) { top: 190px; } .game-page .map-frame .map-panel { max-height: calc(100% - 284px); } .game-page .map-frame .map-name ~ .map-panel { top: 262px; max-height: calc(100% - 356px); }
 
 /* ---- Low and narrow windows ---- */
 @media (max-height: 760px) { .stage:is(.daily, .counter, .lobby) .hall-text { gap: 6px; } .app .pick-game button { width: 72px; min-height: 72px; } .pick-game .glyph { --size: 54px !important; } .pick-game { padding-bottom: 22px; } .app .parts button { min-height: 40px; font-size: 19px; } .faces { padding-block: 12px; } .app .gates button { min-height: 260px; } }

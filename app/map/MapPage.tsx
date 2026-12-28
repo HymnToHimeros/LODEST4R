@@ -6,26 +6,27 @@ import { MapView } from "../../design/map/MapView";
 import type { Sheet } from "../../design/map/types";
 import type { Store } from "../core/host";
 import type { AppState } from "../core/types";
+import type { Region } from "../core/explored";
 import { groundOf } from "./ground";
 import { middle } from "./place";
 import { autosOf, type MapSource } from "./source";
 import { useCounts, useMap, useSheets } from "./useMap";
 
-interface Props { store: Store; state: AppState; accountId: string; source: MapSource }
+interface Props { store: Store; state: AppState; accountId: string; source: MapSource; /** The regions of the game, as its file gives them. */ regions?: Region[] }
 
 /** The same pins and marks inside the app, on a map of its own. */
 export function MapPage(p: Props) {
-  const { sheets, sheet, setSheet, problem, retry } = useSheets(p.store, p.state, p.accountId, p.source);
+  const { sheets, sheet, setSheet, fresh, problem, retry } = useSheets(p.store, p.state, p.accountId, p.source);
   return (
     <>
-      {sheets && sheet ? <Sheets {...p} sheets={sheets} sheet={sheet} setSheet={setSheet} /> : <div class="map-frame"><Wait problem={problem} retry={retry} /></div>}
+      {sheets && sheet ? <Sheets {...p} sheets={sheets} sheet={sheet} setSheet={setSheet} fresh={fresh} /> : <div class="map-frame"><Wait problem={problem} retry={retry} /></div>}
       <p class="source">{p.source.website ? `Pins, hints and map pictures come from ${p.source.website} and belong to their owners. They are kept only on this PC.` : "Every pin on this map is your own."}{p.source.note && ` ${p.source.note}`}</p>
     </>
   );
 }
 
-function Sheets({ store, state, accountId, source, sheets, sheet, setSheet }: Props & { sheets: Sheet[]; sheet: string; setSheet: (id: string) => void }) {
-  const map = useMap(store, state, accountId, source, sheets, sheet);
+function Sheets({ store, state, accountId, source, regions, sheets, sheet, setSheet, fresh }: Props & { fresh: boolean; sheets: Sheet[]; sheet: string; setSheet: (id: string) => void }) {
+  const map = useMap(store, state, accountId, source, sheets, sheet, regions);
   useCounts(store, accountId, source, sheets);
   const frame = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
@@ -36,7 +37,7 @@ function Sheets({ store, state, accountId, source, sheets, sheet, setSheet }: Pr
   return (
     <div class="map-frame" ref={frame}>
       {lay && ground ? (
-        <MapView key={sheet} over={false} content={map.content} act={map.act} live={lay} sheets={sheets} sheet={sheet} setSheet={setSheet} words={source.words} more={map.more} picture={map.picture} autos={autosOf(source.look)} ground={ground} />
+        <MapView key={sheet} over={false} content={map.content} act={map.act} live={lay} sheets={sheets} sheet={sheet} setSheet={setSheet} choose={fresh} words={source.words} more={map.more} picture={map.picture} autos={autosOf(source.look)} ground={ground} />
       ) : <Wait problem={map.problem} retry={map.retry} />}
     </div>
   );

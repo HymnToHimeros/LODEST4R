@@ -86,6 +86,7 @@ These need your own SKPORT account. Add Endfield in Settings, Games first. Every
 ## Honkai: Star Rail and Zenless Zone Zero, the map
 
 - **Star Rail.** Open Explore, "Pins", and choose a place under "Map". Good: the picture of that place with its treasures, and buttons for its storeys. The counts under "Areas" fill in over the next minutes.
+- **Changing maps over Star Rail.** Open the game, press Alt+4, press the map's name at the top left, then a world and a place. Good: the pins change to that place and the button shows its name. In the app window the same list has a search.
 - **Zenless.** Open Explore, press "Add a pin" and tap anywhere. Good: your pin stays after closing and opening LODEST4R. This map has no pins of its own.
 
 ## Silver Palace
@@ -157,6 +158,6 @@ Have Genshin open in borderless window mode. The build on GitHub tries the short
 24. **The first question.** Open the game's map and press Alt+4. Choose "By themselves". Within a few seconds a line at the top should say "Following your map" and the pins should lie on the right places. If not, note what that line says.
 25. **Moving.** Drag and zoom the game's map as always. The pins should stay on it, and the game should stay smooth. Close the game's map: the pins hide. Open it: they come back.
 26. **Marking.** Click a pin: its card opens and the game notices nothing. "Found it" makes it go away. The other mouse button marks a pin found at once. Undo brings it back. Explore, then Map, in the app shows the same marks.
-27. **Areas at 100%.** Mondstadt's pins are gone, but those at Windrest Peak and Dornman Port are still there. Press "Areas", open Mondstadt, then Windrest Peak: Dornman Port has its own count. Typing 60 into one area in the app window changes only that area and the total of its region. Under "Other maps", the Frost Moon opens as its own map.
+27. **Areas at 100%.** In Explore, press "Areas". Good: Mondstadt says how many parts are done and names Windrest Peak with Dornman Port and anything else that is open. It must not say 100% or Finished while Dornman Port isn't explored. On the map, the pins at Windrest Peak and Dornman Port are still there. The other regions follow the same rule.
 28. **By hand.** Under Automatic, switch "Follow my map" off, press "Line up by hand", lay the map over yours and press "It fits".
 29. **Mark what I open** (in Automatic, off at first). Close the map, walk up to a chest you haven't opened, wait two seconds, open it and stand still. A line such as "Common Chest marked at 14:05" should appear. If it says something else, note the words. It needs the game in English and the round map facing north.

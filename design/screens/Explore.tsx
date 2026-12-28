@@ -16,9 +16,11 @@ export function Explore({ game, map, offer }: PageProps) {
           {b.chests && <section class="effort"><p class="huge">{b.chests.pulls}<span>{game.content.pulls?.many.toLowerCase()} at least still lie in chests</span></p><p>About <strong>{b.chests.worth}</strong>, counting the least each kind of chest gives, in the areas you have marked on the map. What quests give comes on top.{b.chests.best.length > 0 && <> Most is left in {b.chests.best.map((a, i) => <>{i > 0 && ", "}<strong>{a.name}</strong> ({a.worth})</>)}.</>} <Sure>Estimated</Sure></p></section>}
           <ul class="areas">
             {b.areas.map((a) => (
-              <li key={a.id ?? a.name} class={a.share >= 1 ? "whole" : ""}>
-                <Dial share={a.share}><b>{Math.floor(a.share * 100)}</b><span>%</span></Dial>
-                <div><h2>{a.name}</h2><small>{a.note ?? "Explored"}</small></div>
+              <li key={a.id ?? a.name} class={a.full ? "whole" : ""}>
+                <Dial share={a.share}>{a.tally ? <><b>{a.tally[0]}</b><span>of {a.tally[1]}</span></> : <><b>{Math.floor(a.share * 100)}</b><span>%</span></>}</Dial>
+                <div><h2>{a.name}</h2><small>{a.note ?? "Explored"}</small>
+                  {a.parts && <details class="area-parts"><summary>{a.parts.length} {a.parts.length === 1 ? "area" : "areas"}</summary><ul>{a.parts.map((p) => <li key={p.name} class={(p.share ?? 0) >= 1 ? "whole" : ""}><span>{p.name}</span><small>{p.note}</small></li>)}</ul></details>}
+                </div>
                 {a.typed && <button type="button" class="quiet small" aria-label={`Remove ${a.name}`} onClick={() => act.dropArea(a.id!)}>×</button>}
               </li>
             ))}
