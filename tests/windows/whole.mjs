@@ -10,7 +10,8 @@ export async function checkWhole({ main, check, shot, wait }) {
   await main.click(".first-line");
   await wait(900);
   shot("6-first");
-  const task = main.locator(".firsts li:has(button.tick)").first();
+  // One that is done in one go. "0 of 15" only counts up.
+  const task = main.locator(".firsts li:has(button.tick:has-text('Done?'))").first();
   if (await task.count()) {
     await task.locator("button.tick").click();
     check("a task can be done from the start page and stays in its place", await main.waitForSelector(".firsts li.is-done", { timeout: 8000 }).then(() => true, () => false));
