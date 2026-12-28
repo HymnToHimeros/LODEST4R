@@ -1,7 +1,7 @@
 import { explored } from "../core/explored";
 import { dressed } from "../../design/screens/art";
 import type { Actions, Banner, Challenge, Energy, GameContent, HelperView, Item, Moves, Person } from "../../design/screens/types";
-import { affordable, chanceByRun, chanceFeatured, comesBack, daysUntil, duration, gameDay, mostPulls, nextReset, pieceScore, prizes, statKey, resetShare, runKey, staminaNow, staminaOf, withCaps } from "../core/calc";
+import { affordable, isHeard, chanceByRun, chanceFeatured, comesBack, daysUntil, duration, gameDay, mostPulls, nextReset, pieceScore, prizes, statKey, resetShare, runKey, staminaNow, staminaOf, withCaps } from "../core/calc";
 import { betterOnes, outlook, wantsOf } from "../core/gear";
 import type { Store } from "../core/host";
 import { byMonth, chanceCurve, luckOf, pullsFor, type Wish } from "../core/luck";
@@ -10,8 +10,12 @@ import { lastPlay } from "../core/plays";
 import { pullOnce } from "../core/rehearse";
 import { settledCode } from "../core/codes";
 import { flowOf, givesOf, helpEnds, helpLines, helpNow, offsetOf, resetOf, type Line } from "../core/flow";
+import { when as seenAt } from "../core/days";
+import { standing } from "../core/rounds";
 import { emptyData, isOn, plainName, visibleLeaks } from "../core/state";
 import { choicesOf, needsOf, ownPages, printOfLine } from "./own";
+import { firstViews, plusActions, wayView } from "./plus";
+import { reportView } from "./report";
 import { comingUp } from "../core/versions";
 import type { About, Account, AccountData, AppState, BagPiece, BannerDef, Certainty, CounterDef, GamePack, Goal, MarkDef, Need, Owned, Piece, Play, ResetDef, StaminaDef } from "../core/types";
 
@@ -138,8 +142,8 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     const reset = pack.resets.find((r) => r.id === c.reset);
     const left = reset ? nextReset(reset, offset, now) - now : Infinity;
     if (c.cooldownHours && done) {
-      timers.push({ name: c.name, left: `${d.backRead?.[c.id] ? "" : "about "}${duration(back - now)}`, share: 1 - (back - now) / (c.cooldownHours * HOUR) });
-      soon(back, `${c.name} ready again${d.backRead?.[c.id] ? "" : ", roughly"}`);
+      timers.push({ name: c.noun ?? c.name, left: `${d.backRead?.[c.id] ? "" : "about "}${duration(back - now)}`, share: 1 - (back - now) / (c.cooldownHours * HOUR) });
+      soon(back, `${c.noun ?? c.name} ready again${d.backRead?.[c.id] ? "" : ", roughly"}`);
     }
     const by = done < times && help?.does.includes(c.id) ? helper : undefined;
     if (done < times && left < DAY && !by) toDo++;
@@ -171,6 +175,15 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
   /** What somebody else will bring in by then, without what is planned for already. */
   const helped = (to: number) => (!help || !coin ? 0 : helpLines(pack, offset, d, now, to).filter((l) => !d.plan.from.includes(pack.rewards!.find((r) => r.id === l.id)!.income ?? "")).reduce((n, l) => n + (l.gives[coin] ?? 0), 0));
 
+  /** Says plainly where a count comes from. What was heard while playing is counted before the history has it. */
+  const source = (b: BannerDef): NonNullable<Banner["source"]> => {
+    const many = pack.pullWords[1], all = d.pulls[b.id] ?? [], live = all.filter(isHeard).length, h = d.heard;
+    const last = h && `Last heard ${seenAt(h.at, now)}`;
+    if (h?.lost) return { warn: true, text: `${h.lost} ${h.lost === 1 ? pack.pullWords[0] : many} heard while you played couldn't be placed on a banner. They are added once your history is read.` };
+    if (live) return { text: `Counted while you play, ${live} since your history was last read. ${last}.` };
+    if (all.length) return { text: `From your history, ${amount(all.length)} on record.${last ? ` ${last}.` : ""}` };
+    return { text: last ? `Nothing heard on this banner yet. ${last}.` : "Typed in by hand." };
+  };
   const banner = (b: BannerDef, c: CounterDef): Banner => {
     const key = `${b.id}/${c.id}`;
     const since = d.counters[key] ?? 0;
@@ -204,7 +217,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
       chance: percent(chanceOf(tries)), chanceSure: SURE[c.certainty],
       most, mostCost: `${amount(most * b.pays[0]!.perPull)} ${money(b.pays[0]!.currency)}`,
       pays: b.pays.map((p) => ({ id: p.currency, name: money(p.currency), have: wallet[p.currency] ?? 0, other: d.walletPending[p.currency] })),
-      note: c.note,
+      note: c.note, source: source(b),
       ...(later !== undefined && { later: { tries: later, chance: percent(chanceOf(later)) } }),
       other: d.countPending[key],
       ...(luck && { luck: {
@@ -224,9 +237,8 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
   const wishlist = (): Partial<NonNullable<GameContent["pulls"]>> => {
     const first = pack.banners[0]!;
     const pay = first.pays[0]!;
-    const same = pack.banners.filter((b) => JSON.stringify(b.pays) === JSON.stringify(first.pays)).flatMap((b) => b.counters.filter((c) => c.featured).map((c) => ({ b, c, key: `${b.id}/${c.id}` })));
-    if (!same.length) return {};
-    const copies = (key: string) => d.wish?.[key] ?? (!d.wish && key === same[0]!.key ? 1 : 0);
+    const same = pack.banners.filter((b) => JSON.stringify(b.pays[0]) === JSON.stringify(first.pays[0])).flatMap((b) => b.counters.filter((c) => c.featured).map((c) => ({ b, c, key: `${b.id}/${c.id}` })));
+    const copies = (key: string) => d.wish?.[key] ?? (!d.wish && key === same[0]?.key ? 1 : 0);
     // Where so many pulls make it certain, that works once for each banner. Whoever has it already waits for the next one.
     const list: Wish[] = same.map(({ b, c, key }) => ({ counter: c, since: d.counters[key] ?? 0, sure: d.guaranteed[key] ?? false, copies: copies(key), ...(c.featured!.within && { run: d.guaranteed[runKey(b)] ? 0 : d.counters[runKey(b)] ?? 0 }) }));
     const wanted = list.some((w) => w.copies > 0);
@@ -245,14 +257,14 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     const half = pullsFor(curve, 0.5), most = pullsFor(curve, 0.9);
     const step = Math.max(1, Math.ceil((curve.length - 1) / 90));
     const day = (at: number) => new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
-    const WHAT = { version: "begins", half: "second half", stream: "is shown off" } as const;
+    const WHAT = { version: "begins", half: "second half", stream: "livestream" } as const;
     return {
-      wish: {
+      ...(same.length > 0 && { wish: {
         items: same.map(({ b, c, key }) => ({ id: key, name: b.name, prize: c.featured!.name, copies: copies(key), most: c.featured!.within ? 1 : (col?.maxRank ?? 6) + 1 })),
         curve: curve.length ? [...curve.filter((_, i) => i % step === 0), 1] : [], most: Math.max(0, curve.length - 1), now: { pulls: saved, chance: chance(saved) },
         ...(wanted && days > 0 && { later: { pulls: by(days, d.plan.extra), chance: chance(by(days, d.plan.extra)), day: day(Date.parse(d.plan.until)) } }),
         marks: wanted ? [{ name: "Even odds", pulls: half, more: wait(half) }, { name: "Nine in ten", pulls: most, more: wait(most) }, { name: "Certain", pulls: curve.length - 1, more: wait(curve.length - 1) }] : [],
-      },
+      } }),
       ...(pack.versions && { ahead: comingUp(pack.versions, now).map((m) => {
         const iso = new Date(m.at).toISOString().slice(0, 10);
         const n = daysUntil(iso, now);
@@ -265,7 +277,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
   };
   const read = (...parts: (keyof About)[]) => {
     const at = Math.max(0, ...parts.map((p) => d.aboutAt[p] ?? 0));
-    return at ? { read: now - at < 60_000 ? "Read just now." : `Read ${duration(now - at)} ago.` } : {};
+    return at ? { read: now - at < 60_000 ? "Updated just now." : `Updated ${duration(now - at)} ago.` } : {};
   };
   const wants = (who: string) => wantsOf(col!, d, who).stats;
   const choices = (who: string) => Object.keys(col!.stats).map((id) => ({ id, name: id, on: wants(who).includes(id) }));
@@ -387,7 +399,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     if (!price || worth < price.perPull) return {};
     const best = regionsHere.flatMap((r) => (regions.get(r) ?? []).map((name) => ({ name, worth: worthOf(name, r) }))).filter((a) => a.worth > 0).sort((a, b) => b.worth - a.worth).slice(0, 3);
     const coins = pack.currencies.find((c) => c.id === price.currency)!.name;
-    return { chests: { pulls: Math.floor(worth / price.perPull), worth: `${amount(worth)} ${coins}`, best: best.map((a) => ({ name: a.name, worth: `${amount(a.worth)} ${coins}` })) } };
+    return { chests: { pulls: Math.floor(worth / price.perPull), amount: worth, worth: `${amount(worth)} ${coins}`, best: best.map((a) => ({ name: a.name, worth: `${amount(a.worth)} ${coins}` })) } };
   };
   const backlog = (): GameContent["backlog"] => ({
     ...chests(),
@@ -446,7 +458,6 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
       }),
     };
   };
-  const EVERY = { day: "Every day", week: "Every week", month: "Every month", days: "Every round" } as const;
   const manager = (): HelperView => {
     const own = help ?? d.help?.at(-1);
     const paid = pack.rewards ?? [];
@@ -460,13 +471,28 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
       gives: own?.gives ?? {},
       ...(help && { left: help.until ? `${Math.max(1, Math.ceil((ends - now) / DAY))}` : "", next: sums(next), nextTo: Number.isFinite(ends) && ends <= to ? new Date(Date.parse(help.until)).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }) : "the next 30 days" }),
       jobs: [...paid.map((r) => ({ r, id: r.id, name: r.name })), ...others.map((c) => ({ r: undefined, id: c.id, name: c.name }))].map(({ r, id, name }) => {
-        const reset = resetOf(pack, id), at = d.checks[id];
+        const reset = resetOf(pack, id), at = d.checks[id], task = pack.checklist.find((c) => c.id === id);
         const usual = r && Object.entries(givesOf(pack, r))[0];
+        const looks = pack.connections.filter((c) => c.ticks?.includes(id)), on = looks.filter((c) => isOn(state, account.id, c.id));
+        const list = d.rounds?.[id] ?? [], ends = reset ? nextReset(reset, offset, now) : Infinity;
+        const seen = list.find((x) => Math.abs(x.ends - ends) < HOUR && x.by !== "me");
+        const back = task && at !== undefined ? comesBack(task, pack.resets, offset, at) : 0;
+        const did = back > now && (d.counts[id] ?? task?.times ?? 1) >= (task?.times ?? 1);
+        const eye = pack.connections.find((c) => c.id === seen?.by)?.name ?? on[0]?.name;
+        const says = did ? (seen && seen.done >= seen.of ? `Done, ${eye} saw it ${seenAt(seen.at, now)}` : "Done, ticked off by hand")
+          : seen ? `${seen.done > 0 ? `${seen.done} of ${seen.of} done` : "Still open"}, ${eye} looked ${seenAt(seen.at, now)}`
+          : on.length ? (id === "events" ? `${on[0]!.name} sees which ones are finished` : `${on[0]!.name} checks this, but hasn't seen it yet`)
+          : looks.length ? `Turn on ${looks[0]!.name} to check this by itself` : task ? "Can't be checked from outside the game. Tick it off by hand" : "Can't be checked, so it counts as collected";
         return {
-          id, name, when: reset ? EVERY[reset.every] : id === "events" ? "What the list of events says" : "Now and then",
+          id, name, every: reset?.every === "day" || reset?.every === "week" ? reset.every : "longer" as const,
           ...(usual && { usual: usual[1], coin: coinName(usual[0]) }),
           // Long rounds may be over already, and then nothing more comes before the next one.
-          ...(r && reset && reset.every !== "day" && pack.checklist.some((c) => c.id === id) && { round: at !== undefined && nextReset(reset, offset, at) > now }),
+          ...(r && reset && reset.every !== "day" && task && { round: at !== undefined && nextReset(reset, offset, at) > now }),
+          state: did ? "done" as const : seen ? "open" as const : "unknown" as const, says, check: on.length ? "on" as const : looks.length ? "off" as const : "never" as const,
+          past: reset ? list.filter((x) => x.ends <= now).slice(-7).map((x) => {
+            const was = standing(reset, offset, list, x.ends, now);
+            return { name: new Date(x.ends - HOUR).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }), was: was === "open" ? "unknown" as const : was };
+          }) : [],
         };
       }),
     };
@@ -518,7 +544,10 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
 
   const all = col ? people([d, pics], () => (d.about.owned ?? []).map(person).sort((a, b) => b.level - a.level || b.rarity - a.rarity || a.name.localeCompare(b.name))) : [];
   // Without a choice it is whoever was raised the most.
-  const front = d.cover === "none" ? undefined : all.find((p) => p.id === d.cover) ?? all.find((p) => p.art);
+  const nobody = col?.face ? pics?.person(col.face) : undefined;
+  const front = d.cover === "none" ? undefined : all.find((p) => p.id === d.cover) ?? all.find((p) => p.art)
+    // Before anybody is known, the pages aren't left empty.
+    ?? (nobody && { name: col!.face!, art: nobody.art, card: nobody.card, face: nobody.face, tone: nobody.element && col!.tones[nobody.element] });
 
   const versions = new Map<string, GameContent["leaks"][number]>();
   for (const l of visibleLeaks(state).filter((x) => x.packId === pack.id)) {
@@ -527,25 +556,27 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     versions.set(l.version, v);
   }
 
+  const undone = col && backlog();
   const [one, many] = pack.pullWords.map((w) => w.charAt(0).toUpperCase() + w.slice(1)) as [string, string];
   return dressed({
     id: pack.id, name: pack.name, short: pack.shortName ?? pack.name, account: account.name, server: server.name,
     signs: pics?.signs ?? {}, energies, timers, next: next.sort((a, b) => a.hours - b.hours), soon: week.sort((a, b) => a.hours - b.hours),
     lists: Object.values(lists).filter((l) => l.items.length > 0),
+    first: firstViews(pack, account, d, now),
     headline: has("checklist") ? (toDo ? `${toDo} still to do today` : "Nothing left to do today") : "",
-    ...(has("pulls") && pack.banners.length > 0 && { pulls: { ...(pack.pullsTitle && { title: pack.pullsTitle }), one, many, moves: moves(), ...wishlist(), banners: pack.banners.flatMap((b) => b.counters.map((c) => banner(b, c))), running: still(d.about.running).map((r) => ({ ...r, prizes: r.prizes.map((name) => ({ name, art: pics?.person(name)?.art, card: pics?.person(name)?.card, pic: pics?.gear(name) })), ends: `${duration(r.ends - now)} left` })), ...(income.length > 0 && coin && { saving: { until: d.plan.until, days, extra: d.plan.extra, unit: pack.currencies.find((c) => c.id === coin)!.name, income: income.map((i) => ({ id: i.id, name: i.name, note: `${i.perDay} a day`, on: d.plan.from.includes(i.id) })) } }) } }),
+    ...(has("pulls") && pack.banners.length > 0 && { pulls: { ...(pack.pullsTitle && { title: pack.pullsTitle }), one, many, ...wayView(pack, account, d, now, wallet, undone?.chests?.amount ?? 0, pics), moves: moves(), ...wishlist(), banners: pack.banners.flatMap((b) => b.counters.map((c) => banner(b, c))), running: still(d.about.running).map((r) => ({ ...r, prizes: r.prizes.map((name) => ({ name, art: pics?.person(name)?.art, card: pics?.person(name)?.card, face: pics?.person(name)?.face, pic: pics?.gear(name) })), ends: `${duration(r.ends - now)} left` })), ...(income.length > 0 && coin && { saving: { until: d.plan.until, days, extra: d.plan.extra, unit: pack.currencies.find((c) => c.id === coin)!.name, income: income.map((i) => ({ id: i.id, name: i.name, note: `${i.perDay} a day`, on: d.plan.from.includes(i.id), ...(pack.rewards?.some((r) => r.income === i.id && pack.checklist.some((c) => c.id === r.id)) && { listed: true }) })) } }) } }),
     playing: playing(d, now),
-    ...(pack.rewards && { helper: manager() }),
+    ...(pack.rewards && { helper: manager(), report: reportView(pack, account, d, now) }),
     ...(pack.codes && { codes: codes(pack.codes) }),
     ...(played(d, now).length > 0 && { played: played(d, now) }),
     ...(others.length > 0 && { others }),
     ...(challenges.length > 0 && { challenges }),
-    ...(front && { cover: { name: front.name, art: front.art, card: front.card, tone: front.tone } }),
+    ...(front && { cover: { name: front.name, art: front.art, card: front.card, face: front.face, tone: front.tone } }),
     ...(col && {
-      backlog: backlog(),
+      backlog: undone,
       planner: planner(),
       ...(col.bag && { bag: { ...bags([d.about, d.wants, d.typedPieces, pics], bag)!, ...read(d.about.bag ? "bag" : "owned") } }),
-      roster: { one: col.one, many: col.many, gear: col.gear, pieces: col.pieces, skills: col.skills, maxLevel: col.maxLevel, maxRank: col.maxRank, maxSkill: col.maxSkill ?? 10, rarities: col.rarities, people: all, ...form(), ...read("owned") },
+      roster: { one: col.one, many: col.many, rankName: col.rankName, gear: col.gear, pieces: col.pieces, skills: col.skills, maxLevel: col.maxLevel, maxRank: col.maxRank, maxSkill: col.maxSkill ?? 10, rarities: col.rarities, people: all, ...form(), ...read("owned") },
     }),
     ...ownPages(pack, d, server.id, offset, now, (id) => energies.find((e) => e.id === id)?.now ?? null, pics),
     ...(pack.notice && { notice: pack.notice }),
@@ -688,6 +719,7 @@ export function actionsFor(store: Store, pack: GamePack, accountId: string, pics
     useAccount: (other) => void store.do({ do: "useAccount", packId: pack.id, accountId: other }),
     setArea: (name, percent) => void store.do({ do: "setArea", accountId, name, share: percent / 100 }),
     dropArea: (areaId) => void store.do({ do: "removeArea", accountId, id: areaId }),
+    ...plusActions(store, pack, accountId),
     showLeaks: (showLeaks) => void store.do({ do: "settings", change: { showLeaks } }),
   };
 }

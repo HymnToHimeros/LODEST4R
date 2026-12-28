@@ -2,6 +2,7 @@
 // Nothing in app/ may name a real game or assume how one works.
 
 import type { MapMarks } from "./map";
+import type { Round } from "./rounds";
 
 export type Support = "supported" | "manual" | "absent";
 export type FeatureId = "stamina" | "checklist" | "resets" | "pulls";
@@ -53,6 +54,8 @@ export interface ChecklistDef {
   name: string;
   reset?: string;
   cooldownHours?: number;
+  /** What it is about, where the name is a whole sentence: "Realm Currency". */
+  noun?: string;
   /** How often it can be done each time. One if missing. */
   times?: number;
 }
@@ -119,6 +122,10 @@ export interface CollectionDef {
   /** A short sign put before the number of copies, such as the C in C6. */
   rank: string;
   maxRank: number;
+  /** The game's word for what extra copies give, such as "Constellation". */
+  rankName?: string;
+  /** Whoever stands on the pages until somebody of one's own is known. */
+  face?: string;
   maxLevel: number;
   gear: string;
   gearRank: string;
@@ -174,6 +181,8 @@ export interface ConnectionDef {
   short?: string;
   /** The pages it can fill. The first connection for a page is offered there. */
   pages?: string[];
+  /** The tasks it looks at by itself: ids from the checklist, or "events". */
+  ticks?: string[];
 }
 
 export interface GamePack {
@@ -295,6 +304,8 @@ export interface Account {
   server: string;
   /** The number the game gives the account, for places that ask by it. */
   uid?: string;
+  /** The account's own level, as the game counts it. */
+  level?: number;
 }
 
 export interface StaminaEntry {
@@ -435,7 +446,11 @@ export interface AccountData {
   /** How many of each prize the savings are for, by "banner/counter". */
   wish?: Record<string, number>;
   /** Saving up until a day, written like 2027-01-31. `from` names entries in the game's income. */
-  plan: { until: string; from: string[]; extra: number };
+  plan: { until: string; from: string[]; extra: number; /** What the way to somebody shall not count on. */ without?: string[] };
+  /** Who the savings are for. How many copies stands in `wish`, the day in `plan`. `odds` is how sure it shall be, 0 to 1. */
+  aim?: { name: string; odds?: number };
+  /** Stamina lost because it stood full, by stamina and day in the game. */
+  wasted?: Record<string, Record<string, number>>;
   /** When somebody was probably playing, newest first, and what gave it away. */
   plays?: Play[];
   /** When each part of `about` was last read. */
@@ -478,6 +493,10 @@ export interface AccountData {
   /** Who looked after the account and when, oldest first. */
   help?: Help[];
   gains?: CameIn[];
+  /** What was seen of each round of a task on the checklist, oldest first. */
+  rounds?: Record<string, Round[]>;
+  /** When listening last read something, and the last pull it counted, by banner. */
+  heard?: { at: number; pulls?: Record<string, number>; /** Pulls it saw but couldn't place. */ lost?: number };
   /** Pulls noted by hand. */
   noted?: { at: number; banner: string; count: number }[];
   /** What the game's own record said at the last reading, by kind of money and month. */
@@ -523,6 +542,8 @@ export interface Settings {
   /** Lets approved apps on this computer read what they were granted. */
   link: boolean;
   bar: boolean;
+  /** How solid things are, in percent: what lies behind the bar and the cards, and the artwork on the pages. */
+  solid: { over: number; art: number };
   /** Messages from Windows. `hours` is how long before the stamina is full. */
   reminders: { on: boolean; stamina: boolean; hours: number; daily: boolean; ending: boolean; /** Somebody is probably playing, but not on this computer. */ away: boolean };
   /** Position as a share of the game window, 0 to 1. */
@@ -608,4 +629,6 @@ export interface AppState {
   pace?: Record<string, number[]>;
   /** Every time somebody played, oldest first. */
   journal?: Session[];
+  /** When the program was last looked at, and since when nobody had before that. `from` goes once the news was read. */
+  visit?: { last: number; from?: number };
 }

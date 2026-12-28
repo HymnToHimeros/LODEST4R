@@ -13,6 +13,10 @@ export const maybe = async <T,>(wait: Promise<{ data?: T | null }>): Promise<T |
   try { return (await wait).data ?? undefined; } catch (e) { if (e instanceof NeedsPerson) throw e; return undefined; }
 };
 
+/** A challenge on the checklist. Full is done and nothing is open. In between, nobody knows whether that was the goal, so nothing is said. */
+export const cleared = (itemId: string, done: number, of: number): NonNullable<Reading["done"]> =>
+  of > 0 && (done >= of || done <= 0) ? [{ itemId, count: done >= of ? 1 : 0 }] : [];
+
 /** Adds up the numbers on a profile that only grow by playing. `what` says which belong together. */
 export const readMarks = (stats: Record<string, unknown>, what: Record<string, RegExp>): Record<string, number> =>
   Object.fromEntries(Object.entries(what).flatMap(([sign, names]) => {
@@ -42,13 +46,32 @@ export const loginFor = (page: string, hosts: string[]): LoginPlan => ({
   works,
 });
 
-/** The same sign-in, but with the part that lets HoYoLAB hand out a key to the pull history. */
-export const account = (login: LoginPlan, history: string): LoginPlan => ({
-  ...login,
-  part: "hoyolab-account",
-  hosts: ["api-os-takumi.mihoyo.com", "api-account-os.hoyoverse.com"],
-  open: [history],
+const ACCOUNT_HOST = "api-account-os.hoyoverse.com";
+/** Asks for a key to the pull history. Only the account part of the login can do that. */
+const keyTo = (ask: Job["ask"], role: Role) => get<{ authkey: string }>(ask, {
+  method: "POST", url: `https://${ACCOUNT_HOST}/binding/api/genAuthKeyByCookieToken`, headers: { "content-type": "application/json" },
+  body: JSON.stringify({ game_uid: role.game_uid, region: role.region, game_biz: role.game_biz, auth_appid: "webview_gacha" }),
+});
+
+/**
+ * The same sign-in, but with the account part: for the pull history, gift codes and Star Rail's monthly record.
+ * HoYoverse ends that part after some days while the rest goes on working, so it is tried by itself.
+ */
+export const account = (site: Pick<Site, "biz" | "login">, part: string, hosts: string[], open: string[] = []): LoginPlan => ({
+  ...site.login,
+  part,
+  hosts: ["api-os-takumi.mihoyo.com", ACCOUNT_HOST, ...hosts],
+  open,
   cookies: [["cookie_token_v2", "account_mid_v2", "account_id_v2", "ltoken_v2", "ltuid_v2", "ltmid_v2"]],
+  runsOut: "HoYoverse ends this part of the sign-in every few days. Sign in again to go on. Everything read so far stays.",
+  works: async (ask) => {
+    try {
+      const role = (await roles(ask)).find((r) => r.game_biz === site.biz);
+      // Without an account in this game there is nothing to try it on. The connection itself says so.
+      if (role) await keyTo(ask, role);
+      return true;
+    } catch (e) { if (e instanceof NeedsPerson && e.where === "sign in") return false; throw e; }
+  },
 });
 
 const SALT = "6s25p5ox5y14umn1p61aqyyvbvvl3lrt";
@@ -69,6 +92,8 @@ export const PROVE_HUMAN = [1034, 5003, 10035, 10041];
 
 /** Turns HoYoLAB's number codes into plain words. */
 export function trouble(code: number, message = ""): Error {
+  // The history answers a key it doesn't like with the same number as a dead login.
+  if (/^authkey/i.test(message)) return new Error(`The history didn't take the key HoYoLAB gave for it (${code}, ${message}). LODEST4R tries again in an hour with a new one.`);
   if (SIGN_IN.includes(code)) return new NeedsPerson("Your HoYoLAB login has stopped working. Sign in again.", "sign in");
   if (PROVE_HUMAN.includes(code)) return new NeedsPerson("HoYoLAB wants to check that you're human. Open HoYoLAB here, look at your Battle Chronicle, and do the check it shows.", "website");
   if (code === NOTES_OFF) return new NeedsPerson("Real-Time Notes is switched off in HoYoLAB. Open HoYoLAB here and switch it on.", "website");
@@ -89,7 +114,7 @@ export const stamped = (): Record<string, string> => ({
   "x-rpc-app_version": "1.5.0", "x-rpc-client_type": "5", "x-rpc-language": "en-us", "x-rpc-lang": "en-us", ds: stamp(Date.now()),
 });
 
-export interface Role { game_uid: string; region: string; game_biz: string }
+export interface Role { game_uid: string; region: string; game_biz: string; nickname?: string; level?: number }
 
 /** Every game account that belongs to the login. */
 export const roles = async (ask: Job["ask"]): Promise<Role[]> =>
@@ -107,7 +132,9 @@ export async function mine(site: Site, ask: Job["ask"], server: string) {
   const role = all.find((r) => r.region === site.regions[server]) ?? (all.length === 1 ? all[0] : undefined);
   if (!role) throw new Error(`You have ${site.name} accounts on several servers. Pick the right server under the game's name.`);
   const there = Object.keys(site.regions).find((id) => site.regions[id] === role.region);
-  return { role, moved: there && there !== server ? { server: there } : {} };
+  // What the account is called and which level it has comes along with every answer.
+  const who = { uid: role.game_uid, ...(role.nickname && { name: role.nickname }), ...(role.level && { level: role.level }) };
+  return { role, moved: { who, ...(there && there !== server && { server: there }) } as Pick<Reading, "who" | "server"> };
 }
 
 const ALREADY = -5003;
@@ -133,14 +160,11 @@ export const checkInFor = (login: LoginPlan, base: string, event: string, sign: 
 /** Reads the pull history, back to the newest pull already saved. `banners` are the publisher's own numbers. `collab` names those that are kept in a list of their own. */
 export const historyFor = (id: string, site: Site, host: string, folder: string, banners: Record<string, string>, collab: string[] = []): Connection => ({
   id,
-  login: account(site.login, host),
+  login: account(site, "hoyolab-account", [], [host]),
   everyMinutes: 180,
   async run({ pack, server, ask, pause, newest }) {
     const { role, moved } = await mine(site, ask, server);
-    const key = await get<{ authkey: string }>(ask, {
-      method: "POST", url: "https://api-account-os.hoyoverse.com/binding/api/genAuthKeyByCookieToken", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ game_uid: role.game_uid, region: role.region, game_biz: site.biz, auth_appid: "webview_gacha" }),
-    });
+    const key = await keyTo(ask, role);
     if (!key.data?.authkey) throw new Error(`HoYoLAB gave no key to the ${pack.pullWords[0]} history.`);
     const offset = pack.servers.find((s) => s.id === (moved.server ?? server))?.utcOffset ?? 0;
     const pulls: Record<string, PullRecord[]> = {};

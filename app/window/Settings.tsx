@@ -1,7 +1,8 @@
 import { useState } from "preact/hooks";
 import type { Host, Store } from "../core/host";
+import { helpNow, offsetOf } from "../core/flow";
 import { backupText } from "../core/state";
-import { CARDS, SCOPES, type AppState, type CardId, type LinkScope, type StyleId } from "../core/types";
+import { CARDS, SCOPES, type Account, type AppState, type GamePack, type CardId, type LinkScope, type StyleId } from "../core/types";
 import { version } from "../../package.json";
 import { plain, skinFor } from "../../design/skins";
 import { Limb } from "../../design/screens/Orbit";
@@ -10,13 +11,15 @@ import { Book, Head } from "../../design/screens/parts";
 import type { Game } from "../../design/screens/types";
 import type { Connector } from "../ui/connections";
 import { Dialog, Switch } from "../ui/parts";
+import { EditAccount, nameOf } from "./Accounts";
+import { solid } from "../ui/games";
 import { Games } from "./Games";
 
-export const STYLES: [StyleId, string][] = [["own", "Game colours"], ["midnight", "Midnight"], ["porcelain", "Porcelain"], ["emerald", "Emerald"]];
+export const STYLES: [StyleId, string][] = [["own", "Each game's own"], ["midnight", "Midnight"], ["porcelain", "Porcelain"], ["emerald", "Emerald"]];
 export const CARD_NAMES: Record<CardId, string> = { stamina: "Stamina", resets: "Resets", checklist: "Checklist", pulls: "Pulls", print: "Blueprint" };
-const KEYS = [["deck", "Full-screen view"], ["overlay", "Show or hide the overlay"], ["move", "Move the cards"], ["map", "Exploration map"], ["desk", "Blueprints and guide"]] as const;
+const KEYS = [["deck", "Full-screen view"], ["overlay", "Show or hide the overlay"], ["move", "Move the cards"], ["map", "Exploration map"], ["desk", "Guide and blueprints"]] as const;
 
-export function SettingsPage({ host, store, state, connector, icons, games }: { host: Host; store: Store; state: AppState; connector: Connector; icons: (id: string) => string | undefined; games: Game[] }) {
+export function SettingsPage({ host, store, state, connector, icons, games, manage }: { host: Host; store: Store; state: AppState; connector: Connector; icons: (id: string) => string | undefined; games: Game[]; /** Opens a game's account manager. */ manage: (gameId: string) => void }) {
   const [backup, setBackup] = useState(false);
   const s = state.settings;
   return (
@@ -36,6 +39,7 @@ export function SettingsPage({ host, store, state, connector, icons, games }: { 
               <li><span>Pictures of characters and items<small>Fetched from sites made by players, such as Enka.Network, and kept on this computer</small></span><Switch id="pictures-on" on={s.pictures} label="Pictures" onChange={(pictures) => store.do({ do: "settings", change: { pictures } })} /></li>
               <li><span>Leaks<small>Always marked as leaked and unconfirmed</small></span><Switch id="leaks-on" on={s.showLeaks} label="Show leaks" onChange={(showLeaks) => store.do({ do: "settings", change: { showLeaks } })} /></li>
             </ul>
+            <Solid id="solid-art" label="Artwork behind the pages" least={0} value={s.solid.art} says={(n) => (n === 0 ? "None" : `${n}%`)} set={(art) => store.do({ do: "settings", change: { solid: { ...s.solid, art } } })} />
           </section>
         </> },
         { id: "over", name: "Over the game", leaf: () => <>
@@ -47,6 +51,10 @@ export function SettingsPage({ host, store, state, connector, icons, games }: { 
               <li><span>Show it on the desktop too, without a game</span><Switch id="desktop-on" on={s.onDesktop} label="Show it on the desktop too" onChange={(onDesktop) => store.do({ do: "settings", change: { onDesktop } })} /></li>
               {CARDS.map((c) => <li key={c}><span>{CARD_NAMES[c]} card</span><Switch id={`card-${c}`} on={s.cards[c].on} label={`${CARD_NAMES[c]} card`} onChange={(on) => store.do({ do: "card", card: c, change: { on } })} /></li>)}
             </ul>
+          </section>
+          <section>
+            <h2>How solid it is</h2>
+            <Solid id="solid-over" label="Behind the bar and the cards" least={0} value={s.solid.over} says={(n) => (n === 0 ? "Only the words" : `${n}%`)} set={(over) => store.do({ do: "settings", change: { solid: { ...s.solid, over } } })} />
           </section>
           <section>
             <h2>Shortcuts</h2>
@@ -63,6 +71,7 @@ export function SettingsPage({ host, store, state, connector, icons, games }: { 
         </> },
         { id: "remind", name: "Reminders", leaf: () => <Reminders host={host} store={store} state={state} /> },
         { id: "games", name: "Games", leaf: () => <Games store={store} state={state} connector={connector} icons={icons} games={games} /> },
+        { id: "accounts", name: "Accounts", leaf: () => <AccountList store={store} state={state} connector={connector} games={games} manage={manage} /> },
         { id: "apps", name: "Other apps", leaf: () => <OtherApps store={store} state={state} /> },
         { id: "backup", name: "Backup", leaf: () => (
           <section>
@@ -75,6 +84,50 @@ export function SettingsPage({ host, store, state, connector, icons, games }: { 
       <p class="source">LODEST4R {version}</p>
       {backup && <Backup store={store} state={state} close={() => setBackup(false)} />}
     </>
+  );
+}
+
+/** Every account of every game, and who looks after it. */
+function AccountList({ store, state, connector, games, manage }: { store: Store; state: AppState; connector: Connector; games: Game[]; manage: (gameId: string) => void }) {
+  const [editing, edit] = useState<{ pack: GamePack; account?: Account } | null>(null);
+  const packs = games.map((g) => state.packs[g.content.id]!.pack);
+  const open = async (pack: GamePack, a: Account) => { if (state.active[pack.id] !== a.id) await store.do({ do: "useAccount", packId: pack.id, accountId: a.id }); manage(pack.id); };
+  return (
+    <>
+      {packs.map((pack) => {
+        const mine = state.accounts.filter((a) => a.packId === pack.id);
+        return (
+          <section key={pack.id}>
+            <h2>{pack.name}</h2>
+            <ul class="rows">
+              {mine.map((a) => {
+                const help = state.data[a.id] && helpNow(pack, offsetOf(pack, a), state.data[a.id]!, Date.now());
+                return (
+                  <li key={a.id}>
+                    <span>{nameOf(pack, a)}<small>{[a.uid && `UID ${a.uid}`, pack.rewards && (help ? `${help.who || "Somebody else"} looks after it` : "You play it yourself")].filter(Boolean).join(". ")}</small></span>
+                    <button type="button" class="quiet small" aria-label={`Change ${a.name} in ${pack.name}`} onClick={() => edit({ pack, account: a })}>Change</button>
+                    {pack.rewards && <button type="button" class="quiet small" aria-label={`Account manager for ${a.name} in ${pack.name}`} onClick={() => void open(pack, a)}>Account manager</button>}
+                  </li>
+                );
+              })}
+            </ul>
+            <button type="button" class="link" onClick={() => edit({ pack })}>Add an account</button>
+          </section>
+        );
+      })}
+      {editing && <EditAccount store={store} connector={connector} pack={editing.pack} account={editing.account} last={state.accounts.filter((a) => a.packId === editing.pack.id).length < 2} close={() => edit(null)} />}
+    </>
+  );
+}
+
+/** A share to drag. It shows at once, and is kept when let go. */
+function Solid({ id, label, value, least, says, set }: { id: string; label: string; value: number; least: number; says: (n: number) => string; set: (n: number) => void }) {
+  const [at, move] = useState(value);
+  return (
+    <div class="solid">
+      <label for={id}>{label}</label><output for={id}>{says(at)}</output>
+      <input id={id} type="range" min={least} max={100} step={5} value={at} style={{ "--at": (at - least) / (100 - least) }} onInput={(e) => { move(Number(e.currentTarget.value)); solid({ [id === "solid-art" ? "art" : "over"]: Number(e.currentTarget.value) }); }} onChange={(e) => set(Number(e.currentTarget.value))} />
+    </div>
   );
 }
 

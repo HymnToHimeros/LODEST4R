@@ -78,8 +78,8 @@
 
 /* ---- One character: they stand in the middle, one part of them is read at a time ---- */
 .stage.cover { --tall: var(--high); height: var(--high); margin-bottom: -70px; grid-template-rows: auto minmax(0, 1fr) auto; }
-.app .stage.cover .art { width: 100%; inset: 60px 0 0; mask: linear-gradient(90deg, transparent 16%, #000 36%), linear-gradient(#000 82%, transparent); mask-composite: intersect; translate: 4% 0; transition: translate .6s cubic-bezier(.2, .7, .2, 1); } .app .stage.cover .standing { width: 100%; }
-.app .stage.cover.reading .art { translate: -6% 0; }
+.app .stage.cover .art { transition: translate .6s cubic-bezier(.2, .7, .2, 1); }
+.app .stage.cover.reading .art { translate: -10% 0; }
 .stage.cover::after { background: linear-gradient(90deg, var(--bg) 12%, transparent 40%), linear-gradient(transparent 76%, var(--bg)); } .stage.cover:not(.reading)::after { background: linear-gradient(90deg, var(--bg) 12%, transparent 40%), radial-gradient(46% 42% at 100% 88%, color-mix(in srgb, var(--bg) 88%, transparent), transparent), linear-gradient(transparent 76%, var(--bg)); } .stage.cover.reading::after { background: linear-gradient(90deg, var(--bg) 12%, transparent 38%, transparent 52%, color-mix(in srgb, var(--bg) 92%, transparent) 72%), linear-gradient(transparent 76%, var(--bg)); }
 .cover > .crumbs { position: relative; z-index: 2; grid-area: 1 / 1; }
 .cover .stage-text { grid-area: 2 / 1; align-self: center; width: min(330px, 100%); padding: 0; gap: 14px; }
@@ -131,9 +131,8 @@
 
 /* ---- Movement: what stays glides to its new place, the rest fades over ---- */
 .hall > .dial, .halls > .energy:first-child > .dial { view-transition-name: clock; }
-.stage:is(.lobby, .daily) > .art-at > .art { view-transition-name: who; }
+/* The artwork never moves as a piece of its own: it would be drawn above the words for as long as that takes. */
 .pages button[aria-current]::after, .doors button[aria-pressed="true"]::after { view-transition-name: here; } .doors button[aria-pressed="true"]::after { view-transition-name: door; }
-.top { view-transition-name: top; } .app > .rail { view-transition-name: rail; }
 ::view-transition-group(*) { animation-duration: .5s; animation-timing-function: cubic-bezier(.3, .7, .1, 1); }
 /* The new screen comes up over the old one, so it never gets dark in between. */
 ::view-transition-image-pair(root) { isolation: auto; } ::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; }
@@ -141,14 +140,12 @@
 ::view-transition-old(opened) { animation: leave .3s both; }
 @keyframes leave { to { opacity: 0; } } @keyframes come { from { opacity: 0; } } @keyframes stay { to { opacity: 1; } }
 
-/* The words beside the clock never stand on bright artwork: it begins further right and comes up softly. */
-.stage:is(.daily, .lobby) .art-at:not(.placed) > .art { translate: 7% 0; mask: linear-gradient(90deg, transparent 12%, #0006 34%, #000 54%), linear-gradient(#000 78%, transparent); mask-composite: intersect; }
+/* The words beside the clock never stand on bright artwork. */
 .stage.daily::after { background: linear-gradient(90deg, var(--bg) 26%, color-mix(in srgb, var(--bg) 66%, transparent) 46%, transparent 64%), linear-gradient(transparent 78%, var(--bg)); }
 .stage.lobby::after { background: linear-gradient(90deg, var(--bg) 20%, color-mix(in srgb, var(--bg) 60%, transparent) 42%, transparent 62%), linear-gradient(transparent 66%, color-mix(in srgb, var(--bg) 88%, transparent)); }
-@container app (max-width: 760px) { .stage:is(.daily, .lobby) .art-at:not(.placed) > .art { translate: none; mask: linear-gradient(#000 60%, transparent); } }
 
 /* The pages of all games together. On the opening page their line stands in the middle, between the day and the settings. */
-.at-home .top.whole { position: absolute; z-index: 4; inset: 20px 0 auto; justify-content: center; background: none; pointer-events: none; } .at-home .top.whole::before { display: none; } .at-home .top.whole .pages { justify-content: center; pointer-events: auto; }
+.at-home .top.whole { position: absolute; z-index: 4; inset: 20px 0 auto; justify-content: center; background: none; pointer-events: none; }  .at-home .top.whole .pages { justify-content: center; pointer-events: auto; }
 
 /* ---- Every other page keeps the same air ---- */
 .app main > .panels, .game-page > .panels { margin-top: 10px; } .app :is(.part, .record, .shelf, .start, section:not([class])) { margin-bottom: 64px !important; }
@@ -216,7 +213,7 @@
   .hall, .halls > .energy { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 18px; text-align: center; } .stage:is(.lobby, .daily, .counter) { --clock: min(64cqw, 270px); } .hall-text { justify-items: center; } .lobby .hall { padding-top: 90px; } .app .hall-text h1 { font-size: 40px; } .hall-text .buttons, .energy-text .buttons { justify-content: center; }
   .app .stage:is(.lobby, .daily, .counter) .art-at > .art { inset: 0; width: 100%; opacity: .5; } .stage:is(.lobby, .daily, .counter)::after { background: linear-gradient(color-mix(in srgb, var(--bg) 40%, transparent), color-mix(in srgb, var(--bg) 70%, transparent) 60%, var(--bg)); }
   .pick-game { flex-wrap: wrap; gap: 8px; padding-bottom: 84px; } .app .pick-game button { width: 72px; min-height: 72px; } .pick-game .glyph { --size: 54px !important; }
-  .stage.cover { height: auto; min-height: var(--high); grid-template-rows: auto auto auto auto; padding-bottom: 20px; } .cover .stage-text { margin-top: 44cqw; } .app .stage.cover .art { inset: 60px 0 auto; height: 78cqw; translate: none !important; mask: linear-gradient(#000 60%, transparent); } .stage.cover:is(.reading, :not(.reading))::after { background: none; } .app .parts { grid-auto-flow: column; justify-content: start; gap: 20px; max-width: 100%; overflow-x: auto; scrollbar-width: none; } .app .parts button { padding-inline-start: 0; white-space: nowrap; } .app .parts button::before { content: none; }
+  .stage.cover { height: auto; min-height: var(--high); grid-template-rows: auto auto auto auto; padding-bottom: 20px; } .cover .stage-text { margin-top: 44cqw; } .app .stage.cover .art { inset: 60px 0 auto; height: 78cqw; translate: none !important; } .stage.cover:is(.reading, :not(.reading))::after { background: none; } .app .parts { grid-auto-flow: column; justify-content: start; gap: 20px; max-width: 100%; overflow-x: auto; scrollbar-width: none; } .app .parts button { padding-inline-start: 0; white-space: nowrap; } .app .parts button::before { content: none; }
   .reader, .foot { grid-area: 3 / 1; justify-self: stretch; width: 100%; margin-top: 24px; } .faces { grid-area: 4 / 1; justify-self: start; } .stage.cover .ranks { display: none; }
   .app .book { grid-template-columns: minmax(0, 1fr); gap: 20px; } .app .book .parts button { white-space: nowrap; } .gates { max-height: none; } .app .gates button { min-height: 230px; } .folders { grid-template-columns: 1fr 1fr; gap: 12px; } .folders.first { grid-template-columns: minmax(0, 1fr); } .app button.folder { min-height: 180px; } .app button.folder.large { min-height: 250px; } .fan .picture { width: 84px; } .folder-text { padding: 6px 14px 16px; }
   .art-picker[open] { grid-template-columns: minmax(0, 1fr); overflow-y: auto; } :is(.app, .overlay) dialog.art-picker { height: calc(100% - 24px); width: calc(100% - 24px); } .app .page-head > .find { width: 100%; } .app .goals > li { grid-template-columns: 110px minmax(0, 1fr); } .app .week { gap: 4px; } .app .week button { min-height: 92px; } .app .week b { font-size: 26px; } .app .leaf .styles { gap: 12px; } .app .leaf .styles .look { min-height: 150px; font-size: 20px; } .app .leaf .can, .leaf .slot .buttons { margin-inline-start: 0; }
@@ -250,8 +247,6 @@
 .app .world.dim { opacity: .38; }
 .world .scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -3; opacity: .6; } .world:has(.art.ready) .scene { opacity: .22; }
 .world .art { z-index: -2; } .world .art-at.placed > .art { position: absolute; inset: 0; width: 100%; height: 100%; }
-.world .art-at:not(.placed) > .art { position: absolute; top: var(--world-y, 0px); bottom: 60px; left: calc(50% + var(--world-x, 0px)); translate: -50% 0; width: var(--world-w, 1100px); height: var(--world-h, auto); } .world .art img { object-position: 50% 0; }
-.world.stands .art-at:not(.placed) > .art { bottom: -40%; width: 760px; }
 .world::after { content: ""; position: absolute; inset: 30% 0 0; z-index: -1; background: linear-gradient(transparent, color-mix(in oklab, var(--bg), var(--light) 8%) 72%); }
 .world-text { display: grid; gap: 4px; width: 100%; padding: 0 clamp(14px, 1.8cqw, 26px) 26px; font-weight: 500; line-height: 1.35; color: var(--soft); } .world-text strong { color: var(--ink); } .app .world-text .now-full { color: var(--hot); }
 .world-name { font: 400 clamp(20px, 2.1cqw, 28px)/1.1 var(--display); color: var(--ink); margin-bottom: 8px; text-wrap: balance; }
@@ -262,7 +257,7 @@
 .app:has(.opening) .world { animation: unfold .8s calc(2.1s + var(--i) * .07s) cubic-bezier(.2, .7, .2, 1) both; } @keyframes unfold { from { clip-path: inset(0 50%); } to { clip-path: inset(0 0); } }
 
 /* The next day */
-.ahead { padding: 20px var(--side) 22px; } .app .ahead > h2 { margin-bottom: 14px; font-size: 23px; }
+.ahead { padding: 20px var(--side) 22px; }
 .sky { position: relative; height: 78px; } .sky > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; } .sky path { vector-effect: non-scaling-stroke; }
 .sky .way { stroke: var(--metal); stroke-width: 1.5; opacity: .75; } .sky .lead { stroke: color-mix(in oklab, var(--light), var(--ink) 45%); stroke-width: 1.2; opacity: .6; }
 .sky .hour { position: absolute; translate: -50% -26px; color: var(--soft); font-size: 14px; line-height: 1; } .sky .hour::after { content: ""; position: absolute; left: 50%; top: 20px; width: 1px; height: 12px; background: var(--hair-2); }
@@ -271,9 +266,11 @@
 .ahead ol { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 .app .ahead li button { display: grid; justify-items: center; align-content: start; gap: 3px; width: 100%; padding: 4px 6px; border: 0; background: none; color: var(--soft); font-size: 15px; line-height: 1.2; white-space: normal; text-wrap: balance; } .ahead li .glyph { border-radius: 9px; overflow: hidden; } .app .ahead li time { margin-top: 5px; font: 400 22px/1.1 var(--display); color: var(--ink); }
 
-/* From a poster into its game and back: the poster itself grows until it is the window. */
-.stage.lobby { view-transition-name: none; } [data-move^="poster"] .stage.lobby, [data-move="poster-back"] .world.last { view-transition-name: poster; }
-[data-move^="poster"] :is(.lobby .hall > .dial, .stage.lobby > .art-at > .art) { view-transition-name: none; }
+/* From a poster into its game: the poster itself grows until it is the window. On the way back the posters simply come forward again,
+   because a poster blown up to the size of the window is only a blur. */
+[data-move="poster-back"]::view-transition-new(root) { animation: forth .5s cubic-bezier(.3, .6, .2, 1) both; } @keyframes forth { from { opacity: 0; scale: 1.02; } }
+.stage.lobby { view-transition-name: none; } [data-move="poster"] .stage.lobby { view-transition-name: poster; }
+[data-move^="poster"] .lobby .hall > .dial { view-transition-name: none; }
 ::view-transition-group(poster) { animation-duration: .75s; animation-timing-function: cubic-bezier(.5, .05, .15, 1); overflow: hidden; z-index: 2; }
 ::view-transition-image-pair(poster) { isolation: auto; } ::view-transition-old(poster), ::view-transition-new(poster) { height: 100%; width: 100%; object-fit: cover; mix-blend-mode: normal; }
 ::view-transition-old(poster) { animation: stay .7s both; } ::view-transition-new(poster) { animation: come .34s .06s both; }
@@ -289,13 +286,12 @@
 .app .rundown button { display: grid; grid-template-columns: 104px minmax(0, 1fr); align-items: baseline; gap: 0 14px; width: 100%; min-height: 50px; padding: 9px 0; border: 0; background: none; color: var(--soft); text-align: start; font-size: 16px; line-height: 1.25; } .app .rundown button:hover { color: var(--ink); } .rundown strong { font: 400 20px/1.15 var(--display); color: var(--ink); } .rundown small { grid-column: 2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .app .hall-text .enter { margin-top: 16px; }
 
-@media (max-height: 800px) { .wall { min-height: 560px; } .app .wall .day { padding-block: 16px 12px; } .app .day h1 { font-size: 28px; } .ahead { padding-block: 24px 10px; } .ahead > h2 { display: none; } .world-text { padding-bottom: 16px; } .stage.lobby { --clock: clamp(200px, calc(var(--high) * .42), 340px); } .app .rundown button { min-height: 40px; padding: 5px 0; } .app .hall-text h1 { font-size: 40px; margin-bottom: 0; } }
+@media (max-height: 800px) { .wall { min-height: 560px; } .app .wall .day { padding-block: 16px 12px; } .app .day h1 { font-size: 28px; } .ahead { padding-block: 24px 10px; } .app .ahead > header { margin-bottom: 0; } .app .ahead > header h2 { font-size: 19px; } .world-text { padding-bottom: 16px; } .stage.lobby { --clock: clamp(200px, calc(var(--high) * .42), 340px); } .app .rundown button { min-height: 40px; padding: 5px 0; } .app .hall-text h1 { font-size: 40px; margin-bottom: 0; } }
 @container app (max-width: 1000px) { .worlds:is(.n5, .n6) .world-more { display: none; } .app .worlds .world-name { font-size: 19px; } .app .worlds .world-now b { font-size: 34px; } }
 @container app (max-width: 760px) {
   .wall { height: auto; } .wall .worlds { flex-direction: column; } .app .worlds .world:nth-child(n) { flex: none; height: 230px; }
-  .world .art-at:not(.placed) > .art { left: auto; right: -46%; translate: none; width: 620px; height: auto; top: var(--world-low, -30px); bottom: -50px; } .world.stands .art-at:not(.placed) > .art { right: -24%; width: 420px; bottom: -190px; top: 0; }
   .world::after { inset: 0; background: linear-gradient(90deg, color-mix(in oklab, var(--bg), var(--light) 8%) 12%, transparent 72%); } .world-text { padding: 0 20px 20px; width: 62%; } .world-more { min-height: 0; } .app .worlds .world-now b { font-size: 46px; } .app .worlds .world-name { font-size: 24px; }
-  .sky { display: none; } .ahead > h2 { display: block; } .ahead ol { grid-auto-flow: row; } .app .ahead li button { grid-template-columns: 36px 62px minmax(0, 1fr); justify-items: start; align-items: center; gap: 14px; padding: 9px 0; text-align: start; font-size: 16px; } .app .ahead li time { margin: 0; }
+  .sky { display: none; }  .ahead ol { grid-auto-flow: row; } .app .ahead li button { grid-template-columns: 36px 62px minmax(0, 1fr); justify-items: start; align-items: center; gap: 14px; padding: 9px 0; text-align: start; font-size: 16px; } .app .ahead li time { margin: 0; }
   .rundown { text-align: start; } .hall > .wake { left: 50%; top: 0; translate: -50% 0; }
 }
 /* Over the game the bar and cards come up softly once, when the game comes to the front. */
@@ -309,3 +305,75 @@
 @container app (max-width: 1240px) { .app.at-home:has(.top.whole) .wall { padding-top: 56px; } .app .top.whole ~ main .wall .day { padding-block: 8px 12px; } .at-home .top.whole { inset: 6px 0 auto; } }
 @container app (max-width: 760px) { .app:has(.top.whole) .wall { height: auto; } .wall .day { flex-wrap: wrap; } .app .day h1 { flex: 1 1 100%; } }
 .app.at-home:has(.stage.lobby) > .rail button { width: 46px; min-height: 46px; border-radius: 50%; corner-shape: round; background: color-mix(in srgb, var(--bg) 62%, transparent); color: var(--ink); }
+
+/* The counter in one view: the clock, what is saved, the last prizes, and the doors right below. */
+.stage.counter { --clock: clamp(190px, calc(var(--high) * .33), 400px); --tall: calc(var(--high) - 98px); grid-template-rows: auto minmax(0, 1fr) auto; padding-top: 126px; padding-bottom: 18px; }
+.counter-top { grid-auto-flow: column; justify-content: start; align-items: baseline; gap: 34px !important; } .app .counter-top h1 { font-size: 40px; }
+.app .counter .hall-text h2 { font-size: 27px; margin-bottom: 6px; } .counter .hall-text { gap: 14px; font-size: 17px; }
+.app .source-line { font-size: 15px; margin-top: 4px; } .app .counter .warn { font-size: 15px; margin-top: 6px; }
+.have-line { position: relative; z-index: 1; display: flex; align-items: center; gap: 20px clamp(26px, 4cqw, 60px); padding-top: 16px; }
+.app .have-line > button { display: flex; align-items: center; gap: 14px; min-height: 0; padding: 0; border: 0; background: none; color: var(--ink); text-align: start; }
+.app .have-now b { font: 400 54px/.9 var(--display); color: var(--metal); font-variant-numeric: lining-nums; } .have-now > span { font: 400 21px/1.2 var(--display); } .have-now small { display: flex; gap: 14px; margin-top: 5px; font: 500 15px/1.2 var(--text); color: var(--soft); } .have-now small span { display: flex; align-items: center; gap: 5px; }
+.lately > span { display: grid; justify-items: center; gap: 5px; } .app .lately b { font: 400 18px/1 var(--display); font-variant-numeric: lining-nums; color: var(--soft); } .app .lately .lost { opacity: .6; text-decoration: line-through; text-decoration-thickness: 1px; }
+.have-line .lately { padding-inline-start: clamp(20px, 3cqw, 44px) !important; border-inline-start: 1px solid var(--hair-2) !important; border-radius: 0 !important; }
+.app .stage.counter + .doors, .app .stage.counter ~ .doors { margin-top: 0; }
+/* Words never stand on the picture: it keeps to the right, and its top and foot are calm. */
+.stage.counter::after { background: linear-gradient(90deg, var(--bg) 36%, color-mix(in srgb, var(--bg) 74%, transparent) 54%, transparent 72%), linear-gradient(transparent 70%, color-mix(in srgb, var(--bg) 80%, transparent) 92%, var(--bg)); }
+.counter-top .kinds { gap: 2px 22px; } .app .counter-top .kinds { padding: 0 14px; border-radius: 12px; background: color-mix(in srgb, var(--bg) 58%, transparent); } .app .counter-top .kinds button { min-height: 34px; }
+
+/* ---- 1.5: what somebody came for stands in the first view ---- */
+.app .page-head h1 { font-size: 42px; } .page-head { margin-bottom: 26px; }
+/* Bag: every folder at a glance */
+.folders, .folders.first { grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 14px; } .folders.first { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 14px; }
+.app button.folder { grid-template: minmax(0, 1fr) / 96px minmax(0, 1fr); align-items: center; min-height: 104px; border-radius: 16px; background: linear-gradient(100deg, color-mix(in oklab, var(--raise), var(--light) 58%), var(--raise) 66%); }
+.app button.folder.large { grid-template: minmax(0, 1fr) / 220px minmax(0, 1fr); min-height: 150px; } .folders.alone .folder.large { min-height: 220px; }
+.fan { height: 100%; } .fan .picture { width: 78px; } .large .fan .picture { width: 108px; } .large .fan .picture:nth-child(2) { translate: 58px 8px; } .large .fan .picture:nth-child(3) { translate: -58px 8px; }
+@media (hover: hover) { .large:hover .fan .picture:nth-child(2) { translate: 68px 5px; } .large:hover .fan .picture:nth-child(3) { translate: -68px 5px; } .folder:not(.large):hover .fan .picture:first-child { translate: 0 -4px; } }
+.folder-text, .app .large .folder-text { padding: 12px 16px 12px 8px; } .app .folder-text strong { font-size: 20px; text-wrap: balance; } .app .large .folder-text strong { font-size: 28px; } .folder-text small { font-size: 15px; }
+.app .piles b { font-size: 44px; } .piles { margin-bottom: 26px !important; }
+/* Planner: who is being raised in a line, then what they need */
+.app .goals { grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 14px; margin-bottom: 14px !important; } .app .goals > li { grid-template-columns: 92px minmax(0, 1fr); min-height: 104px; border-radius: 16px; } .goals .bust { min-height: 104px; }
+.app .goals li > div { padding: 12px 34px 12px 10px; display: grid; gap: 5px; } .app .goals strong { font-size: 21px; } .goals .step { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; font-size: 15px; color: var(--soft); } .goals .step b { color: var(--ink); font-variant-numeric: lining-nums tabular-nums; } .goals .step i { margin: 0 5px; font-style: normal; font-weight: 450; color: var(--soft); } .goals .step .track { grid-column: 1 / -1; height: 3px; margin: 3px 0 0; }
+.app .goals .aside { top: 6px; right: 6px; width: 32px; min-height: 32px; font-size: 20px; text-decoration: none; border: 0; }
+.app .effort-line { max-width: none; margin: 4px 0 0 !important; color: var(--soft); } .app .effort-line b { font: 400 30px/1 var(--display); color: var(--metal); margin-inline-end: 4px; }
+.app .page-head ~ .doors { margin-top: 0; } .room-of { padding-top: 34px; }
+/* World: the places to go, then what is left out there */
+.gate { grid-template-rows: auto auto minmax(0, 1fr); gap: 26px; padding-top: 128px; align-content: start; } .app .gate h1 { font-size: 42px; } .gates { max-height: none; gap: 14px; }
+.app .gates button { display: grid; grid-template: auto auto / 48px minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; min-height: 104px; padding: 18px 22px; border-radius: 16px; }
+.gates .icon { width: 40px; height: 40px; stroke-width: 1; grid-row: 1 / 3; } .app .gates strong { margin: 0; padding: 0; border: 0; width: auto; font-size: 25px; align-self: end; } .gates .now { grid-area: 1 / 3 / 3; display: grid; justify-items: end; gap: 2px; font-size: 15px; } .app .gates .now b { font-size: 34px; } .gates small { grid-area: 2 / 2; align-self: start; font-size: 15px; }
+.app .still h2 { font-size: 24px; margin-bottom: 8px; } .still ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0 54px; } .app .still button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 16px; width: 100%; min-height: 62px; padding: 10px 0; border: 0; border-radius: 0; background: none; color: var(--ink); text-align: start; } .app .still b { font: 400 25px/1 var(--display); } .still small { display: block; } .still .track { grid-column: 1 / -1; height: 3px; margin: 0; }
+/* Characters: one line to find somebody, then the faces */
+.browse .page-head { gap: 12px 20px; margin-bottom: 18px; } .app .browse .page-head h1 { font-size: 38px; } .browse .tools { flex: 1 1 100%; display: flex; flex-wrap: nowrap; align-items: center; gap: 14px; } .app .browse .tools .find { flex: 1 1 130px; min-width: 90px; width: auto; min-height: 42px; } .app .browse .tools select { flex: 0 1 auto; width: auto; min-height: 42px; margin: 0; } .browse .tools .signs { flex: none; gap: 2px; } .gallery { margin-bottom: 22px !important; } .app .gallery > h2 { margin-bottom: 10px; }
+@container app (max-width: 760px) { .folders.first { grid-template-columns: minmax(0, 1fr); } .browse .tools { flex-wrap: wrap; } .gate { padding-top: 40px; } .counter-top { grid-auto-flow: row; gap: 8px !important; } .have-line { flex-wrap: wrap; justify-content: center; } }
+
+/* ---- Artwork is framed by the face (face.ts says where it is) ----
+   A place says where the face belongs (--at-x, --at-y), how wide it is there (--face, in hundredths of the height), and how far down
+   somebody drawn only to the waist has to reach (--foot). The picture is made as large as that takes, and never ends in a straight cut in sight. */
+.art-at.framed > .art { container-type: size; overflow: hidden; --face: 9; --at-x: 74; --at-y: 30; --foot: 100; }
+.app .art-at.framed > .art img { --size: max(var(--face) * var(--tall) / var(--fw, .1), var(--cut-top) * var(--at-y) / var(--fy, .3), var(--cut-foot) * (var(--foot) - var(--at-y)) / (1 - var(--fy, .3)));
+  position: absolute; max-width: none; width: auto; height: calc(var(--size) * 1cqh); object-fit: fill; scale: none; translate: none;
+  left: calc(var(--at-x) * 1cqw - var(--size) / var(--tall, 1) * var(--fx, .5) * 1cqh); top: calc((var(--at-y) - var(--size) * var(--fy, .3)) * 1cqh); }
+.art-at.cut-left > .art img { mask: linear-gradient(90deg, transparent, #000 16%); } .art-at.cut-right > .art img { mask: linear-gradient(-90deg, transparent, #000 16%); } .art-at.cut-left.cut-right > .art img { mask: linear-gradient(90deg, transparent, #000 14% 86%, transparent); }
+.stage .art-at.framed > .art { --at-x: 77; mask: linear-gradient(90deg, transparent 42%, #0005 54%, #000 68%), linear-gradient(#000 80%, transparent); mask-composite: intersect; }
+.stage.lobby .art-at.framed > .art { --at-y: 29; --face: 9; } .stage.daily .art-at.framed > .art { --at-y: 33; }
+.stage.counter .art-at.framed > .art { --at-x: 79; --at-y: 36; --face: 9.5; mask: linear-gradient(90deg, transparent 44%, #0004 56%, #000 70%), linear-gradient(transparent 6%, #000 24% 76%, transparent 97%); }
+.stage.cover .art-at.framed > .art { --at-x: 60; --at-y: 29; --face: 10; mask: linear-gradient(90deg, transparent 16%, #000 38%), linear-gradient(#000 84%, transparent); }
+.world .art-at.framed > .art { position: absolute; inset: 0; z-index: -2; --at-x: 50; --at-y: 25; --face: 9.5; --foot: 92; }
+.glimpse .art-at.framed > .art { --at-x: 52; --at-y: 27; --face: 9.5; --foot: 90; }
+.running .art-at.framed > .art { position: absolute; inset: 0; z-index: -1; --at-x: 72; --at-y: 34; --face: 20; }
+@container app (max-width: 760px) {
+  .stage .art-at.framed > .art, .stage.counter .art-at.framed > .art { --at-x: 50; --at-y: 24; --face: 8; mask: linear-gradient(#000 50%, transparent 90%); } .stage.cover .art-at.framed > .art { --at-x: 50; --at-y: 36; --face: 14; }
+  .world .art-at.framed > .art { --at-x: 72; --at-y: 40; --face: 22; }
+}
+
+/* The person says how much of the artwork shows. */
+.app .stage .art-at > .art img, .stage > .scene, .gate > .scene, .glimpse .art-at > .art img { opacity: calc(var(--shown, 1) * var(--solid-art, 1)); } .stage > .scene, .gate > .scene { --shown: .5; } .app .stage .art-at > .art:not(.ready) img { --shown: 0; }
+.solid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 20px; align-items: baseline; padding: 14px 0; } .solid output { font: 400 22px/1 var(--display); color: var(--metal); } .solid input[type="range"] { grid-column: 1 / -1; width: 100%; }
+.solid input[type="range"] { appearance: none; height: 28px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; } .solid input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--metal) calc(var(--at) * 100%), var(--hair-2) 0); } .solid input::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; margin-top: -8px; border-radius: 50%; background: var(--metal); box-shadow: 0 0 0 4px var(--bg); }
+/* Whatever room is open, the row of doors lands in the same place. */
+.doors { scroll-margin-top: 104px; } .room-of { min-height: calc(var(--high) - 190px); }
+/* Names of many banners stay beside the picture. */
+.counter-top .kinds { max-width: 56cqw; }
+.glimpse .art-at.framed > .art { mask: linear-gradient(transparent, #000 12%); }
+.app .foot { row-gap: 26px; }
+@container app (max-width: 1240px) { .app .stage > .change-art { width: 44px; min-height: 44px; padding: 0; justify-content: center; font-size: 0; gap: 0; border-radius: 50%; corner-shape: round; } }

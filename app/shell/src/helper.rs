@@ -1,5 +1,7 @@
 //! Small programs that LODEST4R may start beside itself when the person asks for it.
 //! One that needs administrator rights gets them through Windows' own prompt, and only for itself.
+//! The person can say yes once and for all: then a copy of the program lies where only administrators can change it, and
+//! a task of Windows starts it on demand. LODEST4R asks for the permission and for taking it back, but never has any rights itself.
 //! It reports over a line on this computer and ends when the line is closed, which happens with LODEST4R too.
 
 use std::{
@@ -13,13 +15,19 @@ use std::{
 
 use serde::Serialize;
 
+use crate::permit;
+
 #[derive(Clone, Default, Serialize)]
 pub struct Said {
     /// "off", "preparing", "asking", or whatever the helper itself last said.
     state: String,
     text: String,
-    /// What it found so far, exactly as it said it.
-    data: Option<serde_json::Value>,
+    /// The whole account as it was last told. Big, so it is only handed on when somebody doesn't have it yet.
+    file: Option<Arc<serde_json::Value>>,
+    /// Goes up with every new file.
+    files: u64,
+    /// What changes from moment to moment.
+    live: Option<serde_json::Value>,
 }
 
 #[derive(Default)]
@@ -32,7 +40,7 @@ pub struct Helper {
 
 pub type Shared = Arc<Mutex<Helper>>;
 
-fn program(name: &str) -> Result<PathBuf, String> {
+pub fn program(name: &str) -> Result<PathBuf, String> {
     if name.is_empty() || !name.bytes().all(|b| b.is_ascii_lowercase()) {
         return Err("That helper has a wrong name.".into());
     }
@@ -40,9 +48,14 @@ fn program(name: &str) -> Result<PathBuf, String> {
     if file.exists() { Ok(file) } else { Err("Its helper program is missing. Installing LODEST4R again brings it back.".into()) }
 }
 
-pub fn start(shared: &Shared, dir: &Path, name: &str) -> Result<(), String> {
+/// `quietly` means that Windows must not ask anything: a game may be in front.
+pub fn start(shared: &Shared, dir: &Path, name: &str, quietly: bool) -> Result<(), String> {
     let exe = program(name)?;
     let folder = dir.join("helpers").join(name);
+    let permitted = permit::state(name) == "yes";
+    if quietly && !permitted {
+        return Err("Windows would have to ask first.".into());
+    }
     let turn = {
         let mut h = shared.lock().unwrap();
         if h.said.state != "off" && !h.said.state.is_empty() && h.said.state != "failed" {
@@ -54,14 +67,14 @@ pub fn start(shared: &Shared, dir: &Path, name: &str) -> Result<(), String> {
     };
     let shared = shared.clone();
     std::thread::spawn(move || {
-        let done = run(&shared, turn, &exe, &folder);
+        let done = run(&shared, turn, &exe, &folder, permitted, quietly);
         let mut h = shared.lock().unwrap();
         if h.turn == turn {
             h.line = None;
             if let Err(text) = done {
-                h.said = Said { state: "failed".into(), text, data: None };
-            } else if h.said.state != "done" && h.said.state != "failed" {
-                h.said = Said { state: "failed".into(), text: "The helper stopped by itself.".into(), data: None };
+                h.said = Said { state: "failed".into(), text, ..Default::default() };
+            } else if h.said.state != "failed" {
+                h.said = Said { state: "failed".into(), text: "The helper stopped by itself.".into(), ..Default::default() };
             }
         }
     });
@@ -77,11 +90,31 @@ pub fn stop(shared: &Shared) {
     h.said = Said { state: "off".into(), ..Default::default() };
 }
 
-pub fn look(shared: &Shared) -> Said {
-    shared.lock().unwrap().said.clone()
+/// How it is going. `known` is the number of the file the asker already has.
+pub fn look(shared: &Shared, known: u64) -> Said {
+    let mut said = shared.lock().unwrap().said.clone();
+    if said.files == known {
+        said.file = None;
+    }
+    said
 }
 
-fn run(shared: &Shared, turn: u64, exe: &Path, folder: &Path) -> Result<(), String> {
+/// What the helper needs to know about the game changes every few weeks at most, so it isn't fetched again each time.
+const FRESH: Duration = Duration::from_secs(12 * 3600);
+
+/// Fetches it ahead of time, so that a game that starts doesn't have to wait.
+pub fn ready(dir: &Path, name: &str) -> Result<(), String> {
+    prepare(&program(name)?, &dir.join("helpers").join(name))
+}
+
+fn prepare(exe: &Path, folder: &Path) -> Result<(), String> {
+    // One from an older version may lack something.
+    let made = |f: &Path| std::fs::metadata(f).and_then(|m| m.modified()).ok();
+    let newer = |a: &Path, b: &Path| made(a).zip(made(b)).is_some_and(|(a, b)| a > b);
+    let age = made(&folder.join("ready.json")).and_then(|t| t.elapsed().ok());
+    if age.is_some_and(|a| a < FRESH) && !newer(exe, &folder.join("ready.json")) {
+        return Ok(());
+    }
     let mut first = Command::new(exe);
     first.arg("prepare").arg(folder);
     #[cfg(windows)]
@@ -92,6 +125,14 @@ fn run(shared: &Shared, turn: u64, exe: &Path, folder: &Path) -> Result<(), Stri
     let out = first.output().map_err(|_| "The helper didn't start.".to_string())?;
     if !out.status.success() {
         return Err(format!("It couldn't get ready. {}", String::from_utf8_lossy(&out.stderr).lines().next().unwrap_or_default()));
+    }
+    Ok(())
+}
+
+fn run(shared: &Shared, turn: u64, exe: &Path, folder: &Path, permitted: bool, quietly: bool) -> Result<(), String> {
+    if let Err(e) = prepare(exe, folder) {
+        // Without internet for a moment, an older list still does.
+        if !folder.join("ready.json").exists() { return Err(e); }
     }
     let ready = std::fs::read(folder.join("ready.json")).map_err(|_| "The helper left nothing to work with.".to_string())?;
 
@@ -106,7 +147,11 @@ fn run(shared: &Shared, turn: u64, exe: &Path, folder: &Path) -> Result<(), Stri
         }
         h.said.state = "asking".into();
     }
-    start_as_admin(exe, &format!("listen {port} {word}"))?;
+    let words = format!("{port} {word}");
+    if !permitted || permit::start(exe, &words).is_err() {
+        if quietly { return Err("Windows didn't start the helper. Give the permission again on the Connections page.".into()); }
+        start_as_admin(exe, &format!("listen {words}"))?;
+    }
     let line = meet(&door, &word)?;
     drop(door);
     {
@@ -124,7 +169,8 @@ fn run(shared: &Shared, turn: u64, exe: &Path, folder: &Path) -> Result<(), Stri
         state: String,
         #[serde(default)]
         text: String,
-        data: Option<serde_json::Value>,
+        file: Option<serde_json::Value>,
+        live: Option<serde_json::Value>,
     }
     for row in BufReader::new(&line).lines() {
         let Ok(row) = row else { break };
@@ -133,8 +179,10 @@ fn run(shared: &Shared, turn: u64, exe: &Path, folder: &Path) -> Result<(), Stri
         if h.turn != turn {
             break;
         }
-        let data = r.data.or(h.said.data.take());
-        h.said = Said { state: r.state, text: r.text, data };
+        let said = &mut h.said;
+        (said.state, said.text) = (r.state, r.text);
+        if let Some(f) = r.file { (said.file, said.files) = (Some(Arc::new(f)), said.files + 1); }
+        said.live = r.live.or(said.live.take());
     }
     Ok(())
 }

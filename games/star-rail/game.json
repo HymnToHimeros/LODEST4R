@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "star-rail",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "name": "Honkai: Star Rail",
   "shortName": "Star Rail",
   "badge": "SR",
@@ -170,6 +170,7 @@
     {
       "id": "assignments",
       "name": "Claim the Assignments before they're full",
+      "noun": "Assignments",
       "cooldownHours": 30
     }
   ],
@@ -435,6 +436,8 @@
     "one": "Character",
     "many": "Characters",
     "rank": "E",
+    "rankName": "Eidolon",
+    "face": "Acheron",
     "maxRank": 6,
     "maxLevel": 80,
     "gear": "Light Cone",
@@ -522,6 +525,7 @@
     {
       "id": "star-rail-notes",
       "name": "Live Power",
+      "ticks": ["training", "echo", "points", "synchronicity", "assignments"],
       "short": "Power and Reserve that are right with the game closed, updated every 10 minutes. Ticks off Daily Training, Echo of War and the weekly points too.",
       "pages": [
         "today"
@@ -536,6 +540,7 @@
     {
       "id": "star-rail-check-in",
       "name": "Daily check-in",
+      "ticks": ["check-in"],
       "short": "Collects the daily HoYoLAB reward once a day.",
       "risk": "medium",
       "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password. If Live Power is on, the same sign-in is used.",
@@ -547,6 +552,7 @@
     {
       "id": "star-rail-account",
       "name": "Characters, events and endgame",
+      "ticks": ["chaos", "fiction", "shadow", "events"],
       "short": "Characters with their relics and traces, events, warps and the endgame, updated every hour.",
       "pages": [
         "people"
@@ -560,7 +566,7 @@
     },
     {
       "id": "star-rail-redeem",
-      "name": "Redeem gift codes by itself",
+      "name": "Automatic gift codes",
       "short": "Every new gift code gets redeemed as soon as it is known. The rewards arrive in the game's mail.",
       "risk": "medium",
       "uses": "Your HoYoLAB sign-in cookies, a saved proof that you're signed in, including the one HoYoverse's gift website asks for. You sign in on HoYoLAB's own page inside LODEST4R, which never sees your password. It also turns on the list of gift codes.",
@@ -574,9 +580,9 @@
       "name": "Monthly savings record",
       "short": "Stellar Jade and passes earned each month and what they came from. Fills in the last months too.",
       "risk": "medium",
-      "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password. The other HoYoLAB connections use the same sign-in.",
+      "uses": "The same HoYoLAB sign-in, but with one more cookie, your account cookie. Star Rail's monthly record asks for it. LODEST4R never sees your password.",
       "sentTo": "Only HoYoLAB and HoYoverse's own servers (hoyolab.com and mihoyo.com).",
-      "couldGoWrong": "This isn't an official way in, so it can break or ask you to prove you're human. HoYoverse could object to it. Anyone who stole the cookie could use your HoYoLAB account.",
+      "couldGoWrong": "This isn't an official way in, so it can break, and HoYoverse could object to it. The account cookie can do more than the one for Power, so anyone who stole it could do more harm. It is stored encrypted. HoYoverse ends it every few days, and then you sign in again.",
       "gives": "How much came in each month and from where, for the months HoYoLAB still remembers. LODEST4R keeps them after that. It counts both kinds of passes together.",
       "instead": "Type in what you earned each month on the Savings page.",
       "pages": [
@@ -639,12 +645,13 @@
     {
       "id": "star-rail-traffic",
       "name": "Whole account from the game",
-      "short": "Every relic, Light Cone and material, read once while the game logs in. Windows asks for administrator rights.",
+      "ticks": ["training"],
+      "short": "Name, UID and level, warps as you make them, savings, Power and the whole bag, for as long as you play.",
       "risk": "high",
-      "uses": "What your own game and its server say to each other while you log in. A small extra program copies it with Windows' own network monitor. For that, Windows asks you for administrator rights each time. LODEST4R itself never gets them. It only listens: it never touches the game, never changes anything and sends nothing to the game or its servers.",
+      "uses": "What your own game and its server say to each other. A small extra program copies it with Windows' own network monitor, for as long as the game is open. Windows asks you once, when you turn this on. Your yes covers only that small program, never LODEST4R. It only listens: it never touches the game, never changes anything and sends nothing to the game or its servers. Turning this off takes the permission away again.",
       "sentTo": "Nowhere. It is read on this computer. The lists of names are downloaded from GitHub and Nanoka (static.nanoka.cc).",
       "couldGoWrong": "HoYoverse doesn't approve of tools like this, so your account is at your own risk. Nobody can promise that it stays without consequences. It works for one version of the game at a time, so after a game update it stops until LODEST4R is updated too, and says so. Antivirus programs may complain about it.",
-      "gives": "Your characters and everything in your bag at once: every relic, Light Cone and material, your Stellar Jade and passes. Press \"Listen\" before you start the game. It stops by itself when it has everything.",
+      "gives": "Once Star Rail is open: your name, UID and Trailblaze Level, every character, relic, Light Cone and material. While you play: each warp the moment you make it, your Jade and passes, your Power and how far Daily Training is. It can't tell the endgame and your Assignments from the traffic. Both come from HoYoLAB. Nobody has tried it on a real account yet.",
       "instead": "HoYoLAB gives you your characters, and a file from Reliquary Archiver or HSR Scanner fills the bag. You can also add characters by hand."
     },
     {
@@ -688,7 +695,7 @@
               "from": "Counted by players over about a billion warps"
             },
             {
-              "title": "Losing to somebody else",
+              "title": "Losing the 50/50",
               "text": "The featured character comes in about 56% of cases, the featured Light Cone in about 78%. After something else came, the next 5-star is certainly the featured one.",
               "sure": "estimated",
               "from": "Worked out from the averages the game publishes"

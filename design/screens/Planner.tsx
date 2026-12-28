@@ -99,26 +99,19 @@ export function Planner({ game, go, offer }: PageProps) {
       )}
       {p.goals.length > 0 && (
         <ul class="goals">
-          {p.goals.map((g) => (
+          {p.goals.map((g) => { const left = g.steps?.filter((s) => s.now < s.to) ?? []; return (
             <li key={g.id} style={{ "--tone": g.tone }}>
-              <Picture of={g.face} width={220} class="bust" />
+              <Picture of={g.face} width={96} class="bust" />
               <div>
                 <strong>{g.name}</strong>
-                {g.steps?.length ? (
-                  <dl>{g.steps.map((s) => <div key={s.name} class={s.now >= s.to ? "there" : ""}><dt>{s.name}</dt><dd>{s.now >= s.to ? s.now : <>{s.now}<i>to</i>{s.to}</>}</dd><span class="track" style={{ "--at": Math.min(1, s.now / s.to) }} /></div>)}</dl>
-                ) : <small>{g.text}</small>}
+                {g.steps?.length ? (left.length ? left.map((s) => <p key={s.name} class="step"><span>{s.name}</span><b>{s.now}<i>to</i>{s.to}</b><span class="track" style={{ "--at": Math.min(1, s.now / s.to) }} /></p>) : <small>Everything is reached</small>) : <small>{g.text}</small>}
               </div>
-              <button type="button" class="link aside" aria-label={`Remove the goal for ${g.name}`} onClick={() => act.setGoal(g.id, null)}>Remove</button>
+              <button type="button" class="link aside" aria-label={`Remove the goal for ${g.name}`} title="Remove this goal" onClick={() => act.setGoal(g.id, null)}>×</button>
             </li>
-          ))}
+          ); })}
         </ul>
       )}
-      {p.effort && (
-        <section class="effort">
-          <p class="huge">{p.effort.days}<span>{p.effort.days === 1 ? "day" : "days"} of {p.effort.unit} for all of it</span></p>
-          <p>About <strong>{p.effort.amount} {p.effort.unit}</strong>. You get {p.effort.daily} a day. {p.effort.left} <Sure>Rule of thumb</Sure></p>
-        </section>
-      )}
+      {p.effort && <p class="effort-line"><b>{p.effort.days}</b> {p.effort.days === 1 ? "day" : "days"} of {p.effort.unit} for all of it, about {p.effort.amount}. {p.effort.left} <Sure>Rule of thumb</Sure></p>}
       <Doors id={`${name}/planner`} label="What is still needed" doors={doors} />
       {p.groups.length > 0 && <p class="note">{p.read ?? "Typed in by hand."}</p>}
     </>

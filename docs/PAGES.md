@@ -42,14 +42,14 @@ The rail on the left holds the opening page, one icon per game, and Settings. In
 
 | Page | What fills it | Doors or folders | Shows when |
 | --- | --- | --- | --- |
-| Start page | A poster for each game side by side, and below them the next day: an orbit from now to the same hour tomorrow, with a line from each hour to what happens then | Today in all games, before a break, gone within a week | always |
+| Start page | A poster for each game side by side, and below them the next day: an orbit from now to the same hour tomorrow, with a line from each hour to what happens then. A line above the posters says what happened since the last visit, until it was read | No doors. Below stands "Start here": the three things that matter most in all games, the rest on demand, and what to spend before a break | always |
 | Rundown | One game after its poster was pressed: its character, its clock, the few things worth knowing, and Open | | a poster was pressed |
 | I have 20 minutes | The clock with the time you have, and the way through it. Then one step at a time | | a button on the start page |
 | Calendar | Six weeks of every game below each other | | always, beside the start page |
 | Savings | One line per game. One opens with its months | Every month | always |
 | Journal | Two weeks at a glance, then one session at a time | | always |
 | Sky | The night sky, edge to edge | | always |
-| Today | The character and the clock | Today, this week, challenges, resets, what to farm, events, gift codes, account manager, other accounts | always |
+| Today | The character and the clock | To do (everything open in one list, with the resets, what to farm, and what is done folded away), gift codes, account manager, other accounts | always |
 | Characters | A gallery of upright pictures. One opens as a full page with weapon, gear, talents and goal as its parts | | the game file has `collection` |
 | Team | The team builder | | it has something to show |
 | Wishes (the game's own word) | The pull clock and the counter | Running now, Saving, History, On this banner, Rehearse, Coming up | the game has a pull counter |
@@ -95,6 +95,9 @@ Every one of these is optional, and a game without it looks as before.
 - **A gear piece:** `counts`, which of its extra stats are wanted, so those stand out.
 - **Today:** `warn` on a stamina, for a line such as "it fills while you sleep". Two staminas can stand side by side if the game's skin says so.
 - **Gift codes** on Today, switched on by `codes` in the game file: copy, open the maker's page, tick off, add by hand.
+- **One list, best first.** Whatever can be done goes into `content.first` with a reason and one button. Don't add a page or a door for a new kind of task: let `choresOf` in `app/core/route.ts` list it, and it appears on the start page, on Today and in "I have 20 minutes".
+- **The way to somebody** stands first under Saving: `Way` in `design/screens/Way.tsx`.
+- **The report** stands first in the account manager's room as long as somebody helped in the last two weeks: `Report` in `design/screens/Report.tsx`.
 - **Account manager** on Today, switched on by `rewards` in the game file. "Counted by itself" stands there and under Saving.
 - **When somebody played** in the same place: the last signs of somebody playing, exact where the game says so and estimated everywhere else.
 - **All games** has two lists of its own. "Before a break" says what to spend so nothing is lost in 4 to 24 hours. "Gone within a week" gathers events, banners and challenges that aren't done.

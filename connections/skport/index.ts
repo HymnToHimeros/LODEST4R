@@ -42,11 +42,11 @@ export function readNotes(c: Card, secondsPerPoint: number, now: number): Readin
   if (!Number.isFinite(value) || !(cap > 0)) throw new Error("SKPORT sent no Sanity number.");
   // Working back from the full time keeps the minutes until the next point right.
   const at = value >= cap || !(full > now) ? now : Math.min(now, full - (cap - value) * secondsPerPoint * 1000);
-  const done = {
-    activity: c.dailyMission && c.dailyMission.maxDailyActivation > 0 && c.dailyMission.dailyActivation >= c.dailyMission.maxDailyActivation,
-    routine: c.weeklyMission && c.weeklyMission.total > 0 && c.weeklyMission.score >= c.weeklyMission.total,
+  const done: Record<string, boolean | undefined> = {
+    activity: !c.dailyMission?.maxDailyActivation ? undefined : c.dailyMission.dailyActivation >= c.dailyMission.maxDailyActivation,
+    routine: !c.weeklyMission?.total ? undefined : c.weeklyMission.score >= c.weeklyMission.total,
   };
-  return { stamina: [{ staminaId: "sanity", value, at }], caps: { sanity: cap }, done: Object.entries(done).filter(([, yes]) => yes).map(([itemId]) => ({ itemId, count: 1 })) };
+  return { stamina: [{ staminaId: "sanity", value, at }], caps: { sanity: cap }, done: Object.entries(done).flatMap(([itemId, yes]) => (yes === undefined ? [] : [{ itemId, count: yes ? 1 : 0 }])) };
 }
 
 /** The game was open at least from the sign-in to the last save after it. */

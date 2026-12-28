@@ -74,7 +74,7 @@ async function draw(paper: HTMLCanvasElement, game: Game, p: Person, who: string
   // The numbers that say it all
   const R = 940, wide = W - R - 66;
   let nx = R;
-  for (const [n, what] of [[String(p.level), "Level"], [p.rank, "Copies"], ...(p.score ? [[p.score, r.pieces]] : [])] as [string, string][]) {
+  for (const [n, what] of [[String(p.level), "Level"], [p.rank, r.rankName ?? "Copies"], ...(p.score ? [[p.score, r.pieces]] : [])] as [string, string][]) {
     const w = text(n, nx, 128, 74, { font: k.display });
     text(what, nx, 164, 24, { color: k.soft });
     nx += Math.max(w, 110) + 56;

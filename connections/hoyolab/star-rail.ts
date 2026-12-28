@@ -1,7 +1,7 @@
 import type { Connection, Reading } from "../../app/core/connection";
 import type { About, Owned, Piece } from "../../app/core/types";
 import { LIST_HOST, nameOf, pathNumber, setNames, skillsOf, slotOf } from "../star-rail/words";
-import { checkInFor, get, historyFor, loginFor, maybe, mine, readMarks, NOTES_OFF, stamped, switchNotesOn, trouble, type Site } from "./site";
+import { checkInFor, cleared, get, historyFor, loginFor, maybe, mine, readMarks, NOTES_OFF, stamped, switchNotesOn, trouble, type Site } from "./site";
 
 // What HoYoLAB knows about Honkai: Star Rail, turned into the names used in games/star-rail.
 // Addresses and shapes follow genshin.py 1.7.32 (MIT) and what HoYoLAB's own record page reads, both looked at on 28 December 2026.
@@ -46,9 +46,9 @@ export function readNotes(n: Notes, secondsPerPoint: number, now: number): Readi
   const done = [
     { itemId: "training", count: Math.floor(n.current_train_score / 100) },
     { itemId: "echo", count: n.weekly_cocoon_limit - n.weekly_cocoon_cnt },
-    { itemId: "points", count: n.period_max_score ? reached(n.period_score, n.period_max_score) : reached(n.current_rogue_score, n.max_rogue_score) },
-    { itemId: "synchronicity", count: reached(n.rogue_tourn_weekly_cur, n.rogue_tourn_weekly_max) },
-  ].filter((d) => d.count > 0);
+    { itemId: "points", count: !n.period_max_score && !n.max_rogue_score ? NaN : n.period_max_score ? reached(n.period_score, n.period_max_score) : reached(n.current_rogue_score, n.max_rogue_score) },
+    { itemId: "synchronicity", count: !n.rogue_tourn_weekly_max ? NaN : reached(n.rogue_tourn_weekly_cur, n.rogue_tourn_weekly_max) },
+  ].filter((d) => Number.isFinite(d.count));
   // They are worth collecting once the last one is back.
   const trips = (n.expeditions ?? []).map((e) => Number(e.remaining_time)).filter(Number.isFinite);
   return {
@@ -147,7 +147,7 @@ export function readCalendar(c: Calendar, now: number): { about: Pick<About, "ev
     },
     done: trials.flatMap((t) => {
       const item = MODES[t.challenge_type]?.item;
-      return item && t.total_progress > 0 && t.current_progress >= t.total_progress ? [{ itemId: item, count: 1 }] : [];
+      return item ? cleared(item, t.current_progress, t.total_progress) : [];
     }),
   };
 }

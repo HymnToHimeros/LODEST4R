@@ -86,6 +86,7 @@ These need your own SKPORT account. Add Endfield in Settings, Games first. Every
 ## Honkai: Star Rail and Zenless Zone Zero, the map
 
 - **Star Rail.** Open Explore, "Pins", and choose a place under "Map". Good: the picture of that place with its treasures, and buttons for its storeys. The counts under "Areas" fill in over the next minutes.
+- **Changing maps over Star Rail.** Open the game, press Alt+4, press the map's name at the top left, then a world and a place. Good: the pins change to that place and the button shows its name. In the app window the same list has a search.
 - **Zenless.** Open Explore, press "Add a pin" and tap anywhere. Good: your pin stays after closing and opening LODEST4R. This map has no pins of its own.
 
 ## Silver Palace
@@ -112,7 +113,7 @@ None of this has met a real account. For each, good means it matches what you kn
 
 1. **One step.** Open a game nothing is switched on for. On Today press "Show me", then "Turn them all on". Good: after a minute codes, events and banners stand on Today, and it never asked for a login.
 2. **Gift codes.** Press Copy beside a code and paste it into the game. Good: the game takes it or says it is used up. Press "Used it": it moves to the used ones.
-3. **Before a break.** On All games choose 8 h. Good: it names only games whose stamina would run over in that time.
+3. **Before a break.** At the foot of the start page choose 8 h. Good: it names only games whose stamina would run over in that time.
 4. **Whole account from the game, Star Rail and Zenless.** Close the game, turn it on under Connections, press Listen, say yes to Windows, start the game and enter it. Good: the Bag fills and the listening stops by itself. The least certain part here.
 5. **When somebody played.** Leave LODEST4R open with live stamina on, and have somebody play the account elsewhere. Good: within the hour Today says so, with "Not on this computer".
 6. **Endfield's last sign-in.** With "Operators, areas and trials" on, compare the time on Today with when you last played.
@@ -138,6 +139,13 @@ None of this has met a real account. For each, good means it matches what you kn
 22. **Account manager.** Type in what you have under Wishes, Saving. Then Today, Account manager: turn it on, pick a last day, tick dailies. Under "Done already this time?" turn on what this round had before. Look again after the next daily reset. Good: the savings are higher by what the dailies pay, marked as estimated, and "Counted by itself" says why.
 23. **Pulls come off.** With pull history on, pull once in the game and wait until the history has it (up to an hour or more). Good: the savings are lower by that pull, with the ticket used first. Type in the real number at any time: it counts on from there.
 
+## New for 1.5
+
+A. **Start here.** On the start page press the line "First ..." beside "The next day". Good: three things stand there with a reason, and "Done?" strikes one out without anything jumping. Press it again: it is open again.
+B. **While you were away.** Leave LODEST4R for more than three hours, then open it. Good: if something happened, one line above the posters says what. Press it, read, "Got it": the line is gone.
+C. **The way to somebody.** In a game's pulls choose Saving and pick a character. Good: it says whether you make it, and switching something off in the list changes the sum.
+D. **The report.** With an account manager on and a login or listening running for a few days, open Today, Account manager. Good: days they did are ticked, days nobody looked have a question mark. Open "The list to send them", press "Copy it" and paste it into a chat.
+
 ## Exploration map
 
 Have Genshin open in borderless window mode. The build on GitHub tries the shortcut, the mouse, following and marking over a picture that stands in for the game. The real game is up to you.
@@ -145,6 +153,6 @@ Have Genshin open in borderless window mode. The build on GitHub tries the short
 24. **The first question.** Open the game's map and press Alt+4. Choose "By themselves". Within a few seconds a line at the top should say "Following your map" and the pins should lie on the right places. If not, note what that line says.
 25. **Moving.** Drag and zoom the game's map as always. The pins should stay on it, and the game should stay smooth. Close the game's map: the pins hide. Open it: they come back.
 26. **Marking.** Click a pin: its card opens and the game notices nothing. "Found it" makes it go away. The other mouse button marks a pin found at once. Undo brings it back. Explore, then Map, in the app shows the same marks.
-27. **Areas at 100%.** Mondstadt's pins are gone, but those at Windrest Peak and Dornman Port are still there. Press "Areas", open Mondstadt, then Windrest Peak: Dornman Port has its own count. Typing 60 into one area in the app window changes only that area and the total of its region. Under "Other maps", the Frost Moon opens as its own map.
+27. **Areas at 100%.** In Explore, press "Areas". Good: Mondstadt says how many parts are done and names Windrest Peak with Dornman Port and anything else that is open. It must not say 100% or Finished while Dornman Port isn't explored. On the map, the pins at Windrest Peak and Dornman Port are still there. The other regions follow the same rule.
 28. **By hand.** Under Automatic, switch "Follow my map" off, press "Line up by hand", lay the map over yours and press "It fits".
 29. **Mark what I open** (in Automatic, off at first). Close the map, walk up to a chest you haven't opened, wait two seconds, open it and stand still. A line such as "Common Chest marked at 14:05" should appear. If it says something else, note the words. It needs the game in English and the round map facing north.

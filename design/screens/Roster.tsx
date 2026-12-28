@@ -66,7 +66,7 @@ export function Roster({ game, offer }: PageProps) {
         ))}
         {!shown.length && r.people.length > 0 && <p class="note">Nobody here matches that.</p>}
         <details class="by-hand" open={r.people.length === 0}><summary>Add {an(r.one)} by hand</summary>
-          <Form id="person" button="Add" fields={[{ name: "name", label: "Name" }, { name: "level", label: "Level", max: r.maxLevel, first: 1 }, { name: "rank", label: "Extra copies", max: r.maxRank, first: 0 }, r.rarities ? { name: "rarity", label: "Rank", of: Object.entries(r.rarities).sort(([a], [b]) => Number(b) - Number(a)) } : { name: "rarity", label: "Stars", max: 5, first: 5 }]}
+          <Form id="person" button="Add" fields={[{ name: "name", label: "Name" }, { name: "level", label: "Level", max: r.maxLevel, first: 1 }, { name: "rank", label: r.rankName ?? "Extra copies", max: r.maxRank, first: 0 }, r.rarities ? { name: "rarity", label: "Rank", of: Object.entries(r.rarities).sort(([a], [b]) => Number(b) - Number(a)) } : { name: "rarity", label: "Stars", max: 5, first: 5 }]}
             send={(v) => game.act.addPerson({ name: v.name!, level: Number(v.level), rank: Number(v.rank), rarity: Number(v.rarity) })} />
           <p class="note">Someone you add by hand is never changed by a connection.</p>
         </details>
@@ -74,12 +74,12 @@ export function Roster({ game, offer }: PageProps) {
       </div>
       {looked && (
         <aside class={`glimpse r${looked.rarity}`} style={{ "--tone": looked.tone }}>
-          <Art key={looked.id} game={game} of={looked.art} />
+          <Art key={looked.id} of={looked.art} face={looked.gameFace ?? looked.face} />
           <div>
-            <Stars of={looked.rarity} name={rarity(looked.rarity)} />
+            <Rarity r={r} of={looked.rarity} />
             <h2>{looked.name}</h2>
             <Kind game={game} p={looked} />
-            <dl><div><dt>Level</dt><dd>{looked.level}</dd></div><div><dt>Copies</dt><dd>{looked.rank}</dd></div>{looked.score && <div><dt>{r.pieces}</dt><dd>{looked.score}</dd></div>}</dl>
+            <dl><div><dt>Level</dt><dd>{looked.level}</dd></div><div><dt>{r.rankName ?? "Copies"}</dt><dd>{looked.rank}</dd></div>{looked.score && <div><dt>{r.pieces}</dt><dd>{looked.score}</dd></div>}</dl>
             <button type="button" onClick={() => move(() => open(looked.id))}>Open</button>
           </div>
         </aside>
@@ -87,6 +87,9 @@ export function Roster({ game, offer }: PageProps) {
     </div>
   );
 }
+
+/** Stars, or the game's own word where it has ranks instead. */
+const Rarity = ({ r, of }: { r: NonNullable<Game["content"]["roster"]>; of: number }) => (r.rarities?.[of] ? <span class={`stars worded r${of}`}>{r.rarities[of]}</span> : <Stars of={of} name={`${of} stars`} />);
 
 /** What somebody is, with the game's own icons for it. */
 const Kind = ({ game, p }: { game: Game; p: Person }) => (
@@ -179,10 +182,10 @@ function Sheet({ game, p, back, open }: { game: Game; p: Person; back: () => voi
   return (
     <div class="sheet" style={{ "--tone": p.tone }}>
       <header class={`stage cover ${room ? "reading" : ""}`}>
-        <Art game={game} of={p.art} at={p.artAt} />
+        <Art of={p.art} face={p.gameFace ?? p.face} at={p.artAt} />
         <Crumbs of={[[r.many, () => move(back)]]} />
         <div class="stage-text">
-          <Stars of={p.rarity} name={r.rarities?.[p.rarity] ?? `${p.rarity} stars`} />
+          <Rarity r={r} of={p.rarity} />
           <h1 class={p.name.length > 14 ? "long" : ""}>{p.name}</h1>
           <Kind game={game} p={p} />
           <nav class="parts" aria-label={p.name}>{parts.map(([id, name]) => <button key={id} type="button" aria-current={id === at ? "true" : undefined} onClick={() => move(() => turn(id))}>{name}</button>)}</nav>
@@ -192,8 +195,8 @@ function Sheet({ game, p, back, open }: { game: Game; p: Person; back: () => voi
             {p.ranks.length > 0 && <div class="ranks" role="img" aria-label={`${p.rank} of ${p.ranks.length}`}><ul>{p.ranks.map((x, i) => <li key={i} class={x.on ? "on" : ""} style={{ "--i": i - (p.ranks.length - 1) / 2 }}>{x.pic ? <Picture of={x.pic} width={34} /> : <b>{i + 1}</b>}</li>)}</ul></div>}
             <div class="foot">
               <div class="arts"><ChangeArt game={game} spot={{ art: p.name }} label="Change artwork" /><ChangeArt game={game} spot={{ face: p.name }} label="Change portrait" /><MakeCard game={game} person={p} /></div>
-              <dl class="stand"><div><dt>Level</dt><dd>{p.level}</dd></div><div><dt>Copies</dt><dd>{p.rank}</dd></div>{p.score && <div><dt>{r.pieces}</dt><dd>{p.score}</dd></div>}</dl>
-              <p>{p.art && game.act.setArt && <button type="button" class="link" aria-pressed={p.cover ?? false} onClick={() => game.act.setArt!("all", p.cover ? null : { who: p.name })}>{p.cover ? "Take off the cover" : `Put on the cover of ${game.content.short}`}</button>}{p.typed && <button type="button" class="link" onClick={() => { back(); game.act.dropPerson(p.id); }}>Remove {p.name}</button>}</p>
+              <dl class="stand"><div><dt>Level</dt><dd>{p.level}</dd></div><div><dt>{r.rankName ?? "Copies"}</dt><dd>{p.rank}</dd></div>{p.score && <div><dt>{r.pieces}</dt><dd>{p.score}</dd></div>}</dl>
+              <p>{p.art && game.act.setArt && <button type="button" class="link" aria-pressed={p.cover ?? false} onClick={() => game.act.setArt!("all", p.cover ? null : { who: p.name })}>{p.cover ? "Stop showing them on every page" : `Show them on every page of ${game.content.short}`}</button>}{p.typed && <button type="button" class="link" onClick={() => { back(); game.act.dropPerson(p.id); }}>Remove {p.name}</button>}</p>
             </div>
           </>
         )}

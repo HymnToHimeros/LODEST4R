@@ -40,7 +40,7 @@ export function Desk({ game, close, shortcut, mouse, hold }: {
   const topics = [...(fits.length ? [{ id: "print", name: "For this blueprint", notes: fits }] : []), ...(g?.topics ?? [])];
   const now = topics.find((t) => t.id === topic) ?? topics[0];
   return (
-    <aside class="desk" ref={root} aria-label="Blueprints and guide">
+    <aside class="desk" ref={root} aria-label="Guide and blueprints">
       <header>
         <div class="tabs" role="group" aria-label="What to show">
           {w?.sharing && <button type="button" aria-pressed={view === "prints"} onClick={() => show("prints")}>Blueprints</button>}

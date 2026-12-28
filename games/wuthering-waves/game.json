@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "wuthering-waves",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "name": "Wuthering Waves",
   "shortName": "Wuthering",
   "badge": "WW",
@@ -526,6 +526,8 @@
     "one": "Resonator",
     "many": "Resonators",
     "rank": "S",
+    "rankName": "Sequence",
+    "face": "Shorekeeper",
     "maxRank": 6,
     "maxLevel": 90,
     "maxSkill": 10,
@@ -618,7 +620,7 @@
               "from": "Counted by players over millions of pulls"
             },
             {
-              "title": "Losing to somebody else",
+              "title": "Losing the 50/50",
               "text": "The featured Resonator comes in 50% of cases. After somebody else came, the next 5-star is certainly the featured one. A featured weapon is always the featured one.",
               "sure": "estimated",
               "from": "From player guides and the game's rules"
@@ -741,7 +743,7 @@
     },
     {
       "id": "wuthering-echoes",
-      "name": "List of Echoes",
+      "name": "All Echoes",
       "short": "Every Echo there is, with its cost and sets, so you only tick off what you have. No login.",
       "pages": [
         "album"
@@ -770,6 +772,7 @@
     {
       "id": "wuthering-waveplates",
       "name": "Live Waveplates",
+      "ticks": ["activity"],
       "short": "Waveplates and Crystals that are right with the game closed, updated every 15 minutes. Needs your game email and password once.",
       "pages": [
         "today"

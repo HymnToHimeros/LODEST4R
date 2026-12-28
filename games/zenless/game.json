@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "zenless",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "name": "Zenless Zone Zero",
   "shortName": "Zenless",
   "badge": "ZZ",
@@ -420,6 +420,8 @@
     "one": "Agent",
     "many": "Agents",
     "rank": "M",
+    "rankName": "Mindscape",
+    "face": "Miyabi",
     "maxRank": 6,
     "maxLevel": 60,
     "maxSkill": 12,
@@ -491,6 +493,7 @@
     {
       "id": "zenless-notes",
       "name": "Live Battery",
+      "ticks": ["engagement", "scratch-card", "video-store", "bounty", "ridu-weekly"],
       "short": "Battery that is right with the game closed, updated every 10 minutes. Ticks off errands and more too.",
       "pages": [
         "today"
@@ -505,6 +508,7 @@
     {
       "id": "zenless-check-in",
       "name": "Daily check-in",
+      "ticks": ["check-in"],
       "short": "Collects the daily HoYoLAB reward once a day.",
       "risk": "medium",
       "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password. The same sign-in as Live Battery.",
@@ -516,6 +520,7 @@
     {
       "id": "zenless-account",
       "name": "Agents, areas and events",
+      "ticks": ["shiyu", "deadly-assault"],
       "short": "Agents with their gear, areas, events and challenges, updated every three hours.",
       "pages": [
         "people",
@@ -530,7 +535,7 @@
     },
     {
       "id": "zenless-redeem",
-      "name": "Redeem gift codes by itself",
+      "name": "Automatic gift codes",
       "short": "Every new gift code gets redeemed as soon as it is known. The rewards arrive in the game's mail.",
       "risk": "medium",
       "uses": "Your HoYoLAB sign-in cookies, a saved proof that you're signed in, including the one HoYoverse's gift website asks for. You sign in on HoYoLAB's own page inside LODEST4R, which never sees your password. It also turns on the list of gift codes.",
@@ -583,7 +588,7 @@
     },
     {
       "id": "zenless-bangboo",
-      "name": "List of Bangboo",
+      "name": "All Bangboo",
       "short": "Every Bangboo there is, so you see who is still missing. No login.",
       "pages": [
         "album"
@@ -623,12 +628,12 @@
     {
       "id": "zenless-traffic",
       "name": "Whole account from the game",
-      "short": "Every Drive Disc, W-Engine and material, read once while the game logs in. Windows asks for administrator rights.",
+      "short": "Savings and the whole bag, for as long as you play.",
       "risk": "high",
-      "uses": "What your own game and its server say to each other while you log in. A small extra program copies it with Windows' own network monitor. For that, Windows asks you for administrator rights each time. LODEST4R itself never gets them. It only listens: it never touches the game, never changes anything and sends nothing to the game or its servers.",
+      "uses": "What your own game and its server say to each other. A small extra program copies it with Windows' own network monitor, for as long as the game is open. Windows asks you once, when you turn this on. Your yes covers only that small program, never LODEST4R. It only listens: it never touches the game, never changes anything and sends nothing to the game or its servers. Turning this off takes the permission away again.",
       "sentTo": "Nowhere. It is read on this computer. The lists for reading the traffic and the names are downloaded from GitHub and Nanoka (static.nanoka.cc).",
       "couldGoWrong": "HoYoverse doesn't approve of tools like this, so your account is at your own risk. Nobody can promise that it stays without consequences. After a game update it can stop working until fans have renewed those lists, and says so. Antivirus programs may complain about it.",
-      "gives": "Your Agents and everything in your bag at once: every Drive Disc, W-Engine and material. Your goals then count what you already have. Press \"Listen\" before you start the game. It stops by itself when it has everything.",
+      "gives": "Once Zenless is open: every Agent, Drive Disc, W-Engine and material. While you play: your Polychromes, tapes and Boopons. It can't tell which channel a Signal Search was on, so your searches, name and Battery come from HoYoLAB. Nobody has tried it on a real account yet.",
       "instead": "HoYoLAB gives you your Agents, and a file from a scanner fills the bag. You can also add Agents by hand."
     },
     {
@@ -676,7 +681,7 @@
               "from": "Counted by players"
             },
             {
-              "title": "Losing to somebody else",
+              "title": "Losing the 50/50",
               "text": "The featured Agent comes in 50% of cases, the featured W-Engine in 75%. After something else came, the next S-rank is certainly the featured one.",
               "sure": "estimated",
               "from": "From player guides that quote the publisher"

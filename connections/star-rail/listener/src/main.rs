@@ -1,10 +1,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
-//! Listens while Honkai: Star Rail logs in. Everything around it is in `connections/traffic/shared`.
+//! Listens while Honkai: Star Rail runs. Everything around it is in `connections/traffic/shared`.
 
 mod account;
 mod words;
 
-use std::path::Path;
+use std::{path::Path, time::{SystemTime, UNIX_EPOCH}};
 
 use account::Account;
 use anyhow::Result;
@@ -64,14 +64,16 @@ impl Ear for Listener {
     fn hear(&mut self, packet: &[u8]) -> Heard {
         let mut h = Heard::default();
         let Ok(packets) = self.sniffer.receive_packet(packet.to_vec()) else { return h };
-        let mut new = false;
+        let now = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or_default();
         for p in packets {
             let GamePacket::Commands { result, .. } = p else { continue };
             match result {
                 Ok(c) => {
                     h.understood = true;
-                    match self.account.take(&c) {
-                        Ok(more) => new |= more,
+                    match self.account.take(&c, now) {
+                        Ok(x) => { h.file |= x.file; h.live |= x.live; }
+                        // Once the account was read, one odd message is no reason to stop.
+                        Err(()) if self.account.complete() => {}
                         Err(()) => h.hopeless = Some(too_new()),
                     }
                 }
@@ -79,12 +81,11 @@ impl Ear for Listener {
                 Err(_) => {}
             }
         }
-        if new {
-            h.found = Some(self.account.export());
-            h.complete = self.account.complete();
-        }
         h
     }
+    fn complete(&self) -> bool { self.account.complete() }
+    fn file(&self) -> Value { self.account.export() }
+    fn live(&self) -> Value { self.account.live() }
 }
 
 fn too_new() -> String {

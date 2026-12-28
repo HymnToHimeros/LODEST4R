@@ -41,7 +41,7 @@ const host: Host = {
   copy: (text) => navigator.clipboard.writeText(text),
   openPage: async (url) => void open(url, "_blank", "noopener"),
   startHelper: async () => { throw new Error("This only works in the Windows app."); },
-  lookHelper: async () => ({ state: "off", text: "", data: null }),
+  lookHelper: async () => ({ state: "off", text: "", files: 0 }),
   stopHelper: async () => {},
   remind: async (title, text) => { console.log(`${title}: ${text}`); },
   setLink: async () => {},
@@ -83,7 +83,7 @@ function Preview() {
           <footer>
             <button type="button" disabled={!current} onClick={() => setMode(mode === "deck" ? "play" : "deck")}>Full-screen view</button>
             <button type="button" disabled={!current} onClick={() => setMode(mode === "move" ? "play" : "move")}>Move the cards</button>
-            {current?.pages?.guide && <button type="button" onClick={() => setMode(mode === "desk" ? "play" : "desk")}>Blueprints and guide</button>}
+            {current?.pages?.guide && <button type="button" onClick={() => setMode(mode === "desk" ? "play" : "desk")}>Guide</button>}
             {on.length > 1 && <button type="button" onClick={() => setGame(on[(on.indexOf(current!) + 1) % on.length]!.id)}>Switch game</button>}
           </footer>
         </div>

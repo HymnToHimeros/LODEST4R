@@ -4,9 +4,13 @@
 //! `prepare <folder>` runs without them and fetches what is needed to understand the game.
 //! `listen <port> <word>` runs with them, after the person said yes to Windows' own prompt. It copies network
 //! packets with Windows' packet monitor, which never touches the game or changes a packet, and sends what it
-//! understood to LODEST4R on this computer. It ends when LODEST4R closes the line.
+//! understood to LODEST4R on this computer. It goes on while the game runs and ends when LODEST4R closes the line.
+//! `allow <who>` and `forget` give and take back the permission to do that without a prompt each time (see `permit`).
 //!
 //! How to listen was learned from Irminsul (MIT, Copyright (c) 2025 Erik Gilling), and it uses the same MIT parts.
+
+mod permit;
+pub mod wire;
 
 use std::{
     io::{BufReader, Read, Write},
@@ -23,10 +27,10 @@ use serde_json::{Value, json};
 pub struct Heard {
     /// Something in it could be read, wanted or not.
     pub understood: bool,
-    /// Everything known so far, if this packet added to it.
-    pub found: Option<Value>,
-    /// Nothing more is needed.
-    pub complete: bool,
+    /// The account's things changed, so `file` says something new.
+    pub file: bool,
+    /// The small numbers changed, so `live` says something new.
+    pub live: bool,
     /// Why it will never work this way, in plain words.
     pub hopeless: Option<String>,
 }
@@ -35,6 +39,12 @@ pub struct Heard {
 pub trait Ear {
     /// Takes one packet, starting with its Ethernet header.
     fn hear(&mut self, packet: &[u8]) -> Heard;
+    /// The whole account is known.
+    fn complete(&self) -> bool;
+    /// Everything the account holds, in a file format the game's fans share.
+    fn file(&self) -> Value;
+    /// What can change from one moment to the next: who is playing, savings, stamina, what was pulled. Everything since the start.
+    fn live(&self) -> Value;
 }
 
 pub struct Game {
@@ -51,11 +61,13 @@ pub fn run(game: Game) {
     let done = match args[..] {
         ["prepare", folder] => std::fs::create_dir_all(folder).map_err(Into::into).and_then(|()| (game.prepare)(Path::new(folder))),
         ["listen", port, word] => listen(&game, port, word),
+        ["allow", who] => permit::allow(who),
+        ["forget"] => permit::forget(),
         _ => Err(anyhow::anyhow!("LODEST4R starts this program by itself.")),
     };
     if let Err(e) = done {
         eprintln!("{e:#}");
-        std::process::exit(1);
+        std::process::exit(if e.is::<permit::SomebodyElse>() { permit::SOMEBODY_ELSE } else { 1 });
     }
 }
 
@@ -101,29 +113,60 @@ fn listen(game: &Game, port: &str, word: &str) -> Result<()> {
     done
 }
 
+/// How long to gather small changes before telling them, and how long for the whole account, which is big.
+const SMALL: Duration = Duration::from_secs(2);
+const BIG: Duration = Duration::from_secs(30);
+
 fn hear(game: &Game, ready: &[u8], line: &mut Line) -> Result<()> {
     let mut ear = (game.start)(ready)?;
     let mut packets = Packets::new(game.ports)?;
     let mut doubt = Doubt::default();
+    let mut news = News::default();
     line.say(json!({ "state": "listening" }))?;
     while line.open() {
-        let Some(packet) = packets.next(Duration::from_millis(500))? else { continue };
-        let h = ear.hear(&packet);
-        if let Some(why) = h.hopeless {
-            bail!("{why}");
+        let packet = packets.next(Duration::from_millis(500))?;
+        let mut warn = None;
+        if let Some(packet) = packet {
+            let h = ear.hear(&packet);
+            if let Some(why) = h.hopeless {
+                bail!("{why}");
+            }
+            news.file |= h.file;
+            news.live |= h.live;
+            warn = doubt.think(&h, ear.complete(), Instant::now());
         }
-        if let Some(found) = &h.found {
-            line.say(json!({ "state": if h.complete { "done" } else { "listening" }, "data": found }))?;
-        }
-        if h.complete {
-            // LODEST4R hangs up once it has read the last row.
-            continue;
-        }
-        if let Some(text) = doubt.think(&h, Instant::now()) {
-            line.say(json!({ "state": "listening", "text": text }))?;
+        let (file, live) = news.due(ear.complete(), Instant::now());
+        if file || live || warn.is_some() {
+            let mut row = json!({ "state": if ear.complete() { "on" } else { "listening" } });
+            if file { row["file"] = ear.file(); }
+            if live { row["live"] = ear.live(); }
+            row["text"] = doubt.said.unwrap_or_default().into();
+            line.say(row)?;
         }
     }
     Ok(())
+}
+
+/// What wasn't told yet. Changes come in bursts, and telling each one would only cost the game time.
+#[derive(Default)]
+struct News {
+    file: bool,
+    live: bool,
+    file_at: Option<Instant>,
+    live_at: Option<Instant>,
+}
+
+impl News {
+    /// Which of the two to tell now.
+    fn due(&mut self, complete: bool, now: Instant) -> (bool, bool) {
+        let after = |at: Option<Instant>, wait| at.is_none_or(|t| now - t >= wait);
+        // Half an account is no use to anybody.
+        let file = self.file && complete && after(self.file_at, BIG);
+        let live = self.live && after(self.live_at, SMALL);
+        if file { (self.file, self.file_at) = (false, Some(now)); }
+        if live { (self.live, self.live_at) = (false, Some(now)); }
+        (file, live)
+    }
 }
 
 const MISSED: &str = "The game is talking, but its login was missed, and without that nothing can be read. Close the game completely and start it again. This keeps listening.";
@@ -141,10 +184,11 @@ struct Doubt {
 }
 
 impl Doubt {
-    fn think(&mut self, h: &Heard, now: Instant) -> Option<&'static str> {
+    fn think(&mut self, h: &Heard, complete: bool, now: Instant) -> Option<&'static str> {
         self.packets += 1;
         let first = *self.first.get_or_insert(now);
-        if h.found.is_some() || (h.understood && self.last.is_none()) {
+        // Once everything came, the game talks about other things most of the time, and being able to read them is enough.
+        if h.file || h.live || (h.understood && (complete || self.last.is_none())) {
             self.last = Some(now);
             // Whatever was wrong is over.
             return self.said.take().map(|_| "");
@@ -211,29 +255,51 @@ impl Packets {
 mod tests {
     use super::*;
 
-    fn heard(understood: bool, found: bool) -> Heard {
-        Heard { understood, found: found.then(|| json!({})), ..Default::default() }
+    fn heard(understood: bool, live: bool) -> Heard {
+        Heard { understood, live, ..Default::default() }
     }
 
     #[test]
     fn says_when_the_login_was_missed_and_only_once() {
         let (mut d, t) = (Doubt::default(), Instant::now());
         for s in 0..20 {
-            assert_eq!(d.think(&heard(false, false), t + Duration::from_secs(s)), None);
+            assert_eq!(d.think(&heard(false, false), false, t + Duration::from_secs(s)), None);
         }
-        let said: Vec<_> = (20..60).filter_map(|s| d.think(&heard(false, false), t + Duration::from_secs(s))).collect();
+        let said: Vec<_> = (20..60).filter_map(|s| d.think(&heard(false, false), false, t + Duration::from_secs(s))).collect();
         assert_eq!(said, [MISSED]);
         // The game was started again: the message goes away.
-        assert_eq!(d.think(&heard(true, false), t + Duration::from_secs(61)), Some(""));
+        assert_eq!(d.think(&heard(true, false), false, t + Duration::from_secs(61)), Some(""));
     }
 
     #[test]
     fn says_when_something_got_lost_after_the_login() {
         let (mut d, t) = (Doubt::default(), Instant::now());
-        assert_eq!(d.think(&heard(true, false), t), None);
-        assert_eq!(d.think(&heard(false, false), t + Duration::from_secs(50)), None);
-        assert_eq!(d.think(&heard(false, false), t + Duration::from_secs(61)), Some(LOST));
-        assert_eq!(d.think(&heard(true, true), t + Duration::from_secs(70)), Some(""));
+        assert_eq!(d.think(&heard(true, false), false, t), None);
+        assert_eq!(d.think(&heard(true, false), false, t + Duration::from_secs(50)), None);
+        assert_eq!(d.think(&heard(true, false), false, t + Duration::from_secs(61)), Some(LOST));
+        assert_eq!(d.think(&heard(true, true), false, t + Duration::from_secs(70)), Some(""));
+    }
+
+    #[test]
+    fn a_quiet_hour_after_everything_came_is_no_trouble() {
+        let (mut d, t) = (Doubt::default(), Instant::now());
+        for m in 0..60 {
+            assert_eq!(d.think(&heard(true, false), true, t + Duration::from_secs(m * 60)), None);
+        }
+        assert_eq!(d.think(&heard(false, false), true, t + Duration::from_secs(59 * 60 + 61)), Some(LOST));
+    }
+
+    #[test]
+    fn tells_changes_together_and_the_whole_account_rarely() {
+        let (mut n, t) = (News::default(), Instant::now());
+        (n.file, n.live) = (true, true);
+        assert_eq!(n.due(false, t), (false, true));
+        assert_eq!(n.due(true, t), (true, false));
+        (n.file, n.live) = (true, true);
+        assert_eq!(n.due(true, t + Duration::from_secs(1)), (false, false));
+        assert_eq!(n.due(true, t + Duration::from_secs(2)), (false, true));
+        assert_eq!(n.due(true, t + BIG), (true, false));
+        assert_eq!(n.due(true, t + BIG + BIG), (false, false));
     }
 
     #[test]

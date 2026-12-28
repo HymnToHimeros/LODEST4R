@@ -16,6 +16,11 @@ export function openGames(store: Store, state: AppState, now: number, pictures?:
   }).sort((a, b) => a.skin.order - b.skin.order);
 }
 
+/** Tells the page how solid the overlay and the artwork are. */
+export function solid(x: Partial<AppState["settings"]["solid"]>) {
+  for (const [k, v] of Object.entries(x)) document.documentElement.style.setProperty(`--solid-${k}`, String(v / 100));
+}
+
 /** The colours to wear: the chosen look, or each game's own on top of Midnight. */
 export const dress = (state: AppState, game?: Game) => ({
   "data-style": state.settings.style === "own" ? "midnight" : state.settings.style,

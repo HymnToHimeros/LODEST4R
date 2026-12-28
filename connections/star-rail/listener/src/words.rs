@@ -28,6 +28,9 @@ pub struct Words {
     /// The name, and the path as the game's files call it.
     pub people: HashMap<u32, (String, String)>,
     pub items: HashMap<u32, String>,
+    /// How many stars the people and light cones have.
+    #[serde(default)]
+    pub stars: HashMap<u32, u32>,
 }
 
 fn rows(v: &Value) -> Result<&Vec<Value>> {
@@ -60,6 +63,10 @@ impl Words {
             items: named(&v["items"], |x| Some(plain(x["item_name"].as_str()?)))?,
             ..Default::default()
         };
+        for list in ["cones", "people"] {
+            // The rank ends in its number, like CombatPowerLightconeRarity5.
+            w.stars.extend(named(&v[list], |x| x["rank"].as_str()?.chars().last()?.to_digit(10)).unwrap_or_default());
+        }
         for r in rows(&v["relics"])? {
             let Some(set) = sets.get(&number(&r["SetID"])?) else { continue };
             // A relic goes up to three levels for each of its stars.

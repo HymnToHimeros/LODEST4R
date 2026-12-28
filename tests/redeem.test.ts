@@ -24,6 +24,8 @@ async function gifts(game: Game, known: string[], answers: Record<string, (numbe
     askOpen: async () => JSON.stringify(list.map((code) => ({ code, rewards: ["Coins x100"] }))),
     ask: async (_: string, a: Ask) => {
       if (a.url.includes("getUserGameRoles")) return JSON.stringify({ retcode: 0, data: { list: [{ game_uid: "700000001", region: game[2], game_biz: game[1] }] } });
+      // Tried once when signing in, to see whether the account part still lives.
+      if (a.url.includes("genAuthKey")) return JSON.stringify({ retcode: 0, data: { authkey: "x" } });
       const x = a.body ? JSON.parse(a.body) as Record<string, string> : Object.fromEntries(new URL(a.url).searchParams);
       sent.push({ ask: a, code: x.cdkey!, uid: x.uid!, region: x.region! });
       const next = answers[x.cdkey!]?.shift() ?? 0;

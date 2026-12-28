@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { staminaNow } from "../app/core/calc";
 import { NeedsPerson, type Ask } from "../app/core/connection";
-import { Store, type Host } from "../app/core/host";
+import { Store, type HelperLook, type Host } from "../app/core/host";
 import { act, newState } from "../app/core/state";
 import type { GamePack } from "../app/core/types";
 import { Connector } from "../app/ui/connections";
@@ -38,7 +38,8 @@ function wishes(url: string) {
 }
 
 const all = [...modules, ...enka, ...good, ...traffic, ...codes];
-const helper: { state: string; text: string; data: unknown }[] = [];
+const helper: HelperLook[] = [];
+let allowed: "yes" | "no" | "old" = "no";
 
 /** A pretend Windows side and a pretend HoYoLAB. Every answer here is made up. */
 async function setup(answers: Record<string, unknown | unknown[]> = {}, looks: ("closed" | "waiting" | "same" | "new")[] = []) {
@@ -56,8 +57,8 @@ async function setup(answers: Record<string, unknown | unknown[]> = {}, looks: (
     forgetLogin: async (key) => void log.push(`forget ${key}`),
     kept: async () => "",
     askOpen: async (hosts, a) => { asked.push(a); return JSON.stringify(answers[new URL(a.url).host] ?? {}); },
-    startHelper: async (n) => void log.push(`start ${n}`), stopHelper: async () => void log.push("stop"), remind: async () => {}, setLink: async () => {},
-    lookHelper: async () => (helper.shift() ?? { state: "off", text: "", data: null }),
+    startHelper: async (n, quietly) => void log.push(`start ${n}${quietly ? " quietly" : ""}`), helperAllowed: async () => allowed, allowHelper: async (n, on) => { allowed = on ? "yes" : "no"; log.push(`allow ${n} ${on}`); }, stopHelper: async () => void log.push("stop"), remind: async () => {}, setLink: async () => {},
+    lookHelper: async () => (helper.shift() ?? { state: "off", text: "", files: 0 }),
     forgetBrowser: async (key) => void log.push(`erase ${key}`),
     ask: async (_key, a) => {
       asked.push(a);
@@ -368,26 +369,84 @@ describe("files, the listener and public profiles", () => {
     expect([bag.weapons, bag.things]).toMatchObject([[{ name: "Long Spear" }], [{ name: "Old Book", count: 12 }]]);
     await expect(connector.readFile(pack, account, "good-file", "{}")).rejects.toThrow("isn't a GOOD file");
   });
-  it("listens until it has everything, and always stops the helper", async () => {
-    const { connector, account, data, log } = await setup();
+  it("goes on listening and takes over what it hears, and always stops the helper", async () => {
+    allowed = "no";
+    const { connector, account, data, log, store } = await setup();
     await connector.turnOn(pack, account, "traffic");
-    helper.push({ state: "preparing", text: "", data: null }, { state: "listening", text: "", data: null }, { state: "done", text: "", data: file });
+    // Turning it on asks Windows once.
+    expect(log.splice(0)).toEqual(["allow traffic true"]);
     const told: string[] = [];
-    expect(await connector.listen(pack, account, "traffic", (t) => told.push(t))).toBe(true);
-    expect(told).toHaveLength(2);
+    store.subscribe(() => { if (connector.hearing && told.at(-1) !== connector.hearing) told.push(connector.hearing); });
+    const at = Date.now() - 1000;
+    const live = { who: { uid: "700000001", name: "Himeros", level: 60 }, primogems: 3200, resin: 41, intertwined: 9, acquaint: null, wishes: [], trips: [Math.round(at / 1000) + 3600] };
+    const wish = { at, banner: 301, got: [["Filler", 3], ["New Star", 5], ["Filler", 3]] };
+    helper.push(
+      { state: "preparing", text: "", files: 0 }, { state: "listening", text: "", files: 0 }, { state: "on", text: "", files: 1, file, live },
+      { state: "on", text: "", files: 1, live: { ...live, primogems: 2720, wishes: [wish] } }, { state: "on", text: "", files: 1, live: { ...live, primogems: 2720, wishes: [wish] } },
+    );
+    expect(await connector.listen(pack, account, "traffic")).toBe(true);
+    expect(told.some((t) => t.includes("written down as you play"))).toBe(true);
     expect(data().about.bag!.pieces).toHaveLength(2);
+    expect(store.state.accounts[0]).toMatchObject({ uid: "700000001", name: "Himeros", level: 60 });
+    expect(data().pulls.character).toHaveLength(3);
+    expect(data().counters["character/five"]).toBe(1);
+    expect([data().wallet, data().stamina.resin!.value]).toEqual([{ primogems: 2720, intertwined: 9 }, 41]);
+    expect(data().heard!.at).toBeGreaterThan(at);
     // What the listener itself has to say wins over the usual words.
-    helper.push({ state: "listening", text: "The login was missed.", data: null });
-    await connector.listen(pack, account, "traffic", (t) => told.push(t));
+    helper.push({ state: "listening", text: "The login was missed.", files: 0 });
+    await connector.listen(pack, account, "traffic");
     expect(told.at(-1)).toBe("The login was missed.");
-    log.length = 2;
-    helper.push({ state: "failed", text: "No.", data: null });
-    await expect(connector.listen(pack, account, "traffic", () => {})).rejects.toThrow("No.");
-    expect(await connector.listen(pack, account, "traffic", () => {})).toBe(false);
-    expect(log).toEqual(["start traffic", "stop", "start traffic", "stop", "start traffic", "stop"]);
-    // It never starts by itself.
-    await connector.tick(Date.now() + 1e12);
-    expect(log).toHaveLength(6);
+    helper.push({ state: "failed", text: "No.", files: 0 });
+    await expect(connector.listen(pack, account, "traffic")).rejects.toThrow("No.");
+    expect(await connector.listen(pack, account, "traffic")).toBe(false);
+    expect(log.splice(0)).toEqual(["start traffic", "stop", "start traffic", "stop", "start traffic", "stop", "start traffic", "stop"]);
+    // Turned off, Windows takes the permission back.
+    await connector.turnOff(pack, account, "traffic");
+    expect(log).toEqual(["allow traffic false"]);
+  });
+  it("starts to listen by itself when the game opens, and only then", async () => {
+    allowed = "no";
+    const { connector, account, log } = await setup();
+    const title = pack.windowTitles[0]!;
+    await connector.opened([]);
+    await connector.opened([title]);
+    expect(log).toEqual([]);
+    await connector.turnOn(pack, account, "traffic");
+    log.length = 0;
+    // The game was there already, so its sign-in is over.
+    await connector.opened([title]);
+    expect(log).toEqual([]);
+    await connector.opened([]);
+    await connector.opened([title]);
+    expect(log.splice(0)).toEqual(["start traffic quietly", "stop"]);
+    // Without the permission Windows would have to ask over the game, so nothing starts.
+    allowed = "old";
+    await connector.opened([]);
+    await connector.opened([title]);
+    expect(log).toEqual([]);
+  });
+  it("never writes one account's numbers into another", async () => {
+    allowed = "yes";
+    const { connector, account, store } = await setup();
+    await store.do({ do: "editAccount", accountId: account.id, name: account.name, server: account.server, uid: "700000009" });
+    await connector.turnOn(pack, account, "traffic");
+    helper.push({ state: "on", text: "", files: 1, file, live: { who: { uid: "700000001" }, primogems: 5 } });
+    await expect(connector.listen(pack, account, "traffic")).rejects.toThrow("UID 700000001");
+    expect(store.state.data[id]).toBeUndefined();
+    // With an account of that number there, it goes to that one.
+    await store.do({ do: "addAccount", account: { id: "second", packId: pack.id, name: "Second", server: "europe", uid: "700000001" } }, { do: "useAccount", packId: pack.id, accountId: account.id });
+    await connector.turnOn(pack, store.state.accounts[1]!, "traffic");
+    helper.push({ state: "on", text: "", files: 1, file, live: { who: { uid: "700000001" }, primogems: 5 } });
+    await connector.listen(pack, account, "traffic");
+    expect(store.state.data.second!.wallet).toEqual({ primogems: 5 });
+    expect(store.state.data[id]).toBeUndefined();
+  });
+  it("signs in anew when the website still looks signed in but this part has run out", async () => {
+    const dead = { retcode: -100, message: "Please login" };
+    const { connector, account, log } = await setup({ genAuthKey: [dead, { retcode: 0, data: { authkey: "fresh" } }] });
+    await connector.turnOn(pack, account, "hoyolab-wishes");
+    // The old sign-in is erased, so the page really asks again.
+    expect(log).toEqual([`open ${id}_hoyolab`, "close", `erase ${id}_hoyolab`, `open ${id}_hoyolab`, "close"]);
   });
   it("reads a public profile without removing anyone else", async () => {
     const shown = [{
