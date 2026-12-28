@@ -12,7 +12,7 @@ export function Town({ game, offer }: PageProps) {
       {offer}
       <div class="panels">
         <section class="panel wide pity">
-          <p class="huge">{t.worth}<span>{t.unit}</span></p>
+          <p class="huge worth">{t.worth}<span>{t.unit}</span></p>
           <p class="note">{t.note} <Sure>{t.sure}</Sure></p>
           <ul class="ways">
             {t.ways.map((w) => (

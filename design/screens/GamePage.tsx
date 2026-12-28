@@ -22,10 +22,10 @@ export function pagesOf(c: GameContent): { id: string; name: string }[] {
     { id: "today", name: "Today" },
     ...(c.roster ? [{ id: "people", name: c.roster.many }] : []),
     ...(c.team ? [{ id: "team", name: "Team" }] : []),
-    ...(c.pulls ? [{ id: "pulls", name: c.pulls.many }] : []),
+    ...(c.pulls ? [{ id: "pulls", name: c.pulls.title ?? c.pulls.many }] : []),
     ...(c.planner ? [{ id: "planner", name: "Planner" }] : []),
     ...(["album", "workshop", "works", "town", "records"] as const).flatMap((id) => (c[id] ? [{ id, name: c[id].name }] : [])),
-    ...(c.backlog ? [{ id: "explore", name: "Explore" }] : []),
+    ...(c.backlog && !c.backlog.noAreas ? [{ id: "explore", name: "Explore" }] : []),
     ...(c.bag ? [{ id: "bag", name: c.bag.name }] : []),
   ];
 }

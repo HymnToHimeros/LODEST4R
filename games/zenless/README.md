@@ -1,0 +1,44 @@
+# Zenless Zone Zero
+
+The numbers and names the app needs, as plain data. No code and no images. Looked up on 28 December 2026, during version 3.4.
+
+| What | Value | How sure |
+|---|---|---|
+| Battery Charge | 240 at most, 1 every 6 minutes | Several current guides agree |
+| Daily and weekly reset | 04:00 on the server's clock, weekly on Monday | Several guides agree. A few give other hours |
+| Server clocks | America UTC-5, Europe UTC+1, Asia and TW/HK/MO UTC+8 | Matches HoYoverse's other games and open projects |
+| Shiyu Defense | New every 14 days, counted from 25 December 2026 | From HoYoLAB answers other projects published. HoYoverse has moved single phases before |
+| Deadly Assault | New every 14 days, counted from 18 December 2026 | Same |
+| Exclusive | 0.6%, certain at 90, featured 50% | Guides quoting the publisher |
+| W-Engine | 1%, certain at 80, featured 75% | Same |
+| Stable, Bangboo | 0.6% and certain at 90; 1% and certain at 80 | Same |
+| Better odds from search 74 (Agents) and 65 (W-Engines, Bangboo) | Estimated | Tracked by players. A test checks that they add up to the published averages of 1.6% and 2% |
+| Exclusive Rescreening | Own counter, first S-rank of a period is the chosen one | Most guides agree |
+| W-Engine Reverberation | Treated like the W-Engine channel | **Special rules not confirmed** |
+| A lost chance on Exclusive | Grace, Koleda, Lycaon, Nekomata, Rina, Soldier 11 | Guides agree. Since 3.1 Caesar, Yanagi and Zhu Yuan can be one too, but they have also been featured, so the name alone doesn't tell. They are listed under `either` |
+| Signal Shop restocks on the 1st | | Guides agree |
+| Daily errands 60 Polychromes, Inter-Knot Membership 90 | | Guides agree |
+| Size of one Drive Disc roll | | From Zenless Optimizer (MIT) |
+| Where materials drop | Told from the game's own item numbers | Fits every material of the Agents looked at |
+| HoYoLAB check-in at midnight UTC+8 | | **Not confirmed** |
+
+The app counts S, A and B as 5, 4 and 3, so that they stand where other games have stars. `rarities` holds the letters to show.
+
+## What HoYoLAB is asked
+
+Nobody has tried any of this with a real account yet. Every address answered without a login on 28 December 2026 by asking for one, so they exist. The shapes of the answers come from genshin.py 1.7.32 (MIT), notes in Asyce/Nyx-Launcher, published answers in Zenless-Inflation-Watcher, and an open Discord bot that uses the same search history. Tests use made-up answers in those shapes.
+
+- **Search history** comes with the ordinary sign-in. No stronger account cookie is needed, unlike Genshin.
+- **Explored areas** are the least certain part: only projects for the Chinese site describe them.
+- **The time of a search** is read as the server's own clock. One project reads it as UTC+8, so on other servers it could be some hours off. Counters don't depend on it.
+
+## Decided here
+
+- No import by listening to the game's traffic. The one open tool for it says it breaks with every game version. The file it writes can be imported, though (ZOD).
+- HoYoLAB's own upgrade calculator needs a second sign-in the app can't keep. So costs come from Nanoka's tables, live version only, and show the full amount, because nothing tells what is in the bag.
+- A goal's skill level counts for the core skill too: its six steps are spread over the twelve levels.
+- Somebody standing right at a level limit, such as 50, is counted as not promoted yet.
+
+Not in here yet: Annihilation Simulacrum and Threshold Simulation (no fixed dates, and no known highest score), Bangboo you own, Backup Battery.
+
+Zenless Zone Zero belongs to HoYoverse. This is free, non-commercial and unofficial.

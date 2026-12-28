@@ -11,16 +11,23 @@ export interface MapMarks {
   /** Kinds switched on or off by hand. The others follow the map's own suggestion. */
   kinds: Record<string, boolean>;
   assume: boolean;
-  showDone: boolean;
+  showFound: boolean;
+  /** The person was asked how the pins should find their map. */
+  asked?: boolean;
   /** Extras that look at the screen. */
   auto: { follow: boolean; collect: boolean };
   /** How the pins last lay over the game, by map. */
   lay: Record<string, MapLay>;
   /** What is left and how much there is, by area and kind. For the backlog. */
   left: Record<string, Record<string, [left: number, all: number]>>;
+  counted?: number;
 }
 
-export const noMarks = (): MapMarks => ({ said: {}, seen: [], own: [], kinds: {}, assume: true, showDone: true, auto: { follow: false, collect: false }, lay: {}, left: {} });
+export const noMarks = (): MapMarks => ({ said: {}, seen: [], own: [], kinds: {}, assume: true, showFound: false, auto: { follow: false, collect: false }, lay: {}, left: {} });
+
+/** Goes up when the borders between areas change, because older numbers then count the wrong pins. */
+export const COUNTED = 2;
+export const withFreshCounts = <T extends { map?: MapMarks }>(d: T): T => (d.map && d.map.counted !== COUNTED ? { ...d, map: { ...d.map, left: {} } } : d);
 
 export type MapChange =
   | { map: "say"; ids: string[]; what: MapSaid | null }
@@ -30,7 +37,7 @@ export type MapChange =
   | { map: "add"; pin: MapMarks["own"][number] }
   | { map: "remove"; id: string }
   | { map: "kind"; id: string; on: boolean }
-  | { map: "set"; change: Partial<Pick<MapMarks, "assume" | "showDone">> }
+  | { map: "set"; change: Partial<Pick<MapMarks, "assume" | "showFound" | "asked">> }
   | { map: "auto"; which: keyof MapMarks["auto"]; on: boolean }
   | { map: "lay"; sheet: string; lay: MapLay }
   | { map: "left"; left: MapMarks["left"] };
@@ -61,7 +68,7 @@ export function changeMap(old: MapMarks | undefined, c: MapChange): MapMarks {
     case "set": return { ...m, ...c.change };
     case "auto": return { ...m, auto: { ...m.auto, [c.which]: c.on } };
     case "lay": return { ...m, lay: { ...m.lay, [c.sheet]: c.lay } };
-    case "left": return { ...m, left: { ...m.left, ...c.left } };
+    case "left": return { ...m, left: { ...m.left, ...c.left }, counted: COUNTED };
   }
 }
 

@@ -19,6 +19,8 @@ export interface StaminaDef {
   secondsPerPoint: number;
   /** Common amounts to spend, offered as quick buttons. */
   spends?: number[];
+  /** Fills only while this other one is full. */
+  after?: string;
 }
 
 export interface ResetDef {
@@ -65,7 +67,7 @@ export interface CounterDef {
   hard: number;
   certainty: Certainty;
   /** The one people are after. `standard` lists the prizes that count as a lost chance. If another one drops instead, the next is guaranteed to be it. */
-  featured?: { name: string; share: number; standard?: string[] };
+  featured?: { name: string; share: number; standard?: string[]; /** Prizes that can be either, so the name alone doesn't tell. */ either?: string[] };
   /** Anything the numbers leave out, in plain words. */
   note?: string;
 }
@@ -101,6 +103,8 @@ export interface CollectionDef {
   pieceLevels?: { max: number; step: number };
   /** The ones that count until the person picks others. */
   firstStats: string[];
+  /** False if nobody can say how far an area is explored, so there is no page for it. */
+  areas?: false;
   /** The groups of weekdays some places are open on, 0 is Sunday. */
   openDays: number[][];
   /** A colour for each element. */

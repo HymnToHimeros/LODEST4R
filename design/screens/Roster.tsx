@@ -36,7 +36,7 @@ export function Roster({ game, offer }: PageProps) {
             {shown.filter((p) => p.rarity === n).map((p) => (
               <li key={p.id}>
                 <button type="button" class="person" style={{ "--tone": p.tone }} onClick={() => open(p.id)}>
-                  <Picture of={p.art} width={250} height={340} class="art" />
+                  <Picture of={p.card ?? p.art} {...(game.skin.standing && !p.card ? { width: 300, height: 476, class: "art standing" } : { width: 250, height: 340, class: p.card ? "art upright" : "art" })} />
                   {Sign && p.group && <Sign of={p.group} />}
                   <span class="plaque"><strong>{p.name}</strong><small>Level {p.level}<i />{p.rank}</small></span>
                 </button>
@@ -46,7 +46,7 @@ export function Roster({ game, offer }: PageProps) {
         </section>
       ))}
       {!shown.length && r.people.length > 0 && <p class="note">Nobody here matches that.</p>}
-      <details class="by-hand" open={r.people.length === 0}><summary>Add a {r.one.toLowerCase()} by hand</summary>
+      <details class="by-hand" open={r.people.length === 0}><summary>Add {/^[aeiou]/i.test(r.one) ? "an" : "a"} {r.one.toLowerCase()} by hand</summary>
         <Form id="person" button="Add" fields={[{ name: "name", label: "Name" }, { name: "level", label: "Level", max: r.maxLevel, first: 1 }, { name: "rank", label: "Extra copies", max: r.maxRank, first: 0 }, r.rarities ? { name: "rarity", label: "Rank", of: Object.entries(r.rarities).sort(([a], [b]) => Number(b) - Number(a)) } : { name: "rarity", label: "Stars", max: 5, first: 5 }]}
           send={(v) => game.act.addPerson({ name: v.name!, level: Number(v.level), rank: Number(v.rank), rarity: Number(v.rarity) })} />
         <p class="note">Someone you add by hand is never changed by a connection.</p>
@@ -69,7 +69,7 @@ function Sheet({ game, p, back }: { game: Game; p: Person; back: () => void }) {
   return (
     <div class="sheet" style={{ "--tone": p.tone }}>
       <header class="cover">
-        <Picture of={p.art} width={1000} height={500} class="art" />
+        <Picture of={p.art} {...(game.skin.standing ? { width: 466, height: 740, class: "art standing" } : { width: 1000, height: 500, class: "art" })} />
         <button type="button" class="quiet back" onClick={back}>‹ All {r.many.toLowerCase()}</button>
         <div>
           <p class="kind">{Sign && p.group && <Sign of={p.group} />}{[p.kind, p.rarity && (r.rarities?.[p.rarity] ?? `${p.rarity} stars`)].filter(Boolean).join(", ")}</p>
@@ -80,7 +80,7 @@ function Sheet({ game, p, back }: { game: Game; p: Person; back: () => void }) {
       </header>
       <div class="panels">
         {p.gear && <Panel title={r.gear}><div class="thing"><Tile game={game} of={p.gear.pic} sign={r.gear} width={84} /><p><strong>{p.gear.name}</strong><small>{p.gear.note}</small></p></div></Panel>}
-        {p.skills.length > 0 && <Panel title={r.skills}><ul class="talents">{p.skills.map((s) => <li key={s.name}><Picture of={s.pic} width={44} class="round" /><b>{s.level}</b><small>{s.name}</small></li>)}</ul></Panel>}
+        {p.skills.length > 0 && <Panel title={r.skills}><ul class="talents">{p.skills.map((s) => <li key={s.name}>{s.pic && <Picture of={s.pic} width={44} class="round" />}<b>{s.level}</b><small>{s.name}</small></li>)}</ul></Panel>}
         {p.kit && (
           <Panel title={p.kit.name} side={p.kit.side} wide>
             <ul class="kit">

@@ -1,4 +1,5 @@
 import { NeedsPerson, type Ask, type Connection, type Job, type LoginPlan, type Reading } from "../../app/core/connection";
+import type { PullRecord } from "../../app/core/types";
 import { md5 } from "./md5";
 
 // How HoYoLAB is asked. It is unofficial and can change without notice.
@@ -114,5 +115,38 @@ export const checkInFor = (login: LoginPlan, base: string, event: string, sign: 
     // It can say "fine" while holding the check-in back for a human check.
     if (signed.data?.gt_result?.is_risk) throw trouble(1034);
     return done;
+  },
+});
+
+/** Reads the pull history, back to the newest pull already saved. `banners` are the publisher's own numbers. `collab` names those that are kept in a list of their own. */
+export const historyFor = (id: string, site: Site, host: string, folder: string, banners: Record<string, string>, collab: string[] = []): Connection => ({
+  id,
+  login: account(site.login, host),
+  everyMinutes: 180,
+  async run({ pack, server, ask, pause, newest }) {
+    const { role, moved } = await mine(site, ask, server);
+    const key = await get<{ authkey: string }>(ask, {
+      method: "POST", url: "https://api-account-os.hoyoverse.com/binding/api/genAuthKeyByCookieToken", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ game_uid: role.game_uid, region: role.region, game_biz: site.biz, auth_appid: "webview_gacha" }),
+    });
+    if (!key.data?.authkey) throw new Error(`HoYoLAB gave no key to the ${pack.pullWords[0]} history.`);
+    const offset = pack.servers.find((s) => s.id === (moved.server ?? server))?.utcOffset ?? 0;
+    const pulls: Record<string, PullRecord[]> = {};
+    for (const [banner, type] of Object.entries(banners)) {
+      const known = newest(banner);
+      const found: PullRecord[] = (pulls[banner] = []);
+      let end = "0";
+      // 1,000 pages are 20,000 pulls. It only stops an endless loop.
+      for (let page = 0; page < 1000; page++) {
+        await pause(400);
+        const q = new URLSearchParams({ authkey_ver: "1", authkey: decodeURIComponent(key.data.authkey), lang: "en", game_biz: site.biz, gacha_type: type, size: "20", end_id: end });
+        const list = (await get<{ list: { id: string; time: string; name: string; rank_type: string }[] }>(ask, { method: "GET", url: `https://${host}/${folder}/api/${collab.includes(banner) ? "getLdGachaLog" : "getGachaLog"}?${q}`, headers: {} })).data?.list ?? [];
+        // Times are on the game server's own clock.
+        for (const w of list) if (w.id !== known) found.push([w.id, Date.parse(`${w.time.replace(" ", "T")}Z`) - offset * 3_600_000, w.name, Number(w.rank_type)]);
+        if (list.length < 20 || list.some((w) => w.id === known)) break;
+        end = list.at(-1)!.id;
+      }
+    }
+    return { pulls, ...moved };
   },
 });

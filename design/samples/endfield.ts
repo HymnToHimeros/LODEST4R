@@ -15,7 +15,7 @@ export const content: GameContent = {
   ],
   timers: [{ name: "Depot is full", left: "9h 10m", share: 0.62 }, { name: "Plants ready to pick", left: "2h 5m", share: 0.85 }],
   pulls: {
-    one: "Pull", many: "Headhunting",
+    title: "Headhunting", one: "Pull", many: "Pulls",
     banners: [
       {
         id: "chartered", name: "Chartered", prize: "6-star operator", since: 34, soft: 66, hard: 80, featured: "the featured one", saved: 32, tries: 32, chance: "100%", chanceSure: "Certain, because 26 pulls are enough", most: 26, mostCost: "14 permits and 6,000 Oroberyl", pays,

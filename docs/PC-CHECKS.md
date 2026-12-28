@@ -35,13 +35,35 @@ These need a PC and your own HoYoLAB account.
 19. **Other apps.** Checked by the build on GitHub.
 20. **It forgets.** Turn everything off, then turn one on again. It should ask you to sign in.
 
+## Star Rail
+
+Add Star Rail in Settings, Games first. Its login is separate from Genshin's, so it asks once more.
+
+- **Live Power.** Turn it on and compare Power, Reserve, Daily Training and Echo of War with the game.
+- **Check-in.** Turn on Daily check-in. HoYoLAB's Star Rail page should show today as collected.
+- **Warp history.** Turn it on. The last 5-stars and the counter should match the game's own history, for characters and for Light Cones.
+- **Characters, events and endgame.** Turn it on. Compare one character's relics and traces, one event and your stars in Memory of Chaos.
+- **What your goals need.** Set a goal on a character's page and look at the Planner after a minute. Compare one material with the game.
+- **Over the game.** With Star Rail in front, the overlay should show Star Rail's numbers. The window title it looks for hasn't been checked.
+
+## Zenless Zone Zero
+
+These need Zenless and your own HoYoLAB account. Add Zenless in Settings, Games first. Everything below is on its Connections page. It has its own sign-in, apart from Genshin's.
+
+- **Live Battery.** Turn it on, sign in, and compare the number with the game. Good: it is the same, and errands and the scratch card are ticked if you did them.
+- **Daily check-in.** Turn it on. Good: it doesn't ask you to sign in again, and HoYoLAB shows today as collected.
+- **Search history and savings.** Turn it on and wait a few minutes. Good: the counters match the game's own, and so do your Polychromes and tapes.
+- **Agents, areas and events.** Turn it on and wait a minute or two. Good: one Agent's Drive Discs, one event and your Shiyu Defense score match the game. The areas are the least certain part.
+- **What to farm.** Turn it on and set a goal for an Agent. Good: the materials match what the game lists for that Agent.
+- **Public profile.** Type your UID at "Name and server", then turn it on. Good: the Agents on your profile appear.
+
 ## Exploration map
 
 Have Genshin open in borderless window mode. The build on GitHub tries the shortcut, the mouse, following and marking over a picture that stands in for the game. The real game is up to you.
 
-21. **Laying it over.** Open the game's map and press Alt+4. The first time takes a moment to fetch the pins. Drag, scroll, or pull a waypoint onto the same one on your map, then press "It fits". The other pins should sit in the right places.
-22. **Marking.** Tap pins: found, check this later, and undo. Add a pin of your own. Explore, then Map, in the app shows the same marks.
-23. **Areas at 100%.** Their waypoints, chests, oculi and puzzles count as found by themselves, with a dashed ring. Setting one to "Not found yet" keeps it open.
-24. **Moving your map.** Press "Move my map", drag the game's map, then press Alt+4 to lay the pins again.
-25. **Follow my map** (in Automatic, off at first). The pins should find your map and move with it. Watch whether the game stays smooth. Works on the main Teyvat map.
-26. **Mark what I open** (in Automatic, off at first). Open a chest you haven't opened before, wait a few seconds, then look at the map. It needs the game in English and the round map facing north. This is the least certain part of the map.
+21. **The first question.** Open the game's map and press Alt+4. Choose "By themselves". Within a few seconds the bar should say "Following your map" and the pins should lie on the right places. If not, note what the bar says.
+22. **Moving.** Drag and zoom the game's map as always. The pins should stay on it, and the game should stay smooth. Close the game's map: the pins hide. Open it: they come back.
+23. **Marking.** Click a pin: its card opens and the game notices nothing. "Found it" makes it go away. The other mouse button marks a pin found at once. Undo brings it back. Explore, then Map, in the app shows the same marks.
+24. **Areas at 100%.** Mondstadt's pins are gone, but those at Windrest Peak and Dornman Port are still there. Look at "Areas" for anything else that looks wrong.
+25. **By hand.** Under Automatic, switch "Follow my map" off, press "Line up again", lay the map over yours and press "It fits".
+26. **Mark what I open** (in Automatic, off at first). Close the map, walk up to a chest you haven't opened, wait two seconds, open it and stand still. A line such as "Common Chest marked at 14:05" should appear. If it says something else, note the words. It needs the game in English and the round map facing north.

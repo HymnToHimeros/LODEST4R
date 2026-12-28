@@ -18,7 +18,8 @@ export interface Picture {
 
 export interface MapData {
   kinds: (Kind & { /** Shown until the person chooses otherwise. */ first?: boolean })[];
-  areas: Pick<Area, "id" | "name">[];
+  /** `also`: other names, or the names of its parts, that an account may use for it. */
+  areas: (Pick<Area, "id" | "name"> & { also?: string[] })[];
   places: Place[];
   picture: Picture;
 }

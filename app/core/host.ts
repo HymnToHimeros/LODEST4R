@@ -10,8 +10,6 @@ export interface OverlayMode {
   moving: boolean;
   /** The exploration map is open. */
   map: boolean;
-  /** The map is open, but the mouse belongs to the game. */
-  passes: boolean;
 }
 
 /** What the screens need from whatever they run in: the Windows shell or a plain web page. */

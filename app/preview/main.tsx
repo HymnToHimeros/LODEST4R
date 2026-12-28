@@ -51,7 +51,7 @@ function Preview() {
   const [mode, setMode] = useState<"play" | "deck" | "move">("play");
   const on = Object.values(state.packs).filter((p) => p.enabled).map((p) => p.pack);
   const current = on.find((p) => p.id === game) ?? on[0];
-  const overlay: OverlayMode = { game: current?.windowTitles[0] ?? null, deck: mode === "deck", moving: mode === "move", map: false, passes: false };
+  const overlay: OverlayMode = { game: current?.windowTitles[0] ?? null, deck: mode === "deck", moving: mode === "move", map: false };
   return (
     <div class="preview">
       <header>
@@ -69,7 +69,7 @@ function Preview() {
         <div class="play">
           <div class="stage">
             <img src={skinFor(current?.id ?? "").scene} alt="A drawn scene, standing in for the running game" />
-            {current ? <Overlay store={store} mode={overlay} done={() => setMode("play")} /> : <p class="none">No game is switched on, so the overlay draws nothing. Add one in My games.</p>}
+            {current ? <Overlay store={store} mode={overlay} done={() => setMode("play")} /> : <p class="none">No game is switched on, so the overlay draws nothing. Add one in Settings, Games.</p>}
           </div>
           <footer>
             <button type="button" disabled={!current} onClick={() => setMode(mode === "deck" ? "play" : "deck")}>Full-screen view</button>

@@ -100,3 +100,10 @@
   .tree { grid-template-columns: minmax(0, 1fr); gap: 26px; } .tree > div { padding: 0; margin: 0; border: 0; } .tree > div::after { content: none; }
   .ways li { grid-template-columns: 50px minmax(0, 1fr) auto; } .ways li > button { grid-column: 2 / -1; justify-self: start; }
 }
+
+/* Nothing to show for an item yet: the game's own mark, faintly. */
+.tile.plain { display: grid; place-items: center; color: var(--metal); } .tile.plain > * { width: 20px; height: 20px; opacity: .45; }
+@container app (max-width: 700px) {
+  .app .huge.worth { flex-wrap: wrap; font-size: calc(88px * var(--display-size)); }
+  .app .tree .end .tile { width: 52px; }
+}

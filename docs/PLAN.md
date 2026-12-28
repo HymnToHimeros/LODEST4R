@@ -65,6 +65,7 @@ This covers HoYoLAB (live stamina, daily sign-in), SKPORT for Endfield, Wutherin
 - Live Resin through HoYoLAB and the overlay: Himeros tried version 0.2.0 on their PC on 27 December 2026 and says the fixes work. The daily check-in is built too. Next is a test over the real game
 - Version 0.3.0 adds wish history, your characters with weapons and artifacts, exploration, events and the endgame, all through the HoYoLAB sign-in. Not yet tried with a real account
 - Version 0.4.0 adds the planner (what your goals still need and what to farm today), saving until a day, the "probably playing" guess, several accounts side by side, the artifact checker, your public profile, files from other tools, import by listening to the game's traffic, and the connection for other apps. The traffic import has never met the real game yet
+- Version 0.5.0 rebuilds the layout of the whole app ([PAGES.md](PAGES.md)), adds pictures of characters, weapons, gear and materials, mends the map, and joins in Star Rail and Zenless. Neither of those two has met a real account yet
 - Before all that, the plan was: the rest of the everyday things: live resin with the game closed, daily sign-in, timers, checklist, wish history, pity and odds
 - Then leaks and planning: upcoming characters and banners, saving pulls for them, your collection, what to farm, and the backlog
 - The team scores come last, in their own thread
@@ -73,6 +74,9 @@ Leaks are tagged "leaked, unconfirmed" with their source and date. When somethin
 
 **Step 4: Star Rail, then Zenless**
 - They share the HoYoLAB login with Genshin, but each gets its own rules, teams and gear.
+- Star Rail: Power and Reserve, timers, checklist, warps and odds, everything through HoYoLAB, the public profile, files from other tools and the planner are built. None of it has met a real account yet. It fills the new app layout, with character pictures from Enka.Network and Nanoka. It has no Explore page, because HoYoLAB only counts chests there
+- Zenless: the game file and its connections are built (Battery, check-in, Agents, events, the endgame, search history, savings, public profile, file import, what goals cost). It has its pages and pictures too. Not yet tried with a real account
+- Zenless gets no import by listening to the game's traffic: the one open tool for it breaks with every game version
 
 **Step 5: Wuthering Waves, Endfield and Silver Palace**
 - Design first here too, then the code

@@ -37,6 +37,8 @@ export interface Area {
   /** Explored, 0 to 100. Null when nobody has said. */
   percent: number | null;
   from: "website" | "typed in";
+  /** Why its pins stay open although it is at 100%. */
+  unsure?: string;
 }
 
 /** What the person said about a place. "open" is said too: it holds against an area that is at 100%. */
@@ -45,6 +47,11 @@ export type Said = "open" | "want" | "found";
 export type Mark = Said | "seen" | "assumed";
 /** Both look at the screen. Off until switched on, each on its own. */
 export type Auto = "follow" | "collect";
+
+/** "on" has found the game's map, "looking" searches for it, "waiting" sees nothing like it. */
+export type Following = "on" | "looking" | "waiting";
+/** The last thing "Mark what I open" did, in words. */
+export interface Watching { text: string }
 
 export interface MapContent {
   kinds: Kind[];

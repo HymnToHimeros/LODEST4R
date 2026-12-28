@@ -45,6 +45,14 @@ pub fn take(r: Rect) -> Option<Picture> {
     ok.then_some(Picture { w: w as usize, h: h as usize, px })
 }
 
+/// Lets the game go first whenever both want the processor.
+#[cfg(windows)]
+pub fn step_back() {
+    use windows::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_BELOW_NORMAL};
+    // SAFETY: only about our own thread.
+    let _ = unsafe { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL) };
+}
+
 /// Reads with the text reader that comes with Windows.
 #[cfg(windows)]
 pub fn words(p: &Picture) -> Result<String, String> {
@@ -69,6 +77,9 @@ pub fn words(p: &Picture) -> Result<String, String> {
 pub fn take(_: Rect) -> Option<Picture> {
     None
 }
+
+#[cfg(not(windows))]
+pub fn step_back() {}
 
 #[cfg(not(windows))]
 pub fn words(_: &Picture) -> Result<String, String> {

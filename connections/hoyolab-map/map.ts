@@ -1,5 +1,5 @@
 import type { Get, MapData, MapSource } from "../../app/map/source";
-import { areaAt, nations, smaller } from "./borders";
+import { areaAt, borders, nations, smaller } from "./borders";
 
 // HoYoLAB's own interactive map of Teyvat. It answers without a login.
 
@@ -42,7 +42,8 @@ export function read(sheet: string, tree: Label[], points: Point[]): Pick<MapDat
       // The kinds everyone looks for wear LODEST4R's own signs. The other few hundred need their pictures to be told apart.
       ...(k.icon && !(k.id in WAYPOINTS) && !oculus && g.id !== FAMILY.chests && { icon: k.icon }),
       once: counts || g.id === FAMILY.special || g.id === FAMILY.experience || g.id === FAMILY.waypoints,
-      counts, first: counts, ...(k.id in WAYPOINTS && { landmark: true }),
+      // Hundreds of kinds of puzzles would bury everything else.
+      counts, first: k.id in WAYPOINTS || oculus || g.id === FAMILY.chests, ...(k.id in WAYPOINTS && { landmark: true }),
     };
   }));
   const names = new Map(kinds.map((k) => [k.id, k.name]));
@@ -50,19 +51,20 @@ export function read(sheet: string, tree: Label[], points: Point[]): Pick<MapDat
     id: String(p.id), kind: String(p.label_id), name: names.get(String(p.label_id))!, x: p.x_pos, y: p.y_pos, ...areaAt(String(p.area_id), p.x_pos, p.y_pos),
   }));
   const here = new Set(places.map((p) => p.area));
-  return { kinds, places, areas: [...Object.values(nations), ...(sheet === "2" ? smaller : [])].filter((a) => here.has(a.id)) };
+  return { kinds, places, areas: Object.entries(nations).flatMap(([n, a]) => [a, ...smaller.filter((s) => borders.some((b) => b.area === s.id && b.inside === n))]).filter((a) => here.has(a.id)) };
 }
 
 const look: MapSource["look"] = {
   sheet: "2",
   halved: 3,
   part: { left: 0.05, top: 0.08, right: 0.95, bottom: 0.92 },
-  smallest: 2.5e-4,
-  largest: 1.8e-3,
+  smallest: 2.8e-4,
+  largest: 3.4e-3,
   signs: {
     words: ["Common Chest", "Exquisite Chest", "Precious Chest", "Luxurious Chest", "Remarkable Chest"],
     part: { left: 0.52, top: 0.3, right: 0.88, bottom: 0.75 },
-    proof: ["Adventure EXP", "Primogem"],
+    // "Obtained" stands above the list of what a chest gave, seen on players' own pictures.
+    proof: ["Obtained", "Adventure EXP", "Primogem"],
     // Measured on three screenshots from other projects. All three fit best at the same size.
     small: { x: 0.1565, y: 0.115, radius: 0.0867, scale: 5.45e-4 },
   },

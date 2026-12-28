@@ -13,8 +13,13 @@ The menu belongs to one game at a time. A row of game marks on top switches betw
 | Team | The team builder | it has something to show |
 | Wishes (the game's own word) | Tabs: Counter, History, Saving, Coming up (leaks) | the game has a pull counter |
 | Planner | Goals, what they still need, what is open today | the game file has `collection` |
-| Explore | Tabs: Map (if the game has one) and Areas | the game file has `collection` |
+| Explore | Tabs: Map (if the game has one) and Areas | the game file has `collection`, unless its `areas` is false |
 | Bag (the game's own word) | Tabs: gear pieces, weapons, materials | the game file has `collection` |
+| Echoes, or another collection (the game's own word) | What is found, what is missing and where, what is left this week | the content has `album` |
+| Gear | Tabs: to make, to raise, essences | the content has `workshop` |
+| Factory | Tabs: lines running now, plan a line, blueprints | the content has `works` |
+| Trials | Only the stages not cleared yet | the content has `records` |
+| City | What the second stamina buys, property income, popularity | the content has `town` |
 | Connections | Every way this account can fill itself, each with a switch | the game file has `connections` |
 | Settings | Tabs: Look, Over the game, Games, Other apps, Backup | always |
 
@@ -28,12 +33,23 @@ The menu belongs to one game at a time. A row of game marks on top switches betw
 
 ## What a game has to bring
 
-- **In `game.json`:** the words and limits of the game (`collection`, with `rarities`, `maxSkill` and `pieceLevels` where they differ from Genshin's), and for each connection `short` (one line for lists) and `pages` (which of `today`, `people`, `pulls`, `planner`, `explore`, `bag` it can fill). The first connection naming a page is the one offered there.
-- **Pictures:** `connections/<name>/pictures.ts`, with a default export of the `PictureSource` in `app/core/pictures.ts`. It loads public lists and answers four questions: a person by name or id, a weapon by name, a gear piece by set and slot, a material by name. See `connections/enka/pictures.ts`. The shell cuts each picture to size and keeps the small copy on the person's computer.
+- **In `game.json`:** the words and limits of the game (`collection`, with `rarities`, `maxSkill` and `pieceLevels` where they differ from Genshin's, and `areas: false` if nobody can say how far an area is explored), and for each connection `short` (one line for lists) and `pages` (which of `today`, `people`, `pulls`, `planner`, `explore`, `bag` it can fill). The first connection naming a page is the one offered there.
+- **Pictures:** `connections/<name>/pictures.ts`, with a default export of the `PictureSource` in `app/core/pictures.ts`. It loads public lists and answers four questions: a person by name or id, a weapon by name, a gear piece by set and slot, a material by name. See `connections/enka/pictures.ts`. A person may also have `card`, an upright picture for the gallery, and `named`, skill pictures by the skill's name (`connections/star-rail/pictures.ts`). The shell cuts each picture to size and keeps the small copy on the person's computer.
+- **Standing artwork:** if a game's artwork shows people from head to foot, its skin says `standing: true`, and the pages zoom in on the face.
 - **Signs:** a skin may have `Sign`, small drawings for elements or paths, used as filters.
 
 The program and this repository never carry pictures, names or lists from the games.
 
+## What a page can also show
+
+Every one of these is optional, and a game without it looks as before.
+
+- **Today:** `warn` on a stamina, for a line such as "it fills while you sleep". Two staminas can stand side by side if the game's skin says so.
+- **Pull counter:** `also` for a second count beside the first, `gifts` for presents after so many pulls, `title` where the game's word for the page isn't a word for one pull.
+- **A person's page:** `kit` for gear that is made or fixed instead of rolled.
+
+Echoes, Gear, Factory, Trials and City are designed with samples only. No game fills them yet; `Actions.own` is where their buttons will report.
+
 ## Where it is
 
-`design/screens/Frame.tsx` draws the menu and `GamePage.tsx` decides which pages a game has. The pages are `Today`, `Roster`, `Pulls`, `Planner`, `Explore`, `Bag` and `Team` in the same folder. `app/ui/content.ts` fills them. `app/window` has Connections and Settings.
+`design/screens/Frame.tsx` draws the menu and `GamePage.tsx` decides which pages a game has. The pages are `Today`, `Roster`, `Pulls`, `Planner`, `Explore`, `Bag`, `Team`, `Album` (Echoes), `Workshop` (Gear), `Works` (Factory), `Records` (Trials) and `Town` (City) in the same folder. `app/ui/content.ts` fills them. `app/window` has Connections and Settings.

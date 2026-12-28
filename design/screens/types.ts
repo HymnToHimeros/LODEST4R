@@ -12,6 +12,8 @@ export interface Skin {
   Mark: ComponentType;
   /** A small sign for a group of characters, such as an element. */
   Sign?: ComponentType<{ of: string }>;
+  /** The game's artwork shows people standing, head to foot, so the face is near the top. */
+  standing?: true;
 }
 
 export interface Energy {
@@ -115,6 +117,8 @@ export interface Person {
   tone?: string;
   /** Addresses of pictures: wide artwork and a face. */
   art?: string;
+  /** An upright picture, if there is one. */
+  card?: string;
   face?: string;
   gear?: { name: string; note: string; pic?: string };
   skills: { name: string; level: number; pic?: string }[];
@@ -203,7 +207,8 @@ export interface GameContent {
   lists: { name: string; ends: string; items: Item[] }[];
   timers: { name: string; left: string; share: number }[];
   trials?: { name: string; ends: string; done: number; of: number; unit: string }[];
-  pulls?: { one: string; many: string; banners: Banner[]; running?: { name: string; ends: string; prizes: { name: string; art?: string; pic?: string }[] }[]; saving?: Saving };
+  /** `title` names the page where the game's word for it isn't a word for one pull. */
+  pulls?: { title?: string; one: string; many: string; banners: Banner[]; running?: { name: string; ends: string; prizes: { name: string; art?: string; card?: string; pic?: string }[] }[]; saving?: Saving };
   team?: {
     score: number;
     name: string;
@@ -214,6 +219,8 @@ export interface GameContent {
     others: { name: string; score: number }[];
   };
   backlog?: {
+    /** True if areas have no share to show, so there is no page for them. */
+    noAreas?: boolean;
     /** Null when nothing is known yet. */
     pulls: number | null;
     /** What `pulls` counts. */

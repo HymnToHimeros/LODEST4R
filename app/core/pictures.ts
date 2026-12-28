@@ -2,8 +2,12 @@
 export interface Look {
   /** Wide artwork with the character in the middle. */
   art: string;
+  /** An upright picture for the gallery. Without one, the artwork is cut to fit. */
+  card?: string;
   face: string;
   skills: string[];
+  /** Skill pictures by the skill's name, for games whose skills don't come in a fixed order. */
+  named?: Record<string, string>;
   /** One for each extra copy. */
   ranks: string[];
   rarity: number;

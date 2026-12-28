@@ -184,7 +184,7 @@ export class Connector {
     this.next.set(key, Date.now() + c.everyMinutes * 60_000);
     try {
       const { pulls, goals = [], about } = this.store.state.data[account.id] ?? {};
-      const got = await c.run({ pack, server: account.server, pause: this.pause, goals, owned: about?.owned ?? [], uid: account.uid, newest: (b) => pulls?.[b]?.at(-1)?.[0], ask: (a) => {
+      const got = await c.run({ pack, server: account.server, pause: this.pause, goals, owned: about?.owned ?? [], bag: about?.bag, uid: account.uid, newest: (b) => pulls?.[b]?.at(-1)?.[0], ask: (a) => {
         if (!c.login) return this.host.askOpen(c.open ?? [], a);
         return this.host.ask(loginKey(account, c.login.part), a).catch((e: Error) => {
           // This is how the Windows side ends its message when the saved login is missing or damaged.

@@ -18,6 +18,17 @@ pub fn prepare(w: &WebviewWindow) {
     imp::prepare(w);
 }
 
+/// Only changes who gets the mouse. Much lighter than placing the window again.
+pub fn hold(app: &AppHandle, on: bool) {
+    let Some(w) = app.get_webview_window(LABEL) else { return };
+    let _ = app.run_on_main_thread(move || imp::hold(&w, on));
+}
+
+/// Where the mouse is on the screen.
+pub fn mouse() -> Option<(i32, i32)> {
+    imp::mouse()
+}
+
 /// Leaves the overlay out of every picture of the screen. The person still sees it.
 pub fn unseen(app: &AppHandle, on: bool) {
     let Some(w) = app.get_webview_window(LABEL) else { return };
@@ -28,7 +39,7 @@ pub fn unseen(app: &AppHandle, on: bool) {
 mod imp {
     use tauri::WebviewWindow;
     use windows::Win32::{
-        Foundation::{HWND, LPARAM, LRESULT, WPARAM},
+        Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM},
         UI::{
             Shell::{DefSubclassProc, SetWindowSubclass},
             WindowsAndMessaging::*,
@@ -81,6 +92,27 @@ mod imp {
         let _ = unsafe { SetWindowDisplayAffinity(h, if on { WDA_EXCLUDEFROMCAPTURE } else { WDA_NONE }) };
     }
 
+    unsafe fn catch(h: HWND, on: bool) {
+        let through = (WS_EX_TRANSPARENT | WS_EX_LAYERED).0 as isize;
+        let ex = GetWindowLongPtrW(h, GWL_EXSTYLE);
+        let new = if on { ex & !through } else { ex | through };
+        if new != ex {
+            SetWindowLongPtrW(h, GWL_EXSTYLE, new);
+        }
+    }
+
+    pub fn hold(w: &WebviewWindow, on: bool) {
+        let Ok(h) = w.hwnd() else { return };
+        // SAFETY: a plain call on our own window, on its own thread.
+        unsafe { catch(h, on) };
+    }
+
+    pub fn mouse() -> Option<(i32, i32)> {
+        let mut p = POINT::default();
+        // SAFETY: fills in `p` and nothing else.
+        unsafe { GetCursorPos(&mut p) }.ok().map(|()| (p.x, p.y))
+    }
+
     pub fn place(w: &WebviewWindow, at: Option<Rect>, clicks: bool) {
         let Ok(h) = w.hwnd() else { return };
         // SAFETY: plain window calls on our own window, on its own thread.
@@ -89,9 +121,7 @@ mod imp {
                 let _ = ShowWindow(h, SW_HIDE);
                 return;
             };
-            let through = (WS_EX_TRANSPARENT | WS_EX_LAYERED).0 as isize;
-            let ex = GetWindowLongPtrW(h, GWL_EXSTYLE);
-            SetWindowLongPtrW(h, GWL_EXSTYLE, if clicks { ex & !through } else { ex | through });
+            catch(h, clicks);
             // Shown without being made active, so the game keeps the keyboard.
             let _ = SetWindowPos(
                 h, Some(HWND_TOPMOST), r.x, r.y, r.width as i32, r.height as i32,
@@ -109,5 +139,9 @@ mod imp {
 
     pub fn prepare(_: &WebviewWindow) {}
     pub fn unseen(_: &WebviewWindow, _: bool) {}
+    pub fn hold(_: &WebviewWindow, _: bool) {}
+    pub fn mouse() -> Option<(i32, i32)> {
+        None
+    }
     pub fn place(_: &WebviewWindow, _: Option<Rect>, _: bool) {}
 }
