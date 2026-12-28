@@ -11,6 +11,17 @@ pub struct Picture {
 }
 
 impl Picture {
+    /// Leaves only what is nearly white, as black on white. Names in the game are white on whatever happens to be behind them.
+    pub fn only_white(mut self) -> Self {
+        const FROM: i32 = 150;
+        for p in self.px.chunks_exact_mut(4) {
+            let least = i32::from(p[0].min(p[1]).min(p[2]));
+            let v = (255 - (least - FROM) * 255 / (255 - FROM)).clamp(0, 255) as u8;
+            p[..3].fill(v);
+        }
+        self
+    }
+
     pub fn gray(&self) -> Gray {
         Gray { w: self.w, h: self.h, px: self.px.chunks_exact(4).map(|p| f32::from(p[0]) * 0.114 + f32::from(p[1]) * 0.587 + f32::from(p[2]) * 0.299).collect() }
     }

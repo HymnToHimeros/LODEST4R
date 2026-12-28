@@ -39,12 +39,14 @@ Rules for both:
 
 How following works: a picture of the screen, only while the map layer is open, is compared with the website's map picture. Once the map is found, only the middle of the screen is looked at. Looking everywhere is heavy, so it happens only when the picture stands still, not again until the picture changes, and always after the game's own work. The map says whether it is following, looking or waiting.
 - Why the first version did nothing: it only knew maps zoomed out to 0.0018 dots per map unit for each dot of screen height. **Checked** on a real picture of the game's map: 0.0022. It now goes up to 0.0034.
+- **Checked** on a piece of the real map zoomed in as far as on that picture: the pins sit less than 2 screen dots off.
 - **Checked** on real pictures: it finds the ones of the main map in 1 to 3 seconds, and never took any of 48 pictures of normal play for a map.
 
 How marking works: a part of the screen is read with Windows' own text reader about once a second. When a chest's name appears, the round map in the corner tells where the person stands. When the name goes away while the person stands still, or the reward shows up, the nearest open chest of that type within 30 map units is marked. Walking on marks nothing. Two that are equally near are both left open. Each mark is announced in a few words, and "Automatic" shows what it did last, or why it left something open.
 - **Checked** on three real screenshots: the round map always fits best at the same size, 0.000545 dots per map unit for each dot of screen height.
 - **Checked** on 84 random photos that players attached to chest pins on the official map: 13 gave a place, and all 13 were within 54 map units of the chest in the photo, 9 of them within 20 (players often stand back for a photo). It was never sure of a wrong place. The other 71 were left open. Most of those show no round map at all; some come from phones, open sea, cities or underground, where it doesn't work.
 - **Checked** on the same photos: beside a chest the game shows its name ("Exquisite Chest"), right of the middle, where the app reads.
+- **Checked** on Windows with 21 of these pictures in five sizes: its text reader read the chest's name in all 21, in about 4 thousandths of a second each, once everything that isn't nearly white is taken out. Without that it was 19.
 - **Checked** on one of them: after opening, a list headed "Obtained" appears at the left. It needs the game in English and the round map facing north. One 4K photo had a smaller round map, which the app would not recognise.
 - Two finds of the same kind within a moment can be missed. If something else makes the name go away while you stand still for a second, such as a fight starting, a chest can be marked too early. "Take back" and Undo are there for that.
 

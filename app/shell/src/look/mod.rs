@@ -250,9 +250,9 @@ pub fn look_collect(app: AppHandle, on: bool, signs: Option<Signs>) {
             let Some(r) = front(&app) else { near = None; continue };
             let read = |p: Part| {
                 let part = Rect { x: r.x + (p.left * r.width as f32) as i32, y: r.y + (p.top * r.height as f32) as i32, width: ((p.right - p.left) * r.width as f32) as u32, height: ((p.bottom - p.top) * r.height as f32) as u32 };
-                screen::take(part).map(|p| screen::words(&p))
+                screen::take(part)
             };
-            let seen = match read(signs.part) {
+            let seen = match read(signs.part).map(|p| screen::words(&p.only_white())) {
                 Some(Ok(t)) => plain(&t),
                 Some(Err(e)) => {
                     let _ = app.emit_to(overlay::LABEL, "map-trouble", e);
@@ -286,7 +286,7 @@ pub fn look_collect(app: AppHandle, on: bool, signs: Option<Signs>) {
             let gone = n.at.elapsed();
             let moved = n.round.as_ref().zip(small(r, signs.small)).and_then(|(a, b)| find::moved(a, &b));
             let limit = (2.5 * signs.small.scale * r.height as f32).max(1.0);
-            let paid = || read(Part { left: 0.0, top: 0.15, right: 1.0, bottom: 0.9 }).is_some_and(|t| t.is_ok_and(|t| { let t = plain(&t); proof.iter().any(|w| t.contains(w.as_str())) }));
+            let paid = || read(Part { left: 0.0, top: 0.15, right: 1.0, bottom: 0.9 }).is_some_and(|p| screen::words(&p).is_ok_and(|t| { let t = plain(&t); proof.iter().any(|w| t.contains(w.as_str())) }));
             let opened = match moved {
                 Some((far, alike)) if alike > 0.6 && far <= limit => gone > Duration::from_millis(1100) || paid(),
                 Some((_, alike)) if alike > 0.6 => {
