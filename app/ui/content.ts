@@ -12,6 +12,7 @@ import { flowOf, givesOf, helpEnds, helpLines, helpNow, offsetOf, resetOf, type 
 import { emptyData, isOn, plainName, visibleLeaks } from "../core/state";
 import { choicesOf, needsOf, ownPages, printOfLine } from "./own";
 import { firstViews, plusActions, wayView } from "./plus";
+import { reportView } from "./report";
 import { comingUp } from "../core/versions";
 import type { About, Account, AccountData, AppState, BagPiece, BannerDef, Certainty, CounterDef, GamePack, Goal, MarkDef, Need, Owned, Piece, Play, ResetDef, StaminaDef } from "../core/types";
 
@@ -526,7 +527,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     headline: has("checklist") ? (toDo ? `${toDo} still to do today` : "Nothing left to do today") : "",
     ...(has("pulls") && pack.banners.length > 0 && { pulls: { ...(pack.pullsTitle && { title: pack.pullsTitle }), one, many, ...wayView(pack, account, d, now, wallet, undone?.chests?.amount ?? 0, pics), moves: moves(), ...wishlist(), banners: pack.banners.flatMap((b) => b.counters.map((c) => banner(b, c))), running: still(d.about.running).map((r) => ({ ...r, prizes: r.prizes.map((name) => ({ name, art: pics?.person(name)?.art, card: pics?.person(name)?.card, pic: pics?.gear(name) })), ends: `${duration(r.ends - now)} left` })), ...(income.length > 0 && coin && { saving: { until: d.plan.until, days, extra: d.plan.extra, unit: pack.currencies.find((c) => c.id === coin)!.name, income: income.map((i) => ({ id: i.id, name: i.name, note: `${i.perDay} a day`, on: d.plan.from.includes(i.id), ...(pack.rewards?.some((r) => r.income === i.id && pack.checklist.some((c) => c.id === r.id)) && { listed: true }) })) } }) } }),
     playing: playing(d, now),
-    ...(pack.rewards && { helper: manager() }),
+    ...(pack.rewards && { helper: manager(), report: reportView(pack, account, d, now) }),
     ...(pack.codes && { codes: codes(pack.codes) }),
     ...(played(d, now).length > 0 && { played: played(d, now) }),
     ...(others.length > 0 && { others }),

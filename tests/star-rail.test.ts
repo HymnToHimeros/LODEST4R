@@ -171,7 +171,7 @@ async function setup() {
   const host: Host = {
     savePicture: async () => "own:x.png", dropPicture: async () => {}, copy: async () => {}, openPage: async () => {}, load: async () => ({ text, previous: null }), save: async (t) => { text = t; return true; },
     onOtherSave: () => {}, setTitles: async () => {}, setHotkeys: async () => {}, signIn: async () => "", openLogin: async () => {}, lookLogin: async () => "new", closeLogin: async () => {}, forgetLogin: async () => {}, forgetBrowser: async () => {},
-    startHelper: async () => {}, stopHelper: async () => {}, remind: async () => {}, setLink: async () => {}, lookHelper: async () => ({ state: "off", text: "", data: null }),
+    startHelper: async () => {}, stopHelper: async () => {}, remind: async () => {}, setLink: async () => {}, lookHelper: async () => ({ state: "off", text: "", files: 0 }),
     kept: async () => "",
     askOpen: async (hosts, a) => {
       const u = new URL(a.url);
@@ -227,7 +227,7 @@ describe("Star Rail's connections", () => {
     // The next point is four minutes away, because two of the six have gone by.
     expect(readNotes(notes, 360, T).stamina![0]!.at).toBe(T - 2 * MIN);
     expect(readNotes({ ...notes, expeditions: [{ remaining_time: 60 }, { remaining_time: "7200" }] }, 360, T).back).toEqual([{ itemId: "assignments", at: T + 120 * MIN }]);
-    expect(readNotes({ ...notes, period_max_score: undefined, current_rogue_score: 3, max_rogue_score: 9 }, 360, T).done!.map((d) => d.itemId)).toEqual(["training", "echo"]);
+    expect(readNotes({ ...notes, period_max_score: undefined, current_rogue_score: 3, max_rogue_score: 9 }, 360, T).done!.filter((d) => d.count).map((d) => d.itemId)).toEqual(["training", "echo"]);
   });
   it("checks in at Star Rail's own address", async () => {
     await t.on("star-rail-check-in");

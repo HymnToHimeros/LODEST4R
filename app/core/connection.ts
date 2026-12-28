@@ -52,7 +52,7 @@ export interface Reading {
   stamina?: { staminaId: string; value: number; at: number }[];
   /** This account's own maximum, for staminas that grow. */
   caps?: Record<string, number>;
-  /** Things already done, to be ticked. Never unticks anything. */
+  /** How far things on the checklist are, to be ticked. Never unticks anything. A count of 0 says that somebody looked and it is still open. */
   done?: { itemId: string; count: number }[];
   /** When things that take a while are ready again. */
   back?: { itemId: string; at: number }[];
@@ -62,6 +62,12 @@ export interface Reading {
   counts?: Record<string, { since: number; sure?: boolean }>;
   /** Pins on the map that the website knows were collected. Never touches one the person said something about. */
   found?: string[];
+  /** Pulls seen while they were made, by banner. They come again and again, and each counts once. */
+  heard?: Record<string, { at: number; name: string; rarity: number }[]>;
+  /** Pulls seen whose banner nobody can tell. */
+  lost?: { at: number }[];
+  /** Whose account it is. */
+  who?: { uid?: string; name?: string; level?: number };
   /** What is saved up, by currency. */
   wallet?: Record<string, number>;
   /** What came in each month, written like 2026-12, as the game's own record has it. */
@@ -95,7 +101,7 @@ export interface Job {
   codes: () => string[];
   /** Writes down at once what became of a code, so nothing is lost if the next one fails. False if the connection was switched off meanwhile. */
   redeemed: (code: string, what: Omit<Redeemed, "at">) => Promise<boolean>;
-  /** The newest pull already saved for a banner. */
+  /** The newest pull already saved for a banner, from the game's own history. */
   newest: (banner: string) => string | undefined;
 }
 
@@ -108,6 +114,8 @@ export interface Connection {
   helper?: string;
   /** It reads a file the person picks. It may ask its websites about what it found there. */
   readFile?(text: string, job: Job): Reading | Promise<Reading>;
+  /** Understands the small numbers a helper tells while the game runs. */
+  readLive?(live: unknown, job: Job): Reading;
   /** The file isn't plain text: each letter of `text` is one byte of it. */
   bytes?: true;
   /** The kind of file to offer when choosing, such as ".log". ".json" if missing. */
@@ -131,6 +139,29 @@ export interface Connection {
   /** Missing if it never asks a website. */
   run?(job: Job): Promise<Reading>;
 }
+
+/** Whether a number told while the game runs is another one than the last time. The game tells it again only when it changes, so an old one says nothing about now. */
+export function changed(job: Pick<Job, "memo">, key: string, value: unknown): boolean {
+  const text = JSON.stringify(value ?? null);
+  if (value === undefined || value === null || job.memo.get(`live ${key}`) === text) return false;
+  job.memo.set(`live ${key}`, text);
+  return true;
+}
+
+export interface LivePull { at: number; banner: number; got: [name: string, stars: number][] }
+/** Sorts pulls by banner. `banners` gives the game's own numbers a name; 0 means that nobody could tell which one it was. */
+export function readPulls(list: LivePull[] | undefined, banners: Record<number, string>, job: Pick<Job, "owned">): Pick<Reading, "heard" | "lost"> {
+  const heard: NonNullable<Reading["heard"]> = {}, lost: NonNullable<Reading["lost"]> = [];
+  for (const p of list ?? []) {
+    if (!p.banner) lost.push(...p.got.map(() => ({ at: p.at })));
+    const name = banners[p.banner];
+    // The list of stars may be older than the newest character.
+    if (name) (heard[name] ??= []).push(...p.got.map(([n, stars]) => ({ at: p.at, name: n, rarity: stars || job.owned.find((o) => o.name === n)?.rarity || 0 })));
+  }
+  return { ...(Object.keys(heard).length && { heard }), ...(lost.length && { lost }) };
+}
+export interface LiveWho { uid?: string | number; name?: string; level?: number }
+export const readWho = (w?: LiveWho): Pick<Reading, "who"> => (w?.uid ? { who: { uid: String(w.uid), ...(w.name && { name: w.name }), ...(w.level && { level: w.level }) } } : {});
 
 /** Only the person can fix this. Trying again by itself would not help. */
 export class NeedsPerson extends Error {

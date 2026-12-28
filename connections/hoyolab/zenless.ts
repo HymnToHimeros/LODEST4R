@@ -1,7 +1,7 @@
 import { type Connection, type Job, type Reading } from "../../app/core/connection";
 import type { About, Owned, PullRecord } from "../../app/core/types";
 import { ELEMENTS, RARITY, SKILL_ORDER, SKILLS, SPECIALTIES, statName } from "../names/zenless";
-import { checkInFor, get, loginFor, maybe, mine, NOTES_OFF, readMarks, stamped, switchNotesOn, trouble, type Role, type Site } from "./site";
+import { checkInFor, cleared, get, loginFor, maybe, mine, NOTES_OFF, readMarks, stamped, switchNotesOn, trouble, type Role, type Site } from "./site";
 
 // What HoYoLAB knows about Zenless Zone Zero, turned into the names used in games/zenless.
 // Shapes follow genshin.py 1.7.32 (MIT) and what other open projects have written down. games/zenless/README.md lists them.
@@ -41,16 +41,16 @@ export function readNotes(n: Notes, secondsPerPoint: number, now: number): Readi
   const { current, max } = n.energy.progress;
   // Working back from the full time keeps the minutes until the next point right.
   const at = current >= max || !Number.isFinite(n.energy.restore) ? now : Math.min(now, now + n.energy.restore * 1000 - (max - current) * secondsPerPoint * 1000);
-  const full = (have?: number, of?: number) => have !== undefined && of !== undefined && of > 0 && have >= of;
-  const done = {
+  const full = (have?: number, of?: number) => (have === undefined || !of ? undefined : have >= of);
+  const done: Record<string, boolean | undefined> = {
     engagement: full(n.vitality?.current, n.vitality?.max),
-    "scratch-card": n.card_sign === "CardSignDone",
+    "scratch-card": n.card_sign ? n.card_sign === "CardSignDone" : undefined,
     // "Done" means yesterday's sales are waiting to be collected. Only "Doing" says the store is open today.
-    "video-store": n.vhs_sale?.sale_state === "SaleStateDoing",
+    "video-store": n.vhs_sale?.sale_state ? n.vhs_sale.sale_state === "SaleStateDoing" : undefined,
     bounty: full(n.bounty_commission?.num, n.bounty_commission?.total),
     "ridu-weekly": full(n.weekly_task?.cur_point, n.weekly_task?.max_point),
   };
-  return { stamina: [{ staminaId: "battery", value: current, at }], done: Object.entries(done).filter(([, yes]) => yes).map(([itemId]) => ({ itemId, count: 1 })) };
+  return { stamina: [{ staminaId: "battery", value: current, at }], done: Object.entries(done).flatMap(([itemId, yes]) => (yes === undefined ? [] : [{ itemId, count: yes ? 1 : 0 }])) };
 }
 
 /** HoYoLAB's number for Zenless. */
@@ -166,6 +166,7 @@ const collection: Connection = {
     const assault = await part<Assault>("hadal_mem_detail_v2", { ...asUid(role), schedule_type: "1" });
     const lost = await part<LostVoid>("abysss2_abstract", asUid(role));
     if (shiyu || assault || lost) about.trials = [...readShiyu(shiyu ?? {}), ...readAssault(assault ?? {}, offset), ...readLostVoid(lost ?? {}, now)];
+    const done = (about.trials ?? []).flatMap((t) => (t.name === "Shiyu Defense" ? cleared("shiyu", t.done, t.of) : t.name === "Deadly Assault" ? cleared("deadly-assault", t.done, t.of) : []));
     await pause(400);
     const known = (await look<{ avatar_list?: Agent[] }>(ask, RECORD, "avatar/basic", asRole(role))).data?.avatar_list ?? [];
     about.owned = [];
@@ -175,7 +176,7 @@ const collection: Connection = {
       const full = await look<{ avatar_list?: Agent[] }>(ask, RECORD, "avatar/info", { "id_list[]": String(a.id), need_wiki: "false", ...asRole(role) });
       about.owned.push(readAgent(full.data?.avatar_list?.[0] ?? a));
     }
-    return { about, ...moved };
+    return { about, done, ...moved };
   },
 };
 

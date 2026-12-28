@@ -1,5 +1,5 @@
 import { md5 } from "../../app/core/md5";
-import { NeedsPerson, type Ask, type Job, type LoginPlan } from "../../app/core/connection";
+import { NeedsPerson, type Ask, type Job, type LoginPlan, type Reading } from "../../app/core/connection";
 
 // How SKPORT, Gryphline's own community website, is asked. It is unofficial and can change without notice.
 // Addresses, stamps and shapes follow akef (MIT, Copyright (c) 2026 Vaibhav Shresth) and Skport-Auto-Sign, both read on 28 December 2026.
@@ -70,7 +70,7 @@ async function pass({ ask, memo }: Job): Promise<Pass> {
   return fresh;
 }
 
-export interface Role { serverId: string; roleId: string; isDefault?: boolean }
+export interface Role { serverId: string; roleId: string; isDefault?: boolean; nickname?: string; level?: number }
 
 /** Asks SKPORT. A pass that ran out is replaced once. `fine` are number codes besides 0 that count as an answer. */
 export async function get<T>(job: Job, path: string, { query = {}, body, role, fine = [] }: { query?: Record<string, string>; body?: object; role?: Role; fine?: number[] } = {}): Promise<{ code: number; data?: T }> {
@@ -104,7 +104,8 @@ export async function mine(job: Job) {
   const role = here.find((r) => r.isDefault) ?? here[0] ?? (all.length === 1 ? all[0] : undefined);
   if (!role) throw new Error("You have Endfield accounts on several servers. Pick the right server under the game's name.");
   const there = Object.keys(SERVERS).find((id) => SERVERS[id] === role.serverId);
-  return { role, moved: there && there !== job.server ? { server: there } : {} };
+  const who = { uid: role.roleId, ...(role.nickname && { name: role.nickname }), ...(Number(role.level) > 0 && { level: Number(role.level) }) };
+  return { role, moved: { who, ...(there && there !== job.server && { server: there }) } as Pick<Reading, "who" | "server"> };
 }
 
 /** A key to the pull history. It is asked for each time, and never kept. */

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "star-rail",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "name": "Honkai: Star Rail",
   "shortName": "Star Rail",
   "badge": "SR",
@@ -639,12 +639,12 @@
     {
       "id": "star-rail-traffic",
       "name": "Whole account from the game",
-      "short": "Every relic, Light Cone and material, read once while the game logs in. Windows asks for administrator rights.",
+      "short": "Name, UID and level, warps as you make them, savings, Power and the whole bag, for as long as you play.",
       "risk": "high",
-      "uses": "What your own game and its server say to each other while you log in. A small extra program copies it with Windows' own network monitor. For that, Windows asks you for administrator rights each time. LODEST4R itself never gets them. It only listens: it never touches the game, never changes anything and sends nothing to the game or its servers.",
+      "uses": "What your own game and its server say to each other. A small extra program copies it with Windows' own network monitor, for as long as the game is open. Windows asks you once, when you turn this on. Your yes covers only that small program, never LODEST4R. It only listens: it never touches the game, never changes anything and sends nothing to the game or its servers. Turning this off takes the permission away again.",
       "sentTo": "Nowhere. It is read on this computer. The lists of names are downloaded from GitHub and Nanoka (static.nanoka.cc).",
       "couldGoWrong": "HoYoverse doesn't approve of tools like this, so your account is at your own risk. Nobody can promise that it stays without consequences. It works for one version of the game at a time, so after a game update it stops until LODEST4R is updated too, and says so. Antivirus programs may complain about it.",
-      "gives": "Your characters and everything in your bag at once: every relic, Light Cone and material, your Stellar Jade and passes. Press \"Listen\" before you start the game. It stops by itself when it has everything.",
+      "gives": "Once Star Rail is open: your name, UID and Trailblaze Level, every character, relic, Light Cone and material. While you play: each warp the moment you make it, your Jade and passes, your Power and how far Daily Training is. It can't tell the endgame and your Assignments from the traffic. Both come from HoYoLAB. Nobody has tried it on a real account yet.",
       "instead": "HoYoLAB gives you your characters, and a file from Reliquary Archiver or HSR Scanner fills the bag. You can also add characters by hand."
     },
     {

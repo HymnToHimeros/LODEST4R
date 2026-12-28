@@ -2,6 +2,7 @@
 // Nothing in app/ may name a real game or assume how one works.
 
 import type { MapMarks } from "./map";
+import type { Round } from "./rounds";
 
 export type Support = "supported" | "manual" | "absent";
 export type FeatureId = "stamina" | "checklist" | "resets" | "pulls";
@@ -293,6 +294,8 @@ export interface Account {
   server: string;
   /** The number the game gives the account, for places that ask by it. */
   uid?: string;
+  /** The account's own level, as the game counts it. */
+  level?: number;
 }
 
 export interface StaminaEntry {
@@ -480,6 +483,10 @@ export interface AccountData {
   /** Who looked after the account and when, oldest first. */
   help?: Help[];
   gains?: CameIn[];
+  /** What was seen of each round of a task on the checklist, oldest first. */
+  rounds?: Record<string, Round[]>;
+  /** When listening last read something, and the last pull it counted, by banner. */
+  heard?: { at: number; pulls?: Record<string, number>; /** Pulls it saw but couldn't place. */ lost?: number };
   /** Pulls noted by hand. */
   noted?: { at: number; banner: string; count: number }[];
   /** What the game's own record said at the last reading, by kind of money and month. */

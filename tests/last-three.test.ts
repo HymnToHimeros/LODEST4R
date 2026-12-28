@@ -44,7 +44,7 @@ async function setup(pack: GamePack, server: string, answer: (a: Ask, key?: stri
   const host: Host = {
     savePicture: async () => "own:x.png", dropPicture: async () => {}, copy: async () => {}, openPage: async () => {}, load: async () => ({ text, previous: null }), save: async (t) => { text = t; return true; }, onOtherSave: () => {}, setTitles: async () => {}, setHotkeys: async () => {},
     signIn: async () => "", openLogin: async () => {}, lookLogin: async () => "new", closeLogin: async () => {}, forgetLogin: async () => {}, forgetBrowser: async () => {},
-    startHelper: async () => {}, stopHelper: async () => {}, remind: async () => {}, setLink: async () => {}, lookHelper: async () => ({ state: "off", text: "", data: null }),
+    startHelper: async () => {}, stopHelper: async () => {}, remind: async () => {}, setLink: async () => {}, lookHelper: async () => ({ state: "off", text: "", files: 0 }),
     kept: (_name, url) => ask({ method: "GET", url, headers: {} }), askOpen: (_hosts, a) => ask(a), ask: (key, a) => ask(a, key), ...more,
   };
   const store = new Store(host);
@@ -156,7 +156,7 @@ describe("SKPORT for Endfield", () => {
   it("keeps the minutes until the next point, and ticks only what is finished", () => {
     const now = 1_800_000_000_000;
     const got = readNotes(card, 432, now);
-    expect(got).toMatchObject({ stamina: [{ staminaId: "sanity", value: 100, at: now }], caps: { sanity: 200 }, done: [{ itemId: "activity", count: 1 }] });
+    expect(got).toMatchObject({ stamina: [{ staminaId: "sanity", value: 100, at: now }], caps: { sanity: 200 }, done: [{ itemId: "activity", count: 1 }, { itemId: "routine", count: 0 }] });
   });
   it("reads operators with weapon, Essence and gear", () => {
     const { owned, traits } = readPeople(card.chars!);

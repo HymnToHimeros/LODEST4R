@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
 import { Panel, Sure, Toggle, type PageProps } from "./parts";
+import { Report } from "./Report";
 import type { Game, GameContent, HelperView, Moves } from "./types";
 
 const n = (x: number) => x.toLocaleString("en-GB");
@@ -15,6 +16,7 @@ export function Helper({ game, helper: h, go }: { game: Game; helper: HelperView
   const moves = content.pulls?.moves;
   return (
     <div class="panels helper">
+      <Report game={game} />
       <Panel title="Somebody else plays this for me" side={h.on ? (h.left ? `${h.left} ${h.left === "1" ? "day" : "days"} left` : "Until you turn it off") : "Off"} wide>
         <Toggle id="helper-on" label={h.on ? "On. What you tick below gets counted" : "Turn it on"} on={h.on} change={(on) => act.setHelper?.(on ? now : null)} />
         <div class="wallet">

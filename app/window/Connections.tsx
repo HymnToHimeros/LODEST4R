@@ -1,35 +1,33 @@
 import type { ComponentChildren } from "preact";
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import type { Host, Store } from "../core/host";
 import { isOn } from "../core/state";
 import type { Account, AppState, ConnectionDef, GamePack } from "../core/types";
 import { Book, Head } from "../../design/screens/parts";
 import type { Connector } from "../ui/connections";
 import { Dialog, Switch } from "../ui/parts";
+import { when } from "../core/days";
 
 interface Props { store: Store; state: AppState; connector: Connector; host: Host; pack: GamePack; account: Account }
 
 /** What can be done with a connection, and the warning that comes before switching one on. */
 function useWires({ store, state, connector, host, pack, account }: Props) {
   const [warning, warn] = useState<ConnectionDef | null>(null);
-  const [heard, hear] = useState("");
   const [typing, type] = useState<ConnectionDef | null>(null);
   const [many, ask] = useState(false);
   const easy = connector.easy(pack, account);
   const start = (def: ConnectionDef, values?: Record<string, string>) =>
     trying(`${def.name} stayed off.`, connector.turnOn(pack, account, def.id, values).then(() => (connector.kind(def.id).asks ? read(def) : undefined)));
   const trying = (what: string, job: Promise<unknown>) => job.catch((e: Error) => store.say(`${what} ${e.message}`));
-  const read = (def: ConnectionDef) => trying(`${def.name} couldn't update.`, connector.run(pack, account, def.id).then(() => store.say(`${def.name} is up to date.`)));
+  const read = (def: ConnectionDef) => trying(`${def.name} couldn't update.`, connector.run(pack, account, def.id).then(() => store.say(`${def.name}: looked just now.`)));
   return {
-    warn, heard, read, type, easy, together: () => ask(true),
+    warn, read, type, easy, together: () => ask(true),
     turnOff: (def: ConnectionDef) => trying(`${def.name} is still on.`, connector.turnOff(pack, account, def.id)),
     openSite: (def: ConnectionDef, site: string) => trying(`${site} didn't open.`, connector.openSite(pack, account, def.id)),
     readFile: (def: ConnectionDef, text: string) => trying("Nothing was read.", connector.readFile(pack, account, def.id, text).then(() => store.say("The file was read."))),
     stop: () => void host.stopHelper(),
-    listen(def: ConnectionDef) {
-      hear("Getting ready.");
-      void trying(`${def.name} couldn't listen.`, connector.listen(pack, account, def.id, hear).then((got) => { if (got) store.say(`${def.name} is up to date.`); })).finally(() => hear(""));
-    },
+    listen: (def: ConnectionDef) => void trying(`${def.name} stopped.`, connector.listen(pack, account, def.id)),
+    allow: (def: ConnectionDef) => void trying("Nothing changed.", connector.allow(pack, def.id)),
     dialog: many && (
       <Dialog title={`Turn on ${easy.length} at once`} onClose={() => ask(false)}>
         <p class="risk low">Low risk</p>
@@ -79,7 +77,7 @@ function useWires({ store, state, connector, host, pack, account }: Props) {
           const values = Object.fromEntries([...new FormData(box)].map(([k, v]) => [k, String(v)]));
           box.reset();
           type(null);
-          void (isOn(state, account.id, typing.id) ? trying("You are still signed out.", connector.signInAgain(pack, account, typing.id, values).then(() => store.say(`${typing.name} is up to date.`))) : start(typing, values));
+          void (isOn(state, account.id, typing.id) ? trying("You are still signed out.", connector.signInAgain(pack, account, typing.id, values).then(() => store.say("You are signed in again."))) : start(typing, values));
         }}>
           {connector.toType(pack, account, typing.id)?.map((f) => (
             <label key={f.name}>{f.label}{f.secret ? <input name={f.name} type="password" required autocomplete="off" /> : <input name={f.name} type="text" required autocomplete="off" spellcheck={false} />}</label>
@@ -93,10 +91,25 @@ function useWires({ store, state, connector, host, pack, account }: Props) {
 
 const ALONE = "Without signing in";
 
+/** How listening is going, or what it waits for. */
+function Ear({ state, connector, pack, account, def }: Props & { def: ConnectionDef }) {
+  const game = pack.shortName ?? pack.name;
+  const at = state.data[account.id]?.heard?.at;
+  const now = connector.listening === `${account.id}/${def.id}`;
+  const may = connector.allowed.get(connector.kind(def.id).helper ?? "");
+  const waits = connector.late.has(pack.id) ? `${game} was running before LODEST4R was. Start the game once more, and it listens.`
+    : may === "yes" ? `Starts by itself when you open ${game}.`
+    : may === "old" ? "LODEST4R is newer than the permission you gave Windows, so Windows has to allow it once more."
+    : `Allow it once, and it starts by itself whenever you open ${game}. Until then, press "Listen now" before you start the game.`;
+  return <p class="ear" role="status" data-now={now}>{now ? connector.hearing : waits}{at ? <small>Last read {when(at)}.</small> : null}</p>;
+}
+
 /** Everything that can fill this account by itself, grouped by where it comes from. */
 export function Connections(props: Props) {
   const { state, connector, pack, account } = props;
   const w = useWires(props);
+  // Windows may have been told something else since the last time.
+  useEffect(() => void connector.lookAllowed(pack), [connector, pack]);
   const kinds = pack.connections.map((def) => ({ def, kind: connector.kind(def.id) }));
   const sites = [...new Set(kinds.flatMap((k) => k.kind.site ?? []))];
   const groups = [
@@ -114,7 +127,7 @@ export function Connections(props: Props) {
       <li class="connection" key={def.id} data-on={on}>
         <div>
           <strong>{def.name}</strong><p>{def.short ?? def.gives}</p>
-          {listening && <p role="status">{w.heard}</p>}
+          {kind.helper && on && <Ear {...props} def={def} />}
           {wrong && <p class="wrong" role="alert">{wrong.text}</p>}
         </div>
         <Switch id={`wire-${def.id}`} on={on} label={def.name} onChange={(yes) => (yes ? w.warn(def) : void w.turnOff(def))} />
@@ -123,7 +136,10 @@ export function Connections(props: Props) {
             {!wrong?.signIn && kind.asks && <button type="button" class="quiet" onClick={() => w.read(def)}>Update now</button>}
             {kind.helper && (listening
               ? <button type="button" class="quiet" onClick={w.stop}>Stop listening</button>
-              : <button type="button" disabled={connector.listening !== ""} onClick={() => w.listen(def)}>Listen</button>)}
+              : <>
+                {connector.allowed.get(kind.helper) !== "yes" && <button type="button" onClick={() => w.allow(def)}>{connector.allowed.get(kind.helper) === "old" ? "Allow it again" : "Let it start by itself"}</button>}
+                <button type="button" class="quiet" disabled={connector.listening !== ""} onClick={() => w.listen(def)}>Listen now</button>
+              </>)}
             {kind.file && (
               <label class="file">Choose a file
                 <input type="file" accept={kind.files} onChange={async (e) => {

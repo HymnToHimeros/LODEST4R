@@ -1,5 +1,5 @@
 import type { Host, Store } from "../core/host";
-import { comesBack } from "../core/calc";
+import { comesBack, isHeard } from "../core/calc";
 import { codesToTry } from "../core/codes";
 import { NeedsPerson, type Connection, type Job, type LoginPlan, type Reading } from "../core/connection";
 import type { Watch } from "../core/plays";
@@ -20,8 +20,9 @@ export class Connector {
   private busy = new Set<string>();
   /** What is wrong right now, by account and connection, so the screen can keep showing it. */
   readonly trouble = new Map<string, { text: string; signIn: boolean }>();
-  /** The connection whose helper is running. */
+  /** The connection whose helper is running, and how that is going. */
   listening = "";
+  hearing = "";
   private signingIn = false;
   private store: Store;
   /** The goals each connection last worked with. */
@@ -103,6 +104,7 @@ export class Connector {
     this.wrong(account, id, null);
     this.next.delete(`${account.id}/${id}`);
     if (c.needs && !isOn(this.store.state, account.id, c.needs)) await this.turnOn(pack, account, c.needs);
+    if (c.helper) await this.allow(pack, id).catch((e: Error) => this.store.say(`It is on, but it can't start by itself yet. ${e.message}`));
     // What it lives from comes first.
     if (c.needs) await this.run(pack, account, c.needs).catch(() => {});
   }
@@ -169,6 +171,7 @@ export class Connector {
 
   async turnOff(pack: GamePack, account: Account, id: string) {
     if (this.listening === `${account.id}/${id}`) await this.host.stopHelper();
+    const { helper } = this.find(id) ?? {};
     const login = this.find(id)?.login;
     const { state } = this.store;
     if (login && !this.sharing(state, pack, account, id, "part")) {
@@ -178,6 +181,11 @@ export class Connector {
     if (login && !this.sharing(state, pack, account, id, "id")) await this.host.forgetBrowser(loginKey(account, login.id));
     await this.store.do({ do: "disconnect", accountId: account.id, connectionId: id });
     this.wrong(account, id, null);
+    // Without anybody using it, the permission goes too.
+    if (helper && !this.store.state.accounts.some((a) => isOn(this.store.state, a.id, id))) {
+      await this.lookAllowed(pack);
+      if ((this.allowed.get(helper) ?? "no") !== "no") await this.allow(pack, id, false).catch((e: Error) => { throw new Error(`It is off, but Windows still has the permission. ${e.message}`); });
+    }
   }
 
   /** Erases every login of a game that is being taken out. */
@@ -198,7 +206,7 @@ export class Connector {
     if (!isOn(this.store.state, account.id, id)) return;
     if (got.server) {
       const name = pack.servers.find((x) => x.id === got.server)?.name ?? got.server;
-      await this.store.do({ do: "editAccount", accountId: account.id, name: account.name, server: got.server });
+      await this.store.do({ do: "editAccount", accountId: account.id, name: this.store.state.accounts.find((a) => a.id === account.id)?.name ?? account.name, server: got.server });
       this.store.say(`Your account is on ${name}, so the server was changed to that.`);
     }
     // Two answers of the same place can be compared. A file may be old, so it says nothing about when, and spoils the next comparison.
@@ -211,6 +219,9 @@ export class Connector {
     // Something LODEST4R does by itself, such as a check-in, is no sign of anybody playing.
     const own = new Set(pack.connections.map((x) => this.find(x.id)?.untilDone));
     await this.store.do(
+      ...(got.who ? [{ do: "importWho" as const, accountId: account.id, who: got.who }] : []),
+      // The pulls come before the savings, which have them paid for already.
+      ...Object.entries(got.heard ?? {}).map(([banner, pulls]) => ({ do: "hearPulls" as const, accountId: account.id, banner, pulls, watch })),
       ...Object.entries(got.caps ?? {}).map(([staminaId, cap]) => ({ do: "importCap" as const, accountId: account.id, staminaId, cap })),
       ...(got.stamina ?? []).map((r) => ({ do: "importStamina" as const, accountId: account.id, ...r, watch })),
       ...Object.entries(got.pulls ?? {}).map(([banner, records]) => ({ do: "importPulls" as const, accountId: account.id, banner, records, watch })),
@@ -221,7 +232,7 @@ export class Connector {
       ...(got.about ? [{ do: "importAbout" as const, accountId: account.id, about: got.about, some: got.some, watch }] : []),
       ...(got.played ? [{ do: "importPlayed" as const, accountId: account.id, ...got.played, watch }] : []),
       ...(got.back ?? []).map((r) => ({ do: "importBack" as const, accountId: account.id, ...r, watch })),
-      ...(got.done ?? []).map((r) => ({ do: "importDone" as const, accountId: account.id, ...r, ...(!own.has(r.itemId) && { watch }) })),
+      ...(got.done ?? []).map((r) => ({ do: "importDone" as const, accountId: account.id, by: id, ...r, ...(!own.has(r.itemId) && { watch }) })),
     );
   }
 
@@ -236,7 +247,7 @@ export class Connector {
   /** What the app needs to know to draw a connection's buttons. */
   kind(id: string) {
     const c = this.find(id);
-    return { site: c?.login?.name, typed: Boolean(c?.login?.typed), file: Boolean(c?.readFile && !c.helper), files: c?.files ?? ".json", bytes: Boolean(c?.bytes), paste: c?.paste, helper: Boolean(c?.helper), asks: Boolean(c?.run), needsUid: Boolean(c?.needsUid) };
+    return { site: c?.login?.name, typed: Boolean(c?.login?.typed), file: Boolean(c?.readFile && !c.helper), files: c?.files ?? ".json", bytes: Boolean(c?.bytes), paste: c?.paste, helper: c?.helper, asks: Boolean(c?.run), needsUid: Boolean(c?.needsUid) };
   }
 
   async readFile(pack: GamePack, account: Account, id: string, text: string) {
@@ -245,28 +256,157 @@ export class Connector {
     await this.keep(pack, account, id, await c.readFile(text, this.job(pack, account, c)));
   }
 
-  /** Starts a connection's helper and waits until it has everything, or the person stops it. `tell` says how it is going. */
-  async listen(pack: GamePack, account: Account, id: string, tell: (text: string) => void) {
+  /** The account the game is signed in to. It may be another one than was thought. */
+  private whose(pack: GamePack, account: Account, id: string, uid: string): Account {
+    const mine = this.store.state.accounts.filter((a) => a.packId === pack.id);
+    const now = mine.find((a) => a.id === account.id) ?? account;
+    if (now.uid === uid) return now;
+    const right = mine.find((a) => a.uid === uid);
+    if (right) {
+      if (!isOn(this.store.state, right.id, id)) throw new Error(`The game is signed in to ${right.name}, and listening is switched off for that account. Nothing was changed.`);
+      return right;
+    }
+    if (now.uid) throw new Error(`The game is signed in to the account with UID ${uid}, not to ${now.name}. Nothing was changed. Add that account next to the game's name to follow it too.`);
+    if (mine.length > 1) throw new Error(`You have several accounts for ${pack.shortName ?? pack.name}, and nobody can tell which of them has UID ${uid}. Type the UIDs in next to the game's name.`);
+    return now;
+  }
+
+  private hear(text: string) {
+    if (this.hearing === text) return;
+    this.hearing = text;
+    this.store.refresh();
+  }
+  private isOpen = (pack: GamePack) => this.open?.some((t) => pack.windowTitles.includes(t)) ?? false;
+
+  /** Starts a connection's helper and takes over whatever it hears, until the game is closed or the person stops it. True if it understood the account. */
+  async listen(pack: GamePack, account: Account, id: string, quietly = false) {
     const c = this.find(id);
     if (!c?.helper || !c.readFile || !isOn(this.store.state, account.id, id)) throw new Error("It is switched off.");
-    await this.host.startHelper(c.helper);
+    if (this.listening) throw new Error("It is already listening. Only one game can be listened to at a time.");
     this.listening = `${account.id}/${id}`;
+    this.hear("Getting ready. This can take a minute the first time.");
+    // What was told the last time says nothing about now.
+    this.memos.delete(loginKey(account, c.id));
+    this.wrong(account, id, null);
+    let files = 0, live = "", there = false, gone = 0, understood = false;
     try {
+      await this.host.startHelper(c.helper, quietly);
       for (;;) {
-        const { state, text, data } = await this.host.lookHelper();
-        if (state === "off") return false;
-        if (state === "failed") throw new Error(text);
-        if (state === "done") {
-          await this.keep(pack, account, id, await c.readFile(JSON.stringify(data), this.job(pack, account, c)));
-          return true;
+        const look = await this.host.lookHelper(files);
+        if (look.state === "off") return understood;
+        if (look.state === "failed") throw new Error(look.text);
+        // Whose account it is stands here, so this comes before everything else.
+        const small = JSON.stringify(look.live ?? null);
+        if (look.live && small !== live) {
+          live = small;
+          const got = c.readLive?.(look.live, this.job(pack, account, c)) ?? {};
+          if (got.who?.uid) {
+            const right = this.whose(pack, account, id, got.who.uid);
+            if (right.id !== account.id) {
+              this.listening = `${right.id}/${id}`;
+              account = right;
+            }
+          }
+          await this.keep(pack, account, id, got);
+          await this.store.do({ do: "heard", accountId: account.id, lost: got.lost });
         }
-        tell(text || ({ preparing: "Getting ready. This can take a minute the first time.", asking: "Windows asks for your permission. Say yes to go on." }[state]
-          ?? (data ? "It found part of your account. The rest comes in a moment." : `Listening. Start ${pack.name} now and enter the game. If it is already running, close it and start it again.`)));
-        await this.pause(1000);
+        if (look.file && look.files !== files) {
+          files = look.files;
+          await this.keep(pack, account, id, await c.readFile(JSON.stringify(look.file), this.job(pack, account, c)));
+          await this.store.do({ do: "heard", accountId: account.id });
+          understood = true;
+        }
+        const on = look.state === "on";
+        const game = pack.shortName ?? pack.name;
+        this.hear(look.text || ({ preparing: "Getting ready. This can take a minute the first time.", asking: quietly ? "Starting." : "Windows asks for your permission. Say yes to go on." }[look.state]
+          ?? (on ? `Listening. Everything ${game} tells is written down as you play.` : understood || look.file ? "It found part of your account. The rest comes in a moment." : this.isOpen(pack) ? `Listening. Enter the game, and your account comes along.` : `Listening. Start ${game} now and enter the game.`)));
+        // The game was there and is closed now. A window that is only being rebuilt comes back at once.
+        if (this.isOpen(pack)) [there, gone] = [true, 0];
+        else if (there && (++gone > 2 || this.waiting.size)) return understood;
+        await this.pause(on ? 3000 : 1000);
       }
     } finally {
       this.listening = "";
+      this.hear("");
       await this.host.stopHelper();
+      // A game that was started meanwhile is next.
+      void this.follow();
+    }
+  }
+
+  /** Whether a game may be listened to without Windows asking, by helper. Looked up when it is needed. */
+  readonly allowed = new Map<string, "yes" | "no" | "old">();
+  async lookAllowed(pack: GamePack) {
+    for (const def of pack.connections) {
+      const { helper } = this.find(def.id) ?? {};
+      if (!helper || !this.host.helperAllowed) continue;
+      const is = await this.host.helperAllowed(helper).catch(() => "no" as const);
+      if (this.allowed.get(helper) === is) continue;
+      this.allowed.set(helper, is);
+      this.store.refresh();
+    }
+  }
+  /** Asks Windows once, so that listening can start by itself from now on. */
+  async allow(pack: GamePack, id: string, on = true) {
+    const { helper } = this.find(id) ?? {};
+    if (!helper || !this.host.allowHelper) return;
+    try { await this.host.allowHelper(helper, on); } finally { await this.lookAllowed(pack); }
+  }
+
+  /** The games whose window is there. Missing until Windows said so for the first time. */
+  private open?: string[];
+  /** Games that were started while another one was being listened to. */
+  private waiting = new Set<string>();
+  /** Games that were running before LODEST4R was. Their sign-in is over, so there is nothing to understand until they start again. */
+  readonly late = new Set<string>();
+
+  /** A game was started or closed. What is switched on for it starts to listen by itself. */
+  async opened(titles: string[]) {
+    const before = this.open;
+    this.open = titles;
+    for (const { pack, enabled } of Object.values(this.store.state.packs)) {
+      const was = before?.some((t) => pack.windowTitles.includes(t)) ?? false;
+      if (!this.isOpen(pack)) {
+        this.waiting.delete(pack.id);
+        if (this.late.delete(pack.id)) this.store.refresh();
+      } else if (!was && enabled) {
+        if (before) this.waiting.add(pack.id);
+        else this.late.add(pack.id);
+      }
+    }
+    await this.follow();
+  }
+
+  private following = false;
+  private async follow(): Promise<void> {
+    if (this.listening || this.following) return;
+    this.following = true;
+    try { await this.nextGame(); } finally { this.following = false; }
+  }
+  private async nextGame(): Promise<void> {
+    for (const packId of [...this.waiting]) {
+      this.waiting.delete(packId);
+      const pack = this.store.state.packs[packId]?.pack;
+      const def = pack?.connections.find((d) => this.find(d.id)?.helper);
+      if (!pack || !def) continue;
+      const ready = this.store.state.accounts.filter((a) => a.packId === packId && isOn(this.store.state, a.id, def.id));
+      const account = ready.find((a) => a.id === this.store.state.active[packId]) ?? ready[0];
+      if (!account) continue;
+      await this.lookAllowed(pack);
+      // Windows must not put a question in front of a game that is just starting.
+      if (this.allowed.get(this.find(def.id)!.helper!) !== "yes") continue;
+      await this.listen(pack, account, def.id, true).catch((e: Error) => this.wrong(account, def.id, { text: e.message, signIn: false }));
+      return this.nextGame();
+    }
+  }
+
+  /** Lets the helpers in use fetch their lists, so a game that starts finds them ready. */
+  async prepare() {
+    for (const { pack, enabled } of Object.values(this.store.state.packs)) {
+      const def = pack.connections.find((d) => this.find(d.id)?.helper);
+      if (!enabled || !def || !this.store.state.accounts.some((a) => a.packId === pack.id && isOn(this.store.state, a.id, def.id))) continue;
+      await this.lookAllowed(pack);
+      await this.host.readyHelper?.(this.find(def.id)!.helper!).catch(() => {});
     }
   }
 
@@ -288,7 +428,7 @@ export class Connector {
         return on();
       },
       pack, server: account.server, pause: this.pause, goals, owned: about?.owned ?? [], bag: about?.bag, uid: account.uid,
-      newest: (b) => pulls?.[b]?.at(-1)?.[0],
+      newest: (b) => pulls?.[b]?.findLast((r) => !isHeard(r))?.[0],
       list: async (name, url, days) => {
         if (!open.includes(new URL(url).host)) throw new Error("This connection may not ask there.");
         return this.host.kept(name, url, days);
