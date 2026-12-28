@@ -11,6 +11,7 @@ export async function checkMaps({ main, shot, check, wait }) {
   }
   const open = async (game) => {
     await main.click(`.switcher button[title*='${game}']`);
+    await main.waitForSelector(`.whose:has-text('${game}')`);
     // A game with more than a map keeps it behind World.
     if (await main.locator(".pages button:has-text('World')").count()) {
       await main.click(".pages button:has-text('World')");

@@ -196,7 +196,7 @@ export function Chips({ label, items, change }: { label: string; items: { id: st
 
 /** Somebody's artwork, large enough to stand on a stage. `at` is where the person put it. */
 export const Art = ({ game, of, at }: { game: Game; of?: string; at?: ArtAt }) => (
-  <span class={`art-at ${at ? "placed" : ""}`} style={at && { "--x": `${at.x}%`, "--y": `${at.y}%`, "--zoom": at.zoom }}><Picture of={of} width={1000} height={0} class={`art ${game.skin.standing && !at ? "standing" : ""}`} /></span>
+  <span class={`art-at ${at ? "placed" : ""}`} style={at && { "--x": `${at.x}%`, "--y": `${at.y}%`, "--zoom": at.zoom }}><Picture of={of} width={800} height={0} class={`art ${game.skin.standing && !at ? "standing" : ""}`} /></span>
 );
 
 /** Whoever was chosen for this page, standing in the scene on the right. */

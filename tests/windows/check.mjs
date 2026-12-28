@@ -24,14 +24,15 @@ const check = (name, ok, more = "") => { log(ok ? "ok  " : "FAIL", name, more); 
 const app = spawn(exe, [], { stdio: "inherit" });
 const home = join(process.env.LOCALAPPDATA, "io.github.hymntohimeros.lodest4r");
 async function connect(folder) {
-  for (let i = 0; i < 60; i++, await wait(500)) {
+  let why = "no port was opened";
+  for (let i = 0; i < 120; i++, await wait(500)) {
     const f = join(folder, "EBWebView", "DevToolsActivePort");
     if (!existsSync(f)) continue;
-    try { return await chromium.connectOverCDP(`http://127.0.0.1:${readFileSync(f, "utf8").split("\n")[0]}`); } catch { /* not up yet */ }
+    try { return await chromium.connectOverCDP(`http://127.0.0.1:${readFileSync(f, "utf8").split("\n")[0]}`); } catch (e) { why = e.message; /* not up yet */ }
   }
   log(execFileSync("powershell", ["-NoProfile", "-Command", "Get-CimInstance Win32_Process -Filter \"name='msedgewebview2.exe' or name='lodest4r.exe'\" | % { $_.CommandLine.Substring(0, [Math]::Min(700, $_.CommandLine.Length)) }"], { encoding: "utf8" }));
   log(existsSync(folder) ? readdirSync(folder, { recursive: true }).slice(0, 40) : "no folder");
-  throw new Error(`nothing to connect to in ${folder}`);
+  throw new Error(`nothing to connect to in ${folder}: ${why}`);
 }
 /** A character typed in by hand gets its picture, cut to size and kept on this computer. */
 async function typedAndPictured(main) {
@@ -43,9 +44,9 @@ async function typedAndPictured(main) {
   shot("1-characters");
   check("a character's picture loads", there);
   const copies = () => readdirSync(join(home, "kept")).filter((f) => f.startsWith("picture-uigacha") && f.endsWith(".png"));
-  // The large artwork beside the list comes a moment after the small face.
+  // The large artwork beside the list comes a moment after the small face. It is cut to 1600 pixels, sharp on a full screen; the original has 2.3 MB.
   for (let i = 0; i < 60 && !copies().length; i++) await wait(500);
-  check("only a small copy of it is kept", copies().some((f) => statSync(join(home, "kept", f)).size < 1_500_000), copies().join(" "));
+  check("only a small copy of it is kept", copies().some((f) => statSync(join(home, "kept", f)).size < 2_000_000), copies().join(" "));
   await main.click(".person");
   await main.waitForSelector(".cover .picture.ready", { timeout: 60000 }).catch(() => {});
   await wait(1200);

@@ -6,6 +6,15 @@ import { join } from "node:path";
 export async function checkWhole({ main, check, shot, wait }) {
   await main.click(".rail .home");
   await wait(900);
+  shot("6-start");
+  check("the start page has a poster for each game", (await main.locator(".worlds .world").count()) === (await main.locator(".switcher button").count()));
+  await main.click(".worlds .world");
+  check("one press opens the game's own clock", await main.waitForSelector(".stage.lobby .hall > .dial", { timeout: 8000 }).then(() => true, () => false));
+  await wait(2200);
+  shot("6-rundown");
+  await main.click(".back-home");
+  await main.waitForSelector(".wall", { timeout: 8000 }).catch(() => {});
+  await wait(900);
   for (const [name, inside] of [["Calendar", ".calendar-page"], ["Savings", ".savings-page"], ["Journal", ".journal-page"], ["Sky", ".sky-page"]]) {
     await main.click(`.top.whole button:has-text('${name}')`);
     const there = await main.waitForSelector(inside, { timeout: 8000 }).then(() => true, () => false);

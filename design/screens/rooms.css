@@ -306,3 +306,4 @@
 .at-home .top.whole { grid-template-columns: minmax(0, 1fr); } .app.at-home .top.whole .pages { grid-column: 1; justify-self: center; width: fit-content; max-width: 100%; }
 @container app (max-width: 1240px) { .app.at-home:has(.top.whole) .wall { padding-top: 56px; } .app .top.whole ~ main .wall .day { padding-block: 8px 12px; } .at-home .top.whole { inset: 6px 0 auto; } }
 @container app (max-width: 760px) { .app:has(.top.whole) .wall { height: auto; } .wall .day { flex-wrap: wrap; } .app .day h1 { flex: 1 1 100%; } }
+.app.at-home:has(.stage.lobby) > .rail button { width: 46px; min-height: 46px; border-radius: 50%; corner-shape: round; background: color-mix(in srgb, var(--bg) 62%, transparent); color: var(--ink); }
