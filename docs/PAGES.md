@@ -103,7 +103,7 @@ Echoes, Gear, Factory, Trials and City are switched on by `pages` in the game fi
 
 ## Search and cards
 
-- **Search** (Ctrl+K, or the glass in the rail) finds pages, characters, gear, materials, codes, events, places, guide notes and settings in every game. A new page gets found by itself; something new inside a page is added in `design/screens/whole/find.ts`.
+- **Search** (Ctrl+K, or the glass in the rail) finds pages, characters, gear, materials, codes, events, places, guide notes and settings in every game. A new page gets found by itself; something new inside a page is added in `design/screens/whole/index-of.ts`.
 - **Make a card** stands in a character's Overview. The picture is drawn on this PC and sent nowhere. The UID is never on it, the account's name only if switched on, and the owner's line and "Unofficial" always.
 
 ## Where it is

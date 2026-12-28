@@ -10,7 +10,7 @@ import { openGames } from "../app/ui/games";
 import { Playing } from "../app/ui/playing";
 import { wholeOf } from "../app/ui/whole";
 import { rowsOf } from "../design/screens/whole/Calendar";
-import { everything, search } from "../design/screens/whole/find";
+import { everything, search } from "../design/screens/whole/index-of";
 import { place } from "../design/screens/whole/night";
 
 const load = (id: string) => JSON.parse(readFileSync(join(__dirname, `../games/${id}/game.json`), "utf8")) as GamePack;

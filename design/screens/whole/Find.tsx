@@ -3,7 +3,7 @@ import { Icon } from "../Icons";
 import { Glyph } from "../parts";
 import { Picture } from "../Picture";
 import type { Game } from "../types";
-import { everything, search, type Found } from "./find";
+import { everything, search, type Found } from "./index-of";
 
 /** One line to type in, and everything in every game answers. */
 export function Find({ games, own, open, close }: { games: Game[]; own: Parameters<typeof everything>[1]; open: (f: Found) => void; close: () => void }) {
