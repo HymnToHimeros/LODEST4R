@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
 import { Line, Panel, Scene, Sure, Ticks, TypeIn, type PageProps } from "./parts";
+import "./own.css";
 import { Needs } from "./Planner";
 import type { Energy as EnergyData, Game } from "./types";
 
@@ -15,6 +16,7 @@ export function Energy({ game, energy: e, small }: { game: Game; energy: EnergyD
         {now === null ? <p>Not known yet</p> : e.full ? <p>Full in <strong>{e.full}</strong>{!small && <>, {e.at}</>}</p> : now < e.cap ? <p>Not filling yet</p> : <p><strong>Full</strong></p>}
         {!small && now !== null && <Sure>{e.sure}</Sure>}
         {!small && game.content.energies[0] === e && game.content.playing && <p class="playing">{game.content.playing}<small>A guess from {e.short} being spent</small></p>}
+        {!small && e.warn && <p class="warn">{e.warn}</p>}
         {!small && e.other !== undefined && (
           <div class="ask">
             <p>The connection says <strong>{e.other}</strong>. You typed something else, so nothing was replaced.</p>
@@ -73,10 +75,10 @@ export function Today({ game, go, offer }: PageProps) {
             <ul class="trials">
               {c.trials.map((t) => (
                 <li key={t.name}>
-                  <p class="big">{t.done}<span>/{t.of}</span></p>
+                  <p class="big">{t.done.toLocaleString("en-GB")}<span>/{t.of.toLocaleString("en-GB")}</span></p>
                   <div class="pips" aria-hidden="true">{Array.from({ length: Math.min(12, t.of) }, (_, i) => <i key={i} class={i < Math.round((t.done / t.of) * Math.min(12, t.of)) ? "on" : ""} />)}</div>
                   <h3>{t.name}</h3>
-                  <small>{t.unit}, ends in {t.ends}</small>
+                  <small>{t.unit}{t.ends && `, ends in ${t.ends}`}</small>
                 </li>
               ))}
             </ul>

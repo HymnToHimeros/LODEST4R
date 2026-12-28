@@ -1,0 +1,102 @@
+/* Pages and parts that only some games have. The rules are the same: open sections, thin lines, one frame at most. */
+.app .warn { margin-top: 12px; color: var(--hot); font-size: 15px; }
+.lead-scene .extra { max-width: 340px; }
+
+/* Two counts on one banner, and presents along the way */
+.counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 56px; }
+.app .counts .huge { font-size: calc(104px * var(--display-size)); }
+.gifts { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 24px 34px; margin-top: 30px !important; padding-top: 26px !important; border-top: 1px solid var(--hair); }
+.gifts li { display: grid; align-content: start; }
+.app .gifts b { font: var(--display-weight) calc(30px * var(--display-size))/1 var(--display); font-stretch: var(--stretch); }
+.gifts b span { font-size: .6em; color: var(--soft); }
+.app .gifts strong { font-size: 15px; } .app .gifts small { line-height: 1.4; }
+.app .gifts .got b { color: var(--metal); }
+
+/* Pieces that are only there or not */
+.kit { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; margin-top: 16px !important; }
+.kit .tile { width: 100%; max-width: 104px; margin-bottom: 12px; }
+.app .kit strong { display: block; line-height: 1.3; margin: 2px 0; }
+.app .kit small { display: block; line-height: 1.4; }
+.kit .missing .tile { background: none; border: 1px dashed var(--hair-2); }
+.kit .missing img { filter: grayscale(1); opacity: .32 !important; }
+.app .kit .missing small:last-child { color: var(--hot); }
+
+.tile > .sign { position: absolute; inset: 0; width: 46%; height: 46%; margin: auto; color: var(--metal); opacity: .8; }
+
+/* A collection */
+.app .chips.plain { margin: 0; }
+.app .chips.plain button { min-height: 38px; padding-block: 6px; }
+.count .line { margin: 24px 10px 10px 0; }
+.app .count .huge.small { margin: 0; }
+.needs .round { width: 60px; } .stock .round { width: 78px; margin-bottom: 6px; }
+
+/* Making and raising */
+.making > li, .raising > li { display: grid; align-items: center; gap: 12px 22px; padding: 16px 0; border-top: 1px solid var(--hair); }
+.making > li { grid-template-columns: 64px minmax(0, 1.1fr) minmax(0, 1.5fr) auto; }
+.app :is(.making, .raising, .matching) p strong { display: block; font-size: 17px; line-height: 1.3; }
+.making ul { display: flex; flex-wrap: wrap; gap: 10px 24px; }
+.making ul li { display: flex; align-items: center; gap: 10px; color: var(--soft); font-size: 15px; }
+.making ul .tile { width: 34px; border-radius: 8px; }
+.making ul b { color: var(--ink); } .app .making .short b { color: var(--hot); }
+.app .making ul small { display: block; line-height: 1.2; }
+.raising > li { grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1fr); }
+.matching { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 50px; }
+.matching > li { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-content: start; gap: 12px 18px; padding: 22px 0; border-top: 1px solid var(--hair); }
+.matching .tile { width: 84px; } .matching > li > p { align-self: center; }
+.app .matching p strong { font: var(--display-weight) calc(24px * var(--display-size))/1.15 var(--display); font-stretch: var(--stretch); }
+.matching ul { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+.matching ul li { padding: 5px 13px; border: 1px dashed var(--hair-2); border-radius: var(--r-small); color: var(--soft); font-size: 14px; }
+.matching ul .on { border: 1px solid var(--metal); color: var(--ink); background: color-mix(in srgb, var(--metal) 14%, transparent); }
+.matching > li > small { grid-column: 1 / -1; }
+
+/* A factory */
+.app .sums { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 26px 44px; margin-bottom: 44px; }
+.app .panel > .sums { margin: 0; }
+.sums .big { font-size: calc(48px * var(--display-size)); margin: 6px 0 4px; }
+.sums dt { color: var(--soft); font-size: 14px; }
+.lines > li { padding: 26px 0 30px; border-top: 1px solid var(--hair); }
+.lines header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; margin-bottom: 20px; }
+.app .lines h2 { font-size: calc(26px * var(--display-size)); }
+.lines header b { color: var(--metal); } .lines header small { margin-inline-start: auto; }
+.app .wrong { color: var(--hot); }
+.flow { display: flex; }
+.flow li { position: relative; flex: 1 1 0; min-width: 0; display: grid; align-content: start; gap: 2px; padding-inline-end: 14px; }
+.flow .tile { width: 52px; margin-bottom: 8px; border: 1px solid var(--hair); }
+.flow li:not(:last-child)::after { content: ""; position: absolute; top: 26px; left: 62px; right: 10px; height: 1px; background: linear-gradient(90deg, var(--metal), var(--hair-2)); }
+.flow li:not(:last-child)::before { content: ""; position: absolute; top: 23px; right: 9px; width: 6px; height: 6px; border: solid var(--metal); border-width: 1px 1px 0 0; transform: rotate(45deg); }
+.app .flow strong { font-size: 15px; line-height: 1.3; } .app .flow small { line-height: 1.35; }
+.flow .slow .tile { border-color: var(--hot); } .app .flow .slow small { color: var(--hot); }
+.wanted { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.app .wanted :is(label, span) { font: var(--display-weight) calc(28px * var(--display-size))/1.2 var(--display); font-stretch: var(--stretch); }
+.app .wanted :is(input, select) { width: auto; border-radius: var(--r-small); } .app .wanted input { width: 92px; text-align: center; }
+.tree { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 1fr); align-items: center; margin-top: 18px; }
+.tree > div { position: relative; display: grid; gap: 34px; padding-inline-end: 30px; margin-inline-end: 22px; border-inline-end: 1px solid var(--hair-2); }
+.tree > div::after { content: ""; position: absolute; left: 100%; top: 50%; width: 18px; height: 1px; background: var(--metal); }
+.app .tree .end .tile { width: 84px; }
+.app .rows code { font: 14px/1.3 ui-monospace, monospace; color: var(--metal); }
+
+/* Records */
+.app .record { margin-bottom: 40px; } .app .record > h2 { margin-bottom: 14px; }
+.record .pips { margin: 0 0 8px; }
+.app .record-line { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 8px; color: var(--soft); font-size: 14px; }
+
+/* The city */
+.ways { margin-top: 24px !important; }
+.ways li { display: grid; grid-template-columns: 74px minmax(0, 1.6fr) minmax(0, 1fr) auto; align-items: center; gap: 18px; padding: 13px 0; border-top: 1px solid var(--hair); }
+.ways small { display: block; line-height: 1.4; } .app .ways .big { font-size: calc(38px * var(--display-size)); }
+.app .unit { font: 400 16px/1.3 "Hanken Grotesk", sans-serif; margin-inline-start: 12px; letter-spacing: 0; }
+.app .panel > .big { font-size: calc(50px * var(--display-size)); }
+.owned { margin-top: 14px !important; } .owned .not-yet { opacity: .6; } .owned strong { text-align: end; }
+
+@container app (max-width: 760px) {
+  .counts, .matching { grid-template-columns: minmax(0, 1fr); }
+  .kit { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .making > li { grid-template-columns: 56px minmax(0, 1fr) auto; } .making > li > ul { grid-column: 1 / -1; grid-row: 2; }
+  .raising > li { grid-template-columns: 56px minmax(0, 1fr); } .raising > li > div { grid-column: 1 / -1; }
+  .flow { flex-direction: column; gap: 22px; }
+  .flow li { grid-template-columns: 52px minmax(0, 1fr); column-gap: 16px; } .flow .tile { grid-row: 1 / 3; margin: 0; }
+  .flow li:not(:last-child)::after { top: 54px; bottom: -20px; left: 26px; right: auto; width: 1px; height: auto; background: var(--hair-2); }
+  .flow li:not(:last-child)::before { content: none; }
+  .tree { grid-template-columns: minmax(0, 1fr); gap: 26px; } .tree > div { padding: 0; margin: 0; border: 0; } .tree > div::after { content: none; }
+  .ways li { grid-template-columns: 50px minmax(0, 1fr) auto; } .ways li > button { grid-column: 2 / -1; justify-self: start; }
+}

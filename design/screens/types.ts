@@ -29,7 +29,12 @@ export interface Energy {
   /** A connection says something else than what was typed. */
   other?: number;
   extra?: { name: string; now: number; cap: number; note: string };
+  /** Something about to be lost, in one sentence. */
+  warn?: string;
 }
+
+/** A second count that runs beside the first on the same banner, such as one to the featured prize. */
+export interface Count { id: string; name: string; at: number; of: number; note: string }
 
 export interface Item { id: string; name: string; times?: number; done?: number; note?: string }
 
@@ -55,6 +60,9 @@ export interface Banner {
   /** `other` is what a connection found instead of a number typed in. */
   pays: { id: string; name: string; have: number; other?: number }[];
   note?: string;
+  also?: Count[];
+  /** Presents that come after so many pulls. `got` once they are there. */
+  gifts?: (Count & { got?: boolean })[];
   /** `least` marks one whose count began before the history does. */
   last?: { name: string; pulls: number; won?: boolean; least?: boolean; face?: string }[];
   /** What the savings will have grown to by the chosen day. */
@@ -115,12 +123,71 @@ export interface Person {
   /** Such as "4 of Some Set". */
   sets: string[];
   pieces: PieceView[];
+  /** Pieces that are always the same, so there is nothing to score: only to have or not. */
+  kit?: { name: string; side: string; note?: string; slots: { slot: string; name: string; note: string; have: boolean; pic?: string }[] };
   /** The average of its pieces. */
   score?: string;
   /** Which extra stats count for this one. */
   stats: Choice[];
   typed?: boolean;
   goal?: { level: number; gear: number; skills: number };
+}
+
+/* Pages only some games have. Each says how it is drawn, never for which game. */
+
+/** A collection to complete. */
+export interface AlbumView {
+  name: string;
+  one: string;
+  many: string;
+  /** Such as size or cost. */
+  kinds: string[];
+  items: { name: string; kind: string; have: boolean; where?: string; pic?: string }[];
+  found: number;
+  of: number;
+  /** Better odds that run out each week. */
+  luck?: { name: string; left: number; of: number; note: string };
+}
+
+/** Things that are made instead of found. */
+export interface WorkshopView {
+  name: string;
+  /** Ready ones first. */
+  make: { id: string; name: string; note: string; pic?: string; needs: { name: string; have: number; need: number; pic?: string }[] }[];
+  short?: string;
+  raise: { id: string; name: string; note: string; pic?: string; stat: string; step: number; of: number; next: string }[];
+  /** What a thing wants, and which of it the best one owned has. */
+  matches?: { name: string; note: string; sure: string; items: { name: string; pic?: string; who: string; wants: { name: string; have: boolean }[]; where: string }[] };
+}
+
+export interface FlowStep { name: string; note: string; pic?: string; slow?: boolean }
+/** A factory: its lines, and the sums for a new one. */
+export interface WorksView {
+  name: string;
+  sums: { name: string; value: string; of?: string; share?: number; note: string }[];
+  lines: { name: string; rate: string; note: string; wrong?: boolean; pic?: string; steps: FlowStep[] }[];
+  plan: { want: string; rate: number; choices: string[]; branches: FlowStep[][]; end: FlowStep; totals: { name: string; value: string }[]; sure: string };
+  prints: { name: string; note: string; code: string }[];
+}
+
+/** Challenges that stay until they are cleared. */
+export interface RecordsView {
+  name: string;
+  groups: { name: string; note: string; ends?: string; cleared: number; of: number; items: { id: string; name: string; note: string; worth: string }[] }[];
+}
+
+/** Life in the city: what to do with a slow stamina, and what earns by itself. */
+export interface TownView {
+  name: string;
+  energy: string;
+  worth: string;
+  unit: string;
+  note: string;
+  sure: string;
+  ways: { name: string; note: string; cost: number; gain: string; times: string }[];
+  owned: { name: string; own: boolean; earns: string; note: string }[];
+  waiting: { value: string; what: string; note: string };
+  standing: { name: string; level: number; now: number; next: number; note: string };
 }
 
 /** What the screens show. A part that is missing simply isn't drawn. */
@@ -158,6 +225,11 @@ export interface GameContent {
   };
   planner?: Planner;
   bag?: BagView;
+  album?: AlbumView;
+  workshop?: WorkshopView;
+  works?: WorksView;
+  records?: RecordsView;
+  town?: TownView;
   /** A guess at whether somebody is playing, such as "Probably playing now". */
   playing?: string;
   /** The other accounts of this game. */
@@ -193,6 +265,8 @@ export interface Actions {
   setArea(name: string, percent: number): void;
   dropArea(id: string): void;
   showLeaks(on: boolean): void;
+  /** Something typed in or ticked off on a page only some games have. */
+  own?(page: string, id: string, value: number): void;
 }
 
 export interface Game { skin: Skin; content: GameContent; act: Actions }
