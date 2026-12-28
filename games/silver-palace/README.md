@@ -22,7 +22,9 @@ Unofficial Works. The numbers and names the app needs, as plain data. No code an
 
 ## What can be read
 
-Only the Revelation history, from a file (`connections/silver-palace`). Two free tools write such files, and both are MIT: [silver-palace-exporter](https://github.com/an2nin/silver-palace-exporter) and [silverpalace-toolkit](https://github.com/AixLnyt/silverpalace-toolkit). Written from their descriptions and **not yet tried with a real file**. The history has no numbers for its pulls, so one is known by its second and its place in that second.
+The Revelation history, from a file (`connections/silver-palace`). Two free tools write such files, and both are MIT: [silver-palace-exporter](https://github.com/an2nin/silver-palace-exporter) and [silverpalace-toolkit](https://github.com/AixLnyt/silverpalace-toolkit). Written from their descriptions and **not yet tried with a real file**. The history has no numbers for its pulls, so one is known by its second and its place in that second.
+
+The calendar, codes and the 36 safes come from [silver-palace-launch-data](https://github.com/ken-zy/silver-palace-launch-data) (MIT). The history can't be read straight from the game's link: its ticket seems to work only once, and the game's own page uses it up.
 
 No way was found to get live stamina, a daily sign-in or the characters somebody owns. All of that is typed in.
 

@@ -105,6 +105,16 @@ What the core learned, without knowing any of these games:
 
 - **A login that is typed in** (`login.typed`), for a company with no sign-in page of its own. What is typed goes into one question and is then forgotten. `keep` names the parts of an answer that belong to the login: the Windows side locks them away and takes them out before any window sees the answer. `form` and `seal` send a filled-in form with the sum some servers want. Only Wuthering Waves' live Waveplates use it. They are off by default with the highest risk shown, and typing the number in stays the normal way.
 
+### Step 6: every game gets what Genshin has (built 28 December 2026, for 1.0)
+None of it has met a real account or a running game.
+
+- **Listening to the game** (off by default, highest risk): now also Star Rail and Zenless. Not possible for Wuthering Waves, Endfield and Silver Palace: their traffic is locked with keys no open project publishes, and the known way to get them reads the game's memory, which LODEST4R never does.
+- **When somebody played** (`app/core/plays.ts`): signs are stamina that was spent, new pulls, finished tasks and numbers that only grow while playing (`About.marks`). Whether the game ran on this computer tells one's own play from somebody else's. Endfield's sign-in time comes from SKPORT and is exact (`Reading.played`). Everything else is estimated.
+- **Gift codes** (`codes` in the game file, `About.codes`): public lists or typed in. Never used up automatically.
+- **Events from the games' own notice boards** for Wuthering Waves and Endfield. `guess` marks an end that was worked out from the version calendar.
+- **Exploration without percentages:** the map keeps which region an area belongs to (`MapMarks.within`), so marks alone can say how far a region is. `collection.finds` now also covers Star Rail, Wuthering Waves and Endfield.
+- **Not built, and why:** Silver Palace's pull history straight from its link, because the link seems to work only once and the game's own page uses it up. "Follow my map" and "Mark what I open" outside Genshin, because no real pictures of the other games' maps were there to try them on. Endfield's whole inventory, because SKPORT lists it without names or levels.
+
 ### 3.6 Feature declarations
 - A pack lists each feature as supported, manual only, or absent. The app shows only supported and manual ones.
 - The core must not assume HoYoLAB, one stamina type, a fixed refill rate, one daily reset, a 50/50 rule, one pity counter or one pull currency. Packs define all of these, including several counters at once: Endfield's limited character banners count to 80 and to 120, and the free ten-pull counts toward neither. A pack can also define several stamina pools: Silver Palace has two, Vitality and Free Time.

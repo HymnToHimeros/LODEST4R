@@ -14,8 +14,11 @@ One folder for each place numbers can come from by themselves. Every connection 
 - **skport:** Endfield through SKPORT: Sanity, the daily sign-in, operators, areas, trials, the pull history and what was collected on the map. `site.ts` knows how SKPORT is asked, `index.ts` what the answers mean.
 - **akedata:** Endfield's recipes, machines, gear, Essences, what goals need, the game's handbook and pictures, from tables a fan website publishes. No login.
 - **talos:** looks for factory blueprints players share on Talos Pioneers, only when asked. No login. Not a switch of its own: the Blueprints tab uses it.
-- **wuthering:** Wuthering Waves. `kuro.ts` and `waveplates.ts` read live Waveplates with a typed-in login, off by default. The rest needs no login: the pull history from the game's own log or a pasted link, Echoes, what goals need, banners, events and pictures.
-- **silver-palace:** Silver Palace's pull history, from a file two other tools write.
+- **wuthering:** Wuthering Waves. `kuro.ts` and `waveplates.ts` read live Waveplates with a typed-in login, off by default. The rest needs no login: the pull history from the game's own log or a pasted link, Echoes, what goals need, banners, events and pictures, and files from wavescan or WuWa Inventory Kamera (`file.ts`).
+- **silver-palace:** Silver Palace's pull history, from a file two other tools write. `lab.ts` reads its calendar, codes and safes from Silver Palace Lab.
+- **enka-endfield:** the operators on display in Endfield, by UID, without a login.
+- **codes:** gift codes for all six games, from public lists. It never uses one up by itself.
+- **Notice boards:** `wuthering/notices.ts` and `skport/notices.ts` read the board the game itself shows when it starts. No login. Where an event ends "with the version", the day is worked out and marked as a guess.
 - **practice:** pretend. It contacts nothing and makes up its numbers.
 
 - **hoyolab-map, hoyolab-map-star-rail, skport-map, kurobbs-map:** pins and pictures for the exploration map of one game each, from its official map. No login, nothing to switch on.

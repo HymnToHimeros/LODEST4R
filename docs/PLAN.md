@@ -96,6 +96,12 @@ Leaks are tagged "leaked, unconfirmed" with their source and date. When somethin
 - Silver Palace: both staminas, the city, challenges and characters typed in. Pull history from a file of another tool
 - What nobody publishes was worked out, and says *estimated* or *rule of thumb*
 
+**Step 6: every game gets what Genshin has, for 1.0**
+- Listening to the game for Star Rail and Zenless too, off until you accept its risk
+- Gift codes, a guide, exploration and what is left in chests in more games
+- A better guess of when somebody played, exact for Endfield
+- Before a break, Gone within a week, and one step to start a game off
+
 Connecting other apps opens once Genshin's everyday things work, so there is something to share.
 
 ## Where the game data comes from (proposed)
@@ -135,8 +141,11 @@ How it will be:
 | Live stamina, game closed | Yes | Yes | Yes | Yes, risky, see below | Yes | Not found |
 | Automatic daily sign-in | Yes | Yes | Yes | Not found | Yes | Not found |
 | Pull history import | Yes | Yes | Yes | Yes | Yes | Partly |
-| Exploration progress | Yes, in percent | Partly | Not found | Typed in | Yes, in percent | Typed in |
-| Automatic collection import | Yes | Yes | Not checked | Typed in | Yes | Typed in |
+| Exploration progress | Yes, in percent | By your marks on the map | Not found | By your marks, or typed in | Yes, in percent | Typed in |
+| Automatic collection import | Yes | Yes | Yes | From a scanner's file | Yes | Typed in |
+| Listening to the game, risky | Yes | Yes | Yes | Not possible | Not possible | Not possible |
+| Gift codes | Yes | Yes | Yes | Yes | Yes | Yes |
+| Who played while you were away | Estimated | Estimated | Estimated | Estimated | Exact | Not found |
 | Leaks | Partly | Partly | Partly | Partly | Not checked | Not checked |
 | Team scores | We build it | We build it | We build it | We build it | We build it | We build it |
 
@@ -156,7 +165,7 @@ How it will be:
 
 **Backlog.** HoYoLAB can report how much of each area you have explored, but not which chests are missing. So pulls left from exploration are an estimate. Past events count only if they can still be played.
 
-**Online status.** I found no source or project that shows whether an account is online, and looked again on 27 December 2026. The app can show "probably playing" when resin suddenly drops. That is a guess and would be labelled as one.
+**Online status.** I found no source or project that shows whether an account is online, and looked again on 27 December 2026. The app looks for signs of somebody playing: stamina spent, tasks done, new pulls, play days that went up. It also says if the game wasn't open on your computer. That is a guess and labelled as one. Endfield is the exception: SKPORT says when the account last signed in.
 
 ## How the GitHub page will be sorted
 

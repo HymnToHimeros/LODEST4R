@@ -45,6 +45,6 @@ Nobody has tried any of this with a real account yet. Every address answered wit
 - **Battery for one material**, a rule of thumb from the Zenless Zone Zero Wiki, 28 December 2026. One enemy card (20 Battery) at level 50 gives, counted in the lowest kind with three making one of the next: 16.5 chips, 13.5 seals or 19.5 components. Or 12,600 Agent EXP, 16,200 W-Engine EXP or 25,000 Dennies. Expert Challenge: about 5 for 40 Battery. Notorious Hunt isn't counted, because the first three each week are free.
 - **Extra stats** are guessed from the main stats worn, with our own list `leads`.
 
-Not in here yet: Annihilation Simulacrum and Threshold Simulation (no fixed dates, and no known highest score), Bangboo you own, Backup Battery.
+Not in here yet: Annihilation Simulacrum and Threshold Simulation (no fixed dates, and no known highest score), Backup Battery.
 
 Zenless Zone Zero belongs to HoYoverse. This is free, non-commercial and unofficial.
