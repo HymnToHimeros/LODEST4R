@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import { useRef, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { Icon } from "./Icons";
 import { move } from "./move";
 import { Picture } from "./Picture";
@@ -35,13 +35,18 @@ export const Crumbs = ({ of, here }: { of: [name: string, go: () => void][]; her
 
 export interface Door { id: string; name: string; note?: string; /** `open` leads on to another room of the same page. */ room: (open: (id: string) => void) => ComponentChildren }
 
+/** Opens one of a page's doors from elsewhere on that page. */
+const doorways = new Map<string, (to: string) => void>();
+export const enter = (id: string, door: string) => doorways.get(id)?.(door);
+
 /** A few large doors side by side, and only one room open behind them. So a page never shows everything at once. */
 export function Doors({ id, label, doors }: { id: string; label: string; doors: Door[] }) {
   const [at, open] = useKept(id, "");
   const line = useRef<HTMLDivElement>(null);
   const here = doors.find((d) => d.id === at) ?? doors[0];
-  if (!here) return null;
   const enter = (to: string) => { move(() => open(to)); line.current?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
+  useEffect(() => { doorways.set(id, enter); return () => void doorways.delete(id); });
+  if (!here) return null;
   return (
     <>
       <div class="doors" role="group" aria-label={label} ref={line}>

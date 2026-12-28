@@ -491,6 +491,7 @@
     {
       "id": "zenless-notes",
       "name": "Live Battery",
+      "ticks": ["engagement", "scratch-card", "video-store", "bounty", "ridu-weekly"],
       "short": "Battery that is right with the game closed, updated every 10 minutes. Ticks off errands and more too.",
       "pages": [
         "today"
@@ -505,6 +506,7 @@
     {
       "id": "zenless-check-in",
       "name": "Daily check-in",
+      "ticks": ["check-in"],
       "short": "Collects the daily HoYoLAB reward once a day.",
       "risk": "medium",
       "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password. The same sign-in as Live Battery.",
@@ -516,6 +518,7 @@
     {
       "id": "zenless-account",
       "name": "Agents, areas and events",
+      "ticks": ["shiyu", "deadly-assault"],
       "short": "Agents with their gear, areas, events and challenges, updated every three hours.",
       "pages": [
         "people",

@@ -1,6 +1,6 @@
 import { dressed } from "../../design/screens/art";
 import type { Actions, Banner, Challenge, Energy, GameContent, HelperView, Item, Moves, Person } from "../../design/screens/types";
-import { affordable, chanceByRun, chanceFeatured, comesBack, daysUntil, duration, gameDay, mostPulls, nextReset, pieceScore, prizes, statKey, resetShare, runKey, staminaNow, staminaOf, withCaps } from "../core/calc";
+import { affordable, isHeard, chanceByRun, chanceFeatured, comesBack, daysUntil, duration, gameDay, mostPulls, nextReset, pieceScore, prizes, statKey, resetShare, runKey, staminaNow, staminaOf, withCaps } from "../core/calc";
 import { betterOnes, outlook, wantsOf } from "../core/gear";
 import type { Store } from "../core/host";
 import { byMonth, chanceCurve, luckOf, pullsFor, type Wish } from "../core/luck";
@@ -9,6 +9,8 @@ import { lastPlay } from "../core/plays";
 import { pullOnce } from "../core/rehearse";
 import { settledCode } from "../core/codes";
 import { flowOf, givesOf, helpEnds, helpLines, helpNow, offsetOf, resetOf, type Line } from "../core/flow";
+import { when as seenAt } from "../core/days";
+import { standing } from "../core/rounds";
 import { emptyData, isOn, plainName, visibleLeaks } from "../core/state";
 import { choicesOf, needsOf, ownPages, printOfLine } from "./own";
 import { comingUp } from "../core/versions";
@@ -170,6 +172,15 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
   /** What somebody else will bring in by then, without what is planned for already. */
   const helped = (to: number) => (!help || !coin ? 0 : helpLines(pack, offset, d, now, to).filter((l) => !d.plan.from.includes(pack.rewards!.find((r) => r.id === l.id)!.income ?? "")).reduce((n, l) => n + (l.gives[coin] ?? 0), 0));
 
+  /** Says plainly where a count comes from. What was heard while playing is counted before the history has it. */
+  const source = (b: BannerDef): NonNullable<Banner["source"]> => {
+    const many = pack.pullWords[1], all = d.pulls[b.id] ?? [], live = all.filter(isHeard).length, h = d.heard;
+    const last = h && `Last heard ${seenAt(h.at, now)}`;
+    if (h?.lost) return { warn: true, text: `${h.lost} ${h.lost === 1 ? pack.pullWords[0] : many} heard while you played couldn't be placed on a banner. They are added once your history is read.` };
+    if (live) return { text: `Counted while you play, ${live} since your history was last read. ${last}.` };
+    if (all.length) return { text: `From your history, ${amount(all.length)} on record.${last ? ` ${last}.` : ""}` };
+    return { text: last ? `Nothing heard on this banner yet. ${last}.` : "Typed in by hand." };
+  };
   const banner = (b: BannerDef, c: CounterDef): Banner => {
     const key = `${b.id}/${c.id}`;
     const since = d.counters[key] ?? 0;
@@ -203,7 +214,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
       chance: percent(chanceOf(tries)), chanceSure: SURE[c.certainty],
       most, mostCost: `${amount(most * b.pays[0]!.perPull)} ${money(b.pays[0]!.currency)}`,
       pays: b.pays.map((p) => ({ id: p.currency, name: money(p.currency), have: wallet[p.currency] ?? 0, other: d.walletPending[p.currency] })),
-      note: c.note,
+      note: c.note, source: source(b),
       ...(later !== undefined && { later: { tries: later, chance: percent(chanceOf(later)) } }),
       other: d.countPending[key],
       ...(luck && { luck: {
@@ -434,7 +445,6 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
       }),
     };
   };
-  const EVERY = { day: "Every day", week: "Every week", month: "Every month", days: "Every round" } as const;
   const manager = (): HelperView => {
     const own = help ?? d.help?.at(-1);
     const paid = pack.rewards ?? [];
@@ -448,13 +458,28 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
       gives: own?.gives ?? {},
       ...(help && { left: help.until ? `${Math.max(1, Math.ceil((ends - now) / DAY))}` : "", next: sums(next), nextTo: Number.isFinite(ends) && ends <= to ? new Date(Date.parse(help.until)).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }) : "the next 30 days" }),
       jobs: [...paid.map((r) => ({ r, id: r.id, name: r.name })), ...others.map((c) => ({ r: undefined, id: c.id, name: c.name }))].map(({ r, id, name }) => {
-        const reset = resetOf(pack, id), at = d.checks[id];
+        const reset = resetOf(pack, id), at = d.checks[id], task = pack.checklist.find((c) => c.id === id);
         const usual = r && Object.entries(givesOf(pack, r))[0];
+        const looks = pack.connections.filter((c) => c.ticks?.includes(id)), on = looks.filter((c) => isOn(state, account.id, c.id));
+        const list = d.rounds?.[id] ?? [], ends = reset ? nextReset(reset, offset, now) : Infinity;
+        const seen = list.find((x) => Math.abs(x.ends - ends) < HOUR && x.by !== "me");
+        const back = task && at !== undefined ? comesBack(task, pack.resets, offset, at) : 0;
+        const did = back > now && (d.counts[id] ?? task?.times ?? 1) >= (task?.times ?? 1);
+        const eye = pack.connections.find((c) => c.id === seen?.by)?.name ?? on[0]?.name;
+        const says = did ? (seen && seen.done >= seen.of ? `Done, ${eye} saw it ${seenAt(seen.at, now)}` : "Done, ticked off by hand")
+          : seen ? `${seen.done > 0 ? `${seen.done} of ${seen.of} done` : "Still open"}, ${eye} looked ${seenAt(seen.at, now)}`
+          : on.length ? (id === "events" ? `${on[0]!.name} sees which ones are finished` : `${on[0]!.name} checks this, but hasn't seen it yet`)
+          : looks.length ? `Turn on ${looks[0]!.name} to check this by itself` : task ? "Can't be checked from outside the game. Tick it off by hand" : "Can't be checked, so it counts as collected";
         return {
-          id, name, when: reset ? EVERY[reset.every] : id === "events" ? "What the list of events says" : "Now and then",
+          id, name, every: reset?.every === "day" || reset?.every === "week" ? reset.every : "longer" as const,
           ...(usual && { usual: usual[1], coin: coinName(usual[0]) }),
           // Long rounds may be over already, and then nothing more comes before the next one.
-          ...(r && reset && reset.every !== "day" && pack.checklist.some((c) => c.id === id) && { round: at !== undefined && nextReset(reset, offset, at) > now }),
+          ...(r && reset && reset.every !== "day" && task && { round: at !== undefined && nextReset(reset, offset, at) > now }),
+          state: did ? "done" as const : seen ? "open" as const : "unknown" as const, says, check: on.length ? "on" as const : looks.length ? "off" as const : "never" as const,
+          past: reset ? list.filter((x) => x.ends <= now).slice(-7).map((x) => {
+            const was = standing(reset, offset, list, x.ends, now);
+            return { name: new Date(x.ends - HOUR).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }), was: was === "open" ? "unknown" as const : was };
+          }) : [],
         };
       }),
     };

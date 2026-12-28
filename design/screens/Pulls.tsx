@@ -2,7 +2,7 @@ import { useState } from "preact/hooks";
 import { ChangeArt } from "./ArtPicker";
 import { Counted } from "./Helper";
 import { move } from "./move";
-import { Art, Cover, Doors, Glyph, Line, Panel, Scene, Sure, Toggle, TypeIn, useKept, type Door, type PageProps } from "./parts";
+import { Art, Cover, Doors, Glyph, Line, Panel, Scene, Sure, Toggle, TypeIn, enter, useKept, type Door, type PageProps } from "./parts";
 import { Leaks } from "./Leaks";
 import { Picture } from "./Picture";
 import { Rehearse } from "./Rehearse";
@@ -17,6 +17,7 @@ export function Pulls({ game, offer }: PageProps) {
   const b = p?.banners.find((x) => x.id === id) ?? p?.banners[0];
   if (!p || !b) return null;
   const { Dial } = game.skin;
+  const open = (door: string) => enter(`${name}/pulls`, door);
   const prize = b === p.banners[0] ? p.running?.flatMap((r) => r.prizes).find((x) => x.art)?.art : undefined;
   const more = b.also || b.gifts || b.note || b.run;
   const next = p.ahead?.find((a) => a.what === "begins") ?? p.ahead?.[0];
@@ -40,6 +41,16 @@ export function Pulls({ game, offer }: PageProps) {
         <div class="hall">
           <Dial share={Math.min(1, b.since / b.hard)}><Glyph game={game} of={b.pays[0]?.id} size={44} /><b>{b.since}</b><span>of {b.hard}</span></Dial>
           <Counter key={b.id} game={game} b={b} />
+        </div>
+        <div class="have-line">
+          <button type="button" class="have-now" onClick={() => open("save")}>
+            <b>{b.saved}</b><span>{word(p, b.saved)} saved<small>{b.pays.map((c) => <span key={c.id}><Glyph game={game} of={c.id} size={20} label={c.name} />{c.have.toLocaleString("en-GB")}</span>)}</small></span>
+          </button>
+          {b.last ? (
+            <button type="button" class="lately" aria-label={`Your last ${b.prize}s. Open the history`} onClick={() => open("past")}>
+              {b.last.slice(0, 6).map((x, i) => <span key={i} title={`${x.name}, after ${x.pulls}${x.least ? " or more" : ""}${x.won === false ? ", not the featured one" : ""}`}><Picture of={x.face} width={52} class="round" /><b class={x.won === false ? "lost" : ""}>{x.pulls}{x.least && "+"}</b></span>)}
+            </button>
+          ) : <p class="note">No {b.prize} on record yet.</p>}
         </div>
         <ChangeArt game={game} spot={{ place: "pulls" }} />
       </header>
@@ -253,6 +264,7 @@ function Counter({ game, b }: { game: Game; b: Banner }) {
       <div>
         <h2>{word(content.pulls!, b.since)} since the last {b.prize}</h2>
         <p class="scale">{b.soft !== undefined && `Better odds from about ${b.soft}, `}certain at {b.hard}</p>
+        {b.source && <p class={b.source.warn ? "warn" : "source-line"}>{b.source.text}</p>}
       </div>
       {b.other && (
         <div class="ask">

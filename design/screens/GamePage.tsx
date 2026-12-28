@@ -6,6 +6,7 @@ import { Icon } from "./Icons";
 import { move } from "./move";
 import { Crumbs, Scene } from "./parts";
 import { Guide } from "./Guide";
+import { Manager } from "./Helper";
 import { Planner } from "./Planner";
 import { Pulls } from "./Pulls";
 import { Records } from "./Records";
@@ -17,7 +18,7 @@ import { Works } from "./Works";
 import { Workshop } from "./Workshop";
 import type { Game } from "./types";
 
-const PAGES = { today: Today, people: Roster, team: Team, pulls: Pulls, planner: Planner, album: Album, workshop: Workshop, works: Works, guide: Guide, town: Town, records: Records, explore: Explore, bag: Bag };
+const PAGES = { today: Today, people: Roster, team: Team, pulls: Pulls, planner: Planner, album: Album, workshop: Workshop, works: Works, guide: Guide, town: Town, records: Records, explore: Explore, bag: Bag, manager: Manager };
 type PageId = keyof typeof PAGES;
 
 export interface PageName { id: string; name: string; /** The pages behind this one. */ rooms?: { id: string; name: string }[] }
@@ -55,11 +56,13 @@ function standing(c: Game["content"], id: string): [now: ComponentChildren, what
 
 /** Everything outside the characters: one tall door for each place to go. */
 function World({ game, go, rooms }: { game: Game; go: (page: string) => void; rooms: { id: string; name: string }[] }) {
+  const areas = [...(game.content.backlog?.areas ?? [])].sort((a, b) => a.share - b.share);
   return (
     <div class="gate">
       <Scene game={game} />
       <h1>World</h1>
-      <div class="gates">{rooms.map((r) => { const s = standing(game.content, r.id); return <button key={r.id} type="button" onClick={(e) => { const from = e.currentTarget; move(() => go(r.id), from); }}><Icon of={r.id} />{s && <span class="now"><b>{s[0]}</b>{s[1]}</span>}<strong>{r.name}</strong><small>{WHAT[r.id]}</small></button>; })}</div>
+      <div class="gates">{rooms.map((r) => { const s = standing(game.content, r.id); return <button key={r.id} type="button" onClick={(e) => { const from = e.currentTarget; move(() => go(r.id), from); }}><Icon of={r.id} /><strong>{r.name}</strong>{s && <span class="now"><b>{s[0]}</b>{s[1]}</span>}<small>{WHAT[r.id]}</small></button>; })}</div>
+      {areas.length > 0 && <section class="still"><h2>Still to explore</h2>{areas.some((a) => a.share < 1) ? <ul>{areas.filter((a) => a.share < 1).map((a) => <li key={a.id ?? a.name}><button type="button" onClick={() => move(() => go("explore"))}><span>{a.name}{a.note && <small>{a.note}</small>}</span><b>{Math.floor(a.share * 100)}%</b><span class="track" style={{ "--at": a.share }} /></button></li>)}</ul> : <p class="note">Every area you have is finished.</p>}</section>}
     </div>
   );
 }

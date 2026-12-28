@@ -1,10 +1,24 @@
 import { useState } from "preact/hooks";
-import { Panel, Sure, Toggle, type PageProps } from "./parts";
-import type { Game, GameContent, HelperView, Moves } from "./types";
+import { Head, Panel, Sure, Toggle, type PageProps } from "./parts";
+import type { Game, GameContent, HelperJob, HelperView, Moves } from "./types";
 
 const n = (x: number) => x.toLocaleString("en-GB");
 
-/** Somebody else looks after the account: who, until when, and what they do. */
+const GROUPS = [["day", "Every day"], ["week", "Every week"], ["longer", "Endgame and the rest"]] as const;
+const WAS = { done: "done", missed: "not done", unknown: "nobody looked" };
+
+/** The last rounds of one task as small marks: done, not done, or nobody looked. */
+const Past = ({ past }: { past: HelperJob["past"] }) => <span class="past" role="img" aria-label={`Before: ${past.map((x) => `${x.name} ${WAS[x.was]}`).join(", ")}`}>{past.map((x) => <span key={x.name} class={x.was} title={`${x.name}: ${WAS[x.was]}`}><i /></span>)}</span>;
+
+/** The page of its own, so it is found without knowing where to look. */
+export const Manager = ({ game, go }: PageProps) => (game.content.helper ? (
+  <>
+    <Head title="Account manager" side={game.content.helper.on ? (game.content.helper.left ? `${game.content.helper.left} ${game.content.helper.left === "1" ? "day" : "days"} left` : "On") : "Off"} />
+    <Helper game={game} helper={game.content.helper} go={go} />
+  </>
+) : null);
+
+/** Somebody else looks after the account: who, until when, what they do, and whether it was seen to be done. */
 export function Helper({ game, helper: h, go }: { game: Game; helper: HelperView; go: PageProps["go"] }) {
   const { act, content } = game;
   // Before it is turned on nothing is saved, so what is chosen waits here.
@@ -13,47 +27,58 @@ export function Helper({ game, helper: h, go }: { game: Game; helper: HelperView
   const change = (x: Partial<typeof now>) => (h.on ? act.setHelper?.({ ...now, ...x }) : keep({ ...now, ...x }));
   const rounds = h.jobs.filter((j) => j.round !== undefined && now.does.includes(j.id));
   const moves = content.pulls?.moves;
+  const checked = h.jobs.filter((j) => j.check === "on").length, could = h.jobs.filter((j) => j.check === "off").length, never = h.jobs.length - checked - could;
   return (
-    <div class="panels helper">
-      <Panel title="Somebody else plays this for me" side={h.on ? (h.left ? `${h.left} ${h.left === "1" ? "day" : "days"} left` : "Until you turn it off") : "Off"} wide>
-        <Toggle id="helper-on" label={h.on ? "On. What you tick below gets counted" : "Turn it on"} on={h.on} change={(on) => act.setHelper?.(on ? now : null)} />
-        <div class="wallet">
-          <div><label for="helper-until">Until, with that day</label><input id="helper-until" type="date" value={now.until} onChange={(e) => change({ until: e.currentTarget.value })} /></div>
-          <div><label for="helper-who">Who, if you like</label><input key={now.who} id="helper-who" maxLength={30} autocomplete="off" defaultValue={now.who} onChange={(e) => change({ who: e.currentTarget.value.trim() })} /></div>
+    <div class="helper">
+      <section class="handover">
+        <div>
+          <p class="lede">{h.on ? <><strong>{h.who || "Somebody else"}</strong> plays this account. What is ticked below counts towards your savings, unless it was seen that nobody did it.</> : "Somebody else plays this account for you? Say who and until when, and tick what they do. LODEST4R then looks whether it gets done and counts what it pays."}</p>
+          <div class="wallet">
+            <div><label for="helper-who">Who, if you like</label><input key={now.who} id="helper-who" maxLength={30} autocomplete="off" defaultValue={now.who} onChange={(e) => change({ who: e.currentTarget.value.trim() })} /></div>
+            <div><label for="helper-until">Until, with that day</label><input id="helper-until" type="date" value={now.until} onChange={(e) => change({ until: e.currentTarget.value })} /></div>
+            <button type="button" id="helper-on" class={h.on ? "quiet" : ""} aria-pressed={h.on} onClick={() => act.setHelper?.(h.on ? null : now)}>{h.on ? "Turn it off" : "Turn it on"}</button>
+          </div>
         </div>
-        {h.on && h.next && <p class="huge small">{h.next}<span>still to come by {h.nextTo}</span></p>}
-        {h.on && h.next && <Sure>Estimated</Sure>}
-        <p class="note">Everything counts once its day, week or round is over, also while this computer is off. Nobody can see whether it really was done, so it is always marked as estimated. Type in the real number any time, and it counts on from there.</p>
-      </Panel>
-      <Panel title="What they do" wide>
-        <ul class="jobs">
-          {h.jobs.map((j) => {
-            const on = now.does.includes(j.id);
-            return (
-              <li key={j.id}>
-                <button type="button" class="tick" aria-pressed={on} onClick={() => change({ does: on ? now.does.filter((x) => x !== j.id) : [...now.does, j.id] })}>
-                  <i style={{ "--at": on ? 1 : 0 }} /><span>{j.name}<small>{j.when}</small></span>
-                </button>
-                {j.usual !== undefined && on && (
-                  <label class="job-pays"><input key={now.gives[j.id] ?? j.usual} type="number" inputMode="numeric" min="0" max="99999" aria-label={`${j.coin} from ${j.name}`} defaultValue={now.gives[j.id] ?? j.usual}
-                    onChange={(e) => { const x = Math.max(0, Math.round(Number(e.currentTarget.value) || 0)); const { [j.id]: _, ...rest } = now.gives; change({ gives: x === j.usual ? rest : { ...rest, [j.id]: x } }); }}
-                    onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} /><small>{j.coin}</small></label>
-                )}
-                {j.usual !== undefined && !on && <small class="job-pays">{n(j.usual)} {j.coin}</small>}
-              </li>
-            );
-          })}
-        </ul>
+        {h.on && h.next && <div class="to-come"><p class="huge small">{h.next}<span>still to come by {h.nextTo}</span></p><Sure>Estimated</Sure></div>}
+      </section>
+      <p class="checks-line"><span><b>{checked}</b> checked by itself</span>{could > 0 && <span><b>{could}</b> could be, <button type="button" class="link" onClick={() => go("connections")}>turn on more</button></span>}{never > 0 && <span><b>{never}</b> only by hand</span>}</p>
+      <div class="job-groups">{GROUPS.map(([every, name]) => { const jobs = h.jobs.filter((j) => j.every === every); return jobs.length > 0 && (
+        <section key={every} class="panel">
+          <header class="panel-head"><h2>{name}</h2></header>
+          <ul class="jobs">
+            {jobs.map((j) => {
+              const on = now.does.includes(j.id);
+              return (
+                <li key={j.id} class={j.state}>
+                  <button type="button" class="tick" aria-pressed={on} aria-label={`${j.name}, ${on ? "they do this" : "not theirs"}`} title={on ? "They do this" : "Tick it if they do this"} onClick={() => change({ does: on ? now.does.filter((x) => x !== j.id) : [...now.does, j.id] })}>
+                    <i style={{ "--at": on ? 1 : 0 }} /><span>{j.name}<small class={`says ${j.state} ${j.check}`}>{j.says}</small>{j.past.length > 0 && <Past past={j.past} />}</span>
+                  </button>
+                  {j.usual !== undefined && on && (
+                    <label class="job-pays"><input key={now.gives[j.id] ?? j.usual} type="number" inputMode="numeric" min="0" max="99999" aria-label={`${j.coin} from ${j.name}`} defaultValue={now.gives[j.id] ?? j.usual}
+                      onChange={(e) => { const x = Math.max(0, Math.round(Number(e.currentTarget.value) || 0)); const { [j.id]: _, ...rest } = now.gives; change({ gives: x === j.usual ? rest : { ...rest, [j.id]: x } }); }}
+                      onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} /><small>{j.coin}</small></label>
+                  )}
+                  {j.usual !== undefined && !on && <small class="job-pays">{n(j.usual)} {j.coin}</small>}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ); })}</div>
+      <details class="by-hand"><summary>How this is checked and counted</summary>
+        <p class="note">A task counts once its day, week or round is over, also while this computer is off. Where a connection looks, it says when it last did, and a round it saw still open shortly before the end is not counted. Where nobody looked, it is counted and marked as estimated. Type in the real number any time, and it counts on from there.</p>
         <p class="note">The numbers are what the whole thing pays. If they don't get everything, type in what they do get.</p>
-      </Panel>
+      </details>
       {rounds.length > 0 && (
-        <Panel title="Done already this time?" wide>
-          <p class="note">Turn on what was finished before you typed in your savings, so it isn't added twice.</p>
+        <details class="by-hand"><summary>Done already before you typed in your savings?</summary>
+          <p class="note">Turn on what was finished by then, so it isn't added twice.</p>
           <div class="income">{rounds.map((j) => <Toggle key={j.id} id={`round-${j.id}`} label={j.name} on={j.round!} change={(on) => act.already?.(j.id, on)} />)}</div>
-        </Panel>
+        </details>
       )}
-      {moves && <Counted game={game} m={moves} go={() => go("pulls")} />}
-      {content.played && <Visits played={content.played} />}
+      <div class="panels">
+        {moves && <Counted game={game} m={moves} go={() => go("pulls")} />}
+        {content.played && <Visits played={content.played} />}
+      </div>
     </div>
   );
 }

@@ -184,3 +184,12 @@
 .helper .huge + .certain { display: block; margin: 10px 0 0; }
 @media (max-width: 720px) { .app .helper .huge.small { display: block; font-size: 40px; line-height: 1.15; } .helper .huge span { display: block; } }
 .app .codes-page > .offer, .panel > .note + .offer { margin-top: 14px; }
+
+/* The account manager: who, until when, and one line for every task with whoever checks it. */
+.handover { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 24px 60px; } .handover > div:first-child { flex: 1 1 520px; max-width: 760px; } .handover .lede { margin-bottom: 18px !important; } .handover .wallet { align-items: end; } .handover .wallet > div { flex: 1 1 170px; } .handover .to-come { text-align: end; }
+.app .helper .handover .huge { margin-top: 0; justify-content: flex-end; }
+.app .checks-line { display: flex; flex-wrap: wrap; gap: 6px 34px; margin: 26px 0 30px !important; padding-block: 14px; border-block: 1px solid var(--hair); color: var(--soft); } .app .checks-line b { font: 400 24px/1 var(--display); color: var(--ink); margin-inline-end: 4px; }
+.job-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 34px 60px; margin-bottom: 30px; } .app .job-groups .panel { margin: 0 !important; } .job-groups .jobs { grid-template-columns: minmax(0, 1fr); } .app .job-groups .panel-head { margin-bottom: 8px; } .app .job-groups .panel-head h2 { font-size: 24px; }
+.app .helper .jobs button.tick { min-height: 60px; font-size: 17px; } .app .jobs .says.done { color: var(--metal); } .app .jobs .says.never { opacity: .72; }
+.past { display: flex; gap: 5px; flex: none; } .past i { display: block; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--hair-2); } .past .done i { background: var(--metal); border-color: var(--metal); } .past .missed i { border-color: var(--hot); background: linear-gradient(45deg, transparent 42%, var(--hot) 42% 58%, transparent 58%); }
+.app .helper .handover .huge { font-size: 40px; } .jobs .past { margin-top: 7px; } .app .job-groups .job-pays input { width: 74px; min-height: 38px; padding: 4px 8px; } .app .job-groups .jobs li { gap: 12px; } .app .handover .lede { font-size: 17px; }
