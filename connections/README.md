@@ -13,10 +13,12 @@ One folder for each place numbers can come from by themselves. Every connection 
 - **traffic:** listens while the game logs in. `listener` is its own small program, the only part that ever asks for administrator rights.
 - **skport:** Endfield through SKPORT: Sanity, the daily sign-in, operators, areas, trials and the pull history. `site.ts` knows how SKPORT is asked, `index.ts` what the answers mean.
 - **akedata:** Endfield's recipes, gear, Essences, what goals need and pictures, from tables a fan website publishes. No login.
-- **wuthering:** Wuthering Waves without a login: the pull history from the game's own log or a pasted link, Echoes, what goals need, banners, events and pictures.
+- **wuthering:** Wuthering Waves. `kuro.ts` and `waveplates.ts` read live Waveplates with a typed-in login, off by default. The rest needs no login: the pull history from the game's own log or a pasted link, Echoes, what goals need, banners, events and pictures.
 - **silver-palace:** Silver Palace's pull history, from a file two other tools write.
 - **practice:** pretend. It contacts nothing and makes up its numbers.
 
 Every id must be used once only, across all games: the app finds a connection by its id alone.
 
 A connection never sees the login. It says what to ask, and the Windows side adds the login and refuses any website that isn't on the connection's own short list.
+
+One kind of login has no website to sign in on (`login.typed`, used only by live Waveplates). There the app shows a form. The connection's code sees what is typed for that one moment, to write the question. It is sent once and saved nowhere. The Windows side locks away what comes back (`keep`) and takes it out of the answer before anything else sees it.

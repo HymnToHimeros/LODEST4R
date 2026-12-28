@@ -26,6 +26,8 @@ export interface Host {
   /** Is someone signed in there by now? Locks a new login away. */
   lookLogin(browser: string, key: string, plan: LoginPlan): Promise<"closed" | "waiting" | "same" | "new">;
   closeLogin(): Promise<void>;
+  /** Asks a website with what the person just typed, and locks the login it gives back away. Gives back the answer without that login. */
+  signIn(key: string, plan: LoginPlan, typed: Record<string, string>): Promise<string>;
   /** Asks a website with the stored login. Gives back only the answer. */
   ask(key: string, a: Ask): Promise<string>;
   forgetLogin(key: string): Promise<void>;

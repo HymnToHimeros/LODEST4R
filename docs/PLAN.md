@@ -90,7 +90,7 @@ Leaks are tagged "leaked, unconfirmed" with their source and date. When somethin
 **Step 5: Wuthering Waves, Endfield and Silver Palace**
 - Built on 28 December 2026. None of it has met a real account yet
 - Endfield: Sanity, sign-in, operators, areas, trials and pull history through SKPORT. Gear, factory lines, Essences and goals from a fan website
-- Wuthering Waves: pull history from the game's own file or a pasted link, a list of every Echo, what goals need, banners and events, all without a login. Waveplates are typed in
+- Wuthering Waves: pull history from the game's own file or a pasted link, a list of every Echo, what goals need, banners and events, all without a login. Waveplates are typed in, or read live if you switch that on and accept its risk
 - Silver Palace: both staminas, the city, challenges and characters typed in. Pull history from a file of another tool
 - What nobody publishes was worked out, and says *estimated* or *rule of thumb*
 
@@ -130,7 +130,7 @@ How it will be:
 | | Genshin | Star Rail | Zenless | Wuthering Waves | Endfield | Silver Palace |
 |---|---|---|---|---|---|---|
 | Timers, checklist, typing in | We build it | We build it | We build it | We build it | We build it | We build it |
-| Live stamina, game closed | Yes | Yes | Yes | Not built, see below | Yes | Not found |
+| Live stamina, game closed | Yes | Yes | Yes | Yes, risky, see below | Yes | Not found |
 | Automatic daily sign-in | Yes | Yes | Yes | Not found | Yes | Not found |
 | Pull history import | Yes | Yes | Yes | Yes | Yes | Partly |
 | Exploration progress | Yes, in percent | Partly | Not found | Typed in | Yes, in percent | Typed in |
@@ -139,7 +139,7 @@ How it will be:
 | Team scores | We build it | We build it | We build it | We build it | We build it | We build it |
 
 **The catches**
-- **Wuthering Waves stamina:** the one tool I found needs your game email and password once, then keeps only a login key. That is riskier than anything else in the app, so it isn't built. You type the number in once and it counts up.
+- **Wuthering Waves stamina:** the one tool I found needs your game email and password once, then keeps only a login key. LODEST4R can do the same. It is off until you switch it on, because it is riskier than anything else in the app: Kuro forbids it and could ban the account. Typing the number in once works without any risk, and it counts up. Not tried with a real account.
 - **Endfield:** stamina, sign-in and pulls can all come through your SKPORT login, which is an unofficial use of it. Gryphline's own launcher also shows your stamina.
 - **Silver Palace:** I found no way to get live stamina, sign-in or your characters, so you type those in. It has two kinds of stamina, so it gets two dials. Pulls can be imported, from the file of another tool. The game only came out on 14 December 2026, so tools are still new.
 - **Silver Palace odds:** the featured character is guaranteed by pull 100 and the featured weapon by pull 80. Losing a 50/50 does not guarantee the next one.

@@ -16,6 +16,10 @@ export const shellHost: Host = {
   lookLogin: (browser, key, plan) => invoke<"closed" | "waiting" | "same" | "new">("login_look", { browser, key, page: plan.page, hosts: plan.hosts, open: plan.open ?? [], cookies: plan.cookies }).catch(fail),
   closeLogin: () => invoke<void>("login_close").catch(fail),
   ask: (key, a) => invoke<string>("login_ask", { key, ask: a }).catch(fail),
+  signIn: (key, plan, values) => {
+    const { ask, typed, start } = plan.typed!.ask(values);
+    return invoke<string>("login_typed", { key, hosts: plan.hosts, open: plan.open ?? [], start, typed, ask }).catch(fail);
+  },
   forgetLogin: (key) => invoke<void>("login_forget", { key }).catch(fail),
   askOpen: (hosts, a) => invoke<string>("open_ask", { hosts, ask: a }).catch(fail),
   kept: async (name, url, days) => new TextDecoder().decode(await invoke<ArrayBuffer>("kept", { name, url, days }).catch(fail)),

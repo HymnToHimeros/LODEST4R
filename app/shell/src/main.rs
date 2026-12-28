@@ -248,6 +248,16 @@ async fn login_ask(app: AppHandle, window: WebviewWindow, key: String, ask: logi
     login::ask(&store::dir(&app)?, &key, ask).await
 }
 
+/// Signs in with what the person typed into a form of the app.
+#[allow(clippy::too_many_arguments)]
+#[tauri::command]
+async fn login_typed(
+    app: AppHandle, window: WebviewWindow, key: String, hosts: Vec<String>, open: Vec<String>, start: std::collections::HashMap<String, String>, typed: std::collections::HashMap<String, String>, ask: login::Ask,
+) -> Result<String, String> {
+    from_main(&window)?;
+    login::sign_in(&store::dir(&app)?, &key, (hosts, open), start, typed, ask).await
+}
+
 #[tauri::command]
 fn login_forget(app: AppHandle, window: WebviewWindow, key: String) -> Result<(), String> {
     from_main(&window)?;
@@ -349,7 +359,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             load_state, save_state, set_titles, set_hotkeys, overlay_mode_now, overlay_done, overlay_hold, kept, picture,
             look::look_map, look::look_follow, look::look_collect,
-            login_open, login_look, login_close, login_ask, login_forget, browser_forget,
+            login_open, login_look, login_close, login_ask, login_typed, login_forget, browser_forget,
             remind::remind, open_ask, helper_start, helper_look, helper_stop, link_set
         ])
         .on_window_event(|w, e| {

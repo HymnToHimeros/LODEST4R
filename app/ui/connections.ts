@@ -50,11 +50,43 @@ export class Connector {
   }
 
 
-  async turnOn(pack: GamePack, account: Account, id: string) {
+  /** What has to be typed in to switch this on or to sign in anew. Nothing if a website does the asking, or if the login is there already. */
+  toType(pack: GamePack, account: Account, id: string) {
+    const login = this.find(id)?.login;
+    return login?.typed && !this.sharing(this.store.state, pack, account, id, "part") ? login.typed.fields : undefined;
+  }
+
+  /** Signs in with what was typed. It is handed on once and kept nowhere. */
+  private async typed(pack: GamePack, account: Account, login: LoginPlan, values: Record<string, string>) {
+    if (this.signingIn) throw new Error("A sign-in is already going on.");
+    this.signingIn = true;
+    const key = loginKey(account, login.part);
+    this.memos.delete(key);
+    try {
+      login.typed!.read(await this.host.signIn(key, login, values));
+      const good = await login.works((a) => this.host.ask(key, a)).catch(() => false);
+      if (good) return true;
+      // Nothing uses it yet, so it isn't left lying around.
+      if (!this.mine(pack, account, login.part).length) await this.host.forgetLogin(key);
+      throw new Error(`${login.name} took the login, but gave no way in. Try again later.`);
+    } finally {
+      this.signingIn = false;
+    }
+  }
+
+  /** The same for a connection that is on, when its login stopped working. */
+  async signInAgain(pack: GamePack, account: Account, id: string, values: Record<string, string>) {
+    const login = this.find(id)?.login;
+    if (!login?.typed || !isOn(this.store.state, account.id, id)) throw new Error("It is switched off.");
+    await this.typed(pack, account, login, values);
+    await this.run(pack, account, id);
+  }
+
+  async turnOn(pack: GamePack, account: Account, id: string, values?: Record<string, string>) {
     const c = this.find(id);
     if (!c) throw new Error("This version of LODEST4R doesn't include it.");
     const broken = c.login && this.mine(pack, account, c.login.part).some((x) => this.trouble.get(`${account.id}/${x.id}`)?.signIn);
-    if (c.login && (broken || !this.sharing(this.store.state, pack, account, id, "part")) && !(await this.window(account, c.login, false))) throw new Error("The window was closed before you were signed in.");
+    if (c.login && (broken || !this.sharing(this.store.state, pack, account, id, "part")) && !(await (c.login.typed ? this.typed(pack, account, c.login, values ?? {}) : this.window(account, c.login, false)))) throw new Error("The window was closed before you were signed in.");
     await this.store.do({ do: "connect", accountId: account.id, connectionId: id, warningAccepted: true });
     this.wrong(account, id, null);
     this.next.delete(`${account.id}/${id}`);
@@ -152,7 +184,7 @@ export class Connector {
   /** What the app needs to know to draw a connection's buttons. */
   kind(id: string) {
     const c = this.find(id);
-    return { site: c?.login?.name, file: Boolean(c?.readFile && !c.helper), files: c?.files ?? ".json", bytes: Boolean(c?.bytes), paste: c?.paste, helper: Boolean(c?.helper), asks: Boolean(c?.run), needsUid: Boolean(c?.needsUid) };
+    return { site: c?.login?.name, typed: Boolean(c?.login?.typed), file: Boolean(c?.readFile && !c.helper), files: c?.files ?? ".json", bytes: Boolean(c?.bytes), paste: c?.paste, helper: Boolean(c?.helper), asks: Boolean(c?.run), needsUid: Boolean(c?.needsUid) };
   }
 
   async readFile(pack: GamePack, account: Account, id: string, text: string) {

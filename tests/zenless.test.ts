@@ -84,7 +84,7 @@ async function setup(answers: Record<string, unknown> = {}) {
   };
   const host: Host = {
     load: async () => ({ text, previous: null }), save: async (t) => { text = t; return true; }, onOtherSave: () => {}, setTitles: async () => {}, setHotkeys: async () => {},
-    openLogin: async () => {}, lookLogin: async () => "new", closeLogin: async () => {}, forgetLogin: async () => {}, forgetBrowser: async () => {},
+    signIn: async () => "", openLogin: async () => {}, lookLogin: async () => "new", closeLogin: async () => {}, forgetLogin: async () => {}, forgetBrowser: async () => {},
     startHelper: async () => {}, stopHelper: async () => {}, remind: async () => {}, setLink: async () => {}, lookHelper: async () => ({ state: "off", text: "", data: null }),
     kept: async () => "",
     askOpen: async (_hosts, a) => { asked.push(a); return JSON.stringify(open[Object.keys(open).find((n) => a.url.endsWith(n))!]); },

@@ -10,13 +10,16 @@ import { Dialog, Switch } from "../ui/parts";
 interface Props { store: Store; state: AppState; connector: Connector; host: Host; pack: GamePack; account: Account }
 
 /** What can be done with a connection, and the warning that comes before switching one on. */
-function useWires({ store, connector, host, pack, account }: Props) {
+function useWires({ store, state, connector, host, pack, account }: Props) {
   const [warning, warn] = useState<ConnectionDef | null>(null);
   const [heard, hear] = useState("");
+  const [typing, type] = useState<ConnectionDef | null>(null);
+  const start = (def: ConnectionDef, values?: Record<string, string>) =>
+    trying(`${def.name} stayed off.`, connector.turnOn(pack, account, def.id, values).then(() => (connector.kind(def.id).asks ? read(def) : undefined)));
   const trying = (what: string, job: Promise<unknown>) => job.catch((e: Error) => store.say(`${what} ${e.message}`));
   const read = (def: ConnectionDef) => trying(`${def.name} couldn't update.`, connector.run(pack, account, def.id).then(() => store.say(`${def.name} is up to date.`)));
   return {
-    warn, heard, read,
+    warn, heard, read, type,
     turnOff: (def: ConnectionDef) => trying(`${def.name} is still on.`, connector.turnOff(pack, account, def.id)),
     openSite: (def: ConnectionDef, site: string) => trying(`${site} didn't open.`, connector.openSite(pack, account, def.id)),
     readFile: (def: ConnectionDef, text: string) => trying("Nothing was read.", connector.readFile(pack, account, def.id, text).then(() => store.say("The file was read."))),
@@ -35,15 +38,33 @@ function useWires({ store, connector, host, pack, account }: Props) {
           <dt>What you get</dt><dd>{warning.gives}</dd>
           <dt>Without it</dt><dd>{warning.instead}</dd>
         </dl>
-        <p>{connector.kind(warning.id).site ? "Your login is stored encrypted on this computer. You can turn this off and erase it any time." : "You can turn this off any time."}</p>
+        <p>{connector.kind(warning.id).site ? `${connector.kind(warning.id).typed ? "Your password is never stored. The key you get for it is, encrypted on this computer." : "Your login is stored encrypted on this computer."} You can turn this off and erase it any time.` : "You can turn this off any time."}</p>
         <div class="buttons">
           <button type="button" class="quiet" autofocus onClick={() => warn(null)}>Leave it off</button>
           <button type="button" onClick={() => {
             const def = warning;
             warn(null);
-            void trying(`${def.name} stayed off.`, connector.turnOn(pack, account, def.id).then(() => (connector.kind(def.id).asks ? read(def) : undefined)));
+            if (connector.toType(pack, account, def.id)) type(def);
+            else void start(def);
           }}>I understand, turn it on</button>
         </div>
+      </Dialog>
+    ) || typing && (
+      <Dialog title={`Sign in to ${connector.kind(typing.id).site}`} onClose={() => type(null)}>
+        <p>There is no page of theirs to do this on, so you type it in here. It goes to {connector.kind(typing.id).site} once, over an encrypted connection. It is never saved or written down anywhere.</p>
+        <form onSubmit={(e) => {
+          e.preventDefault();
+          const box = e.currentTarget;
+          const values = Object.fromEntries([...new FormData(box)].map(([k, v]) => [k, String(v)]));
+          box.reset();
+          type(null);
+          void (isOn(state, account.id, typing.id) ? trying("You are still signed out.", connector.signInAgain(pack, account, typing.id, values).then(() => store.say(`${typing.name} is up to date.`))) : start(typing, values));
+        }}>
+          {connector.toType(pack, account, typing.id)?.map((f) => (
+            <label key={f.name}>{f.label}{f.secret ? <input name={f.name} type="password" required autocomplete="off" /> : <input name={f.name} type="text" required autocomplete="off" spellcheck={false} />}</label>
+          ))}
+          <div class="buttons"><button type="button" class="quiet" onClick={() => type(null)}>Cancel</button><button type="submit">Sign in</button></div>
+        </form>
       </Dialog>
     ),
   };
@@ -56,10 +77,11 @@ export function Connections(props: Props) {
   const kinds = pack.connections.map((def) => ({ def, kind: connector.kind(def.id) }));
   const sites = [...new Set(kinds.flatMap((k) => k.kind.site ?? []))];
   const groups = [
-    ...sites.map((site) => ({ name: `With your ${site} account`, note: "You sign in once, on their own page. After that each of these has its own switch.", of: kinds.filter((k) => k.kind.site === site) })),
+    ...sites.map((site) => ({ name: `With your ${site} account`, note: kinds.some((k) => k.kind.site === site && k.kind.typed) ? "You type your login in once. Only what comes back for it is kept, encrypted on this computer." : "You sign in once, on their own page. After that each of these has its own switch.", of: kinds.filter((k) => k.kind.site === site) })),
     { name: "Without signing in", note: "", of: kinds.filter((k) => !k.kind.site && !k.kind.helper) },
     { name: "From the running game", note: "", of: kinds.filter((k) => k.kind.helper) },
-  ].filter((g) => g.of.length);
+    // Typing a password in is the last resort, so it stands last.
+  ].filter((g) => g.of.length).sort((a, b) => Number(a.of.some((k) => k.kind.typed)) - Number(b.of.some((k) => k.kind.typed)));
 
   const row = ({ def, kind }: (typeof kinds)[number]) => {
     const on = isOn(state, account.id, def.id);
@@ -103,7 +125,8 @@ export function Connections(props: Props) {
                 <button type="submit" class="quiet">Read it</button>
               </form>
             )}
-            {kind.site && <button type="button" class={wrong?.signIn ? "" : "quiet"} onClick={() => w.openSite(def, kind.site!)}>{wrong?.signIn ? "Sign in again" : `Open ${kind.site}`}</button>}
+            {kind.typed && <button type="button" class={wrong?.signIn ? "" : "quiet"} onClick={() => w.type(def)}>Sign in again</button>}
+            {kind.site && !kind.typed && <button type="button" class={wrong?.signIn ? "" : "quiet"} onClick={() => w.openSite(def, kind.site!)}>{wrong?.signIn ? "Sign in again" : `Open ${kind.site}`}</button>}
           </div>
         )}
       </li>
