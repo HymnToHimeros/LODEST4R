@@ -14,6 +14,18 @@ export function staminaNow(def: StaminaDef, e: StaminaEntry | undefined, now: nu
   return { value, fullAt: e.at + (def.cap - e.value) * step, full: value >= def.cap };
 }
 
+/** The same, for one that only fills while another is full. */
+export function staminaOf(defs: StaminaDef[], entries: Record<string, StaminaEntry>, id: string, now: number): ReturnType<typeof staminaNow> {
+  const def = defs.find((d) => d.id === id);
+  const e = entries[id];
+  if (!def || !e) return null;
+  if (!def.after) return staminaNow(def, e, now);
+  const first = staminaOf(defs, entries, def.after, now);
+  // Nobody knows when the other one is full, so it stands still.
+  if (!first) return { value: e.value, fullAt: Infinity, full: e.value >= def.cap };
+  return staminaNow(def, { ...e, at: Math.max(e.at, first.fullAt) }, now);
+}
+
 /** The weekday in the game, which only changes at the daily reset. 0 is Sunday. */
 export function gameDay(daily: ResetDef | undefined, utcOffset: number, now: number): number {
   return new Date(now + (utcOffset - (daily?.hour ?? 0)) * HOUR).getUTCDay();
@@ -130,7 +142,9 @@ export function prizes(c: CounterDef, all: PullRecord[]): { name: string; at: nu
   for (const [, at, name, rarity] of all) {
     since++;
     if (rarity !== (c.rarity ?? 5)) continue;
-    out.push({ name, at, pulls: since, ...(c.featured?.standard && { won: !c.featured.standard.includes(name) }) });
+    // After a lost chance the next one is always the featured one, whatever its name.
+    const won = out.at(-1)?.won === false || (c.featured?.either?.includes(name) ? undefined : !c.featured?.standard?.includes(name));
+    out.push({ name, at, pulls: since, ...(c.featured?.standard && won !== undefined && { won }) });
     since = 0;
   }
   return out;

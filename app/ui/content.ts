@@ -1,5 +1,5 @@
 import type { Actions, Banner, Energy, GameContent, Item, Person } from "../../design/screens/types";
-import { affordable, chanceFeatured, comesBack, daysUntil, duration, gameDay, mostPulls, nextReset, pieceScore, prizes, resetShare, staminaNow } from "../core/calc";
+import { affordable, chanceFeatured, comesBack, daysUntil, duration, gameDay, mostPulls, nextReset, pieceScore, prizes, resetShare, staminaNow, staminaOf } from "../core/calc";
 import type { Store } from "../core/host";
 import { emptyData, plainName, visibleLeaks } from "../core/state";
 import type { About, Account, AccountData, AppState, BannerDef, Certainty, CounterDef, GamePack, Need, Owned, Piece, ResetDef } from "../core/types";
@@ -36,14 +36,17 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
   const soon = (t: number, what: string) => t > now && t - now < DAY && next.push({ hours: (t - now) / HOUR, time: clock(t), what });
 
   const energies: Energy[] = !has("stamina") ? [] : pack.stamina.map((def) => {
-    const live = staminaNow(def, d.stamina[def.id], now);
+    const live = staminaOf(pack.stamina, d.stamina, def.id, now);
     const short = def.shortName ?? def.name;
-    if (live && !live.full) soon(live.fullAt, `${short} is full`);
+    // One that waits for another to fill first has no sensible time of its own yet.
+    const first = def.after && staminaOf(pack.stamina, d.stamina, def.after, now);
+    const filling = live && !live.full && live.fullAt < Infinity && (!def.after || (first && first.full));
+    if (filling) soon(live.fullAt, `${short} is full`);
     return {
       id: def.id, name: def.name, short, cap: def.cap, spends: def.spends ?? [], sure: SURE.estimated,
       now: live ? live.value : null,
-      full: live && !live.full ? duration(live.fullAt - now) : "",
-      at: live ? when(live.fullAt, now) : "",
+      full: filling ? duration(live.fullAt - now) : "",
+      at: filling ? when(live.fullAt, now) : "",
       other: d.pending[def.id]?.value,
     };
   });

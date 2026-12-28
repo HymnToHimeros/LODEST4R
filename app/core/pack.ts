@@ -39,6 +39,7 @@ export function checkPack(raw: unknown): { pack: GamePack } | { problems: string
   if (servers.length === 0) bad.push("At least one server is needed.");
   const stamina = list("stamina", "stamina", (s) => isNum(s.cap) && s.cap > 0 && isNum(s.secondsPerPoint) && s.secondsPerPoint > 0 &&
     (s.spends === undefined || (Array.isArray(s.spends) && s.spends.every((n) => isNum(n) && n > 0))));
+  if (stamina.some((s) => s.after !== undefined && (s.after === s.id || !stamina.some((x) => x.id === s.after && x.after === undefined)))) bad.push("A stamina waits for one that isn't there.");
   const resets = list("resets", "reset", (r) => {
     const hourOk = isNum(r.hour) && r.hour >= 0 && r.hour < 24;
     const dayOk = r.every === "day" || (r.every === "days" && isNum(r.days) && Number.isInteger(r.days) && r.days >= 1 && isText(r.from) && /^\d{4}-\d{2}-\d{2}$/.test(r.from) && !Number.isNaN(Date.parse(r.from))) || (r.every === "month" && isNum(r.day) && Number.isInteger(r.day) && r.day >= 1 && r.day <= 28) || (r.every === "week" && isNum(r.weekday) && r.weekday >= 0 && r.weekday <= 6);
@@ -56,7 +57,7 @@ export function checkPack(raw: unknown): { pack: GamePack } | { problems: string
     b.counters.every((c) => isBag(c) && isId(c.id) && isText(c.name) && isNum(c.base) && c.base >= 0 && c.base <= 1 &&
       isNum(c.hard) && Number.isInteger(c.hard) && c.hard >= 1 && c.hard <= 1000 &&
       (c.softFrom === undefined || (isNum(c.softFrom) && isNum(c.softStep))) &&
-      (c.featured === undefined || (isBag(c.featured) && isText(c.featured.name) && isNum(c.featured.share) && c.featured.share > 0 && c.featured.share <= 1 && (c.featured.standard === undefined || (Array.isArray(c.featured.standard) && c.featured.standard.every(isText))))) &&
+      (c.featured === undefined || (isBag(c.featured) && isText(c.featured.name) && isNum(c.featured.share) && c.featured.share > 0 && c.featured.share <= 1 && [c.featured.standard, c.featured.either].every((l) => l === undefined || (Array.isArray(l) && l.every(isText))))) &&
       (c.rarity === undefined || isNum(c.rarity)) &&
       ["exact", "estimated", "rule of thumb"].includes(c.certainty as string)));
   list("connections", "connection", (c) =>
