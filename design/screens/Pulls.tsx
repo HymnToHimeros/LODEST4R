@@ -242,7 +242,8 @@ function Coming({ game, go }: { game: Game; go: () => void }) {
     <>
       {p.ahead && p.ahead.length > 0 && (
         <section class="part">
-          <h2>The next versions<small>{p.wish?.curve.length ? "The chance is for what you want under Saving" : ""}</small></h2>
+          <h2>The next versions</h2>
+          <p class="note">What you would have by then if you keep up everything that comes back, from dailies to endgame.{p.wish?.curve.length ? " The chance is for the one you save for." : ""} <Sure>Estimated</Sure></p>
           <ol class="ahead-list">
             {p.ahead.map((a) => (
               <li key={a.iso + a.what} class={a.what === "begins" ? "main" : ""}>

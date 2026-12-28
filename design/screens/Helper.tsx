@@ -97,7 +97,7 @@ export function Counted({ game, m, go }: { game: Game; m: Moves; go?: () => void
   const { act } = game;
   return (
     <Panel title="Counted by itself" side={m.on && m.since ? `Since ${m.since}` : undefined} wide>
-      {act.keepCount && <Toggle id={`keep-count${go ? "-here" : ""}`} label="Add what is earned and take off what is pulled" on={m.on} change={(on) => act.keepCount!(on)} />}
+      {act.keepCount && <Toggle id={`keep-count${go ? "-here" : ""}`} label="Keep my savings up to date by itself" on={m.on} change={(on) => act.keepCount!(on)} />}
       {!m.since ? <p class="note">Type in what you have first. It counts on from that number.</p> : m.on && (
         <>
           {m.typed && <p class="note">You started from {m.typed}.</p>}

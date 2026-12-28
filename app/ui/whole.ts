@@ -1,9 +1,10 @@
 import type { JournalView, LaneItem, MonthView, RouteView, SavingsView, SessionView, SkyPart, StepView, Whole } from "../../design/screens/whole/types";
-import { affordable, chanceByRun, chanceFeatured, duration, hasFeatured, prizes, runKey } from "../core/calc";
+import { affordable, chanceByRun, chanceFeatured, duration, prizes, runKey } from "../core/calc";
 import type { Host, Store } from "../core/host";
 import { byDay } from "../core/journal";
 import { choresOf, lengthOf, planRoute, startsGame } from "../core/route";
 import { flowOf, offsetOf } from "../core/flow";
+import { aimable, savedBy } from "../core/goal";
 import { pace, savingsLog } from "../core/savings";
 import { emptyData } from "../core/state";
 import type { AppState, Certainty, Chore, Gain, Session } from "../core/types";
@@ -71,16 +72,7 @@ export function wholeOf(store: Store, host: Host, state: AppState, games: OpenGa
 
   const logs = (g: OpenGame) => savingsLog(g.pack, dataOf(g), now, offsetOf(g.pack, g.account));
   const wallet = (g: OpenGame) => flowOf(g.pack, offsetOf(g.pack, g.account), dataOf(g), now).wallet;
-  /** What comes in each day, by the plan or else by the months before. */
-  const daily = (g: OpenGame) => {
-    const d = dataOf(g), first = g.pack.banners[0]!, coin = first.pays[0]!;
-    const planned = (g.pack.income ?? []).filter((i) => d.plan.from.includes(i.id)).reduce((n, i) => n + i.perDay, 0);
-    return planned || ((pace(logs(g), now) ?? 0) * coin.perPull) / 30.4;
-  };
-  const by = (g: OpenGame, at: number) => {
-    const first = g.pack.banners[0]!, coin = first.pays[0]!.currency;
-    return affordable(first, { ...wallet(g), [coin]: Math.floor((wallet(g)[coin] ?? 0) + (daily(g) * Math.max(0, at - now)) / DAY) });
-  };
+  const by = (g: OpenGame, at: number) => savedBy(g.pack, offsetOf(g.pack, g.account), dataOf(g), now, wallet(g), at);
 
   const savings = (): SavingsView[] => games.filter((g) => g.pack.banners.length).map((g) => {
     const rows = logs(g);
@@ -131,7 +123,7 @@ export function wholeOf(store: Store, host: Host, state: AppState, games: OpenGa
         const d = dataOf(g), first = g.pack.banners[0], c = first?.counters[0];
         const inside = (at: number) => at > now && at < until;
         const chance = (n: number) => {
-          if (!first || !c || !hasFeatured(c)) return undefined;
+          if (!first || !c || !aimable(c)) return undefined;
           const key = `${first.id}/${c.id}`, since = d.counters[key] ?? 0;
           const x = c.featured?.within ? chanceByRun(c, since, d.guaranteed[runKey(first)] ? -Infinity : d.counters[runKey(first)] ?? 0, n) : chanceFeatured(c, since, d.guaranteed[key] ?? false, n);
           return `${Math.round(x * 100)}%`;

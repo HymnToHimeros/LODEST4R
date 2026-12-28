@@ -1,4 +1,4 @@
-import { affordable, comesBack, hasFeatured, nextReset, notOpen, runKey } from "./calc";
+import { affordable, comesBack, nextReset, notOpen, runKey } from "./calc";
 import { helpEnds, helpLines, helpNow, offsetOf, resetOf } from "./flow";
 import { chanceCurve, pullsFor, type Wish } from "./luck";
 import { plainName } from "./names";
@@ -14,11 +14,14 @@ const LOOK = 14;
 
 export interface Wanted { b: BannerDef; c: CounterDef; key: string }
 
+/** Whether somebody can save for exactly this prize. Without a lost chance there is nothing to say under `featured`. */
+export const aimable = (c: CounterDef) => Boolean(c.featured || c.onlyFeatured);
+
 /** Every banner paid for with the same savings as the first one. */
 export function wantable(pack: GamePack): Wanted[] {
   const first = pack.banners[0];
   if (!first) return [];
-  return pack.banners.filter((b) => JSON.stringify(b.pays) === JSON.stringify(first.pays)).flatMap((b) => b.counters.filter(hasFeatured).map((c) => ({ b, c, key: `${b.id}/${c.id}` })));
+  return pack.banners.filter((b) => JSON.stringify(b.pays) === JSON.stringify(first.pays)).flatMap((b) => b.counters.filter(aimable).map((c) => ({ b, c, key: `${b.id}/${c.id}` })));
 }
 
 /** Nothing chosen yet means one of the first. */
@@ -184,6 +187,16 @@ export function wayTo(pack: GamePack, account: Pick<Account, "server">, d: Accou
     name: d.aim.name, ...(running && { runs: true as const }), ...(until && { until }), wallet, odds, need, most, saved, kept, all: sum, sources,
     chance: (n) => curve[Math.max(0, Math.min(n, most))] ?? 0, ...(when !== undefined && { when }),
   };
+}
+
+/** Pulls there will be by a day, if everything that comes back is kept up. The same sum as on the way to somebody. */
+export function savedBy(pack: GamePack, offset: number, d: AccountData, now: number, wallet: Record<string, number>, until: number): number {
+  const first = pack.banners[0];
+  if (!first) return 0;
+  // What is expected once has to be there by the day that was picked, not before.
+  const picked = d.plan.until ? endOf(d.plan.until, pack, offset) : undefined;
+  const come = until > now ? sourcesOf(pack, offset, d, now, until).filter((s) => !s.off && s.kind !== "once" && (s.id !== "extra" || (picked !== undefined && until >= picked))) : [];
+  return affordable(first, come.reduce((w, s) => add(w, s.gives), { ...wallet }));
 }
 
 /** How many pulls something is worth on its own, to a tenth. */
