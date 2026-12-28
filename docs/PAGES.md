@@ -44,10 +44,15 @@ The rail on the left holds the opening page, one icon per game, and Settings. In
 | --- | --- | --- | --- |
 | Start page | A poster for each game side by side, and below them the next day: an orbit from now to the same hour tomorrow, with a line from each hour to what happens then | Today in all games, before a break, gone within a week | always |
 | Rundown | One game after its poster was pressed: its character, its clock, the few things worth knowing, and Open | | a poster was pressed |
+| I have 20 minutes | The clock with the time you have, and the way through it. Then one step at a time | | a button on the start page |
+| Calendar | Six weeks of every game below each other | | always, beside the start page |
+| Savings | One line per game. One opens with its months | Every month | always |
+| Journal | Two weeks at a glance, then one session at a time | | always |
+| Sky | The night sky, edge to edge | | always |
 | Today | The character and the clock | Today, this week, challenges, resets, what to farm, events, gift codes, other accounts | always |
 | Characters | A gallery of upright pictures. One opens as a full page with weapon, gear, talents and goal as its parts | | the game file has `collection` |
 | Team | The team builder | | it has something to show |
-| Wishes (the game's own word) | The pull clock and the counter | Running now, Saving, History, On this banner, Coming up | the game has a pull counter |
+| Wishes (the game's own word) | The pull clock and the counter | Running now, Saving, History, On this banner, Rehearse, Coming up | the game has a pull counter |
 | Planner | Goals as large cards with the character | Certain days, what is still needed, your own list | the game file has `collection` |
 | World | Tall gates, one per page behind it, each with its one number | Map and Areas, Guide, Factory, City, Trials, Gear, Echoes | the game has more than one of them |
 | Bag (the game's own word) | Folders: weapons by kind, gear by set, materials by what they are for. A folder opens as a tray with the picked thing beside it | | the game file has `collection` |
@@ -106,6 +111,11 @@ Echoes, Gear, Factory, Trials and City are switched on by `pages` in the game fi
 - **Alt+5** opens both beside the running game (`design/screens/Desk.tsx`). The mouse stays with the game except on that panel. The overlay never takes the keyboard, so everything there is a tap, and typing happens in the app window.
 - A game switches them on with `works.prints` and `guide` in its game file. All six have a guide, each note with its certainty and source. Only Endfield has blueprints.
 
+## Search and cards
+
+- **Search** (Ctrl+K, or the glass in the rail) finds pages, characters, gear, materials, codes, events, places, guide notes and settings in every game. A new page gets found by itself; something new inside a page is added in `design/screens/whole/index-of.ts`.
+- **Make a card** stands in a character's Overview. The picture is drawn on this PC and sent nowhere. The UID is never on it, the account's name only if switched on, and the owner's line and "Unofficial" always.
+
 ## Where it is
 
-`design/screens/Frame.tsx` draws the menu and `GamePage.tsx` decides which pages a game has. The pages are `Today`, `Roster`, `Pulls`, `Planner`, `Explore`, `Bag`, `Team`, `Album` (Echoes), `Workshop` (Gear), `Works` (Factory), `Guide`, `Records` (Trials) and `Town` (City) in the same folder. `app/ui/content.ts` fills them. `app/window` has Connections and Settings.
+`design/screens/Frame.tsx` draws the menu and `GamePage.tsx` decides which pages a game has. The pages are `Today`, `Roster`, `Pulls`, `Planner`, `Explore`, `Bag`, `Team`, `Album` (Echoes), `Workshop` (Gear), `Works` (Factory), `Guide`, `Records` (Trials) and `Town` (City) in the same folder. `app/ui/content.ts` fills them. The pages of all games together are in `design/screens/whole`, and `app/ui/whole.ts` fills them. `app/window` has Connections and Settings.

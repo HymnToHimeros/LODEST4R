@@ -48,4 +48,6 @@ Kuro publishes no way to read them. This does what the game's own launcher does:
 - Not counted in goals: experience items, the Shell Credits for levels and the small bonuses beside the skills.
 - Where a material comes from is told from the game's own item numbers.
 
+`time` says how many minutes things usually take, for "I have 20 minutes". These are our own guesses, a rule of thumb, until the app has seen how long the person takes. No monthly record of the game's own was found, so the savings log is worked out or typed in.
+
 Kuro's rules for fan works leave out software, so this app has no permission from them. Wuthering Waves belongs to Kuro Games. This is free, non-commercial and unofficial.

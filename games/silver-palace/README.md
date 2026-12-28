@@ -34,4 +34,6 @@ No way was found to get live stamina, a daily sign-in or the characters somebody
 - No pictures and no database. The best one ([everness](https://sp.everness.info)) asks people to ask first, and nobody has.
 - Elementa asks that fan works carry the label "Unofficial Works". It stands at the foot of every page of this game.
 
+`time` says how many minutes things usually take, for "I have 20 minutes". These are our own guesses, a rule of thumb, until the app has seen how long the person takes. No monthly record of the game's own was found, so the savings log is worked out or typed in.
+
 Silver Palace belongs to Elementa. This is free, non-commercial and unofficial.

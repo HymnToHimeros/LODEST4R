@@ -103,6 +103,12 @@ Leaks are tagged "leaked, unconfirmed" with their source and date. When somethin
 - A better guess of when somebody played, exact for Endfield
 - Before a break, Gone within a week, and one step to start a game off
 
+**Step 7: new ideas for 1.0**
+- "I have 20 minutes": the best way through all your games in the time you have
+- A savings log: pulls earned, spent and left each month, and how your savings develop
+- A journal of what each session brought, one calendar for all games, and your pulls as a night sky you can keep as wallpaper
+- Pretend pulls from your real count, a picture card of any character, and a search over everything
+
 Connecting other apps opens once Genshin's everyday things work, so there is something to share.
 
 ## Where the game data comes from (proposed)

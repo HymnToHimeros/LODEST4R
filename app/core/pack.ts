@@ -64,7 +64,7 @@ export function checkPack(raw: unknown): { pack: GamePack } | { problems: string
       (c.ignores === undefined || (Array.isArray(c.ignores) && c.ignores.every(isText))) &&
       (c.rarity === undefined || isNum(c.rarity)) && (c.fresh === undefined || isBag(b.run)) &&
       sure(c.certainty)) &&
-    (b.run === undefined || (isBag(b.run) && !(b.counters as Bag[]).some((c) => c.id === "run") && Array.isArray(b.run.marks) && b.run.marks.length > 0 &&
+    (b.apart === undefined || b.apart === true) && (b.run === undefined || (isBag(b.run) && !(b.counters as Bag[]).some((c) => c.id === "run") && Array.isArray(b.run.marks) && b.run.marks.length > 0 &&
       b.run.marks.every((m) => isBag(m) && isId(m.id) && isText(m.name) && isText(m.note) && isNum(m.at) && m.at > 0 && (m.every === undefined || (isNum(m.every) && m.every > 0))))));
   list("connections", "connection", (c) =>
     ["low", "medium", "high"].includes(c.risk as string) &&
@@ -109,6 +109,10 @@ export function checkPack(raw: unknown): { pack: GamePack } | { problems: string
       isBag(p.standing) && isText(p.standing.name) && Array.isArray(p.standing.levels) && p.standing.levels[0] === 0 && p.standing.levels.every(isNum),
   };
   if (pages !== undefined && !(isBag(pages) && Object.entries(pages).every(([k, p]) => isBag(p) && checks[k]?.(p)))) bad.push("Something about the game's own pages is incomplete.");
+
+  const t = raw.time;
+  const minutes = (l: unknown, of: Bag[]) => isBag(l) && Object.entries(l).every(([k, n]) => isNum(n) && n >= 0 && of.some((x) => x.id === k));
+  if (t !== undefined && !(isBag(t) && isNum(t.start) && t.start >= 0 && minutes(t.runs, stamina) && minutes(t.items, checklist) && (t.outside === undefined || (Array.isArray(t.outside) && t.outside.every((id) => checklist.some((c) => c.id === id)))))) bad.push("Something about how long things take is incomplete.");
 
   const inc = raw.income;
   if (inc !== undefined && !(Array.isArray(inc) && inc.every((i) => isBag(i) && isId(i.id) && isText(i.name) && isNum(i.perDay) && i.perDay > 0))) bad.push("Something in the income list is incomplete.");

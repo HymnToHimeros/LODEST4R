@@ -8,6 +8,7 @@ import { chromium } from "playwright-core";
 import { checkMap } from "./map.mjs";
 import { checkMaps } from "./maps.mjs";
 import { checkPrints } from "./prints.mjs";
+import { checkWhole } from "./whole.mjs";
 
 const exe = resolve(process.argv[2]);
 const out = resolve("windows-pictures");
@@ -214,6 +215,7 @@ try {
 
   await checkPrints({ main, over: pages().find((p) => p.url().includes("overlay")), home, out, desk, args, shot, check, wait, windows });
   await checkMaps({ main, shot, check, wait });
+  await checkWhole({ main, check, shot, wait });
 } catch (e) {
   log(e);
   problems.push("the check itself broke");

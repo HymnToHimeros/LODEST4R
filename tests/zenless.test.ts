@@ -64,6 +64,7 @@ async function setup(answers: Record<string, unknown> = {}) {
       equip: [2, 1].map((n) => ({ equipment_type: n, name: `Fine Set [${n}]`, level: 12, rarity: "S", equip_suit: { name: "Fine Set" }, main_properties: [{ property_name: "HP", property_id: 11103, base: "1,870" }], properties: [{ property_name: "?", property_id: 20103, base: "4.8%", add: 1 }] })),
     }] },
     gacha_record: history(q),
+    month_info: { data_month: q.get("month"), optional_month: [], month_data: { list: [{ data_type: "PolychromesData", count: 3200 }] } },
     "nap_gacha_record/api/zzz/index": {
       cur_tickets: [{ ticket_type: "GACHA_TICKET_TYPE_RECHARGE_MONOCHROME", ticket_cnt: "9" }, { ticket_type: "GACHA_TICKET_TYPE_POLYCHROME", ticket_cnt: "1600" }, { ticket_type: "GACHA_TICKET_TYPE_ENCRYPTED_MASTER_TAPE", ticket_cnt: 3 }],
       type_stats: [{ gacha_type: "GACHA_TYPE_CHARACTER_UP", next_s_cur_times: 15, has_data_vers: ["3.4", "3.3"] }, { gacha_type: "GACHA_TYPE_WEAPON_UP", next_s_cur_times: 40, has_data_vers: ["3.2"] }, { gacha_type: "GACHA_TYPE_BANGBOO", next_s_cur_times: "7" }],

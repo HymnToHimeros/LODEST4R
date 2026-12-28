@@ -61,13 +61,14 @@ async function setup(answers: Record<string, unknown | unknown[]> = {}, looks: (
     forgetBrowser: async (key) => void log.push(`erase ${key}`),
     ask: async (_key, a) => {
       asked.push(a);
-      const name = ["changeDataSwitch", "getUserGameRolesByCookie", "dailyNote", "/info", "/sign", "genAuthKey", "getGachaLog", "/index", "act_calendar", "character/list", "character/detail", "sync/avatar/list", "avatar/auth", "batch_compute"].find((n) => a.url.includes(n))!;
+      const name = ["changeDataSwitch", "getUserGameRolesByCookie", "dailyNote", "/info", "/sign", "genAuthKey", "getGachaLog", "/index", "act_calendar", "character/list", "character/detail", "sync/avatar/list", "avatar/auth", "batch_compute", "month_info"].find((n) => a.url.includes(n))!;
       const fine: Record<string, unknown> = {
         getUserGameRolesByCookie: { retcode: 0, data: { list: [{ game_uid: "1", region: "prod_official_eur", game_biz: "hkrpg_global" }, { game_uid: "800000001", region: "os_asia", game_biz: "hk4e_global" }, { game_uid: "700000001", region: "os_euro", game_biz: "hk4e_global" }] } },
         changeDataSwitch: { retcode: 0 },
         dailyNote: { retcode: 0, data: notes },
         "/info": { retcode: 0, data: { is_sign: false } },
         "/sign": { retcode: 0, data: {} },
+        month_info: { retcode: 0, data: { data_month: 12, optional_month: [], month_data: { current_primogems: 1600, group_by: [] } } },
         genAuthKey: { retcode: 0, data: { authkey: "made%2Bup" } },
         getGachaLog: wishes(a.url),
         "/index": { retcode: 0, data: { world_explorations: [

@@ -10,7 +10,7 @@ import { checkInFor, get, historyFor, loginFor, maybe, mine, readMarks, NOTES_OF
 const base = loginFor("https://act.hoyolab.com/app/community-game-records-sea/rpg/index.html#/hsr/set", ["sg-public-api.hoyolab.com"]);
 // The names of the relic sets come from a public list, which is never sent the login.
 const login = { ...base, open: [LIST_HOST] };
-const site: Site = {
+export const site: Site = {
   name: "Star Rail", biz: "hkrpg_global", login,
   regions: { europe: "prod_official_eur", america: "prod_official_usa", asia: "prod_official_asia", "tw-hk-mo": "prod_official_cht" },
 };

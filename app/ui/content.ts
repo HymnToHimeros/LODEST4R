@@ -6,6 +6,7 @@ import type { Store } from "../core/host";
 import { byMonth, chanceCurve, luckOf, pullsFor, type Wish } from "../core/luck";
 import type { Pictures } from "../core/pictures";
 import { lastPlay } from "../core/plays";
+import { pullOnce } from "../core/rehearse";
 import { emptyData, plainName, visibleLeaks } from "../core/state";
 import { choicesOf, needsOf, ownPages, printOfLine } from "./own";
 import { comingUp } from "../core/versions";
@@ -481,7 +482,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
   }, state.art[pack.id]);
 }
 
-export function actionsFor(store: Store, pack: GamePack, accountId: string): Actions {
+export function actionsFor(store: Store, pack: GamePack, accountId: string, pics?: Pictures): Actions {
   const counter = (key: string) => pack.banners.flatMap((b) => b.counters.map((c) => ({ key: `${b.id}/${c.id}`, c }))).find((x) => x.key === key)?.c;
   const bannerOf = (key: string) => key.split("/")[0]!;
   const data = () => store.state.data[accountId] ?? emptyData();
@@ -489,6 +490,21 @@ export function actionsFor(store: Store, pack: GamePack, accountId: string): Act
   const drop = (list: string, id: string) => ({ do: "drop" as const, accountId, list, id });
   const placed = (id: string) => Object.keys(data().own).filter((k) => k.startsWith(`print/${id}/`)).map((k) => own(k, 0));
   return {
+    rehearse: (key) => {
+      const c = counter(key), b = pack.banners.find((x) => x.id === bannerOf(key)), d = data();
+      if (!c || !b) return undefined;
+      const stand = { since: d.counters[key] ?? 0, sure: d.guaranteed[key] ?? false, run: d.counters[runKey(b)] ?? 0, had: d.guaranteed[runKey(b)] ?? false };
+      const saved = affordable(b, d.wallet);
+      const lost = c.featured?.standard ?? [];
+      return {
+        stand, saved, chance: c.featured?.within ? chanceByRun(c, stand.since, stand.had ? -Infinity : stand.run, saved) : chanceFeatured(c, stand.since, stand.sure, saved),
+        // Which banner somebody is on isn't always said, so only the first one offers whoever is on.
+        wanted: b === pack.banners[0] ? [...new Set((d.about.running ?? []).filter((r) => r.ends > Date.now()).flatMap((r) => r.prizes.slice(0, 1)))].filter((n) => pics?.person(n)?.face || !pics?.gear(n)).slice(0, 4) : [],
+        pull: (s) => pullOnce(c, s, Math.random),
+        other: () => lost[Math.floor(Math.random() * lost.length)] ?? "",
+        face: (name) => pics?.person(name)?.face ?? pics?.gear(name),
+      };
+    },
     own: (page, itemId, value) => {
       const d = data();
       if (page === "album" && itemId.startsWith("*")) {

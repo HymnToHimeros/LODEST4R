@@ -190,6 +190,7 @@ export class Connector {
       ...Object.entries(got.counts ?? {}).map(([key, found]) => ({ do: "importCount" as const, accountId: account.id, key, found })),
       ...Object.entries(got.wallet ?? {}).map(([currency, amount]) => ({ do: "importWallet" as const, accountId: account.id, currency, amount })),
       ...(got.found?.length ? [{ do: "map" as const, accountId: account.id, change: { map: "saw" as const, ids: got.found } }] : []),
+      ...(got.earned && Object.keys(got.earned).length ? [{ do: "importEarned" as const, accountId: account.id, months: got.earned }] : []),
       ...(got.about ? [{ do: "importAbout" as const, accountId: account.id, about: got.about, some: got.some, watch }] : []),
       ...(got.played ? [{ do: "importPlayed" as const, accountId: account.id, ...got.played, watch }] : []),
       ...(got.back ?? []).map((r) => ({ do: "importBack" as const, accountId: account.id, ...r, watch })),
@@ -284,6 +285,16 @@ export class Connector {
       throw e;
     } finally {
       this.busy.delete(key);
+    }
+  }
+
+  /** Somebody just played, so everything about this account is asked again with the next tick. What waits for the person goes on waiting. */
+  soon(pack: GamePack, account: Account, now = Date.now()) {
+    for (const def of pack.connections) {
+      const key = `${account.id}/${def.id}`;
+      const at = this.next.get(key);
+      // Websites need a few minutes until they know.
+      if (at !== undefined && at < Infinity) this.next.set(key, Math.min(at, now + 5 * 60_000));
     }
   }
 

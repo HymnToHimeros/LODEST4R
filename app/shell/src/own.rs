@@ -42,9 +42,73 @@ pub fn forget(dir: &Path, name: &str) -> Result<(), String> {
     }
 }
 
+/// A finished picture in the person's own Pictures folder. It never writes over one that is there.
+pub fn hand_out(folder: &Path, wanted: &str, png: &[u8]) -> Result<String, String> {
+    check(png)?;
+    let plain: String = wanted.chars().map(|c| if c.is_control() || r#"\/:*?"<>|"#.contains(c) { ' ' } else { c }).take(80).collect();
+    let plain = match plain.trim_matches(|c: char| c == '.' || c == ' ') {
+        "" => "Picture",
+        x => x,
+    };
+    fs::create_dir_all(folder).map_err(|e| format!("The folder for pictures couldn't be made. {e}"))?;
+    for n in 1..1000 {
+        let name = if n == 1 { format!("{plain}.png") } else { format!("{plain} {n}.png") };
+        match fs::OpenOptions::new().write(true).create_new(true).open(folder.join(&name)) {
+            Ok(mut f) => return std::io::Write::write_all(&mut f, png).map(|()| name).map_err(|e| format!("The picture couldn't be saved. {e}")),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
+            Err(e) => return Err(format!("The picture couldn't be saved. {e}")),
+        }
+    }
+    Err("There are too many pictures of that name already.".into())
+}
+
+fn check(png: &[u8]) -> Result<(), String> {
+    if png.len() > LARGEST || image::guess_format(png).ok() != Some(ImageFormat::Png) {
+        return Err("That isn't a picture this program can save.".into());
+    }
+    Ok(())
+}
+
+/// Puts a picture on the desktop. A copy stays with LODEST4R, because Windows goes on reading it.
+pub fn wallpaper(dir: &Path, png: &[u8]) -> Result<(), String> {
+    check(png)?;
+    let file = dir.join("wallpaper.png");
+    fs::create_dir_all(dir).and_then(|()| fs::write(&file, png)).map_err(|e| format!("The picture couldn't be saved. {e}"))?;
+    on_desktop(&file)
+}
+
+#[cfg(windows)]
+fn on_desktop(file: &Path) -> Result<(), String> {
+    use windows::{
+        core::HSTRING,
+        Win32::UI::WindowsAndMessaging::{SystemParametersInfoW, SPIF_SENDCHANGE, SPIF_UPDATEINIFILE, SPI_SETDESKWALLPAPER},
+    };
+    let path = HSTRING::from(file.as_os_str());
+    unsafe { SystemParametersInfoW(SPI_SETDESKWALLPAPER, 0, Some(path.as_ptr() as *mut _), SPIF_UPDATEINIFILE | SPIF_SENDCHANGE) }.map_err(|e| format!("Windows didn't take the picture. {}", e.message()))
+}
+
+#[cfg(not(windows))]
+fn on_desktop(_: &Path) -> Result<(), String> {
+    Err("This only works on Windows.".into())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hands_out_without_writing_over() {
+        let d = std::env::temp_dir().join(format!("lodest4r-out-{}", std::process::id()));
+        let mut png = std::io::Cursor::new(Vec::new());
+        image::DynamicImage::new_rgba8(4, 4).write_to(&mut png, ImageFormat::Png).unwrap();
+        assert_eq!(hand_out(&d, "My sky", png.get_ref()).unwrap(), "My sky.png");
+        assert_eq!(hand_out(&d, "My sky", png.get_ref()).unwrap(), "My sky 2.png");
+        // Nothing in a name leads out of the folder.
+        assert_eq!(hand_out(&d, r"..\..\a/b: c", png.get_ref()).unwrap(), "a b  c.png");
+        assert_eq!(hand_out(&d, " .. ", png.get_ref()).unwrap(), "Picture.png");
+        assert!(hand_out(&d, "x", b"no picture").is_err() && wallpaper(&d, b"no picture").is_err());
+        fs::remove_dir_all(d).unwrap();
+    }
 
     #[test]
     fn keeps_shows_and_forgets() {

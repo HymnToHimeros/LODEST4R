@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "wuthering-waves",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "name": "Wuthering Waves",
   "shortName": "Wuthering",
   "badge": "WW",
@@ -271,7 +271,7 @@
       ]
     },
     {
-      "id": "standard",
+      "id": "standard", "apart": true,
       "name": "Standard Resonator",
       "pays": [
         {
@@ -308,7 +308,7 @@
       ]
     },
     {
-      "id": "standard-weapon",
+      "id": "standard-weapon", "apart": true,
       "name": "Standard Weapon",
       "pays": [
         {
@@ -791,5 +791,6 @@
   ],
   "codes": {
     "how": "Only in the game, from Union Level 2: Settings, Other Settings, Redemption Code. What it gives comes by mail."
-  }
+  },
+  "time": {"start": 2, "runs": {"waveplates": 2}, "items": {"activity": 8, "bosses": 3, "echo-drops": 1.5, "gateways": 15, "tower": 25, "wastes": 20}}
 }

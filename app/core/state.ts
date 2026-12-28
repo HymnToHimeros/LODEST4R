@@ -1,10 +1,14 @@
 import { comesBack, countOf, mergePulls, runKey, runOf, staminaNow, staminaOf, withCaps } from "./calc";
 import { changeMap, withFreshCounts, withoutAuto, type MapChange } from "./map";
+import { dayOf } from "./savings";
+import { gainsOf, lookNow, play, settled } from "./journal";
+import { plainName } from "./names";
 import { checkPack, isNewer } from "./pack";
 import { addKnown, addPlay, movesIn, type Watch } from "./plays";
+import { learn, startsGame } from "./route";
 import { STYLE_IDS } from "./types";
 import type {
-  About, Account, ArtChoice, AccountData, AppState, BagPiece, CardId, GamePack, Goal, Kept, Leak, LinkGrant, Need, Owned, PullRecord, Settings, StaminaEntry,
+  About, Account, ArtChoice, AccountData, AppState, BagPiece, CardId, Earned, GamePack, Goal, Kept, Leak, LinkGrant, Need, Owned, PullRecord, Route, Session, Settings, StaminaEntry,
 } from "./types";
 
 export const emptyData = (): AccountData => ({ stamina: {}, caps: {}, capsRead: {}, own: {}, lists: {}, typedPieces: [], checks: {}, counts: {}, counters: {}, guaranteed: {}, wallet: {}, walletRead: {}, walletPending: {}, pending: {}, pulls: {}, about: {}, aboutAt: {}, counted: {}, countPending: {}, goals: [], wants: {}, plan: { until: "", from: [], extra: 0 } });
@@ -96,6 +100,20 @@ export type Action =
   | { do: "connect"; accountId: string; connectionId: string; warningAccepted: boolean }
   | { do: "disconnect"; accountId: string; connectionId: string }
   | { do: "map"; accountId: string; change: MapChange }
+  | { do: "importEarned"; accountId: string; months: Record<string, Earned[]> }
+  /** Pulls that came in or went out in a month, typed by hand. Null takes it back. */
+  | { do: "typeLog"; accountId: string; month: string; what: "earned" | "spent"; pulls: number | null }
+  /** Sets out on a way through the games, or puts it away. */
+  | { do: "route"; route: Route | null }
+  /** The step one is on is done, or left out. */
+  | { do: "step"; how: "yes" | "left" }
+  /** The game was in front for so many minutes between two moments. */
+  | { do: "played"; packId: string; from: number; to: number; minutes: number }
+  /** Closes the times played long enough ago for everything about them to have arrived. */
+  | { do: "settleJournal" }
+  | { do: "writeJournal"; session: Pick<Session, "packId" | "accountId" | "from" | "minutes"> & { note?: string } }
+  | { do: "noteJournal"; id: string; note: string }
+  | { do: "dropJournal"; id: string }
   | { do: "setLeaks"; leaks: Leak[] }
   | { do: "settings"; change: Partial<Settings> }
   | { do: "card"; card: CardId; change: Partial<Settings["cards"][CardId]> }
@@ -123,6 +141,8 @@ export function act(old: AppState, a: Action, now: number): AppState {
   };
   const dropAccount = (id: string) => {
     s.accounts = s.accounts.filter((x) => x.id !== id);
+    s.journal = s.journal?.filter((x) => x.accountId !== id);
+    if (s.route?.steps.some((x) => x.accountId === id)) delete s.route;
     delete s.data[id];
     for (const k of Object.keys(s.connections)) if (k.startsWith(`${id}/`)) delete s.connections[k];
     for (const [p, active] of Object.entries(s.active)) {
@@ -541,6 +561,85 @@ export function act(old: AppState, a: Action, now: number): AppState {
       d.map = changeMap(d.map, a.change);
       break;
     }
+    case "importEarned": {
+      const d = data(a.accountId);
+      for (const [month, read] of Object.entries(a.months)) d.log = { ...d.log, [month]: { ...d.log?.[month], read } };
+      break;
+    }
+    case "typeLog": {
+      const d = data(a.accountId);
+      const { [a.what]: _, ...rest } = d.log?.[a.month] ?? {};
+      d.log = { ...d.log, [a.month]: a.pulls === null ? rest : { ...rest, [a.what]: Math.max(0, Math.round(a.pulls)) } };
+      break;
+    }
+    case "route":
+      if (a.route) s.route = a.route;
+      else delete s.route;
+      break;
+    case "step": {
+      const r = s.route;
+      const step = r?.steps[r.at];
+      if (!r || !step || r.ended) return old;
+      const took = (now - r.since) / 60_000 - (startsGame(r, r.at) ? s.packs[step.packId]?.pack.time?.start ?? 0 : 0);
+      step.done = a.how;
+      if (a.how === "yes") {
+        step.took = Math.max(0, took);
+        s.pace = learn(s.pace, step, took);
+      }
+      r.at++;
+      r.since = now;
+      if (r.at >= r.steps.length) r.ended = now;
+      if (a.how === "left") break;
+      const d = data(step.accountId);
+      // A number a connection reads is left to the connection, or it would count as typed in.
+      if (step.what === "stamina" && step.spends) {
+        const id = step.id.slice("stamina-".length);
+        if (d.stamina[id]?.source !== "typed") break;
+        const live = staminaOf(staminasOf(step.accountId), d.stamina, id, now);
+        const amount = Math.min(step.spends * step.count, live?.value ?? 0);
+        return { ...act(s, { do: "spendStamina", accountId: step.accountId, staminaId: id, amount }, now), rev: old.rev + 1 };
+      }
+      if (step.what === "item") {
+        const pack = packOf(step.accountId);
+        const item = pack?.checklist.find((c) => c.id === step.id);
+        if (!pack || !item) break;
+        const server = pack.servers.find((x) => x.id === s.accounts.find((y) => y.id === step.accountId)!.server) ?? pack.servers[0]!;
+        const at = d.checks[item.id];
+        const had = at !== undefined && comesBack(item, pack.resets, server.utcOffset, at) > now ? d.counts[item.id] ?? item.times ?? 1 : 0;
+        return { ...act(s, { do: "check", accountId: step.accountId, itemId: item.id, count: Math.min(item.times ?? 1, had + step.count) }, now), rev: old.rev + 1 };
+      }
+      if (step.what === "codes") for (const code of [...(d.about.codes ?? []).map((c) => c.code), ...(d.lists.codes ?? []).map((c) => c.name)]) d.own[`codes/${code}`] = 1;
+      break;
+    }
+    case "played": {
+      const account = activeAccount(s, a.packId);
+      const pack = s.packs[a.packId]?.pack;
+      if (!account || !pack || !(a.minutes > 0)) return old;
+      s.journal = play(s.journal, { packId: a.packId, accountId: account.id, from: a.from, to: a.to, minutes: a.minutes }, lookNow(data(account.id)), (x) => gainsOf(x, pack, data(x.accountId)));
+      break;
+    }
+    case "settleJournal": {
+      const next = settled(s.journal, now, (x) => { const pack = packOf(x.accountId); return pack ? gainsOf(x, pack, data(x.accountId)) : []; });
+      if (!next) return old;
+      s.journal = next;
+      break;
+    }
+    case "writeJournal": {
+      const { packId, accountId, from, minutes, note } = a.session;
+      if (!(minutes > 0) || !(from > 0)) return old;
+      s.journal = [...(s.journal ?? []), { id: `typed-${now}`, packId, accountId, from, to: from + minutes * 60_000, minutes, typed: true as const, ...(note && { note }) }].sort((x, y) => x.from - y.from);
+      break;
+    }
+    case "noteJournal": {
+      const x = s.journal?.find((y) => y.id === a.id);
+      if (!x) return old;
+      if (a.note.trim()) x.note = a.note.trim();
+      else delete x.note;
+      break;
+    }
+    case "dropJournal":
+      s.journal = (s.journal ?? []).filter((x) => x.id !== a.id);
+      break;
     case "setLeaks":
       s.leaks = a.leaks;
       break;
@@ -557,12 +656,16 @@ export function act(old: AppState, a: Action, now: number): AppState {
       s.grants = s.grants.filter((g) => g.id !== a.grantId);
       break;
   }
+  // The savings of each day, so the months can be compared later.
+  if ("accountId" in a && s.data[a.accountId]) {
+    const d = s.data[a.accountId]!;
+    if (JSON.stringify(d.wallet) !== JSON.stringify(old.data[a.accountId]?.wallet ?? {})) d.purse = { ...d.purse, [dayOf(now)]: { ...d.wallet } };
+  }
   s.rev = old.rev + 1;
   return s;
 }
 
-/** Places spell names differently: with spaces, without, or with a dash. */
-export const plainName = (n: string) => n.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+export { plainName };
 
 /** New facts about characters, on top of what an earlier place knew and this one leaves out. */
 function joinOwned(old: Owned[] = [], fresh: Owned[], some = false): Owned[] {

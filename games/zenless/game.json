@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "zenless",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "name": "Zenless Zone Zero",
   "shortName": "Zenless",
   "badge": "ZZ",
@@ -361,7 +361,7 @@
       ]
     },
     {
-      "id": "stable",
+      "id": "stable", "apart": true,
       "name": "Stable",
       "pays": [
         {
@@ -386,7 +386,7 @@
       ]
     },
     {
-      "id": "bangboo",
+      "id": "bangboo", "apart": true,
       "name": "Bangboo",
       "pays": [
         {
@@ -519,6 +519,20 @@
       "couldGoWrong": "This isn't an official way in, so it can break or ask you to prove you're human. HoYoverse could object to it. Anyone who stole the cookie could use your HoYoLAB account. HoYoLAB is asked about each Agent one by one, so this one asks more often than the others.",
       "gives": "Your Bangboo, your Agents with their W-Engines, skills and Drive Discs, how far each area is explored, running events and channels, and how far you are in Shiyu Defense, Deadly Assault and the Lost Void. Updated every three hours while LODEST4R runs.",
       "instead": "Add your Agents on the Agents page and your areas on the Explore page by hand. Tick off Shiyu Defense and Deadly Assault yourself."
+    },
+    {
+      "id": "zenless-diary",
+      "name": "Monthly savings record",
+      "short": "Polychromes and Master Tapes earned each month and what they came from. Fills in the last months too.",
+      "risk": "medium",
+      "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password. The other HoYoLAB connections use the same sign-in.",
+      "sentTo": "Only HoYoLAB and HoYoverse's own servers (hoyolab.com and mihoyo.com).",
+      "couldGoWrong": "This isn't an official way in, so it can break or ask you to prove you're human. HoYoverse could object to it. Anyone who stole the cookie could use your HoYoLAB account.",
+      "gives": "How much came in each month and from where, for the months HoYoLAB still remembers. LODEST4R keeps them after that. It counts both kinds of tapes together.",
+      "instead": "Type in what you earned each month on the Savings page.",
+      "pages": [
+        "savings"
+      ]
     },
     {
       "id": "zenless-searches",
@@ -724,5 +738,6 @@
   "codes": {
     "how": "In the game: the menu, More, Redemption Code.",
     "page": "https://zenless.hoyoverse.com/redemption?code={code}"
-  }
+  },
+  "time": {"start": 2, "runs": {"battery": 1.5}, "items": {"engagement": 6, "scratch-card": 0.5, "video-store": 1, "coffee": 0.5, "check-in": 0.5, "notorious-hunt": 3, "bounty": 10, "ridu-weekly": 0, "city-fund": 0, "shiyu": 20, "deadly-assault": 15, "tapes": 1}, "outside": ["check-in"]}
 }

@@ -2,7 +2,14 @@ import { useEffect, useMemo, useState } from "preact/hooks";
 import { Frame, type Spot } from "../../design/screens/Frame";
 import { GamePage } from "../../design/screens/GamePage";
 import { Home } from "../../design/screens/Home";
+import { Calendar } from "../../design/screens/whole/Calendar";
+import { Find } from "../../design/screens/whole/Find";
+import { Journal } from "../../design/screens/whole/Journal";
+import { Route } from "../../design/screens/whole/Route";
+import { Savings } from "../../design/screens/whole/Savings";
+import { Sky } from "../../design/screens/whole/Sky";
 import { PictureLoader } from "../../design/screens/Picture";
+import { move } from "../../design/screens/move";
 import { keep } from "../../design/screens/parts";
 import { ToolsHere } from "../../design/screens/Prints";
 import { toSay } from "../core/reminders";
@@ -15,16 +22,32 @@ import { Connector } from "../ui/connections";
 import { dress, openGames } from "../ui/games";
 import { useNow, useStore } from "../ui/hooks";
 import { loadOwn, loadPicture, usePictures } from "../ui/pictures";
+import { Playing } from "../ui/playing";
 import { toolsFor } from "../ui/tools";
+import { wholeOf } from "../ui/whole";
 import { Accounts } from "./Accounts";
 import { Connections, Offer } from "./Connections";
 import { SettingsPage } from "./Settings";
 import { Start } from "./Start";
 
+/** The pages of all games together. */
+const WHOLE = [{ id: "home", name: "Now" }, { id: "calendar", name: "Calendar" }, { id: "savings", name: "Savings" }, { id: "journal", name: "Journal" }, { id: "sky", name: "Sky" }];
+/** What of the app itself the search finds. */
+const FINDS = [...WHOLE.map((w) => ({ ...w, ...(w.id === "home" && { name: "All games", what: "Opening page", icon: "sky" }) })), { id: "route", name: "I have 20 minutes", what: "What to do in the time you have" }, { id: "settings", name: "Settings", what: "LODEST4R" },
+  ...[["look", "Look and colours"], ["over", "Over the game: overlay and shortcuts"], ["remind", "Reminders"], ["games", "Add or remove games"], ["apps", "Other apps"], ["backup", "Backup"]].map(([id, name]) => ({ id: "settings", name: name!, what: "Settings", opens: [["settings", id!]] as [string, string][] }))];
+
 export function App({ store, host }: { store: Store; host: Host }) {
   const state = useStore(store);
   const now = useNow(true);
   const [spot, setSpot] = useState<Spot | null>(null);
+  const [finding, find] = useState(false);
+  // Going to somewhere on the page that is open already has to open it anew.
+  const [jump, again] = useState(0);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if (!document.querySelector("dialog[open]")) find(true); } };
+    addEventListener("keydown", key);
+    return () => removeEventListener("keydown", key);
+  }, []);
   const go = (to: Spot) => { if (store.notice) store.say(""); setSpot(to); };
 
   useEffect(() => {
@@ -42,6 +65,14 @@ export function App({ store, host }: { store: Store; host: Host }) {
     const t = setInterval(() => void connector.tick(), 60_000);
     return () => clearInterval(t);
   }, [connector]);
+
+  // Which game is in front is asked a few times a minute, and only the name of the window is looked at.
+  useEffect(() => {
+    const playing = new Playing(store, host, connector);
+    void playing.tick();
+    const t = setInterval(() => void playing.tick(), 20_000);
+    return () => clearInterval(t);
+  }, [store, host, connector]);
 
   // Looked at once a minute, also while the window is closed to the tray.
   useEffect(() => {
@@ -85,25 +116,32 @@ export function App({ store, host }: { store: Store; host: Host }) {
   const today = new Date(now);
   const source = game && mapFor(game.pack.id);
   const tools = useMemo(() => toolsFor(host, store, game?.pack.id), [host, store, game?.pack.id]);
+  const whole = wholeOf(store, host, state, games, now, pictures);
   const parts = game && { store, state, connector, host, pack: game.pack, account: game.account };
   return (
     <PictureLoader.Provider value={state.settings.pictures ? loadPicture : loadOwn}><ToolsHere.Provider value={tools}>
-      <Frame games={games} at={at} go={go} look={look.class} style={look["data-style"]} settings
+      <Frame games={games} at={at} go={go} whole={games.length ? WHOLE : []} find={games.length ? () => find(true) : undefined} look={look.class} style={look["data-style"]} settings
         mine={game?.pack.connections.length ? [{ id: "connections", name: "Connections" }] : []}
         account={parts && <Accounts store={store} state={state} pack={parts.pack} account={parts.account} connector={connector} />}>
         {store.notice && <div class="notice" role="status"><p>{store.notice}</p><button type="button" class="quiet" onClick={() => store.say("")}>Close</button></div>}
+        {finding && <Find games={games} own={FINDS} close={() => find(false)} open={(f) => move(() => { for (const [k, v] of f.opens ?? []) keep(k, v); again(jump + 1); go({ game: f.game?.content.id, page: f.page }); })} />}
         {parts && at.page === "connections" && <Connections key={parts.account.id} {...parts} />}
         {game && parts && !own && (
-          <GamePage key={game.account.id} game={game} page={at.page} go={(page) => go({ game: game.pack.id, page })}
+          <GamePage key={`${game.account.id} ${jump}`} game={game} page={at.page} go={(page) => go({ game: game.pack.id, page })}
             map={source && (() => <MapPage store={store} state={state} accountId={game.account.id} source={source} />)}
             offer={<Offer page={at.page} all={() => go({ game: game.pack.id, page: "connections" })} {...parts} />} />
         )}
         {at.page === "home" && (games.length ? (
-          <Home games={games} day={today.toLocaleDateString("en-GB", { weekday: "long" })} date={today.toLocaleDateString("en-GB", { day: "numeric", month: "long" })} open={(id, page = "today") => go({ game: id, page })} />
+          <Home games={games} day={today.toLocaleDateString("en-GB", { weekday: "long" })} date={today.toLocaleDateString("en-GB", { day: "numeric", month: "long" })} open={(id, page = "today") => go({ game: id, page })} route={{ open: () => go({ page: "route" }), going: Boolean(state.route && !state.route.ended) }} />
         ) : (
           <Start store={store} state={state} icons={icons} own={() => { keep("settings", "games"); go({ page: "settings" }); }} />
         ))}
-        {at.page === "settings" && <SettingsPage host={host} store={store} state={state} connector={connector} icons={icons} games={games} />}
+        {games.length > 0 && at.page === "route" && <Route games={games} route={whole.route} back={() => go({ page: "home" })} />}
+        {games.length > 0 && at.page === "calendar" && <Calendar view={whole.calendar()} />}
+        {games.length > 0 && at.page === "savings" && <Savings views={whole.savings()} typeLog={whole.typeLog} offer={(id) => { const g = games.find((x) => x.pack.id === id)!; return <Offer key={g.account.id} page="savings" all={() => go({ game: id, page: "connections" })} store={store} state={state} connector={connector} host={host} pack={g.pack} account={g.account} />; }} />}
+        {games.length > 0 && at.page === "journal" && <Journal games={games} view={whole.journal()} whole={whole} />}
+        {games.length > 0 && at.page === "sky" && <Sky parts={whole.sky()} savePicture={whole.savePicture} wallpaper={whole.wallpaper} />}
+        {at.page === "settings" && <SettingsPage key={jump} host={host} store={store} state={state} connector={connector} icons={icons} games={games} />}
       </Frame>
     </ToolsHere.Provider></PictureLoader.Provider>
   );

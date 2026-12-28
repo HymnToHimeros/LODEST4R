@@ -135,6 +135,27 @@ fn own_picture_drop(app: AppHandle, window: WebviewWindow, name: String) -> Resu
     own::forget(&store::dir(&app)?, &name)
 }
 
+/// Saves a finished picture in Pictures\LODEST4R and says where. The name comes along in a header, written so that any letter fits.
+#[tauri::command]
+async fn save_image(app: AppHandle, window: WebviewWindow, request: tauri::ipc::Request<'_>) -> Result<String, String> {
+    from_main(&window)?;
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else { return Err("That isn't a picture.".into()) };
+    let name = request.headers().get("name").and_then(|v| v.to_str().ok()).unwrap_or_default();
+    let name = percent_encoding::percent_decode_str(name).decode_utf8_lossy().into_owned();
+    let folder = app.path().picture_dir().map_err(|e| e.to_string())?.join("LODEST4R");
+    let bytes = bytes.clone();
+    tauri::async_runtime::spawn_blocking(move || own::hand_out(&folder, &name, &bytes)).await.map_err(|e| e.to_string())?.map(|n| format!(r"Pictures\LODEST4R\{n}"))
+}
+
+/// Only when the person presses the button for it.
+#[tauri::command]
+async fn wallpaper(app: AppHandle, window: WebviewWindow, request: tauri::ipc::Request<'_>) -> Result<(), String> {
+    from_main(&window)?;
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else { return Err("That isn't a picture.".into()) };
+    let (dir, bytes) = (store::dir(&app)?, bytes.clone());
+    tauri::async_runtime::spawn_blocking(move || own::wallpaper(&dir, &bytes)).await.map_err(|e| e.to_string())?
+}
+
 /// Only ever puts something on the clipboard. Nothing in LODEST4R reads it.
 #[tauri::command]
 async fn copy_text(text: String) -> Result<(), String> {
@@ -431,7 +452,7 @@ fn main() {
         .manage(helper::Shared::default())
         .manage(Mutex::new(link::Link::default()))
         .invoke_handler(tauri::generate_handler![
-            load_state, save_state, set_titles, set_hotkeys, games_seen, overlay_mode_now, overlay_done, overlay_hold, kept, picture, own_picture, own_picture_drop, copy_text, open_page,
+            load_state, save_state, set_titles, set_hotkeys, games_seen, overlay_mode_now, overlay_done, overlay_hold, kept, picture, own_picture, own_picture_drop, save_image, wallpaper, copy_text, open_page,
             look::look_map, look::look_follow, look::look_collect,
             login_open, login_look, login_close, login_ask, login_typed, login_forget, browser_forget,
             remind::remind, open_ask, helper_start, helper_look, helper_stop, link_set

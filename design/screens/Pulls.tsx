@@ -4,6 +4,7 @@ import { move } from "./move";
 import { Art, Cover, Doors, Glyph, Line, Panel, Scene, Sure, Toggle, TypeIn, useKept, type Door, type PageProps } from "./parts";
 import { Leaks } from "./Leaks";
 import { Picture } from "./Picture";
+import { Rehearse } from "./Rehearse";
 import type { Banner, Count, Game, Saving, Wishlist } from "./types";
 
 const FEW = 12;
@@ -23,6 +24,7 @@ export function Pulls({ game, offer }: PageProps) {
     { id: "save", name: "Saving", note: `${b.saved} ${word(p, b.saved)} ready`, room: () => <Save game={game} b={p.banners[0]!} /> },
     { id: "past", name: "History", note: b.luck ? `Every ${b.luck.average} ${word(p, 2)} on average` : "Nothing on record yet", room: () => (b.last ? <History game={game} b={b} /> : <p class="note">No {b.prize} on record yet. Your history comes in through a connection.</p>) },
     ...(more ? [{ id: "also", name: "On this banner", note: b.gifts ? "Presents along the way" : "Good to know", room: () => <Along game={game} b={b} /> }] : []),
+    ...(game.act.rehearse ? [{ id: "try", name: "Rehearse", note: "Pull for pretend", room: () => <Rehearse game={game} b={b} /> }] : []),
     { id: "next", name: "Coming up", note: next ? `${next.name} ${next.left}` : "Leaks", room: (open) => <Coming game={game} go={() => open("save")} /> },
   ];
   return (

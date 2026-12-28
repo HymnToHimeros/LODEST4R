@@ -47,7 +47,7 @@ function Leaving({ games }: { games: Game[] }) {
 const ON_PATH = 7;
 
 /** Every game stands side by side with the next day below. The first press opens one of them into its rundown, the second goes all the way in. */
-export function Home({ games, day, date, open: enter, children }: { games: Game[]; day: string; date: string; open: (id: string, page?: string) => void; children?: ComponentChildren }) {
+export function Home({ games, day, date, open: enter, route, children }: { games: Game[]; day: string; date: string; open: (id: string, page?: string) => void; /** Opens the way through all games. `going` if one was begun. */ route?: { open: () => void; going: boolean }; children?: ComponentChildren }) {
   const [id, look] = useState("");
   // Whoever was open last, so that poster is the one the picture shrinks back into.
   const [last, was] = useState("");
@@ -99,6 +99,7 @@ export function Home({ games, day, date, open: enter, children }: { games: Game[
         <header class="day">
           <h1>{day}<small>{date}</small></h1>
           {daily.length > 0 && <p>{left ? <><strong>{left}</strong> {left === 1 ? "thing" : "things"} left for today</> : "Everything is done for today"}</p>}
+          {route && <button type="button" class="quiet with-time" onClick={() => move(route.open)}><Icon of="route" />{route.going ? "Go on with my route" : "I have 20 minutes"}</button>}
         </header>
         <div class={`worlds n${games.length}`}>
           {games.map((x, i) => {

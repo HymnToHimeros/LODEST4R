@@ -12,7 +12,7 @@ export interface OpenGame extends Game { pack: GamePack; account: Account }
 export function openGames(store: Store, state: AppState, now: number, pictures?: (packId: string) => Pictures | undefined): OpenGame[] {
   return Object.values(state.packs).filter((p) => p.enabled).flatMap(({ pack }) => {
     const account = activeAccount(state, pack.id);
-    return account ? [{ pack, account, skin: skinFor(pack.id), content: contentOf(state, pack, account, now, pictures?.(pack.id)), act: actionsFor(store, pack, account.id) }] : [];
+    return account ? [{ pack, account, skin: skinFor(pack.id), content: contentOf(state, pack, account, now, pictures?.(pack.id)), act: actionsFor(store, pack, account.id, pictures?.(pack.id)) }] : [];
   }).sort((a, b) => a.skin.order - b.skin.order);
 }
 
