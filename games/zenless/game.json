@@ -1,0 +1,501 @@
+{
+  "schema": 1,
+  "id": "zenless",
+  "version": "1.0.0",
+  "name": "Zenless Zone Zero",
+  "shortName": "Zenless",
+  "badge": "ZZ",
+  "windowTitles": [
+    "ZenlessZoneZero",
+    "Zenless Zone Zero",
+    "绝区零"
+  ],
+  "servers": [
+    {
+      "id": "europe",
+      "name": "Europe",
+      "utcOffset": 1
+    },
+    {
+      "id": "america",
+      "name": "America",
+      "utcOffset": -5
+    },
+    {
+      "id": "asia",
+      "name": "Asia",
+      "utcOffset": 8
+    },
+    {
+      "id": "tw-hk-mo",
+      "name": "TW, HK, MO",
+      "utcOffset": 8
+    }
+  ],
+  "features": {
+    "stamina": "supported",
+    "checklist": "manual",
+    "resets": "supported",
+    "pulls": "supported"
+  },
+  "stamina": [
+    {
+      "id": "battery",
+      "name": "Battery Charge",
+      "shortName": "Battery",
+      "cap": 240,
+      "secondsPerPoint": 360,
+      "spends": [
+        20,
+        40,
+        60
+      ]
+    }
+  ],
+  "resets": [
+    {
+      "id": "daily",
+      "name": "Daily reset",
+      "every": "day",
+      "hour": 4
+    },
+    {
+      "id": "weekly",
+      "name": "Weekly reset",
+      "every": "week",
+      "hour": 4,
+      "weekday": 1
+    },
+    {
+      "id": "shiyu",
+      "name": "Shiyu Defense",
+      "every": "days",
+      "days": 14,
+      "from": "2026-12-25",
+      "hour": 4
+    },
+    {
+      "id": "deadly-assault",
+      "name": "Deadly Assault",
+      "every": "days",
+      "days": 14,
+      "from": "2026-12-18",
+      "hour": 4
+    },
+    {
+      "id": "shop",
+      "name": "Signal Shop",
+      "every": "month",
+      "hour": 4,
+      "day": 1
+    },
+    {
+      "id": "hoyolab",
+      "name": "HoYoLAB",
+      "every": "day",
+      "hour": 0,
+      "utcOffset": 8,
+      "listed": false
+    }
+  ],
+  "checklist": [
+    {
+      "id": "engagement",
+      "name": "Daily errands, 400 Engagement",
+      "reset": "daily"
+    },
+    {
+      "id": "scratch-card",
+      "name": "Scratch card",
+      "reset": "daily"
+    },
+    {
+      "id": "video-store",
+      "name": "Open the video store",
+      "reset": "daily"
+    },
+    {
+      "id": "coffee",
+      "name": "Cup of coffee",
+      "reset": "daily"
+    },
+    {
+      "id": "check-in",
+      "name": "HoYoLAB check-in",
+      "reset": "hoyolab"
+    },
+    {
+      "id": "notorious-hunt",
+      "name": "Free Notorious Hunts",
+      "reset": "weekly",
+      "times": 3
+    },
+    {
+      "id": "bounty",
+      "name": "Hollow Zero bounty commissions",
+      "reset": "weekly"
+    },
+    {
+      "id": "ridu-weekly",
+      "name": "Ridu Weekly",
+      "reset": "weekly"
+    },
+    {
+      "id": "city-fund",
+      "name": "New Eridu City Fund tasks",
+      "reset": "weekly"
+    },
+    {
+      "id": "shiyu",
+      "name": "Clear Shiyu Defense",
+      "reset": "shiyu"
+    },
+    {
+      "id": "deadly-assault",
+      "name": "Clear Deadly Assault",
+      "reset": "deadly-assault"
+    },
+    {
+      "id": "tapes",
+      "name": "Buy the Master Tapes in the Signal Shop",
+      "reset": "shop"
+    }
+  ],
+  "currencies": [
+    {
+      "id": "polychromes",
+      "name": "Polychromes"
+    },
+    {
+      "id": "encrypted-tapes",
+      "name": "Encrypted Master Tapes"
+    },
+    {
+      "id": "master-tapes",
+      "name": "Master Tapes"
+    },
+    {
+      "id": "boopons",
+      "name": "Boopons"
+    }
+  ],
+  "income": [
+    {
+      "id": "errands",
+      "name": "Daily errands",
+      "perDay": 60
+    },
+    {
+      "id": "membership",
+      "name": "Inter-Knot Membership",
+      "perDay": 90
+    }
+  ],
+  "pullWords": [
+    "search",
+    "searches"
+  ],
+  "banners": [
+    {
+      "id": "exclusive",
+      "name": "Exclusive",
+      "pays": [
+        {
+          "currency": "polychromes",
+          "perPull": 160
+        },
+        {
+          "currency": "encrypted-tapes",
+          "perPull": 1
+        }
+      ],
+      "counters": [
+        {
+          "id": "s-rank",
+          "name": "S-rank Agent",
+          "base": 0.006,
+          "softFrom": 74,
+          "softStep": 0.06,
+          "hard": 90,
+          "certainty": "estimated",
+          "featured": {
+            "name": "the featured one",
+            "share": 0.5,
+            "standard": [
+              "Grace",
+              "Koleda",
+              "Lycaon",
+              "Nekomata",
+              "Rina",
+              "Soldier 11"
+            ]
+          },
+          "note": "Caesar, Yanagi and Zhu Yuan can be the featured one or a lost chance. If you just got one of them, check the guarantee yourself."
+        }
+      ]
+    },
+    {
+      "id": "w-engine",
+      "name": "W-Engine",
+      "pays": [
+        {
+          "currency": "polychromes",
+          "perPull": 160
+        },
+        {
+          "currency": "encrypted-tapes",
+          "perPull": 1
+        }
+      ],
+      "counters": [
+        {
+          "id": "s-rank",
+          "name": "S-rank W-Engine",
+          "base": 0.01,
+          "softFrom": 65,
+          "softStep": 0.06,
+          "hard": 80,
+          "certainty": "estimated",
+          "featured": {
+            "name": "the featured one",
+            "share": 0.75
+          }
+        }
+      ]
+    },
+    {
+      "id": "exclusive-rescreening",
+      "name": "Exclusive Rescreening",
+      "pays": [
+        {
+          "currency": "polychromes",
+          "perPull": 160
+        },
+        {
+          "currency": "encrypted-tapes",
+          "perPull": 1
+        }
+      ],
+      "counters": [
+        {
+          "id": "s-rank",
+          "name": "S-rank Agent",
+          "base": 0.006,
+          "softFrom": 74,
+          "softStep": 0.06,
+          "hard": 90,
+          "certainty": "estimated",
+          "featured": {
+            "name": "the one you chose",
+            "share": 0.5,
+            "standard": [
+              "Grace",
+              "Koleda",
+              "Lycaon",
+              "Nekomata",
+              "Rina",
+              "Soldier 11"
+            ]
+          },
+          "note": "The first S-rank of each period is the one you chose. Switch the guarantee on when a new period starts. This counter is separate from the Exclusive one."
+        }
+      ]
+    },
+    {
+      "id": "w-engine-reverberation",
+      "name": "W-Engine Reverberation",
+      "pays": [
+        {
+          "currency": "polychromes",
+          "perPull": 160
+        },
+        {
+          "currency": "encrypted-tapes",
+          "perPull": 1
+        }
+      ],
+      "counters": [
+        {
+          "id": "s-rank",
+          "name": "S-rank W-Engine",
+          "base": 0.01,
+          "softFrom": 65,
+          "softStep": 0.06,
+          "hard": 80,
+          "certainty": "estimated",
+          "featured": {
+            "name": "the one you chose",
+            "share": 0.75
+          },
+          "note": "Its special rules aren't confirmed. The numbers here are the ones of the ordinary W-Engine channel."
+        }
+      ]
+    },
+    {
+      "id": "stable",
+      "name": "Stable",
+      "pays": [
+        {
+          "currency": "polychromes",
+          "perPull": 160
+        },
+        {
+          "currency": "master-tapes",
+          "perPull": 1
+        }
+      ],
+      "counters": [
+        {
+          "id": "s-rank",
+          "name": "S-rank",
+          "base": 0.006,
+          "softFrom": 74,
+          "softStep": 0.06,
+          "hard": 90,
+          "certainty": "estimated"
+        }
+      ]
+    },
+    {
+      "id": "bangboo",
+      "name": "Bangboo",
+      "pays": [
+        {
+          "currency": "boopons",
+          "perPull": 1
+        }
+      ],
+      "counters": [
+        {
+          "id": "s-rank",
+          "name": "S-rank Bangboo",
+          "base": 0.01,
+          "softFrom": 65,
+          "softStep": 0.06,
+          "hard": 80,
+          "certainty": "estimated",
+          "note": "An S-rank here is always the Bangboo you chose."
+        }
+      ]
+    }
+  ],
+  "collection": {
+    "one": "Agent",
+    "many": "Agents",
+    "rank": "M",
+    "maxRank": 6,
+    "maxLevel": 60,
+    "gear": "W-Engine",
+    "gearRank": "P",
+    "pieces": "Drive Discs",
+    "skills": "Skills",
+    "bag": "Bag",
+    "tones": {
+      "Physical": "#e3b549",
+      "Fire": "#f0672c",
+      "Ice": "#7fd0e6",
+      "Electric": "#5ea4ec",
+      "Ether": "#e0608f",
+      "Wind": "#5fc9a0",
+      "Lumiflux": "#efe3a6"
+    },
+    "openDays": [],
+    "rarities": {
+      "5": "S",
+      "4": "A",
+      "3": "B"
+    },
+    "pieceLevels": {
+      "max": 15,
+      "step": 3
+    },
+    "stats": {
+      "CRIT Rate%": 2.4,
+      "CRIT DMG%": 4.8,
+      "ATK%": 3,
+      "HP%": 3,
+      "DEF%": 4.8,
+      "Anomaly Proficiency": 9,
+      "PEN": 9,
+      "ATK": 19,
+      "HP": 112,
+      "DEF": 15
+    },
+    "firstStats": [
+      "CRIT Rate%",
+      "CRIT DMG%"
+    ]
+  },
+  "connections": [
+    {
+      "id": "zenless-notes",
+      "name": "Live Battery",
+      "risk": "medium",
+      "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password.",
+      "sentTo": "Only HoYoLAB and HoYoverse's own servers (hoyolab.com and mihoyo.com).",
+      "couldGoWrong": "This isn't an official way in, so it can break or ask you to prove you're human. HoYoverse could object to it. Anyone who stole the cookie could use your HoYoLAB account.",
+      "gives": "Battery Charge that is right even with the game closed, updated every 10 minutes while LODEST4R runs. It also ticks off errands, the scratch card, the video store, bounty commissions and Ridu Weekly. If Real-Time Notes is off in HoYoLAB, this switches it on for you.",
+      "instead": "Type your Battery Charge in. It counts up by itself from there."
+    },
+    {
+      "id": "zenless-check-in",
+      "name": "Daily check-in",
+      "risk": "medium",
+      "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password. The same sign-in as Live Battery.",
+      "sentTo": "Only HoYoLAB's own servers (hoyolab.com and mihoyo.com).",
+      "couldGoWrong": "This isn't an official way in, so it can break or ask you to prove you're human. HoYoverse could object to it. Anyone who stole the cookie could use your HoYoLAB account. This one also does something in your name: it presses the check-in button.",
+      "gives": "The daily HoYoLAB reward for Zenless, collected once a day while LODEST4R runs.",
+      "instead": "Check in on HoYoLAB yourself and tick it off here."
+    },
+    {
+      "id": "zenless-account",
+      "name": "Agents, areas and events",
+      "risk": "medium",
+      "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password. The same sign-in as Live Battery.",
+      "sentTo": "Only HoYoLAB and HoYoverse's own servers (hoyolab.com and mihoyo.com).",
+      "couldGoWrong": "This isn't an official way in, so it can break or ask you to prove you're human. HoYoverse could object to it. Anyone who stole the cookie could use your HoYoLAB account. HoYoLAB is asked about each Agent one by one, so this one asks more often than the others.",
+      "gives": "Your Agents with their W-Engines, skills and Drive Discs, how far each area is explored, running events and channels, and how far you are in Shiyu Defense, Deadly Assault and the Lost Void. Updated every three hours while LODEST4R runs.",
+      "instead": "Add your Agents on the Agents page and your areas by hand. Tick off Shiyu Defense and Deadly Assault yourself."
+    },
+    {
+      "id": "zenless-searches",
+      "name": "Search history and savings",
+      "risk": "medium",
+      "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password. The same sign-in as Live Battery. It needs no stronger sign-in than that.",
+      "sentTo": "Only HoYoLAB and HoYoverse's own servers (hoyolab.com and mihoyo.com).",
+      "couldGoWrong": "This isn't an official way in, so it can break or ask you to prove you're human. HoYoverse could object to it. Anyone who stole the cookie could use your HoYoLAB account.",
+      "gives": "Every search HoYoLAB still remembers. LODEST4R keeps them after that, so nothing gets lost. It also fills in your counters, your guarantee, your Polychromes and your tapes.",
+      "instead": "Type in how many searches it has been since your last S-rank, and what you have saved."
+    },
+    {
+      "id": "zenless-costs",
+      "name": "What to farm",
+      "risk": "low",
+      "uses": "Your goals and the levels of the Agents they are for. No login.",
+      "sentTo": "Nanoka (static.nanoka.cc), a fan website with the game's own numbers. It only sees which Agents and W-Engines are looked up.",
+      "couldGoWrong": "It is run by fans, so it can be down or late after a game update. Nobody can tell LODEST4R what is in your bag, so it shows the full amount you need.",
+      "gives": "The materials, Denny and logs your goals still take. Looked up once a day and whenever you change a goal.",
+      "instead": "Type the materials you need into the Planner by hand."
+    },
+    {
+      "id": "zenless-profile",
+      "name": "Public profile",
+      "risk": "low",
+      "uses": "Your UID, the number the game shows in the corner. No login.",
+      "sentTo": "Enka.Network, a fan website that anyone can look players up on. The names come from its public list on GitHub.",
+      "couldGoWrong": "Enka.Network keeps the UIDs people look up. It is run by fans, so it can be down after a game update.",
+      "gives": "The Agents you put on display in the game, with their W-Engines, skills and Drive Discs. Useful if you don't want to use HoYoLAB.",
+      "instead": "Add your Agents on the Agents page by hand."
+    },
+    {
+      "id": "zod-file",
+      "name": "File from another tool",
+      "risk": "low",
+      "uses": "A file you pick, in the format called ZOD. Zenless Optimizer and some scanners can write one.",
+      "sentTo": "Nowhere. It is read on this computer.",
+      "couldGoWrong": "Nothing on the side of the game, as long as the tool that wrote the file is safe. If the file is old, so are the numbers.",
+      "gives": "Your Agents and everything in your bag: Drive Discs and W-Engines.",
+      "instead": "Add your Agents on the Agents page by hand."
+    }
+  ]
+}

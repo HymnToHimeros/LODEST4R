@@ -73,6 +73,8 @@ Leaks are tagged "leaked, unconfirmed" with their source and date. When somethin
 
 **Step 4: Star Rail, then Zenless**
 - They share the HoYoLAB login with Genshin, but each gets its own rules, teams and gear.
+- Zenless: the game file and its connections are built (Battery, check-in, Agents, events, the endgame, search history, savings, public profile, file import, what goals cost). Its pages follow once the new layout is settled. Not yet tried with a real account
+- Zenless gets no import by listening to the game's traffic: the one open tool for it breaks with every game version
 
 **Step 5: Wuthering Waves, Endfield and Silver Palace**
 - Design first here too, then the code
