@@ -228,9 +228,14 @@
               "Nekomata",
               "Rina",
               "Soldier 11"
+            ],
+            "either": [
+              "Caesar",
+              "Yanagi",
+              "Zhu Yuan"
             ]
           },
-          "note": "Caesar, Yanagi and Zhu Yuan can be the featured one or a lost chance. If you just got one of them, check the guarantee yourself."
+          "note": "Caesar, Yanagi and Zhu Yuan can be the featured one or a lost chance, and the name alone doesn't tell. If you just got one of them, check the guarantee yourself."
         }
       ]
     },
@@ -295,6 +300,11 @@
               "Nekomata",
               "Rina",
               "Soldier 11"
+            ],
+            "either": [
+              "Caesar",
+              "Yanagi",
+              "Zhu Yuan"
             ]
           },
           "note": "The first S-rank of each period is the one you chose. Switch the guarantee on when a new period starts. This counter is separate from the Exclusive one."

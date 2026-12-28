@@ -15,7 +15,7 @@ The numbers and names the app needs, as plain data. No code and no images. Looke
 | Better odds from search 74 (Agents) and 65 (W-Engines, Bangboo) | Estimated | Tracked by players. A test checks that they add up to the published averages of 1.6% and 2% |
 | Exclusive Rescreening | Own counter, first S-rank of a period is the chosen one | Most guides agree |
 | W-Engine Reverberation | Treated like the W-Engine channel | **Special rules not confirmed** |
-| A lost chance on Exclusive | Grace, Koleda, Lycaon, Nekomata, Rina, Soldier 11 | Guides agree. Since 3.1 Caesar, Yanagi and Zhu Yuan can be one too, but they have also been featured, so the name alone doesn't tell |
+| A lost chance on Exclusive | Grace, Koleda, Lycaon, Nekomata, Rina, Soldier 11 | Guides agree. Since 3.1 Caesar, Yanagi and Zhu Yuan can be one too, but they have also been featured, so the name alone doesn't tell. They are listed under `either` |
 | Signal Shop restocks on the 1st | | Guides agree |
 | Daily errands 60 Polychromes, Inter-Knot Membership 90 | | Guides agree |
 | Size of one Drive Disc roll | | From Zenless Optimizer (MIT) |
