@@ -24,7 +24,7 @@ export function everything(games: Game[], own: { id: string; name: string; what?
         ...(c.bag?.weapons ?? []).map((w) => it(w.name, `${c.bag!.gear}, ${w.note}`, "bag", { opens: [[`${n}/bag`, "gear"]], pic: w.pic })),
         ...(c.bag?.things ?? []).map((t) => it(t.name, `${t.count.toLocaleString("en-GB")} in the ${c.bag!.name.toLowerCase()}`, "bag", { opens: [[`${n}/bag`, "things"]], pic: t.pic })),
         ...(c.bag?.sets ?? []).map((s) => it(s, c.bag!.pieces, "bag", { opens: [[`${n}/bag`, `pieces/set:${s}`]], pic: c.bag!.items.find((i) => i.set === s)?.pic })),
-        ...(c.helper ? [it("Account manager", c.report?.verdict ?? "Page", "today", { icon: "today", opens: [[`${c.id}/door`, "helper"]], words: "report somebody else missed list to send" })] : []),
+        ...(c.helper ? [it("Account manager", c.report?.verdict ?? "Page", "manager", { icon: "manager", words: "report somebody else missed list to send" })] : []),
         ...(c.codes ? [it("Gift codes", "Page", "today", { icon: "add", opens: [[`${c.id}/door`, "codes"]] })] : []),
         ...(c.codes?.open ?? []).map((x) => it(x.code, `Gift code. ${x.gives}`, "today", { icon: "add", opens: [[`${c.id}/door`, "codes"]], words: "code" })),
         ...(c.guide?.topics ?? []).flatMap((t) => t.notes.map((x) => it(x.title, `${c.guide!.name}, ${t.name}`, "guide", { icon: "guide", opens: [[`${n}/guide`, t.id]], words: x.text }))),

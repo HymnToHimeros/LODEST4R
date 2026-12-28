@@ -489,7 +489,7 @@
     {
       "id": "hoyolab-account",
       "name": "Characters, exploration and events",
-      "ticks": ["abyss", "theater", "events"],
+      "ticks": ["abyss", "theater", "stygian", "events"],
       "short": "Characters with their gear, exploration, events and challenges, updated every hour.",
       "pages": [
         "people",
