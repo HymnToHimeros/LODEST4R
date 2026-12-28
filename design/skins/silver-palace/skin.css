@@ -1,5 +1,5 @@
 /* Oxblood velvet and engraved silver. The house mixes the rest of the colours from these. */
-.skin-silver-palace { --light: #a02a4a;  --world-w: 700px; --world-h: 700px; --stage-w: min(66%, 760px); --stage-x: 5%; --stage-y: 4%; }
+.skin-silver-palace { --light: #a02a4a;  }
 .own.skin-silver-palace, .own .skin-silver-palace { --metal: #e3d5de; --metal-a: #ffffff; --metal-b: #ab98a8; }
 .dial.watch .crown { fill: none; stroke: var(--metal); stroke-width: 1; opacity: .8; }
 .dial.watch .face { fill: color-mix(in srgb, var(--bg) 62%, transparent); }

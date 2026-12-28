@@ -67,10 +67,7 @@
 .stage { --tall: 570px; position: relative; isolation: isolate; overflow: hidden; min-height: var(--tall); margin: -124px calc(-1 * var(--side)) 34px; padding: 112px var(--side) 0; display: grid; grid-template-rows: 1fr auto; background: radial-gradient(60% 80% at 74% 40%, color-mix(in oklab, var(--bg), var(--tone, var(--light)) 52%), transparent 75%), linear-gradient(90deg, var(--bg) 20%, color-mix(in oklab, var(--bg), var(--light) 22%)); }
 .stage > .scene { z-index: -3; opacity: .5; mask: linear-gradient(90deg, transparent 25%, #000 70%), linear-gradient(#000 60%, transparent); mask-composite: intersect; }
 .stage:has(.art.ready) > .scene { opacity: .2; }
-.stage .art { position: absolute; z-index: -2; inset: 0 var(--stage-x, 0px) 0 auto; width: var(--stage-w, min(76%, 1180px)); mask: linear-gradient(90deg, transparent 4%, #000 34%), linear-gradient(#000 78%, transparent); mask-composite: intersect; }
-.stage .art img { object-position: 50% var(--stage-y, 26%); scale: 1.06; }
-.stage .standing { width: min(62%, 860px); }
-.stage .standing img { object-position: 50% 6%; scale: 1; }
+.stage .art { position: absolute; z-index: -2; inset: 0; }
 .stage::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, var(--bg) 14%, color-mix(in srgb, var(--bg) 62%, transparent) 34%, transparent 54%), linear-gradient(transparent 78%, var(--bg)); }
 .stage > .limb { top: 72px; height: calc(var(--tall) - 160px); left: calc(var(--side) + 72px); z-index: 0; overflow: visible; }
 .stage-text { position: relative; z-index: 1; align-self: center; width: min(360px, 100%); display: grid; gap: 22px; padding-block: 12px 30px; }
@@ -202,8 +199,7 @@
 .app .person[aria-current] { box-shadow: 0 0 0 2px var(--metal); }
 @media (hover: hover) { .person:hover .bust .art img { scale: 1.06; } .app .person:hover { filter: none; } }
 .glimpse { position: sticky; top: -124px; align-self: start; isolation: isolate; overflow: hidden; display: grid; align-items: end; height: calc(100cqh - 0px); min-height: 640px; max-height: 1000px; margin: -124px 0 -70px; background: linear-gradient(color-mix(in oklab, var(--bg), var(--tone, var(--light)) 46%), var(--bg)); mask: linear-gradient(90deg, transparent, #000 90px); }
-.glimpse .art { position: absolute; z-index: -2; inset: 60px -60% 110px -60%; } .glimpse .art img { object-position: 50% 10%; animation: arrive .4s; }
-.glimpse .standing { inset: 90px -12% -30%; }
+.glimpse .art { position: absolute; z-index: -2; inset: 0; } .glimpse .art img { animation: arrive .4s; }
 .glimpse > div { padding: 90px var(--side) 40px 70px; background: linear-gradient(transparent, var(--bg) 46%); display: grid; gap: 8px; justify-items: start; }
 .app .glimpse h2 { font-size: 34px; }
 .kind { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--soft); } .kind > span { display: flex; align-items: center; gap: 8px; }
@@ -214,7 +210,6 @@
 .cover { --tall: 640px; }
 .cover .stage-text { gap: 12px; align-self: end; width: min(460px, 60%); padding-bottom: 44px; justify-items: start; }
 .app .cover h1 { font-size: clamp(48px, 7cqw, 84px); line-height: .95; margin-inline-start: -3px; }
-.stage.cover .art { width: min(82%, 1300px); } .stage.cover .standing { width: min(66%, 900px); }
 .cover .stars i { width: 22px; height: 22px; clip-path: path("M11 0Q12.700 9.300 22 11 12.700 12.700 11 22 9.300 12.700 0 11 9.300 9.300 11 0Z"); }
 .cover nav.back { position: absolute; z-index: 2; top: 118px; inset-inline: var(--side); display: flex; justify-content: space-between; gap: 10px; }
 .cover nav.back span { display: flex; gap: 8px; }
@@ -262,7 +257,7 @@
 
   .day h1 small { white-space: nowrap; } .day p { text-align: end; font-size: 15px; }
   .day { margin-bottom: -24px; padding-top: 20px; }
-  .stage { --tall: 620px; } .stage .art { width: 190%; right: -62%; bottom: auto; height: 420px; mask: linear-gradient(#000 60%, transparent); } .stage .standing { width: 100%; right: -14%; height: 460px; }
+  .stage { --tall: 620px; } 
   .stage::after { background: linear-gradient(transparent 22%, color-mix(in srgb, var(--bg) 82%, transparent) 52%, var(--bg) 74%); }
   .stage > .limb { display: none; } .whose { flex-wrap: wrap; }
   .stage-text { align-self: end; width: 100%; padding-top: 220px; } .cover .stage-text { width: 100%; }
@@ -271,7 +266,7 @@
   .clocks { grid-auto-flow: row; grid-template-columns: 1fr 1fr; } .clocks li:nth-child(odd) { padding-inline-start: 0; border-inline-start: 0; } .clocks li:nth-child(n + 3) { border-top: 1px solid var(--hair); }
   .app .cover h1 { font-size: 54px; } .cover nav.back span { display: none; }
   .ranks { position: static; width: auto; overflow: visible; margin-bottom: 26px; } .ranks::before { content: none; } .ranks ul { display: flex; justify-content: space-between; } .ranks li { position: static; transform: none; margin: 0; width: 46px; height: 46px; }
-  .stage.cover .art { width: 200%; right: -56%; height: 520px; } .stage.cover .standing { width: 108%; right: -14%; height: 560px; }
+  
   .pieces, .pieces:has(> :nth-child(6)) { grid-template-columns: 1fr 1fr; }
   .needs, .ending { grid-template-columns: minmax(0, 1fr); }
   .people { grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 12px 10px; }

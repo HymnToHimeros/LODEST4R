@@ -35,7 +35,7 @@ import { Start } from "./Start";
 const WHOLE = [{ id: "home", name: "Now" }, { id: "calendar", name: "Calendar" }, { id: "savings", name: "Savings" }, { id: "journal", name: "Journal" }, { id: "sky", name: "Sky" }];
 /** What of the app itself the search finds. */
 const FINDS = [...WHOLE.map((w) => ({ ...w, ...(w.id === "home" && { name: "All games", what: "Start page", icon: "sky" }) })), { id: "route", name: "I have 20 minutes", what: "What to do in the time you have" }, { id: "settings", name: "Settings", what: "LODEST4R" },
-  ...[["look", "Look and colours"], ["over", "Over the game: overlay and shortcuts"], ["remind", "Reminders"], ["games", "Add or remove games"], ["apps", "Other apps"], ["backup", "Backup"]].map(([id, name]) => ({ id: "settings", name: name!, what: "Settings", opens: [["settings", id!]] as [string, string][] }))];
+  ...[["look", "Look and colours"], ["over", "Over the game: overlay and shortcuts"], ["remind", "Reminders"], ["games", "Add or remove games"], ["accounts", "Accounts and who looks after them"], ["apps", "Other apps"], ["backup", "Backup"]].map(([id, name]) => ({ id: "settings", name: name!, what: "Settings", opens: [["settings", id!]] as [string, string][] }))];
 
 export function App({ store, host }: { store: Store; host: Host }) {
   const state = useStore(store);
@@ -139,8 +139,8 @@ export function App({ store, host }: { store: Store; host: Host }) {
   return (
     <PictureLoader.Provider value={state.settings.pictures ? loadPicture : loadOwn}><ToolsHere.Provider value={tools}>
       <Frame games={games} at={at} go={go} whole={games.length ? WHOLE : []} find={games.length ? () => find(true) : undefined} look={look.class} style={look["data-style"]} settings
-        mine={game?.pack.connections.length ? [{ id: "connections", name: "Connections" }] : []}
-        account={parts && <Accounts store={store} state={state} pack={parts.pack} account={parts.account} connector={connector} />}>
+        mine={[...(game?.content.helper ? [{ id: "manager", name: "Account manager" }] : []), ...(game?.pack.connections.length ? [{ id: "connections", name: "Connections" }] : [])]}
+        account={parts && <Accounts store={store} state={state} pack={parts.pack} account={parts.account} connector={connector} manage={game.content.helper ? () => go({ game: game.pack.id, page: "manager" }) : undefined} />}>
         {store.notice && <div class="notice" role="status"><p>{store.notice}</p><button type="button" class="quiet" onClick={() => store.say("")}>Close</button></div>}
         {finding && <Find games={games} own={FINDS} close={() => find(false)} open={(f) => move(() => { for (const [k, v] of f.opens ?? []) keep(k, v); again(jump + 1); go({ game: f.game?.content.id, page: f.page }); })} />}
         {parts && at.page === "connections" && <Connections key={parts.account.id} {...parts} />}
@@ -159,7 +159,7 @@ export function App({ store, host }: { store: Store; host: Host }) {
         {games.length > 0 && at.page === "savings" && <Savings views={whole.savings()} typeLog={whole.typeLog} offer={(id) => { const g = games.find((x) => x.pack.id === id)!; return <Offer key={g.account.id} page="savings" all={() => go({ game: id, page: "connections" })} store={store} state={state} connector={connector} host={host} pack={g.pack} account={g.account} />; }} />}
         {games.length > 0 && at.page === "journal" && <Journal games={games} view={whole.journal()} whole={whole} />}
         {games.length > 0 && at.page === "sky" && <Sky parts={whole.sky()} savePicture={whole.savePicture} wallpaper={whole.wallpaper} />}
-        {at.page === "settings" && <SettingsPage key={jump} host={host} store={store} state={state} connector={connector} icons={icons} games={games} />}
+        {at.page === "settings" && <SettingsPage key={jump} host={host} store={store} state={state} connector={connector} icons={icons} games={games} manage={(id) => go({ game: id, page: "manager" })} />}
       </Frame>
     </ToolsHere.Provider></PictureLoader.Provider>
   );

@@ -462,6 +462,7 @@
     {
       "id": "hoyolab-notes",
       "name": "Live Resin",
+      "ticks": ["commissions", "bosses", "expeditions", "realm", "transformer"],
       "short": "Resin that is right with the game closed, updated every 10 minutes. Ticks off commissions and weekly bosses too.",
       "pages": [
         "today"
@@ -476,6 +477,7 @@
     {
       "id": "hoyolab-check-in",
       "name": "Daily check-in",
+      "ticks": ["check-in"],
       "short": "Collects the daily HoYoLAB reward once a day.",
       "risk": "medium",
       "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password. If Live Resin is on, the same sign-in is used.",
@@ -487,6 +489,7 @@
     {
       "id": "hoyolab-account",
       "name": "Characters, exploration and events",
+      "ticks": ["abyss", "theater", "events"],
       "short": "Characters with their gear, exploration, events and challenges, updated every hour.",
       "pages": [
         "people",
@@ -579,6 +582,7 @@
     },
     {
       "id": "traffic",
+      "ticks": ["expeditions"],
       "name": "Whole account from the game",
       "short": "Name, UID and level, wishes as you make them, savings, Resin and the whole bag, for as long as you play.",
       "risk": "high",

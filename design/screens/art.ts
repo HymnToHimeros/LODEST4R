@@ -18,7 +18,7 @@ export function dressed(c: GameContent, choices: Record<string, ArtChoice> = {})
   const anyone = c.anyone?.map(dress);
   const look = (name: string): Cover | undefined => {
     const p = [...(people ?? []), ...(anyone ?? [])].find((x) => plain(x.name) === plain(name));
-    return p && { name: p.name, art: p.art, card: p.card, tone: p.tone, at: p.artAt };
+    return p && { name: p.name, art: p.art, card: p.card, face: "gameFace" in p && p.gameFace ? p.gameFace : p.face, tone: p.tone, at: p.artAt };
   };
   const cover = (place: Place): Cover | undefined => {
     const w = choices[place] ?? choices.all;

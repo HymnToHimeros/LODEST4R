@@ -21,7 +21,7 @@ export interface Skin {
 export interface ArtAt { x: number; y: number; zoom: number }
 /** What the person chose to see somewhere: a character by name, a picture of their own, or nobody. `from` is the whole picture a cut-out came from. */
 export interface ArtChoice { who?: string; pic?: string; from?: string; at?: ArtAt; none?: boolean }
-export interface Cover { name: string; art?: string; card?: string; tone?: string; at?: ArtAt }
+export interface Cover { name: string; art?: string; card?: string; face?: string; tone?: string; at?: ArtAt }
 /** The pages a character fills. */
 export type Place = "start" | "today" | "pulls";
 
@@ -87,6 +87,8 @@ export interface Banner {
   last?: { name: string; pulls: number; won?: boolean; least?: boolean; face?: string }[];
   /** What the savings will have grown to by the chosen day. */
   later?: { tries: number; chance: string };
+  /** Where this count comes from, and how fresh it is. `warn` if something needs a look. */
+  source?: { text: string; warn?: boolean };
   /** How many pulls the history holds. */
   kept?: number;
   /** The history says something else than what was typed. */
@@ -116,7 +118,23 @@ export interface HelperView {
   next?: string;
   nextTo?: string;
   /** `round` says whether this round is done already, for those that take longer than a day. */
-  jobs: { id: string; name: string; when: string; usual?: number; coin?: string; round?: boolean }[];
+  jobs: HelperJob[];
+}
+export interface HelperJob {
+  id: string;
+  name: string;
+  every: "day" | "week" | "longer";
+  usual?: number;
+  coin?: string;
+  round?: boolean;
+  /** How this round stands, as far as anybody knows. */
+  state: "done" | "open" | "unknown";
+  /** Who looked and when, or what it would take. */
+  says: string;
+  /** Checked by itself, could be if a connection were on, or can't be. */
+  check: "on" | "off" | "never";
+  /** The rounds before this one, oldest first. */
+  past: { name: string; was: "done" | "missed" | "unknown" }[];
 }
 
 /** What the savings are for, and how likely it is to get all of it. */
@@ -443,7 +461,7 @@ export interface GameContent {
   /** Everybody the game has, owned or not. */
   anyone?: { name: string; art?: string; card?: string; face?: string; tone?: string; artAt?: ArtAt; gameArt?: string; gameFace?: string }[];
   /** `title` names the page where the game's word for it isn't a word for one pull. */
-  pulls?: { title?: string; one: string; many: string; way?: WayView; aims?: AimsView; moves?: Moves; banners: Banner[]; wish?: Wishlist; ahead?: Ahead[]; running?: { name: string; ends: string; prizes: { name: string; art?: string; card?: string; pic?: string }[] }[]; saving?: Saving };
+  pulls?: { title?: string; one: string; many: string; way?: WayView; aims?: AimsView; moves?: Moves; banners: Banner[]; wish?: Wishlist; ahead?: Ahead[]; running?: { name: string; ends: string; prizes: { name: string; art?: string; card?: string; face?: string; pic?: string }[] }[]; saving?: Saving };
   team?: {
     score: number;
     name: string;

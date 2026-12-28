@@ -1,5 +1,5 @@
 /* Slate, and one signal yellow. The house mixes the rest of the colours from these. */
-.skin-endfield { --light: #76833a;  --world-w: 780px; --world-h: 780px; --world-y: -20px; --world-low: -120px; }
+.skin-endfield { --light: #76833a;  }
 .own.skin-endfield, .own .skin-endfield { --metal: #ebe47a; --metal-a: #f8f5b4; --metal-b: #c8bf44; }
 .dial.plate-dial .face { fill: color-mix(in srgb, var(--bg) 55%, transparent); stroke: var(--hair); stroke-width: 1; }
 .dial.plate-dial :is(.rest, .run) { fill: none; stroke-width: 7; stroke: var(--hair-2); opacity: .4; }

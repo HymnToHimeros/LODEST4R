@@ -79,7 +79,7 @@ function Preview() {
         </select>
       </header>
       {side === "app" ? (
-        <Frame settings games={games} at={game ? { game: at, page } : { page: "home" }} go={(to) => { if (to.page === "settings") return; go(to.game ?? ""); turn(to.page); }} look={dress(game)} style={style}>
+        <Frame settings mine={game?.content.helper ? [{ id: "manager", name: "Account manager" }] : []} games={games} at={game ? { game: at, page } : { page: "home" }} go={(to) => { if (to.page === "settings") return; go(to.game ?? ""); turn(to.page); }} look={dress(game)} style={style}>
           {game ? <GamePage key={at} game={game} page={page} go={turn} /> : <Home games={games} day="Sunday" date="27 December" open={(id, to = "today") => { go(id); turn(to); }} />}
           <p class="sample">Sample numbers</p>
         </Frame>

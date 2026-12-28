@@ -175,6 +175,8 @@ export interface ConnectionDef {
   short?: string;
   /** The pages it can fill. The first connection for a page is offered there. */
   pages?: string[];
+  /** The tasks it looks at by itself: ids from the checklist, or "events". */
+  ticks?: string[];
 }
 
 export interface GamePack {

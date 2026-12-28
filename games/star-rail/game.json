@@ -522,6 +522,7 @@
     {
       "id": "star-rail-notes",
       "name": "Live Power",
+      "ticks": ["training", "echo", "points", "synchronicity", "assignments"],
       "short": "Power and Reserve that are right with the game closed, updated every 10 minutes. Ticks off Daily Training, Echo of War and the weekly points too.",
       "pages": [
         "today"
@@ -536,6 +537,7 @@
     {
       "id": "star-rail-check-in",
       "name": "Daily check-in",
+      "ticks": ["check-in"],
       "short": "Collects the daily HoYoLAB reward once a day.",
       "risk": "medium",
       "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password. If Live Power is on, the same sign-in is used.",
@@ -547,6 +549,7 @@
     {
       "id": "star-rail-account",
       "name": "Characters, events and endgame",
+      "ticks": ["chaos", "fiction", "shadow", "events"],
       "short": "Characters with their relics and traces, events, warps and the endgame, updated every hour.",
       "pages": [
         "people"
@@ -639,6 +642,7 @@
     {
       "id": "star-rail-traffic",
       "name": "Whole account from the game",
+      "ticks": ["training"],
       "short": "Name, UID and level, warps as you make them, savings, Power and the whole bag, for as long as you play.",
       "risk": "high",
       "uses": "What your own game and its server say to each other. A small extra program copies it with Windows' own network monitor, for as long as the game is open. Windows asks you once, when you turn this on. Your yes covers only that small program, never LODEST4R. It only listens: it never touches the game, never changes anything and sends nothing to the game or its servers. Turning this off takes the permission away again.",
