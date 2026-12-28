@@ -155,7 +155,7 @@ export interface Ahead { name: string; what: string; day: string; left: string; 
 export interface Challenge { id?: string; name: string; left: string; ticked?: boolean; /** Somebody else does it. */ by?: string; done?: number; of?: number; unit?: string }
 
 /** Saving up until a day. */
-export interface Saving { until: string; days: number; income: { id: string; name: string; note: string; on: boolean }[]; extra: number; unit: string }
+export interface Saving { until: string; days: number; income: { id: string; name: string; note: string; on: boolean; /** It is on the checklist, so it is known whether it gets done. */ listed?: boolean }[]; extra: number; unit: string }
 
 /** `on` are the weekdays it is open, 0 is Sunday. `of` is how many it took in all, once some of them are there. */
 export interface NeedView { id: string; name: string; left: number; of?: number; on?: number[]; who?: { name: string; face?: string }[]; note: string; cost?: string; typed?: boolean; pic?: string }
@@ -357,6 +357,80 @@ export interface TownView {
   standing: { name: string; level: number; now: number; next?: number; note: string };
 }
 
+/** Something to do, and why now. `worth` puts them in order, across games too. */
+export interface FirstView {
+  id: string;
+  kind: "stamina" | "item" | "event" | "trial" | "codes" | "banner";
+  name: string;
+  why: string;
+  when: "day" | "week" | "later";
+  worth: number;
+  /** When the chance is gone. */
+  until: number;
+  minutes: number;
+  /** For things done more than once. */
+  done?: number;
+  of?: number;
+  icon?: string;
+  /** How much of the stamina it uses up. */
+  spend?: number;
+  /** Put aside until it comes round again. */
+  aside?: boolean;
+}
+
+export interface WayPart { id: string; name: string; note: string; kind: "once" | "keeps" | "help"; pulls: number; sure: string; on: boolean; until?: number }
+/** The way to somebody the savings are for. */
+export interface WayView {
+  name: string;
+  face?: string;
+  art?: string;
+  tone?: string;
+  saved: number;
+  /** With what keeps coming in, and with everything open as well. */
+  kept: number;
+  all: number;
+  need: number;
+  most: number;
+  short: number;
+  state: "yes" | "close" | "no" | "open";
+  verdict: string;
+  more: string;
+  /** All of it in one line. */
+  line: string;
+  odds: number;
+  oddsName: string;
+  chances: { now: string; then: string };
+  day?: string;
+  left?: string;
+  /** The day is when the banner leaves. */
+  runs?: boolean;
+  open: WayPart[];
+  keeps: WayPart[];
+}
+/** Whom one could save for. */
+export interface AimsView { key: string; one: string; running: { name: string; face?: string; left: string; key: string }[]; names: string[] }
+
+/** What happened while nobody looked. */
+export interface AwayView {
+  since: string;
+  line: string;
+  games: { game: string; pulls?: { was: number; now: number; words: string }; news: { id: string; text: string; note?: string; gives?: string; face?: string; bad?: boolean; sure: string }[] }[];
+}
+
+/** How reliable somebody who looks after the account is. */
+export interface ReportView {
+  who: string;
+  days: { id: string; name: string; short: string }[];
+  /** One mark for each day or round. `open` is still running, `none` is from before they began. */
+  rows: { id: string; name: string; marks: { id: string; state: "done" | "missed" | "unknown" | "open" | "none"; title: string }[]; done: number; of: number }[];
+  rounds: { id: string; name: string; marks: { id: string; state: "done" | "missed" | "unknown" | "open" | "none"; title: string }[]; done: number; of: number }[];
+  verdict: string;
+  more: string;
+  waste: { name: string; all: number; days: { id: string; n: number }[] }[];
+  /** What to send them. */
+  letter: string;
+}
+
 /** What the screens show. A part that is missing simply isn't drawn. */
 export interface GameContent {
   id: string;
@@ -367,6 +441,9 @@ export interface GameContent {
   /** Addresses of the game's own small icons, by element, weapon type, stamina or currency. "game" is the game's own. */
   signs?: Record<string, string>;
   energies: Energy[];
+  /** Everything open, best first. */
+  first?: FirstView[];
+  report?: ReportView;
   /** The one thing worth knowing at a glance. */
   headline: string;
   /** `daily` marks the one that starts again every day. */
@@ -384,7 +461,7 @@ export interface GameContent {
   /** Everybody the game has, owned or not. */
   anyone?: { name: string; art?: string; card?: string; face?: string; tone?: string; artAt?: ArtAt; gameArt?: string; gameFace?: string }[];
   /** `title` names the page where the game's word for it isn't a word for one pull. */
-  pulls?: { title?: string; one: string; many: string; moves?: Moves; banners: Banner[]; wish?: Wishlist; ahead?: Ahead[]; running?: { name: string; ends: string; prizes: { name: string; art?: string; card?: string; face?: string; pic?: string }[] }[]; saving?: Saving };
+  pulls?: { title?: string; one: string; many: string; way?: WayView; aims?: AimsView; moves?: Moves; banners: Banner[]; wish?: Wishlist; ahead?: Ahead[]; running?: { name: string; ends: string; prizes: { name: string; art?: string; card?: string; face?: string; pic?: string }[] }[]; saving?: Saving };
   team?: {
     score: number;
     name: string;
@@ -401,7 +478,7 @@ export interface GameContent {
     what?: string;
     parts: { name: string; pulls: number }[];
     /** At least this much still lies around, by the marks on the map. */
-    chests?: { pulls: number; worth: string; best: { name: string; worth: string }[] };
+    chests?: { pulls: number; amount?: number; worth: string; best: { name: string; worth: string }[] };
     areas: { id?: string; name: string; share: number; note?: string; pulls?: number; typed?: boolean }[];
     events: { name: string; ends: string; pulls?: number; worth?: string }[];
     read?: string;
@@ -507,6 +584,12 @@ export interface Actions {
     look(change: { wide?: number; solid?: number }): void;
   };
   setMost?(energy: string, value: number): void;
+  /** Puts something aside until a moment, or with 0 brings it back. */
+  aside?(id: string, until: number): void;
+  /** Whom the savings are for, and on which banner. */
+  setAim?(aim: { name: string; odds?: number } | null, banner?: string): void;
+  /** Whether the way counts on something. */
+  countOn?(id: string, on: boolean): void;
   /** So many pulls were just made. They count for everything that banner counts. */
   pulled?(banner: string, count: number): void;
   setRun?(banner: string, pulls: number): void;

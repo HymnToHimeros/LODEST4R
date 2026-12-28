@@ -130,6 +130,14 @@ None of it has met a real account or a running game.
 - **What isn't counted by itself:** exploration, story, shop, gifts by mail, the daily check-in's gifts and Stygian Onslaught, unless the monthly record is on.
 - **On Windows:** finished pictures go to `Pictures\LODEST4R` and never replace one that is there. The wallpaper only changes when the person presses the button.
 
+### Step 8: four things that pull the rest together (built 28 December 2026, for 1.5)
+Himeros found 1.0 too much to take in, so these replace pages and doors and add none. None of it has met a real account or a running game.
+
+- **What comes first** (`app/core/first.ts`): everything open in every game in one order, each with its reason and one button. What is lost for good and worth much comes first (rule of thumb). "Not this time" puts a thing aside until its round is over. It took the place of the doors Today, Before a break and Gone within a week on the start page, and of This week, Challenges, Resets and Events in each game.
+- **While you were away** (`away.ts`, `AppState.visit`): after three hours without a look, one line on the start page says what happened by itself: codes redeemed, what somebody else did, pulls, stamina that ran full, somebody playing elsewhere, banners that left, versions that began. It goes once it was read. Exact where something was read, otherwise estimated.
+- **The way to somebody** (`goal.ts`, `AccountData.aim`): pulls saved, pulls it takes for the chosen odds, what comes in until the day, and what is open now and would close the gap. The day is the end of the banner if it runs, otherwise the day saved up to. A daily that was only done on some days counts at that rate once five rounds are known. Everything in the list can be left out. The chance is estimated.
+- **The account manager's report** (`report.ts`, `waste.ts`): each task by day or round over two weeks. Done and not done come only from what a login or listening saw (`rounds.ts`). A round nobody looked at shortly before its end stays unknown and is never called missed. Stamina lost while it stood full is worked out when the number changes, and kept for 60 days (estimated). The list to send them is written from what they are to do, the events, the materials still needed and what they must not spend. LODEST4R never sends it, the person copies it.
+
 ### 3.6 Feature declarations
 - A pack lists each feature as supported, manual only, or absent. The app shows only supported and manual ones.
 - The core must not assume HoYoLAB, one stamina type, a fixed refill rate, one daily reset, a 50/50 rule, one pity counter or one pull currency. Packs define all of these, including several counters at once: Endfield's limited character banners count to 80 and to 120, and the free ten-pull counts toward neither. A pack can also define several stamina pools: Silver Palace has two, Vitality and Free Time.

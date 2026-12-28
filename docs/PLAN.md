@@ -111,6 +111,13 @@ Leaks are tagged "leaked, unconfirmed" with their source and date. When somethin
 - An account manager switch: who plays for you, until when and what they do. Your savings count up with it, and your own pulls come off by themselves
 - Pretend pulls from your real count, a picture card of any character, and a search over everything
 
+**Step 8: four things that replace clutter, for 1.5**
+
+- One list of what matters most, over all games and in each game, in place of eight separate places to look
+- What happened by itself while you were away, in one line on the start page
+- The way to a character: saved, what still comes in, what would close the gap
+- A report on your account manager: done, not done or never seen, day by day, with a list you can copy and send them
+
 Connecting other apps opens once Genshin's everyday things work, so there is something to share.
 
 ## Where the game data comes from (proposed)

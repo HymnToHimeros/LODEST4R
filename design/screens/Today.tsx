@@ -1,11 +1,11 @@
 import { useContext, useState } from "preact/hooks";
 import { ChangeArt } from "./ArtPicker";
-import { Dial } from "./Orbit";
+import { FirstAll, openTodos, todosOf, useDone } from "./First";
 import { ToolsHere } from "./Prints";
 import { Helper, Visits } from "./Helper";
 import { Clock, Cover, Doors, Form, Panel, Scene, Sure, Ticks, TypeIn, type Door, type PageProps } from "./parts";
 import { Needs } from "./Planner";
-import type { Challenge, Energy as EnergyData, Game } from "./types";
+import type { Energy as EnergyData, Game, Item } from "./types";
 
 function Energy({ game, energy: e }: { game: Game; energy: EnergyData }) {
   const { act } = game;
@@ -49,26 +49,6 @@ function Energy({ game, energy: e }: { game: Game; energy: EnergyData }) {
   );
 }
 
-/** The big challenges that come round every few weeks. Without a connection each one is simply something to tick. */
-function Challenges({ game, items }: { game: Game; items: Challenge[] }) {
-  return (
-    <ul class="challenges">
-      {items.map((c) => {
-        const whole = c.ticked || (c.of !== undefined && c.done! >= c.of);
-        return (
-          <li key={c.name} class={whole ? "whole" : ""}>
-            <p class={`big ${(c.of ?? 0) > 999 ? "long" : ""}`}>{c.of === undefined ? (whole ? "Done" : "Open") : <>{c.done!.toLocaleString("en-GB")}<span>/{c.of.toLocaleString("en-GB")}</span></>}</p>
-            <span class="track" style={{ "--at": c.of ? c.done! / c.of : whole ? 1 : 0 }} />
-            <h3>{c.name}</h3>
-            <small>{[c.unit, `ends in ${c.left}`, c.by && `${c.by} does this`].filter(Boolean).join(", ")}</small>
-            {c.id && c.of === undefined && <button type="button" class="link" aria-pressed={whole} onClick={() => game.act.tick(c.id!, whole ? 0 : 1)}>{whole ? "Not done after all" : "Mark as done"}</button>}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
 function Codes({ game, codes, go }: { game: PageProps["game"]; go: PageProps["go"]; codes: NonNullable<PageProps["game"]["content"]["codes"]> }) {
   const { copy, openPage } = useContext(ToolsHere);
   const [copied, say] = useState("");
@@ -95,28 +75,38 @@ function Codes({ game, codes, go }: { game: PageProps["game"]; go: PageProps["go
   );
 }
 
+/** Everything there is to do here in one list, what is done folded away below it, and the clocks in one line. */
+function Now({ game, go }: Pick<PageProps, "game" | "go">) {
+  const { content: c } = game;
+  const all = todosOf([game]), list = useDone(all);
+  const farm = c.planner?.groups.find((g) => g.today && g.items.length > 0);
+  const known = new Set(all.map((x) => x.id));
+  const items = [...c.lists.flatMap((l) => l.items), ...(c.challenges ?? []).filter((x) => x.id && x.of === undefined).map((x) => ({ id: x.id!, name: x.name, done: x.ticked ? 1 : 0, by: x.by, note: undefined }))];
+  const whole = (i: Item) => (i.done ?? 0) >= (i.times ?? 1);
+  // What was ticked a moment ago is still in the list above.
+  const done = items.filter((i) => whole(i) && !list.shown.some((x) => x.id === i.id)), theirs = items.filter((i) => i.by && !whole(i)), rest = items.filter((i) => !whole(i) && !i.by && !known.has(i.id));
+  return (
+    <div class="now-room">
+      {c.timers.length > 0 && <ul class="resets" aria-label="Resets">{c.timers.map((t) => <li key={t.name}><strong>{t.left}</strong>{t.name}</li>)}</ul>}
+      {list.shown.length > 0 ? <FirstAll list={list} all={all} go={(_, page) => go(page)} /> : <p class="lede">Everything is done. Nothing here would be lost by waiting.</p>}
+      {farm && <Panel title="Farm today" side={`${farm.items.length === 1 ? "One thing" : `${farm.items.length} things`} you need`}><Needs game={game} items={farm.items.slice(0, 5)} />{farm.items.length > 5 && <button type="button" class="link" onClick={() => go("planner")}>All {farm.items.length} on your Planner</button>}</Panel>}
+      {(rest.length > 0 || done.length > 0 || theirs.length > 0) && (
+        <div class="folds">
+          {rest.length > 0 && <details class="by-hand"><summary>When you like, {rest.length}</summary><Ticks game={game} items={rest} /></details>}
+          {theirs.length > 0 && <details class="by-hand"><summary>{theirs[0]!.by} does these, {theirs.length}</summary><Ticks game={game} items={theirs} /></details>}
+          {done.length > 0 && <details class="by-hand"><summary>Done, {done.length}</summary><Ticks game={game} items={done} /></details>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function Today({ game, go, offer }: PageProps) {
   const { content: c } = game;
-  const farm = c.planner?.groups.find((g) => g.today && g.items.length > 0);
-  const events = c.backlog?.events ?? [];
-  const daily = c.lists.filter((l) => l.daily), later = c.lists.filter((l) => !l.daily);
-  const left = (lists: typeof c.lists) => lists.flatMap((l) => l.items).filter((i) => !i.by && (i.done ?? 0) < (i.times ?? 1)).length;
-  const say = (n: number) => (n ? `${n} left` : "All done");
-  const list = (l: (typeof c.lists)[number]) => <Panel key={l.name} title={l.name} side={l.ends}><Ticks game={game} items={l.items} /></Panel>;
-  const open = c.challenges?.filter((x) => !(x.by || x.ticked || (x.of !== undefined && x.done! >= x.of))).length ?? 0;
+  const open = openTodos([game]);
+  const today = open.filter((x) => x.when === "day").length;
   const doors: Door[] = [
-    ...(daily.length || farm ? [{ id: "day", name: "Today", note: daily.length ? say(left(daily)) : undefined, room: () => (
-      <div class="panels">
-        {daily.map(list)}
-        {farm && <Panel title="Farm today" side={`${farm.items.length === 1 ? "One thing" : `${farm.items.length} things`} you need`}><Needs game={game} items={farm.items.slice(0, 5)} />{farm.items.length > 5 && <button type="button" class="link" onClick={() => go("planner")}>All {farm.items.length} on your Planner</button>}</Panel>}
-      </div>
-    ) }] : []),
-    ...(later.length ? [{ id: "week", name: "This week", note: say(left(later)), room: () => <div class="panels">{later.map(list)}</div> }] : []),
-    ...(c.challenges?.length ? [{ id: "challenges", name: "Challenges", note: open ? `${open} open` : "All done", room: () => <Challenges game={game} items={c.challenges!} /> }] : []),
-    ...(c.timers.length ? [{ id: "clocks", name: "Resets", note: `${c.timers[0]!.name} in ${c.timers[0]!.left}`, room: () => <ul class="clocks">{c.timers.map((t) => <li key={t.name} style={{ "--at": t.share }}><Dial share={t.share} /><p><strong>{t.left}</strong><span>{t.name}</span></p></li>)}</ul> }] : []),
-    ...(events.length ? [{ id: "events", name: "Before it's gone", note: c.backlog!.pulls ? `About ${c.backlog!.pulls} ${c.pulls?.many.toLowerCase() ?? "pulls"} still in it` : `${events.length} running`, room: () => (
-      <ul class="ending">{events.map((e) => <li key={e.name}><strong>{e.name}</strong><small>{e.ends}</small><b>{e.worth ?? e.pulls}</b></li>)}</ul>
-    ) }] : []),
+    { id: "now", name: "To do", note: today ? `${today} today, ${open.length} in all` : open.length ? `${open.length} open, none for today` : "All done", room: () => <Now game={game} go={go} /> },
     ...(c.codes ? [{ id: "codes", name: "Gift codes", note: c.codes.open.length ? `${c.codes.open.length} to use` : c.codes.used.length ? "All used" : "None yet", room: () => <Codes game={game} codes={c.codes!} go={go} /> }] : []),
     ...(c.helper ? [{ id: "helper", name: "Account manager", note: !c.helper.on ? "Off" : c.helper.left ? `${c.helper.who || "On"}, ${c.helper.left} ${c.helper.left === "1" ? "day" : "days"} left` : c.helper.who || "On", room: () => <Helper game={game} helper={c.helper!} go={go} /> }] : []),
     ...((c.played && !c.helper) || c.others ? [{ id: "accounts", name: c.others ? "Accounts" : "Visits", note: c.others ? `${c.others.length + 1} in this game` : "When somebody played", room: () => (

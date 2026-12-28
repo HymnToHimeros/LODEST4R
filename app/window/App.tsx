@@ -22,6 +22,7 @@ import { Connector } from "../ui/connections";
 import { dress, openGames } from "../ui/games";
 import { useNow, useStore } from "../ui/hooks";
 import { loadOwn, loadPicture, usePictures } from "../ui/pictures";
+import { awayView } from "../ui/plus";
 import { Playing } from "../ui/playing";
 import { toolsFor } from "../ui/tools";
 import { wholeOf } from "../ui/whole";
@@ -65,6 +66,17 @@ export function App({ store, host }: { store: Store; host: Host }) {
     const t = setInterval(() => void connector.tick(), 60_000);
     return () => clearInterval(t);
   }, [connector]);
+
+  // Remembers when somebody last looked at this window, to tell them what happened since. Only while it is really being used.
+  useEffect(() => {
+    const note = () => void store.do({ do: "visit" }), look = () => { if (!document.hidden && document.hasFocus()) note(); };
+    look();
+    const t = setInterval(look, 5 * 60_000);
+    // Leaving the window is the last moment it was looked at.
+    addEventListener("focus", note);
+    addEventListener("blur", note);
+    return () => { clearInterval(t); removeEventListener("focus", note); removeEventListener("blur", note); };
+  }, [store]);
 
   // A game that is opened is listened to at once, if the person switched that on and Windows was told so.
   useEffect(() => {
@@ -138,7 +150,7 @@ export function App({ store, host }: { store: Store; host: Host }) {
             offer={<Offer page={at.page} all={() => go({ game: game.pack.id, page: "connections" })} {...parts} />} />
         )}
         {at.page === "home" && (games.length ? (
-          <Home games={games} day={today.toLocaleDateString("en-GB", { weekday: "long" })} date={today.toLocaleDateString("en-GB", { day: "numeric", month: "long" })} open={(id, page = "today") => go({ game: id, page })} route={{ open: () => go({ page: "route" }), going: Boolean(state.route && !state.route.ended) }} />
+          <Home games={games} day={today.toLocaleDateString("en-GB", { weekday: "long" })} date={today.toLocaleDateString("en-GB", { day: "numeric", month: "long" })} open={(id, page = "today") => go({ game: id, page })} away={awayView(state, games, now, pictures)} read={() => void store.do({ do: "caughtUp" })} route={{ open: () => go({ page: "route" }), going: Boolean(state.route && !state.route.ended) }} />
         ) : (
           <Start store={store} state={state} icons={icons} own={() => { keep("settings", "games"); go({ page: "settings" }); }} />
         ))}

@@ -70,7 +70,7 @@ export function findFace(art: Dots, portrait?: Dots, width = art.width): Framing
   }
   const wanted = portrait && coloursOf(portrait);
   const seen = new Float32Array(Q ** 3);
-  let best = 0;
+  const tried: typeof found = [];
   for (const { score, x, y, k } of found.sort((p, q) => q.score - p.score).slice(0, 500)) {
     let alike = 1;
     if (wanted) {
@@ -81,9 +81,17 @@ export function findFace(art: Dots, portrait?: Dots, width = art.width): Framing
       alike = 0;
       for (let i = 0; i < seen.length; i++) alike += Math.min(wanted[i]!, seen[i]! / (n || 1));
     }
-    const sum = score * (0.12 + alike) ** 1.5;
-    if (sum > best) { best = sum; guess.x = (x + k / 2) / W; guess.y = (y + k / 2) / H; guess.size = k / W; }
+    tried.push({ score: score * (0.12 + alike) ** 1.5, x: x + k / 2, y: y + k / 2, k });
   }
+  const best = (list: typeof found) => list.reduce<(typeof found)[0] | undefined>((a, b) => (a && a.score >= b.score ? a : b), undefined);
+  let face = best(tried);
+  // A bare middle or neckline can look more like a face than the face. Where something nearly as good is right above it, that is the face.
+  for (let i = 0; face && i < 2; i++) {
+    const f = face, over = best(tried.filter((t) => t.score >= f.score / 2 && f.y - t.y > 1.1 * f.k && f.y - t.y < 5.5 * f.k && Math.abs(t.x - f.x) < 2.6 * f.k && t.k > 0.6 * f.k));
+    if (!over) break;
+    face = over;
+  }
+  if (face) Object.assign(guess, { x: face.x / W, y: face.y / H, size: face.k / W });
   // A size far from the usual one is more often a mistake than a large face.
   return { ...guess, size: Math.min(usual * 1.5, Math.max(usual * 0.8, guess.size)) };
 }

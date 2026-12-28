@@ -7,6 +7,17 @@ export async function checkWhole({ main, check, shot, wait }) {
   await main.click(".rail .home");
   await wait(900);
   shot("6-start");
+  await main.click(".first-line");
+  await wait(900);
+  shot("6-first");
+  const task = main.locator(".firsts li:has(button.tick)").first();
+  if (await task.count()) {
+    await task.locator("button.tick").click();
+    check("a task can be done from the start page and stays in its place", await main.waitForSelector(".firsts li.is-done", { timeout: 8000 }).then(() => true, () => false));
+    await main.click(".firsts li.is-done button.tick");
+    check("and a slip can be taken back", await main.waitForSelector(".firsts li.is-done", { state: "detached", timeout: 8000 }).then(() => true, () => false));
+  }
+  await main.evaluate(() => document.querySelector("main").scrollTo(0, 0));
   check("the start page has a poster for each game", (await main.locator(".worlds .world").count()) === (await main.locator(".switcher button").count()));
   await main.click(".worlds .world");
   check("one press opens the game's own clock", await main.waitForSelector(".stage.lobby .hall > .dial", { timeout: 8000 }).then(() => true, () => false));
@@ -57,8 +68,20 @@ export async function checkWhole({ main, check, shot, wait }) {
   check("what they do can be chosen", await main.waitForSelector(".jobs button[aria-pressed=true]:has-text('Abyss')", { timeout: 8000 }).then(() => true, () => false));
   await wait(900);
   shot("6-manager");
+  check("the report on them stands there with a list to send", await main.locator(".report .letter").count() === 1);
+  await main.click(".letter summary");
+  await main.click(".letter button:has-text('Copy it')");
+  check("the list can be copied", await main.waitForSelector(".letter button:has-text('Copied')", { timeout: 8000 }).then(() => true, () => false));
   await main.click("#helper-on");
   await main.click(".doors button:has-text('Gift codes')");
   check("redeeming codes is offered and off", await main.waitForSelector("text=LODEST4R can redeem these for you", { timeout: 8000 }).then(() => true, () => false));
   shot("6-codes");
+  // Somebody to save for.
+  await main.click(".pages button:has-text('Wishes')");
+  await main.click(".doors button:has-text('Saving')");
+  await main.fill("#aim", "Furina");
+  await main.press("#aim", "Enter");
+  check("somebody can be saved for", await main.waitForSelector(".way-to h2", { timeout: 8000 }).then(() => true, () => false));
+  await wait(900);
+  shot("6-way");
 }

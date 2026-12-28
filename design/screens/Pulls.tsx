@@ -6,6 +6,7 @@ import { Art, Cover, Doors, Glyph, Line, Panel, Scene, Sure, Toggle, TypeIn, ent
 import { Leaks } from "./Leaks";
 import { Picture } from "./Picture";
 import { Rehearse } from "./Rehearse";
+import { Way } from "./Way";
 import type { Banner, Count, Game, Saving, Wishlist } from "./types";
 
 const FEW = 12;
@@ -117,8 +118,10 @@ function Save({ game, b }: { game: Game; b: Banner }) {
   const w = p.wish;
   // Every kind of money the banners take, each once.
   const pays = [...new Map(p.banners.flatMap((x) => x.pays).map((x) => [x.id, x])).values()];
+  const way = p.aims && act.setAim;
   return (
     <div class="panels">
+      <Way game={game} />
       <Panel title="What you've saved">
         <div class="wallet">
           {pays.map((c) => (
@@ -139,7 +142,7 @@ function Save({ game, b }: { game: Game; b: Banner }) {
         <p class="huge small">{b.saved}<span>{word(p, b.saved)} you can pay for</span></p>
         {p.moves?.typed && <Sure>Estimated</Sure>}
       </Panel>
-      {w ? (
+      {way ? null : w ? (
         <Panel title="What you want">
           <ul class="wants">
             {w.items.map((i) => (
@@ -153,7 +156,7 @@ function Save({ game, b }: { game: Game; b: Banner }) {
           </ul>
         </Panel>
       ) : <Panel title="Your odds"><dl class="pairs"><div><dt>Chance of {b.featured ?? "one"}</dt><dd>{b.chance}</dd><Sure>{b.chanceSure}</Sure></div><div><dt>{word(p, b.most)} at most</dt><dd>{b.most}</dd><small>{b.mostCost}</small></div></dl></Panel>}
-      {w && w.curve.length > 0 && (
+      {!way && w && w.curve.length > 0 && (
         <section class="panel wide odds">
           <div>
             <p class="huge">{w.now.chance}<span>chance of {w.items.reduce((n, i) => n + i.copies, 0) > 1 ? "all of it" : "getting it"} with the {w.now.pulls} {word(p, w.now.pulls)} you have</span></p>
@@ -165,7 +168,7 @@ function Save({ game, b }: { game: Game; b: Banner }) {
         </section>
       )}
       {p.moves && <Counted game={game} m={p.moves} />}
-      {p.saving && <Later game={game} s={p.saving} />}
+      {!way && p.saving && <Later game={game} s={p.saving} />}
     </div>
   );
 }

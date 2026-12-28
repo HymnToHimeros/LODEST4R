@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
 import { Head, Panel, Sure, Toggle, type PageProps } from "./parts";
+import { Report } from "./Report";
 import type { Game, GameContent, HelperJob, HelperView, Moves } from "./types";
 
 const n = (x: number) => x.toLocaleString("en-GB");
@@ -30,6 +31,7 @@ export function Helper({ game, helper: h, go }: { game: Game; helper: HelperView
   const checked = h.jobs.filter((j) => j.check === "on").length, could = h.jobs.filter((j) => j.check === "off").length, never = h.jobs.length - checked - could;
   return (
     <div class="helper">
+      <Report game={game} />
       <section class="handover">
         <div>
           <p class="lede">{h.on ? <><strong>{h.who || "Somebody else"}</strong> plays this account. What is ticked below counts towards your savings, unless it was seen that nobody did it.</> : "Somebody else plays this account for you? Say who and until when, and tick what they do. LODEST4R then looks whether it gets done and counts what it pays."}</p>

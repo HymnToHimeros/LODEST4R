@@ -22,7 +22,7 @@ const middle = (list: number[]) => [...list].sort((a, b) => a - b)[Math.floor(li
 export const paceKey = (c: Pick<Chore, "packId" | "id">) => `${c.packId}/${c.id}`;
 
 /** Everything one account could do now, each thing on its own so the time can be filled up exactly. */
-export function choresOf(pack: GamePack, account: Account, d: AccountData, pace: Record<string, number[]> = {}, now: number): Chore[] {
+export function choresOf(pack: GamePack, account: Account, d: AccountData, pace: Record<string, number[]> = {}, now: number, /** Also what comes about by itself while playing, which takes no time of its own. */ all = false): Chore[] {
   const time = pack.time;
   if (!time) return [];
   const out: Chore[] = [];
@@ -58,7 +58,7 @@ export function choresOf(pack: GamePack, account: Account, d: AccountData, pace:
     const reset = pack.resets.find((r) => r.id === c.reset);
     const trial = reset && trials.find((t) => plainName(t.name).startsWith(plainName(reset.name)));
     if (trial && reset?.id === c.id) taken.add(trial.name);
-    if (!minutes || helps(pack, offset, d, c.id, now)) continue;
+    if (minutes === undefined || (!minutes && !all) || helps(pack, offset, d, c.id, now)) continue;
     const at = d.checks[c.id];
     const times = c.times ?? 1;
     const done = at !== undefined && comesBack(c, pack.resets, offset, at) > now ? Math.min(times, d.counts[c.id] ?? times) : 0;
