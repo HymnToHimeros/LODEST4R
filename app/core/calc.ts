@@ -116,6 +116,9 @@ export function chanceFeatured(c: CounterDef, since: number, guaranteed: boolean
   return Math.min(1, won);
 }
 
+/** One that can be saved for: the banner has somebody of its own, whether or not another can come first. */
+export const hasFeatured = (c: CounterDef) => !!c.featured || !!c.onlyFeatured;
+
 /** The same, where losing gives nothing but the featured one is certain by a number of pulls on this banner. `done` is how many were made. */
 export function chanceByRun(c: CounterDef, since: number, done: number, pulls: number): number {
   const { share, within } = c.featured!;

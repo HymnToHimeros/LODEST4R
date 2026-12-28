@@ -1,4 +1,4 @@
-import { affordable, comesBack, nextReset, notOpen, runKey } from "./calc";
+import { affordable, comesBack, hasFeatured, nextReset, notOpen, runKey } from "./calc";
 import { helpEnds, helpLines, helpNow, offsetOf, resetOf } from "./flow";
 import { chanceCurve, pullsFor, type Wish } from "./luck";
 import { plainName } from "./names";
@@ -18,7 +18,7 @@ export interface Wanted { b: BannerDef; c: CounterDef; key: string }
 export function wantable(pack: GamePack): Wanted[] {
   const first = pack.banners[0];
   if (!first) return [];
-  return pack.banners.filter((b) => JSON.stringify(b.pays) === JSON.stringify(first.pays)).flatMap((b) => b.counters.filter((c) => c.featured).map((c) => ({ b, c, key: `${b.id}/${c.id}` })));
+  return pack.banners.filter((b) => JSON.stringify(b.pays) === JSON.stringify(first.pays)).flatMap((b) => b.counters.filter(hasFeatured).map((c) => ({ b, c, key: `${b.id}/${c.id}` })));
 }
 
 /** Nothing chosen yet means one of the first. */
@@ -26,7 +26,7 @@ export const copiesOf = (d: AccountData, all: Wanted[], key: string) => d.wish?.
 
 /** Where so many pulls make it certain, that works once for each banner. Whoever has it already waits for the next one. */
 export const wishesOf = (d: AccountData, all: Wanted[]): Wish[] => all.map(({ b, c, key }) => ({
-  counter: c, since: d.counters[key] ?? 0, sure: d.guaranteed[key] ?? false, copies: copiesOf(d, all, key), ...(c.featured!.within && { run: d.guaranteed[runKey(b)] ? 0 : d.counters[runKey(b)] ?? 0 }),
+  counter: c, since: d.counters[key] ?? 0, sure: d.guaranteed[key] ?? false, copies: copiesOf(d, all, key), ...(c.featured?.within && { run: d.guaranteed[runKey(b)] ? 0 : d.counters[runKey(b)] ?? 0 }),
 }));
 
 export interface Source {

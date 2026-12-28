@@ -317,7 +317,7 @@
 .app .stage.counter + .doors, .app .stage.counter ~ .doors { margin-top: 0; }
 /* Words never stand on the picture: it keeps to the right, and its top and foot are calm. */
 .stage.counter::after { background: linear-gradient(90deg, var(--bg) 36%, color-mix(in srgb, var(--bg) 74%, transparent) 54%, transparent 72%), linear-gradient(transparent 70%, color-mix(in srgb, var(--bg) 80%, transparent) 92%, var(--bg)); }
-.counter-top .kinds { gap: 2px 22px; } .app .counter-top .kinds { padding: 0 14px; border-radius: 12px; background: color-mix(in srgb, var(--bg) 58%, transparent); } .app .counter-top .kinds button { min-height: 34px; }
+.counter-top .kinds { gap: 2px 22px; } .app .counter-top .kinds { padding: 0 14px; border-radius: 12px; position: relative; } .kinds::before { content: ""; position: absolute; z-index: -1; inset: -18px -46px; border-radius: 60px; background: color-mix(in srgb, var(--bg) 62%, transparent); filter: blur(20px); pointer-events: none; } .counter-top { isolation: isolate; } .app .counter-top .kinds button { min-height: 34px; }
 
 /* ---- 1.5: what somebody came for stands in the first view ---- */
 .app .page-head h1 { font-size: 42px; } .page-head { margin-bottom: 26px; }
@@ -382,3 +382,11 @@
 .finder[open] { max-height: min(72vh, calc(100vh - 14vh - 24px)); }
 /* Connections: what there is and whether it is on, in one view */
 .wires .connection { padding-block: 16px !important; min-height: 0; } .app .parts button { text-wrap: balance; }
+
+/* ---- Second look: names on one line, words of a character on calm ground, hours clear of the line above ---- */
+.app .counter-top .kinds { align-items: center; padding: 0; }
+.app .counter-top .kinds select:not([multiple], [size]) { width: auto; min-height: 34px; padding: 4px 26px 4px 0; border: 0; border-bottom: 1px solid transparent; border-radius: 0; background-color: transparent; background-position: calc(100% - 6px) 50%; color: var(--soft); font-size: 18px; field-sizing: content; }
+.app .counter-top .kinds select.is-on:not([multiple], [size]) { color: var(--ink); border-color: var(--metal); }
+.app .foot { position: relative; row-gap: 14px; } .foot::before { content: ""; position: absolute; z-index: -1; inset: -34px -60px -30px -90px; background: radial-gradient(closest-side, color-mix(in srgb, var(--bg) 78%, transparent) 40%, transparent); pointer-events: none; } .foot { isolation: isolate; }
+.foot .arts { flex-wrap: wrap; align-items: center; gap: 4px 22px; margin: 0; } .app .foot .arts > button { min-height: 32px; padding: 0; border: 0; background: none; color: var(--ink); font-size: 15px; font-weight: 500; text-decoration: none; gap: 7px; } .foot .arts > button .icon { width: 17px; height: 17px; color: var(--metal); } @media (hover: hover) { .app .foot .arts > button:hover { color: var(--metal); filter: none; } }
+.ahead .sky { margin-top: 12px; }

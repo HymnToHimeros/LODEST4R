@@ -1,6 +1,6 @@
 import { dressed } from "../../design/screens/art";
 import type { Actions, Banner, Challenge, Energy, GameContent, HelperView, Item, Moves, Person } from "../../design/screens/types";
-import { affordable, isHeard, chanceByRun, chanceFeatured, comesBack, daysUntil, duration, gameDay, mostPulls, nextReset, pieceScore, prizes, statKey, resetShare, runKey, staminaNow, staminaOf, withCaps } from "../core/calc";
+import { affordable, isHeard, chanceByRun, chanceFeatured, comesBack, daysUntil, duration, gameDay, hasFeatured, mostPulls, nextReset, pieceScore, prizes, statKey, resetShare, runKey, staminaNow, staminaOf, withCaps } from "../core/calc";
 import { betterOnes, outlook, wantsOf } from "../core/gear";
 import type { Store } from "../core/host";
 import { byMonth, chanceCurve, luckOf, pullsFor, type Wish } from "../core/luck";
@@ -236,10 +236,10 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
   const wishlist = (): Partial<NonNullable<GameContent["pulls"]>> => {
     const first = pack.banners[0]!;
     const pay = first.pays[0]!;
-    const same = pack.banners.filter((b) => JSON.stringify(b.pays[0]) === JSON.stringify(first.pays[0])).flatMap((b) => b.counters.filter((c) => c.featured).map((c) => ({ b, c, key: `${b.id}/${c.id}` })));
+    const same = pack.banners.filter((b) => JSON.stringify(b.pays[0]) === JSON.stringify(first.pays[0])).flatMap((b) => b.counters.filter(hasFeatured).map((c) => ({ b, c, key: `${b.id}/${c.id}` })));
     const copies = (key: string) => d.wish?.[key] ?? (!d.wish && key === same[0]?.key ? 1 : 0);
     // Where so many pulls make it certain, that works once for each banner. Whoever has it already waits for the next one.
-    const list: Wish[] = same.map(({ b, c, key }) => ({ counter: c, since: d.counters[key] ?? 0, sure: d.guaranteed[key] ?? false, copies: copies(key), ...(c.featured!.within && { run: d.guaranteed[runKey(b)] ? 0 : d.counters[runKey(b)] ?? 0 }) }));
+    const list: Wish[] = same.map(({ b, c, key }) => ({ counter: c, since: d.counters[key] ?? 0, sure: d.guaranteed[key] ?? false, copies: copies(key), ...(c.featured?.within && { run: d.guaranteed[runKey(b)] ? 0 : d.counters[runKey(b)] ?? 0 }) }));
     const wanted = list.some((w) => w.copies > 0);
     const curve = wanted ? curves([`${pack.id} ${pack.version}`, JSON.stringify(list.map((w) => [w.since, w.sure, w.copies, w.run]))], () => chanceCurve(list)) : [];
     const chance = (n: number) => percent(curve[Math.min(n, curve.length - 1)] ?? 0);
@@ -259,7 +259,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     const WHAT = { version: "begins", half: "second half", stream: "livestream" } as const;
     return {
       ...(same.length > 0 && { wish: {
-        items: same.map(({ b, c, key }) => ({ id: key, name: b.name, prize: c.featured!.name, copies: copies(key), most: c.featured!.within ? 1 : (col?.maxRank ?? 6) + 1 })),
+        items: same.map(({ b, c, key }) => ({ id: key, name: b.name, prize: c.featured?.name ?? c.name, copies: copies(key), most: c.featured?.within ? 1 : (col?.maxRank ?? 6) + 1 })),
         curve: curve.length ? [...curve.filter((_, i) => i % step === 0), 1] : [], most: Math.max(0, curve.length - 1), now: { pulls: saved, chance: chance(saved) },
         ...(wanted && days > 0 && { later: { pulls: by(days, d.plan.extra), chance: chance(by(days, d.plan.extra)), day: day(Date.parse(d.plan.until)) } }),
         marks: wanted ? [{ name: "Even odds", pulls: half, more: wait(half) }, { name: "Nine in ten", pulls: most, more: wait(most) }, { name: "Certain", pulls: curve.length - 1, more: wait(curve.length - 1) }] : [],
@@ -679,7 +679,7 @@ export function actionsFor(store: Store, pack: GamePack, accountId: string, pics
     save: (currency, n) => void store.do({ do: "setWallet", accountId, currency, amount: n }),
     setWish: (key, copies) => {
       // Nothing chosen yet means one of the first, and that must not vanish when a second is added.
-      const first = pack.banners.flatMap((b) => b.counters.filter((c) => c.featured).map((c) => `${b.id}/${c.id}`))[0];
+      const first = pack.banners.flatMap((b) => b.counters.filter(hasFeatured).map((c) => `${b.id}/${c.id}`))[0];
       if (!store.state.data[accountId]?.wish && first && first !== key) void store.do({ do: "setWish", accountId, key: first, copies: 1 });
       void store.do({ do: "setWish", accountId, key, copies });
     },

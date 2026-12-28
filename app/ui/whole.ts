@@ -1,5 +1,5 @@
 import type { JournalView, LaneItem, MonthView, RouteView, SavingsView, SessionView, SkyPart, StepView, Whole } from "../../design/screens/whole/types";
-import { affordable, chanceByRun, chanceFeatured, duration, prizes, runKey } from "../core/calc";
+import { affordable, chanceByRun, chanceFeatured, duration, hasFeatured, prizes, runKey } from "../core/calc";
 import type { Host, Store } from "../core/host";
 import { byDay } from "../core/journal";
 import { choresOf, lengthOf, planRoute, startsGame } from "../core/route";
@@ -131,9 +131,9 @@ export function wholeOf(store: Store, host: Host, state: AppState, games: OpenGa
         const d = dataOf(g), first = g.pack.banners[0], c = first?.counters[0];
         const inside = (at: number) => at > now && at < until;
         const chance = (n: number) => {
-          if (!first || !c?.featured) return undefined;
+          if (!first || !c || !hasFeatured(c)) return undefined;
           const key = `${first.id}/${c.id}`, since = d.counters[key] ?? 0;
-          const x = c.featured.within ? chanceByRun(c, since, d.guaranteed[runKey(first)] ? -Infinity : d.counters[runKey(first)] ?? 0, n) : chanceFeatured(c, since, d.guaranteed[key] ?? false, n);
+          const x = c.featured?.within ? chanceByRun(c, since, d.guaranteed[runKey(first)] ? -Infinity : d.counters[runKey(first)] ?? 0, n) : chanceFeatured(c, since, d.guaranteed[key] ?? false, n);
           return `${Math.round(x * 100)}%`;
         };
         const reach = (at: number) => { const pulls = by(g, at); return first ? { pulls, chance: chance(pulls) } : {}; };

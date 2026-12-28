@@ -37,7 +37,7 @@ export function Pulls({ game, offer }: PageProps) {
         {prize && !game.content.choices?.pulls ? <Art key={prize.art} of={prize.art} face={prize.face} /> : <Cover game={game} place="pulls" />}
         <div class="counter-top">
           <h1>{p.title ?? p.many}</h1>
-          {p.banners.length > 1 && <div class="kinds" role="group" aria-label="Banner">{p.banners.map((x) => <button key={x.id} type="button" aria-pressed={x === b} onClick={() => move(() => choose(x.id))}>{x.name}</button>)}</div>}
+          {p.banners.length > 1 && <Kinds all={p.banners} b={b} pick={(x) => move(() => choose(x))} />}
         </div>
         <div class="hall">
           <Dial share={Math.min(1, b.since / b.hard)}><Glyph game={game} of={b.pays[0]?.id} size={44} /><b>{b.since}</b><span>of {b.hard}</span></Dial>
@@ -58,6 +58,24 @@ export function Pulls({ game, offer }: PageProps) {
       {offer}
       <Doors id={`${name}/pulls`} label={p.title ?? p.many} doors={doors} />
     </>
+  );
+}
+
+/** One line of names. Where a game has more banners than fit, the last ones wait in a list. */
+function Kinds({ all, b, pick }: { all: Banner[]; b: Banner; pick: (id: string) => void }) {
+  let room = 58;
+  const fits = all.reduce((n, x) => n + x.name.length, 0) <= room ? all : all.filter((x) => (room -= x.name.length) >= 14);
+  const rest = all.filter((x) => !fits.includes(x));
+  return (
+    <div class="kinds" role="group" aria-label="Banner">
+      {fits.map((x) => <button key={x.id} type="button" aria-pressed={x === b} onClick={() => pick(x.id)}>{x.name}</button>)}
+      {rest.length > 0 && (
+        <select aria-label="More banners" class={rest.includes(b) ? "is-on" : ""} value={rest.includes(b) ? b.id : ""} onChange={(e) => pick(e.currentTarget.value)}>
+          <option value="" disabled hidden>{rest.length} more</option>
+          {rest.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+        </select>
+      )}
+    </div>
   );
 }
 

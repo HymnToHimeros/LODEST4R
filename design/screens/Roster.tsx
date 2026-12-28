@@ -194,9 +194,8 @@ function Sheet({ game, p, back, open }: { game: Game; p: Person; back: () => voi
           <>
             {p.ranks.length > 0 && <div class="ranks" role="img" aria-label={`${p.rank} of ${p.ranks.length}`}><ul>{p.ranks.map((x, i) => <li key={i} class={x.on ? "on" : ""} style={{ "--i": i - (p.ranks.length - 1) / 2 }}>{x.pic ? <Picture of={x.pic} width={34} /> : <b>{i + 1}</b>}</li>)}</ul></div>}
             <div class="foot">
-              <div class="arts"><ChangeArt game={game} spot={{ art: p.name }} label="Change artwork" /><ChangeArt game={game} spot={{ face: p.name }} label="Change portrait" /><MakeCard game={game} person={p} /></div>
               <dl class="stand"><div><dt>Level</dt><dd>{p.level}</dd></div><div><dt>{r.rankName ?? "Copies"}</dt><dd>{p.rank}</dd></div>{p.score && <div><dt>{r.pieces}</dt><dd>{p.score}</dd></div>}</dl>
-              <p>{p.art && game.act.setArt && <button type="button" class="link" aria-pressed={p.cover ?? false} onClick={() => game.act.setArt!("all", p.cover ? null : { who: p.name })}>{p.cover ? "Stop showing them on every page" : `Show them on every page of ${game.content.short}`}</button>}{p.typed && <button type="button" class="link" onClick={() => { back(); game.act.dropPerson(p.id); }}>Remove {p.name}</button>}</p>
+              <p class="arts"><ChangeArt game={game} spot={{ art: p.name }} label="Change artwork" /><ChangeArt game={game} spot={{ face: p.name }} label="Change portrait" /><MakeCard game={game} person={p} />{p.art && game.act.setArt && <button type="button" class="link" aria-pressed={p.cover ?? false} onClick={() => game.act.setArt!("all", p.cover ? null : { who: p.name })}>{p.cover ? "Take them off every page" : "Show them on every page"}</button>}{p.typed && <button type="button" class="link" onClick={() => { back(); game.act.dropPerson(p.id); }}>Remove {p.name}</button>}</p>
             </div>
           </>
         )}

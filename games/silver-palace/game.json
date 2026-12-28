@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "silver-palace",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "name": "Silver Palace",
   "badge": "SP",
   "windowTitles": [
@@ -304,6 +304,7 @@
     "one": "Character",
     "many": "Characters",
     "rank": "P",
+    "rankName": "Psyche",
     "face": "Ashley",
     "maxRank": 6,
     "maxLevel": 80,
