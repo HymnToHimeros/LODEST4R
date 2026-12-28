@@ -170,6 +170,7 @@
     {
       "id": "assignments",
       "name": "Claim the Assignments before they're full",
+      "noun": "Assignments",
       "cooldownHours": 30
     }
   ],
@@ -435,6 +436,8 @@
     "one": "Character",
     "many": "Characters",
     "rank": "E",
+    "rankName": "Eidolon",
+    "face": "Acheron",
     "maxRank": 6,
     "maxLevel": 80,
     "gear": "Light Cone",
@@ -563,7 +566,7 @@
     },
     {
       "id": "star-rail-redeem",
-      "name": "Redeem gift codes by itself",
+      "name": "Automatic gift codes",
       "short": "Every new gift code gets redeemed as soon as it is known. The rewards arrive in the game's mail.",
       "risk": "medium",
       "uses": "Your HoYoLAB sign-in cookies, a saved proof that you're signed in, including the one HoYoverse's gift website asks for. You sign in on HoYoLAB's own page inside LODEST4R, which never sees your password. It also turns on the list of gift codes.",
@@ -692,7 +695,7 @@
               "from": "Counted by players over about a billion warps"
             },
             {
-              "title": "Losing to somebody else",
+              "title": "Losing the 50/50",
               "text": "The featured character comes in about 56% of cases, the featured Light Cone in about 78%. After something else came, the next 5-star is certainly the featured one.",
               "sure": "estimated",
               "from": "Worked out from the averages the game publishes"

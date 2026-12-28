@@ -144,7 +144,7 @@ export function wholeOf(store: Store, host: Host, state: AppState, games: OpenGa
           ...(d.about.trials ?? []).filter((t) => t.done < t.of && inside(t.ends)).map((t): LaneItem => ({ id: `trial ${t.name}`, kind: "trial", name: t.name, note: `${t.done} of ${t.of} ${t.unit}, ends in ${duration(t.ends - now)}`, at: t.ends, runs: true, sure: SURE.exact })),
           ...(g.pack.versions ? comingUp(g.pack.versions, now).filter((m) => inside(m.at)) : []).map((m): LaneItem => ({
             id: `version ${m.at} ${m.what}`, kind: "version", at: m.at, sure: m.known ? "Announced" : SURE["rule of thumb"],
-            name: { version: m.version ? `Version ${m.version}` : "New version", half: "Second half", stream: "Preview show" }[m.what], note: { version: "begins", half: m.version ? `of version ${m.version}` : "of the version", stream: m.version ? `for version ${m.version}` : "for the next version" }[m.what], ...(m.what !== "stream" && reach(m.at)),
+            name: { version: m.version ? `Version ${m.version}` : "New version", half: "Second half", stream: "Livestream" }[m.what], note: { version: "begins", half: m.version ? `of version ${m.version}` : "of the version", stream: m.version ? `for version ${m.version}` : "for the next version" }[m.what], ...(m.what !== "stream" && reach(m.at)),
           })),
         ].sort((a, b) => Number(b.kind === "banner") - Number(a.kind === "banner") || a.at - b.at);
         return { game: g, items, ...words(g) };

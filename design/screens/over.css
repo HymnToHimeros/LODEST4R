@@ -5,7 +5,8 @@
 .over { position: absolute; inset: 0; }
 
 /* The bar: the first stamina as a line along its foot, with the star on it */
-.strip { position: relative; display: flex; align-items: center; gap: 0 22px; width: fit-content; max-width: calc(100% - 20px); margin: 10px auto 0; padding: 7px 24px 9px; white-space: nowrap; font-size: 16px; color: var(--soft); background: var(--glass); border-radius: 9px; corner-shape: scoop; }
+.strip, .float { --behind: color-mix(in srgb, var(--bg) calc(var(--solid-over, .84) * 100%), transparent); text-shadow: 0 1px 4px var(--bg), 0 0 1px var(--bg); }
+.strip { position: relative; display: flex; align-items: center; gap: 0 22px; width: fit-content; max-width: calc(100% - 20px); margin: 10px auto 0; padding: 7px 24px 9px; white-space: nowrap; font-size: 16px; color: var(--soft); background: var(--behind); border-radius: 9px; corner-shape: scoop; }
 .strip b, .float b { color: var(--ink); }
 .strip > span { display: flex; align-items: center; gap: 8px; } .strip > .fills { font-size: 19px; }
 .strip > .fills i { font-style: normal; font-size: 15px; margin-inline-start: -5px; }
@@ -14,7 +15,7 @@
 
 /* The cards */
 .over > .cards { position: absolute; top: 74px; right: 18px; width: 290px; display: grid; gap: 14px; }
-.float { padding: 20px 24px 22px; font-size: 16px; background: var(--glass); border: 1px solid var(--hair-2); border-radius: 12px; }
+.float { padding: 20px 24px 22px; font-size: 16px; background: var(--behind); border: 1px solid var(--hair-2); border-radius: 12px; }
 .overlay .card { position: absolute; width: 290px; max-width: 47%; }
 :is(.overlay, .over-stage) .float h2 { font-size: 21px; }
 .small-clock { display: flex; align-items: center; gap: 18px; } .small-clock + .small-clock { margin-top: 16px; }

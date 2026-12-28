@@ -449,6 +449,8 @@
     "one": "Operator",
     "many": "Operators",
     "rank": "P",
+    "rankName": "Potential",
+    "face": "Laevatain",
     "maxRank": 5,
     "maxLevel": 90,
     "maxSkill": 12,

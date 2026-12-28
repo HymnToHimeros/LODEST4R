@@ -34,10 +34,12 @@ function Chosen({ game, i }: { game: Game; i: Item }) {
 
 /** A folder shows a few of the things inside it before it is opened. */
 function Folder({ game, name, count, pics, large, note, open }: { game: Game; name: string; count: number; pics: (string | undefined)[]; large?: boolean; note?: string; open: () => void }) {
-  const shown = [...new Set(pics.filter((p) => p !== undefined))].slice(0, large ? 3 : 1);
+  // One that can't be had makes room for the next.
+  const [gone, lose] = useState<string[]>([]);
+  const shown = [...new Set(pics.filter((p) => p !== undefined && !gone.includes(p)))].slice(0, large ? 3 : 1);
   return (
     <button type="button" class={`folder ${large ? "large" : ""}`} onClick={open}>
-      <span class="fan">{shown.length ? shown.map((p) => <Picture key={p} of={p} width={110} />) : <Glyph game={game} size={54} />}</span>
+      <span class="fan">{shown.length ? shown.map((p) => <Picture key={p} of={p} width={110} failed={() => lose((g) => [...g, p!])} />) : <Glyph game={game} size={54} />}</span>
       <span class="folder-text"><strong>{name}</strong><small>{count.toLocaleString("en-GB")}{note && `, ${note}`}</small></span>
     </button>
   );

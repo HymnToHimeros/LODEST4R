@@ -304,6 +304,7 @@
     "one": "Character",
     "many": "Characters",
     "rank": "P",
+    "face": "Ashley",
     "maxRank": 6,
     "maxLevel": 80,
     "maxSkill": 10,

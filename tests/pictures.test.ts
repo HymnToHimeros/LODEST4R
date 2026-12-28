@@ -28,7 +28,7 @@ describe("pictures", () => {
     expect(pics.gear("LongSpear")).toBe("https://enka.network/ui/UI_Spear.png");
     expect(pics.piece("OldSet", "Flower of Life")).toBe("https://enka.network/ui/UI_Relic.png");
     expect(pics.piece("OldSet", "Plume of Death")).toBeUndefined();
-    expect(pics.thing("Blue flower")).toBe("https://enka.network/ui/UI_Flower.png");
+    expect(pics.thing("Blue flower")).toBe("https://gi.yatta.moe/assets/UI/UI_Flower.png");
   });
 });
 
