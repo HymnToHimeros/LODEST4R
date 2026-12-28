@@ -276,7 +276,7 @@ ol.last li { grid-template-columns: minmax(0, 1.4fr) minmax(40px, 1fr) 44px; }
 .areas li { position: relative; }
 .app .areas .big { font-size: calc(50px * var(--display-size)); }
 .app .areas h2 { font: 500 17px/1.3 "Hanken Grotesk", sans-serif; }
-.areas .whole { opacity: .6; }
+.areas .whole { opacity: .75; }
 .areas button { position: absolute; top: 0; right: 0; }
 
 /* Ending soon, running now */
@@ -447,7 +447,7 @@ ol.last li { grid-template-columns: minmax(0, 1.4fr) minmax(40px, 1fr) 44px; }
 .app .challenges .big.long { font-size: calc(34px * var(--display-size)); line-height: 1.54; }
 .app .challenges h3 { font: 550 16px/1.3 "Hanken Grotesk", sans-serif; color: var(--ink); letter-spacing: 0; }
 .challenges small { display: block; }
-.challenges .whole { opacity: .62; }
+.challenges .whole { opacity: .75; }
 
 /* Luck, odds and effort: the one framed thing on their page */
 .app :is(.panel.luck, .panel.odds, .effort) { padding: 34px 32px 28px; border: 1px solid var(--hair); border-radius: var(--r); background: radial-gradient(80% 130% at 90% 0, color-mix(in srgb, var(--glow) 80%, var(--raise)), var(--raise) 80%); }
