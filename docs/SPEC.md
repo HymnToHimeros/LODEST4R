@@ -87,7 +87,19 @@ Himeros asked for more features in the games that exist, and for missing data to
 - **Cover:** a character of your choice stands on Today and on All games. Without a choice it is the one raised the most.
 
 ### Step 5: Wuthering Waves, Endfield, Silver Palace
-Order among the three not decided. **Suggested by Claude, not chosen by Himeros:** Endfield, then Wuthering Waves, then Silver Palace, because Endfield connects best and Silver Palace is newest. Each needs its own connections.
+Built 28 December 2026 in the order Endfield, Wuthering Waves, Silver Palace. Not tried with a real account. Facts, sources, how sure each is and what was decided are in the README of each game's folder. `tests/last-three.test.ts` checks them.
+
+What the core learned, without knowing any of these games:
+- **A stamina's maximum can grow** (`grows`): each account has its own, read or typed. `warns` says when it will be full overnight.
+- **A second count on one banner** (`run`): every pull made on it, with `marks` for what comes after so many. `carries` keeps it from banner to banner. A counter can be `fresh`, so it starts again with each new banner, and `onlyFeatured`, so another prize just as rare leaves it alone.
+- **A featured prize that is certain once** by a number of pulls on one banner (`featured.within`), without a guarantee after a loss.
+- **A pull carries what is known about it:** free ones count toward nothing, and won or lost chances come from the source where it knows.
+- **Pages only some games have:** `pages` in the game file switches on Echoes, Gear, Factory, Trials and City. Everything on them can be typed in, and typed things are kept apart from what a connection reads.
+- **Files that aren't text, and pasted links** (`bytes`, `files`, `paste` in `app/core/connection.ts`).
+- **Part of a login inside a question:** a connection writes `{{cookie:NAME}}` and the Windows side fills it in, only for websites the login may go to. No connection ever sees it.
+- **A line the game's owner asks for** (`notice`) stands at the foot of each of its pages.
+
+**Not built, on purpose:** live Waveplates, because they need the game's email and password.
 
 ### 3.6 Feature declarations
 - A pack lists each feature as supported, manual only, or absent. The app shows only supported and manual ones.

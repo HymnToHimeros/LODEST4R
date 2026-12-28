@@ -57,6 +57,28 @@ These need Zenless and your own HoYoLAB account. Add Zenless in Settings, Games 
 - **What to farm.** Turn it on and set a goal for an Agent. Good: the materials match what the game lists for that Agent.
 - **Public profile.** Type your UID at "Name and server", then turn it on. Good: the Agents on your profile appear.
 
+## Arknights: Endfield
+
+These need your own SKPORT account. Add Endfield in Settings, Games first. Everything is on its Connections page.
+
+- **Live Sanity.** Turn it on, sign in with SKPORT, and compare the number and the maximum with the game. Good: both are the same.
+- **Daily sign-in.** Turn it on. Good: it doesn't ask you to sign in again, and SKPORT shows today as collected.
+- **Operators, areas and trials.** Turn it on. Good: one operator's weapon and gear, one area and one stage match the game.
+- **Headhunting history.** Turn it on and wait a few minutes. Good: both numbers on Chartered match the game's own.
+- **Recipes, gear and goals.** Turn it on. The first time it fetches about 25 MB. Good: Factory, Plan a line shows a list to pick from, and characters have pictures.
+
+## Wuthering Waves
+
+- **Convene history.** Open the Convene history in the game. In LODEST4R turn it on, press "Choose a file" and pick `Client\Saved\Logs\Client.log` in the game's folder. Good: the counters match the game's own.
+- **Echoes, goals, banners.** Turn them on. Good: Echoes lists 209, and a goal for a Resonator shows what the game asks for. Banners may stay empty until the list they come from has caught up.
+
+## Silver Palace
+
+- **Two staminas.** Type both in and look again an hour later. Good: Vitality is 10 higher and Free Time 2 higher.
+- **File from another tool.** Only if you use silver-palace-exporter or silverpalace-toolkit anyway. Good: the count matches the game's history.
+
+For all three: does the overlay appear over the game? The window titles are from other tools and weren't seen by us.
+
 ## Luck, planning and reminders
 
 None of this has met a real account. For each, good means it matches what you know about yours.

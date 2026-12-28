@@ -87,9 +87,11 @@ Leaks are tagged "leaked, unconfirmed" with their source and date. When somethin
 - Where no data exists it is worked out and says so
 
 **Step 5: Wuthering Waves, Endfield and Silver Palace**
-- Design first here too, then the code
-- Each has a different company behind it and needs its own connections.
-- You haven't chosen an order for these three. My suggestion is Endfield first because it connects best, then Wuthering Waves, then Silver Palace because it is the newest.
+- Built on 28 December 2026. None of it has met a real account yet
+- Endfield: Sanity, sign-in, operators, areas, trials and pull history through SKPORT. Gear, factory lines, Essences and goals from a fan website
+- Wuthering Waves: pull history from the game's own file or a pasted link, a list of every Echo, what goals need, banners and events, all without a login. Waveplates are typed in
+- Silver Palace: both staminas, the city, challenges and characters typed in. Pull history from a file of another tool
+- What nobody publishes was worked out, and says *estimated* or *rule of thumb*
 
 Connecting other apps opens once Genshin's everyday things work, so there is something to share.
 
@@ -127,18 +129,18 @@ How it will be:
 | | Genshin | Star Rail | Zenless | Wuthering Waves | Endfield | Silver Palace |
 |---|---|---|---|---|---|---|
 | Timers, checklist, typing in | We build it | We build it | We build it | We build it | We build it | We build it |
-| Live stamina, game closed | Yes | Yes | Yes | Partly | Yes | Not found |
+| Live stamina, game closed | Yes | Yes | Yes | Not built, see below | Yes | Not found |
 | Automatic daily sign-in | Yes | Yes | Yes | Not found | Yes | Not found |
 | Pull history import | Yes | Yes | Yes | Yes | Yes | Partly |
-| Exploration progress | Yes, in percent | Partly | Not found | Not checked | Not checked | Not checked |
-| Automatic collection import | Yes | Yes | Not checked | Not checked | Not checked | Not checked |
+| Exploration progress | Yes, in percent | Partly | Not found | Typed in | Yes, in percent | Typed in |
+| Automatic collection import | Yes | Yes | Not checked | Typed in | Yes | Typed in |
 | Leaks | Partly | Partly | Partly | Partly | Not checked | Not checked |
 | Team scores | We build it | We build it | We build it | We build it | We build it | We build it |
 
 **The catches**
-- **Wuthering Waves stamina:** the one tool I found needs your game email and password once, then keeps only a login key. That is still riskier than a cookie. It's an option you can switch on after a warning. The number can also lag a bit while you play.
+- **Wuthering Waves stamina:** the one tool I found needs your game email and password once, then keeps only a login key. That is riskier than anything else in the app, so it isn't built. You type the number in once and it counts up.
 - **Endfield:** stamina, sign-in and pulls can all come through your SKPORT login, which is an unofficial use of it. Gryphline's own launcher also shows your stamina.
-- **Silver Palace:** I found no way to get live stamina, sign-in or your characters, so you type those in. It has two kinds of stamina, so it gets two dials. Pulls can be imported, but you have to copy a link for each banner. The game only came out on 14 December 2026, so tools are still new.
+- **Silver Palace:** I found no way to get live stamina, sign-in or your characters, so you type those in. It has two kinds of stamina, so it gets two dials. Pulls can be imported, from the file of another tool. The game only came out on 14 December 2026, so tools are still new.
 - **Silver Palace odds:** the featured character is guaranteed by pull 100 and the featured weapon by pull 80. Losing a 50/50 does not guarantee the next one.
 - **Star Rail exploration:** only a total chest count, not a percent per area.
 - **Leaks:** Nanoka can be read for Genshin, Star Rail and Zenless, and it marks which data is live and which is a test version. It also lists Wuthering Waves. I found no terms of use.

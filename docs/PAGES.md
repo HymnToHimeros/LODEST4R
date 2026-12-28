@@ -35,6 +35,7 @@ The menu belongs to one game at a time. A row of game marks on top switches betw
 
 - **In `game.json`:** the words and limits of the game (`collection`, with `rarities`, `maxSkill` and `pieceLevels` where they differ from Genshin's, and `areas: false` if nobody can say how far an area is explored), and for each connection `short` (one line for lists) and `pages` (which of `today`, `people`, `pulls`, `planner`, `explore`, `bag` it can fill). The first connection naming a page is the one offered there.
 - **Optional, in `game.json`:** `versions` for the calendar, `collection.leads` for guessing wanted stats, `collection.finds` for what chests hold, and a checklist item with the same id as its reset for a challenge. Whatever is missing simply isn't shown.
+- **A `notice`:** a line the game's owner wants shown. It stands at the foot of each page.
 - **Pictures:** `connections/<name>/pictures.ts`, with a default export of the `PictureSource` in `app/core/pictures.ts`. It loads public lists and answers four questions: a person by name or id, a weapon by name, a gear piece by set and slot, a material by name. See `connections/enka/pictures.ts`. A person may also have `card`, an upright picture for the gallery, and `named`, skill pictures by the skill's name (`connections/star-rail/pictures.ts`). The shell cuts each picture to size and keeps the small copy on the person's computer.
 - **Standing artwork:** if a game's artwork shows people from head to foot, its skin says `standing: true`, and the pages zoom in on the face.
 - **Signs:** a skin may have `Sign`, small drawings for elements or paths, used as filters.
@@ -49,7 +50,7 @@ Every one of these is optional, and a game without it looks as before.
 - **Pull counter:** `also` for a second count beside the first, `gifts` for presents after so many pulls, `title` where the game's word for the page isn't a word for one pull.
 - **A person's page:** `kit` for gear that is made or fixed instead of rolled.
 
-Echoes, Gear, Factory, Trials and City are designed with samples only. No game fills them yet; `Actions.own` is where their buttons will report.
+Echoes, Gear, Factory, Trials and City are switched on by `pages` in the game file (`app/core/types.ts`). `app/ui/own.ts` fills them from what a connection read and what was typed in. Their buttons report to `Actions.own`, and typed entries go through `keep` and `drop`.
 
 ## Where it is
 
