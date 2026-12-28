@@ -427,7 +427,7 @@ describe("files, the listener and public profiles", () => {
   });
   it("never writes one account's numbers into another", async () => {
     allowed = "yes";
-    const { connector, account, data, store } = await setup();
+    const { connector, account, store } = await setup();
     await store.do({ do: "editAccount", accountId: account.id, name: account.name, server: account.server, uid: "700000009" });
     await connector.turnOn(pack, account, "traffic");
     helper.push({ state: "on", text: "", files: 1, file, live: { who: { uid: "700000001" }, primogems: 5 } });
