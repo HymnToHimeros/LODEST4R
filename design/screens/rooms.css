@@ -78,8 +78,8 @@
 
 /* ---- One character: they stand in the middle, one part of them is read at a time ---- */
 .stage.cover { --tall: var(--high); height: var(--high); margin-bottom: -70px; grid-template-rows: auto minmax(0, 1fr) auto; }
-.app .stage.cover .art { transition: translate .6s cubic-bezier(.2, .7, .2, 1); }
-.app .stage.cover.reading .art { translate: -10% 0; }
+.app .stage.cover .art img { transition: opacity .4s, left .6s cubic-bezier(.2, .7, .2, 1); }
+.stage.cover.reading .art-at.framed > .art { --at-x: 50; }
 .stage.cover::after { background: linear-gradient(90deg, var(--bg) 12%, transparent 40%), linear-gradient(transparent 76%, var(--bg)); } .stage.cover:not(.reading)::after { background: linear-gradient(90deg, var(--bg) 12%, transparent 40%), radial-gradient(46% 42% at 100% 88%, color-mix(in srgb, var(--bg) 88%, transparent), transparent), linear-gradient(transparent 76%, var(--bg)); } .stage.cover.reading::after { background: linear-gradient(90deg, var(--bg) 12%, transparent 38%, transparent 52%, color-mix(in srgb, var(--bg) 92%, transparent) 72%), linear-gradient(transparent 76%, var(--bg)); }
 .cover > .crumbs { position: relative; z-index: 2; grid-area: 1 / 1; }
 .cover .stage-text { grid-area: 2 / 1; align-self: center; width: min(330px, 100%); padding: 0; gap: 14px; }
@@ -102,7 +102,7 @@
 
 /* ---- The world: one tall door for each place ---- */
 .gate { position: relative; isolation: isolate; margin: -124px calc(-1 * var(--side)) -70px !important; padding: 150px var(--side) 70px; min-height: var(--high); display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 40px; }
-.gate > .scene { z-index: -1; opacity: .4; mask: linear-gradient(#000 50%, transparent); } .app .gate h1 { font-size: 64px; }
+.gate > .scene { z-index: -1; opacity: .4; mask: linear-gradient(90deg, #0000 8%, #000 45%), linear-gradient(#000 50%, transparent); mask-composite: intersect; } .app .gate h1 { font-size: 64px; }
 .gates { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px; max-height: 560px; }
 .app .gates button { display: grid; grid-template-rows: 1fr auto auto; justify-items: start; gap: 10px; min-height: 340px; padding: 34px 32px; border: 1px solid var(--hair-2); border-radius: 18px; background: linear-gradient(200deg, color-mix(in srgb, color-mix(in oklab, var(--raise), var(--light) 55%) 82%, transparent), color-mix(in srgb, var(--field) 86%, transparent) 70%); color: var(--ink); text-align: start; white-space: normal; }
 .gates .icon { width: 84px; height: 84px; stroke-width: .7; color: var(--metal); } .app .gates strong { font: 400 32px/1.1 var(--display); } .gates small { font-size: 17px; line-height: 1.35; min-height: 2.7em; } @media (hover: hover) { .app .gates button:hover { filter: none; border-color: var(--metal); } }
@@ -313,13 +313,13 @@
 .app .source-line { font-size: 15px; margin-top: 4px; } .app .counter .warn { font-size: 15px; margin-top: 6px; }
 .have-line { position: relative; z-index: 1; display: flex; align-items: center; gap: 20px clamp(26px, 4cqw, 60px); padding-top: 16px; }
 .app .have-line > button { display: flex; align-items: center; gap: 14px; min-height: 0; padding: 0; border: 0; background: none; color: var(--ink); text-align: start; }
-.app .have-now b { font: 400 54px/.9 var(--display); color: var(--metal); font-variant-numeric: lining-nums; } .have-now > span { font: 400 21px/1.2 var(--display); } .have-now small { display: flex; gap: 14px; margin-top: 5px; font: 500 15px/1.2 var(--text); color: var(--soft); } .have-now small span { display: flex; align-items: center; gap: 5px; }
+.app .have-now b { font: 400 54px/.9 var(--display); color: var(--metal); font-variant-numeric: lining-nums; } .have-now > span { font: 400 21px/1.2 var(--display); } .have-now small { display: flex; gap: 14px; margin-top: 5px; font: 500 15px/1.2 var(--text); color: var(--soft); } .have-now small > span { display: flex; align-items: center; gap: 5px; }
 .lately > span { display: grid; justify-items: center; gap: 5px; } .app .lately b { font: 400 18px/1 var(--display); font-variant-numeric: lining-nums; color: var(--soft); } .app .lately .lost { opacity: .6; text-decoration: line-through; text-decoration-thickness: 1px; }
 .have-line .lately { padding-inline-start: clamp(20px, 3cqw, 44px) !important; border-inline-start: 1px solid var(--hair-2) !important; border-radius: 0 !important; }
 .app .stage.counter + .doors, .app .stage.counter ~ .doors { margin-top: 0; }
 /* Words never stand on the picture: it keeps to the right, and its top and foot are calm. */
 .stage.counter::after { background: linear-gradient(90deg, var(--bg) 36%, color-mix(in srgb, var(--bg) 74%, transparent) 54%, transparent 72%), linear-gradient(transparent 70%, color-mix(in srgb, var(--bg) 80%, transparent) 92%, var(--bg)); }
-.counter-top .kinds { gap: 2px 22px; } .app .counter-top .kinds { padding: 0 14px; border-radius: 12px; background: color-mix(in srgb, var(--bg) 58%, transparent); } .app .counter-top .kinds button { min-height: 34px; }
+.counter-top .kinds { gap: 2px 22px; } .app .counter-top .kinds { padding: 0 14px; border-radius: 12px; position: relative; } .kinds::before { content: ""; position: absolute; z-index: -1; inset: -18px -46px; border-radius: 60px; background: color-mix(in srgb, var(--bg) 62%, transparent); filter: blur(20px); pointer-events: none; } .counter-top { isolation: isolate; } .app .counter-top .kinds button { min-height: 34px; }
 
 /* ---- 1.5: what somebody came for stands in the first view ---- */
 .app .page-head h1 { font-size: 42px; } .page-head { margin-bottom: 26px; }
@@ -384,3 +384,45 @@
 .finder[open] { max-height: min(72vh, calc(100vh - 14vh - 24px)); }
 /* Connections: what there is and whether it is on, in one view */
 .wires .connection { padding-block: 16px !important; min-height: 0; } .app .parts button { text-wrap: balance; }
+
+/* ---- Second look: names on one line, words of a character on calm ground, hours clear of the line above ---- */
+.app .counter-top .kinds { align-items: center; padding: 0; }
+.app .counter-top .kinds select:not([multiple], [size]) { width: auto; min-height: 34px; padding: 4px 26px 4px 0; border: 0; border-bottom: 1px solid transparent; border-radius: 0; background-color: transparent; background-position: calc(100% - 6px) 50%; color: var(--soft); font-size: 18px; field-sizing: content; }
+.app .counter-top .kinds select.is-on:not([multiple], [size]) { color: var(--ink); border-color: var(--metal); }
+.app .foot { position: relative; row-gap: 14px; } .foot::before { content: ""; position: absolute; z-index: -1; inset: -34px -60px -30px -90px; background: radial-gradient(closest-side, color-mix(in srgb, var(--bg) 78%, transparent) 40%, transparent); pointer-events: none; } .foot { isolation: isolate; }
+.foot .arts { flex-wrap: wrap; align-items: center; gap: 4px 22px; margin: 0; } .app .foot .arts > button { min-height: 32px; padding: 0; border: 0; background: none; color: var(--ink); font-size: 15px; font-weight: 500; text-decoration: none; gap: 7px; } .foot .arts > button .icon { width: 17px; height: 17px; color: var(--metal); } @media (hover: hover) { .app .foot .arts > button:hover { color: var(--metal); filter: none; } }
+.ahead .sky { margin-top: 12px; }
+.app details.by-hand { display: block; }
+@container app (max-width: 1000px) {
+  .stage:is(.daily, .counter)::after { background: linear-gradient(90deg, var(--bg) 36%, color-mix(in srgb, var(--bg) 88%, transparent) 56%, transparent 82%), linear-gradient(transparent 78%, var(--bg)); }
+  .counter-top .kinds { gap: 2px 16px; max-width: 62cqw; } .app .counter-top .kinds :is(button, select:not([multiple], [size])) { font-size: 16px; }
+}
+@media (max-height: 700px) { @container app (min-width: 761px) { .wall { height: auto; grid-template-rows: auto 340px auto; } .wall.with-news { grid-template-rows: auto auto 340px auto; } } }
+@container app (max-width: 760px) {
+  .stage:is(.daily, .counter)::after { background: linear-gradient(color-mix(in srgb, var(--bg) 40%, transparent), color-mix(in srgb, var(--bg) 70%, transparent) 60%, var(--bg)); }
+  .gate { padding-top: 136px; } .counter-top .kinds { max-width: 100%; } .page-head > small { flex: 0 1 auto; white-space: normal; }
+  .foot::before { content: none; } .app .foot .arts, .app .foot .stand { justify-content: flex-start; }
+}
+@container app (min-width: 761px) and (max-width: 1000px) { .app .doors { gap: 20px; } .app .doors strong { font-size: 21px; } .doors small { font-size: 13px; } }
+.app .running + * { margin-top: 28px !important; }
+/* Choosing somebody and typing in what there is stand beside each other, so both are in the first view. */
+@container app (min-width: 761px) { .panels > .way-pick.wide { grid-column: auto; } .way-pick .who { margin-bottom: 26px; } .panels > .way-pick ~ .panel .wallet > div { flex: 1 1 150px; } }
+
+/* ---- Third look: the starting window (1080x740) and the smallest one ---- */
+.luck .pairs { grid-template-rows: auto auto auto; row-gap: 0; } .luck .pairs > div { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; } .luck .pairs dt { align-self: end; padding-bottom: 6px; } .app .luck .pairs dd { white-space: nowrap; }
+.app .stage:is(.daily, .counter) :is(.hall-text, .energy-text) button.quiet { background: color-mix(in srgb, var(--bg) 80%, transparent); }
+@container app (min-width: 761px) and (max-width: 1240px) {
+  .app .shelf-and-one { grid-template-columns: minmax(0, 1fr) minmax(290px, 38%); gap: 28px; }
+  .app .chosen { position: sticky; top: 104px; order: 0; padding: 22px 24px 24px; } .app .chosen header .tile { width: 84px; } .app .chosen .set { margin: 12px 0 6px; } .app .chosen .subs { margin-bottom: 12px; } .app .chosen .subs li { padding: 4px 0; font-size: 16px; }
+  .app .shelf-and-one .tray { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 16px 14px; } .app .shelf-and-one .piece > b { margin: 8px 0; font-size: 24px; }
+  .app .sky-key { grid-column: 1 / -1; order: -1; flex-wrap: nowrap; padding: 0; } .app .sky-page > footer { grid-template-columns: minmax(0, 1fr) auto; row-gap: 14px; }
+  .stage.cover.reading::after { background: linear-gradient(90deg, var(--bg) 12%, transparent 38%, transparent 44%, color-mix(in srgb, var(--bg) 92%, transparent) 64%), linear-gradient(transparent 76%, var(--bg)); }
+}
+@container app (min-width: 761px) and (max-width: 1240px) {
+  /* The words of a door get its whole width, and the number a line of its own. */
+  .app .gates { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); } .app .gates button { grid-template: auto auto 1fr / 34px minmax(0, 1fr); gap: 6px 14px; padding: 20px 20px 18px; }
+  .gates .icon { width: 34px; height: 34px; grid-row: 1; } .app .gates strong { align-self: center; } .gates small { grid-area: 2 / 1 / 3 / 3; } .gates .now { grid-area: 3 / 1 / 4 / 3; display: flex; align-items: baseline; align-self: end; gap: 8px; } .app .gates .now b { font-size: 30px; }
+  .luck { grid-template-columns: minmax(0, 1fr); } .app .luck .huge { flex-direction: row; align-items: baseline; gap: 18px; }
+  .app .stage .energy-text .warn { max-width: 340px; margin-inline-start: -12px; padding: 7px 12px; border-radius: 10px; background: color-mix(in srgb, var(--bg) 78%, transparent); }
+}
+@container app (min-width: 761px) and (max-width: 1000px) { .app .gates:has(> :nth-child(4)) { grid-template-columns: 1fr 1fr; } .stage.cover.reading::after { background: linear-gradient(90deg, var(--bg) 12%, transparent 34%, transparent 38%, color-mix(in srgb, var(--bg) 92%, transparent) 58%), linear-gradient(transparent 76%, var(--bg)); } }

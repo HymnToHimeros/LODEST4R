@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "wuthering-waves",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "name": "Wuthering Waves",
   "shortName": "Wuthering",
   "badge": "WW",
@@ -273,6 +273,7 @@
           "hard": 80,
           "certainty": "estimated",
           "name": "5-star weapon",
+          "onlyFeatured": true,
           "note": "A 5-star here is always the featured weapon, so there is nothing to lose. The game publishes 0.8% a pull and 1.8% on average. The better odds from pull 66 on are what players measured over millions of pulls."
         }
       ]

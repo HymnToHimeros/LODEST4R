@@ -4,6 +4,7 @@ import type { Host, Store } from "../core/host";
 import { byDay } from "../core/journal";
 import { choresOf, lengthOf, planRoute, startsGame } from "../core/route";
 import { flowOf, offsetOf } from "../core/flow";
+import { aimable, savedBy } from "../core/goal";
 import { pace, savingsLog } from "../core/savings";
 import { emptyData } from "../core/state";
 import type { AppState, Certainty, Chore, Gain, Session } from "../core/types";
@@ -71,16 +72,7 @@ export function wholeOf(store: Store, host: Host, state: AppState, games: OpenGa
 
   const logs = (g: OpenGame) => savingsLog(g.pack, dataOf(g), now, offsetOf(g.pack, g.account));
   const wallet = (g: OpenGame) => flowOf(g.pack, offsetOf(g.pack, g.account), dataOf(g), now).wallet;
-  /** What comes in each day, by the plan or else by the months before. */
-  const daily = (g: OpenGame) => {
-    const d = dataOf(g), first = g.pack.banners[0]!, coin = first.pays[0]!;
-    const planned = (g.pack.income ?? []).filter((i) => d.plan.from.includes(i.id)).reduce((n, i) => n + i.perDay, 0);
-    return planned || ((pace(logs(g), now) ?? 0) * coin.perPull) / 30.4;
-  };
-  const by = (g: OpenGame, at: number) => {
-    const first = g.pack.banners[0]!, coin = first.pays[0]!.currency;
-    return affordable(first, { ...wallet(g), [coin]: Math.floor((wallet(g)[coin] ?? 0) + (daily(g) * Math.max(0, at - now)) / DAY) });
-  };
+  const by = (g: OpenGame, at: number) => savedBy(g.pack, offsetOf(g.pack, g.account), dataOf(g), now, wallet(g), at);
 
   const savings = (): SavingsView[] => games.filter((g) => g.pack.banners.length).map((g) => {
     const rows = logs(g);
@@ -130,13 +122,14 @@ export function wholeOf(store: Store, host: Host, state: AppState, games: OpenGa
       lanes: games.map((g) => {
         const d = dataOf(g), first = g.pack.banners[0], c = first?.counters[0];
         const inside = (at: number) => at > now && at < until;
-        const chance = (n: number) => {
-          if (!first || !c?.featured) return undefined;
+        const chance = (n: number, later: boolean) => {
+          if (!first || !c || !aimable(c)) return undefined;
           const key = `${first.id}/${c.id}`, since = d.counters[key] ?? 0;
-          const x = c.featured.within ? chanceByRun(c, since, d.guaranteed[runKey(first)] ? -Infinity : d.counters[runKey(first)] ?? 0, n) : chanceFeatured(c, since, d.guaranteed[key] ?? false, n);
-          return `${Math.round(x * 100)}%`;
+          const x = c.featured?.within ? chanceByRun(c, since, later ? 0 : d.guaranteed[runKey(first)] ? -Infinity : d.counters[runKey(first)] ?? 0, n) : chanceFeatured(c, since, d.guaranteed[key] ?? false, n);
+          return `${x > 0.995 && x < 1 - 1e-9 ? 99 : Math.round(x * 100)}%`;
         };
-        const reach = (at: number) => { const pulls = by(g, at); return first ? { pulls, chance: chance(pulls) } : {}; };
+        /** `later` is a day on which another banner begins. What counts on one banner alone starts again there. */
+        const reach = (at: number, later = false) => { const pulls = by(g, at); return first ? { pulls, chance: chance(pulls, later) } : {}; };
         const pics = pictures?.(g.pack.id);
         const items: LaneItem[] = [
           ...(d.about.running ?? []).filter((r) => r.ends > now).map((r): LaneItem => ({ id: `banner ${r.name} ${r.prizes.join()}`, kind: "banner", name: r.prizes[0] ? r.prizes.slice(0, 2).join(", ") : r.name, note: `${r.name}, ${duration(r.ends - now)} left`, at: Math.min(r.ends, until), runs: true, sure: SURE.exact, ...reach(r.ends), faces: r.prizes.slice(0, 2).flatMap((p) => pics?.person(p)?.face ?? pics?.gear(p) ?? []) })),
@@ -144,7 +137,7 @@ export function wholeOf(store: Store, host: Host, state: AppState, games: OpenGa
           ...(d.about.trials ?? []).filter((t) => t.done < t.of && inside(t.ends)).map((t): LaneItem => ({ id: `trial ${t.name}`, kind: "trial", name: t.name, note: `${t.done} of ${t.of} ${t.unit}, ends in ${duration(t.ends - now)}`, at: t.ends, runs: true, sure: SURE.exact })),
           ...(g.pack.versions ? comingUp(g.pack.versions, now).filter((m) => inside(m.at)) : []).map((m): LaneItem => ({
             id: `version ${m.at} ${m.what}`, kind: "version", at: m.at, sure: m.known ? "Announced" : SURE["rule of thumb"],
-            name: { version: m.version ? `Version ${m.version}` : "New version", half: "Second half", stream: "Livestream" }[m.what], note: { version: "begins", half: m.version ? `of version ${m.version}` : "of the version", stream: m.version ? `for version ${m.version}` : "for the next version" }[m.what], ...(m.what !== "stream" && reach(m.at)),
+            name: { version: m.version ? `Version ${m.version}` : "New version", half: "Second half", stream: "Livestream" }[m.what], note: { version: "begins", half: m.version ? `of version ${m.version}` : "of the version", stream: m.version ? `for version ${m.version}` : "for the next version" }[m.what], ...(m.what !== "stream" && reach(m.at, true)),
           })),
         ].sort((a, b) => Number(b.kind === "banner") - Number(a.kind === "banner") || a.at - b.at);
         return { game: g, items, ...words(g) };

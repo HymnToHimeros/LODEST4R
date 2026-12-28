@@ -80,7 +80,7 @@ export function Home({ games, day, date, open: enter, route, away, read, childre
           })}
         </div>
         <NextDay all={next.slice(0, ON_PATH)} light={light} open={(to) => show(to)}>
-          {first ? <button type="button" class="first-line" onClick={() => document.getElementById("first")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}><Glyph game={first.game} of="game" size={30} /><span>First <strong>{first.name}</strong></span>{open.length > 1 && <small>and {open.length - 1} more</small>}<Icon of="on" /></button> : <p>Everything is done</p>}
+          {first ? <button type="button" class="first-line" onClick={() => document.getElementById("first")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}><Glyph game={first.game} of="game" size={30} /><span>First <strong>{first.name}</strong></span><Icon of="on" /></button> : <p>Everything is done</p>}
         </NextDay>
       </div>
       {children}

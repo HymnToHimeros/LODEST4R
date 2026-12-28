@@ -156,7 +156,8 @@ describe("what the pages get", () => {
     expect(show(s).pulls!.wish).toMatchObject({ items: [{ id: "character/five", copies: 1 }, { id: "weapon/five", copies: 0 }, { id: "chronicled/five", copies: 0 }], most: 180, now: { pulls: 100 } });
     const none = run(s, { do: "setWish", accountId: id, key: "character/five", copies: 0 });
     expect(show(none).pulls!.wish).toMatchObject({ curve: [], marks: [] });
-    expect(show(s).pulls!.ahead![0]).toMatchObject({ iso: "2027-01-05", sure: "Announced", pulls: 100 });
+    // Eight days of commissions and a new Imaginarium Theater on the first.
+    expect(show(s).pulls!.ahead![0]).toMatchObject({ iso: "2027-01-05", sure: "Announced", pulls: 109 });
   });
   it("adds up what goals cost, and says what isn't in it", () => {
     const s = run(fresh, { do: "importAbout", accountId: id, about: { needs: [{ id: "1", name: "Book", amount: 9, left: 9, each: 40 }, { id: "2", name: "Flower", amount: 9, left: 9 }] } });

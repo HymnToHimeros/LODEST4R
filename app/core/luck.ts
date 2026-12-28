@@ -66,7 +66,8 @@ export function chanceCurve(list: Wish[]): number[] {
     for (let i = 1; i < copies; i++) when = then(when, again);
   }
   let sum = 0;
-  return when.map((x) => Math.min(1, (sum += x)));
+  // Adding up many small shares ends a hair below 1, and certain has to say certain.
+  return when.map((x) => ((sum += x) > 1 - 1e-9 ? 1 : sum));
 }
 
 /** The fewest pulls that reach a chance. */

@@ -3,7 +3,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { awayOf } from "../app/core/away";
 import { asideKey, firstOf } from "../app/core/first";
-import { habitOf, sourcesOf, wayTo } from "../app/core/goal";
+import { runKey } from "../app/core/calc";
+import { curveOf, habitOf, sourcesOf, wantable, wayTo, wishesOf } from "../app/core/goal";
 import { reportOf } from "../app/core/report";
 import { act, emptyData, newState, readState, type Action } from "../app/core/state";
 import type { AppState, GamePack } from "../app/core/types";
@@ -35,6 +36,12 @@ describe("what comes first", () => {
   });
   it("keeps quiet about Resin that has a long way to go", () => {
     expect(list(run(fresh(), T, { do: "typeStamina", accountId: id, staminaId: "resin", value: 10 })).some((x) => x.id === "stamina-resin")).toBe(false);
+  });
+  it("puts a day that ends tonight before fifteen small steps with days to go", () => {
+    const waves = load("wuthering-waves"), s = run(newState(), T, { do: "addPack", pack: waves, server: waves.servers[0]!.id });
+    const all = firstOf(waves, s.accounts[0]!, s.data[s.accounts[0]!.id] ?? emptyData(), T);
+    expect(all[0]!.when).toBe("day");
+    expect(all.find((x) => x.count === 15)!.worth).toBeLessThan(all.find((x) => x.id === "activity")!.worth);
   });
   it("drops what is ticked, and brings it back the next day", () => {
     const s = run(fresh(), T, { do: "check", accountId: id, itemId: "commissions", count: 1 });
@@ -194,6 +201,50 @@ describe("the account manager's report", () => {
       expect(c.report!.rows.length, g).toBeGreaterThan(0);
       expect(c.report!.letter, g).toContain(p.name);
       expect(c.first!.length, g).toBeGreaterThanOrEqual(0);
+    }
+  });
+});
+
+describe("what there will be by a day", () => {
+  it("is one sum everywhere, and Silver Palace has it too", () => {
+    const silver = load("silver-palace");
+    const s = run(newState(), T, { do: "addPack", pack: silver, server: silver.servers[0]!.id });
+    const c = contentOf(s, silver, s.accounts[0]!, T);
+    expect(c.pulls!.aims).toBeDefined();
+    const pulls = c.pulls!.ahead!.flatMap((a) => (a.pulls === undefined ? [] : [a.pulls]));
+    // 50 a day and 50 with a Shot a week: it has to grow, and not by more than that.
+    expect(pulls).toEqual(pulls.toSorted((a, b) => a - b));
+    expect(pulls.at(-1)).toBeGreaterThan(pulls[0]!);
+    const days = (Date.parse(c.pulls!.ahead!.findLast((a) => a.pulls !== undefined)!.iso) - T) / DAY;
+    expect(pulls.at(-1)).toBeLessThanOrEqual(Math.ceil((days + 1) * 50 / 160 + (days / 7 + 1) * 50 / 160));
+    const aimed = run(s, T, { do: "setAim", accountId: s.accounts[0]!.id, aim: { name: "Red Rose", odds: 1 }, key: c.pulls!.aims!.key });
+    // Version 1.1 is a short one, so its second half can't be three days before 1.2.
+    expect(c.pulls!.ahead!.find((a) => a.name === "Version 1.1" && a.what === "second half")!.iso).toBe("2027-02-06");
+    // No lost chance here, so a hundred pulls are certain.
+    expect(contentOf(aimed, silver, aimed.accounts[0]!, T).pulls!.way).toMatchObject({ name: "Red Rose", need: 100 });
+  });
+});
+
+describe("the chance on a later banner", () => {
+  const field = load("endfield");
+  const [b] = field.banners, c = b!.counters.find((x) => x.featured)!;
+  const at = `${b!.id}/${c.id}`;
+  const s = structuredClone(run(newState(), T, { do: "addPack", pack: field, server: field.servers[0]!.id }));
+  const mine = s.accounts[0]!, d = (s.data[mine.id] ??= emptyData());
+  d.counters[at] = 41;
+  d.counters[runKey(b!)] = 100;
+  const running = [{ name: "Banner", ends: T + 5 * DAY, prizes: ["Now"] }];
+  const aimed = (name: string) => ({ ...d, about: { ...d.about, running }, aim: { name, odds: 1 } });
+  it("begins again where it only counts on one banner", () => {
+    expect(wayTo(field, mine, aimed("Now"), T, {})!.need).toBe(20);
+    expect(wayTo(field, mine, aimed("Later"), T, {})!.need).toBe(120);
+    // The count towards any 6-star goes along, so it is likelier than from nothing.
+    expect(wayTo(field, mine, aimed("Later"), T, {})!.chance(99)).toBeCloseTo(0.71, 1);
+  });
+  it("says certain once it is", () => {
+    for (const g of ["silver-palace", "wuthering-waves", "endfield", "genshin"]) {
+      const p = load(g), n = run(newState(), T, { do: "addPack", pack: p, server: p.servers[0]!.id });
+      expect(curveOf(p, wishesOf(n.data[n.accounts[0]!.id] ?? emptyData(), wantable(p))).at(-1), g).toBe(1);
     }
   });
 });

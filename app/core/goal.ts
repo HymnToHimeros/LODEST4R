@@ -2,6 +2,7 @@ import { affordable, comesBack, nextReset, notOpen, runKey } from "./calc";
 import { helpEnds, helpLines, helpNow, offsetOf, resetOf } from "./flow";
 import { chanceCurve, pullsFor, type Wish } from "./luck";
 import { plainName } from "./names";
+import { comingUp } from "./versions";
 import type { Account, AccountData, BannerDef, Certainty, CounterDef, GamePack } from "./types";
 
 // The way to somebody one wants: what is saved, what comes in on the way there, and what would close the gap.
@@ -14,20 +15,32 @@ const LOOK = 14;
 
 export interface Wanted { b: BannerDef; c: CounterDef; key: string }
 
+/** Whether somebody can save for exactly this prize. Without a lost chance there is nothing to say under `featured`. */
+export const aimable = (c: CounterDef) => Boolean(c.featured || c.onlyFeatured);
+
 /** Every banner paid for with the same savings as the first one. */
 export function wantable(pack: GamePack): Wanted[] {
   const first = pack.banners[0];
   if (!first) return [];
-  return pack.banners.filter((b) => JSON.stringify(b.pays) === JSON.stringify(first.pays)).flatMap((b) => b.counters.filter((c) => c.featured).map((c) => ({ b, c, key: `${b.id}/${c.id}` })));
+  return pack.banners.filter((b) => JSON.stringify(b.pays) === JSON.stringify(first.pays)).flatMap((b) => b.counters.filter(aimable).map((c) => ({ b, c, key: `${b.id}/${c.id}` })));
 }
 
 /** Nothing chosen yet means one of the first. */
 export const copiesOf = (d: AccountData, all: Wanted[], key: string) => d.wish?.[key] ?? (!d.wish && key === all[0]?.key ? 1 : 0);
 
-/** Where so many pulls make it certain, that works once for each banner. Whoever has it already waits for the next one. */
-export const wishesOf = (d: AccountData, all: Wanted[]): Wish[] => all.map(({ b, c, key }) => ({
-  counter: c, since: d.counters[key] ?? 0, sure: d.guaranteed[key] ?? false, copies: copiesOf(d, all, key), ...(c.featured!.within && { run: d.guaranteed[runKey(b)] ? 0 : d.counters[runKey(b)] ?? 0 }),
+/** Where so many pulls make it certain, that works once for each banner. Whoever has it already waits for the next one, and on a `later` banner that count starts from nothing. */
+export const wishesOf = (d: AccountData, all: Wanted[], later = false): Wish[] => all.map(({ b, c, key }) => ({
+  counter: c, since: d.counters[key] ?? 0, sure: d.guaranteed[key] ?? false, copies: copiesOf(d, all, key), ...(c.featured?.within && { run: later || d.guaranteed[runKey(b)] ? 0 : d.counters[runKey(b)] ?? 0 }),
 }));
+
+/** Whether the one somebody saves for comes on another banner than the one running now. */
+export function comesLater(pack: GamePack, d: AccountData, now: number, until?: number): boolean {
+  if (!d.aim) return false;
+  const running = (d.about.running ?? []).filter((r) => r.ends > now);
+  if (running.length) return !running.some((r) => r.prizes.some((p) => plainName(p) === plainName(d.aim!.name)));
+  // Nobody said what runs now, so the day has to tell.
+  return until !== undefined && pack.versions !== undefined && comingUp(pack.versions, now).some((m) => m.what !== "stream" && m.at <= until);
+}
 
 export interface Source {
   id: string;
@@ -160,15 +173,14 @@ export const NINE = 0.9;
 export function wayTo(pack: GamePack, account: Pick<Account, "server">, d: AccountData, now: number, wallet: Record<string, number> = d.wallet, lying = 0): Way | undefined {
   const first = pack.banners[0], all = wantable(pack);
   if (!d.aim || !first || !all.length) return undefined;
-  const curve = curveOf(pack, wishesOf(d, all));
-  if (!curve.length) return undefined;
   const offset = offsetOf(pack, account);
   const running = (d.about.running ?? []).filter((r) => r.ends > now && r.prizes.some((p) => plainName(p) === plainName(d.aim!.name))).sort((a, b) => a.ends - b.ends)[0];
   const day = d.plan.until ? endOf(d.plan.until, pack, offset) : undefined;
   const until = running?.ends ?? (day && day > now ? day : undefined);
+  const curve = curveOf(pack, wishesOf(d, all, comesLater(pack, d, now, until)));
+  if (!curve.length) return undefined;
   const odds = d.aim.odds ?? NINE;
   const most = curve.length - 1;
-  // The very last bit of the curve is lost in rounding.
   const need = odds >= 1 ? most : pullsFor(curve, odds);
   const have = (more: Source[]) => affordable(first, more.filter((s) => !s.off).reduce((w, s) => add(w, s.gives), { ...wallet }));
   const sources = until ? sourcesOf(pack, offset, d, now, until, lying) : [];
@@ -184,6 +196,16 @@ export function wayTo(pack: GamePack, account: Pick<Account, "server">, d: Accou
     name: d.aim.name, ...(running && { runs: true as const }), ...(until && { until }), wallet, odds, need, most, saved, kept, all: sum, sources,
     chance: (n) => curve[Math.max(0, Math.min(n, most))] ?? 0, ...(when !== undefined && { when }),
   };
+}
+
+/** Pulls there will be by a day, if everything that comes back is kept up. The same sum as on the way to somebody. */
+export function savedBy(pack: GamePack, offset: number, d: AccountData, now: number, wallet: Record<string, number>, until: number): number {
+  const first = pack.banners[0];
+  if (!first) return 0;
+  // What is expected once has to be there by the day that was picked, not before.
+  const picked = d.plan.until ? endOf(d.plan.until, pack, offset) : undefined;
+  const come = until > now ? sourcesOf(pack, offset, d, now, until).filter((s) => !s.off && s.kind !== "once" && (s.id !== "extra" || (picked !== undefined && until >= picked))) : [];
+  return affordable(first, come.reduce((w, s) => add(w, s.gives), { ...wallet }));
 }
 
 /** How many pulls something is worth on its own, to a tenth. */

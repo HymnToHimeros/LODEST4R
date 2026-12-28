@@ -21,6 +21,15 @@ Every character, portrait and game icon can be changed ("Change picture", `desig
 - An own picture stays on the person's computer, in the program's folder. It is never sent anywhere, and no import replaces it.
 - `dressed()` in `design/screens/art.ts` puts the choices onto a game's content. A page only draws what it is given and never asks where a picture came from.
 
+## How artworks are framed
+
+The games' artworks differ widely: a small figure in a storm of effects, or only a head. So every place says where the face belongs and how large it is (`--at-x`, `--at-y`, `--face` in `rooms.css`), and the artwork is laid so that the face lands there. No page sets a picture by itself.
+
+- `design/screens/faces.ts` holds where the face is in every artwork known on 28 December 2026 (406 of them, all six games, looked at one by one). It holds numbers only, no picture and no name.
+- An artwork that isn't in it is searched by `findFace` in `face.ts`, with the small portrait saying which colours to look for. It was right for about nine in ten when all were compared, so after a new character comes out it is worth a look.
+- A picture somebody moved by hand is left alone.
+- Pictures seen once are kept at hand, and a game's large ones are fetched ahead, so no page opens empty.
+
 ## Coming in
 
 Himeros laid this order down on 28 December 2026: the opening, the posters, one press, the circle.
@@ -38,7 +47,7 @@ Himeros laid this order down on 28 December 2026: the opening, the posters, one 
 
 ## The menu
 
-The rail on the left holds the opening page, one icon per game, and Settings. In a narrow window it moves to the bottom. The pages of the open game stand in a line on top, with Connections at the end. What a game has more of (its map, guide, factory, city, trials, gear or echoes) stands behind one page, World. If there is only one such page, it stands in the line itself. The first start asks which games you play and nothing else.
+The rail on the left holds the opening page, one icon per game, and Settings. In a narrow window it moves to the bottom. The pages of the open game stand in a line on top, with Account manager and Connections as buttons above them at the right. What a game has more of (its map, guide, factory, city, trials, gear or echoes) stands behind one page, World. If there is only one such page, it stands in the line itself. The first start asks which games you play and nothing else.
 
 | Page | What fills it | Doors or folders | Shows when |
 | --- | --- | --- | --- |
@@ -56,6 +65,7 @@ The rail on the left holds the opening page, one icon per game, and Settings. In
 | Planner | Goals as large cards with the character | Certain days, what is still needed, your own list | the game file has `collection` |
 | World | Tall gates, one per page behind it, each with its one number | Map and Areas, Guide, Factory, City, Trials, Gear, Echoes | the game has more than one of them |
 | Bag (the game's own word) | Folders: weapons by kind, gear by set, materials by what they are for. A folder opens as a tray with the picked thing beside it | | the game file has `collection` |
+| Account manager | Who helps, until when, and one list of what they do, each task with a word on what checks it | The report, and "Counted by itself" | the game file has `rewards` |
 | Connections | A list of sources, one open beside it | | the game file has `connections` |
 | Settings | A list of subjects, one open beside it | Look, Over the game, Reminders, Games, Other apps, Backup | always |
 
@@ -69,12 +79,15 @@ The rail on the left holds the opening page, one icon per game, and Settings. In
 6. Every page must work without pictures.
 7. Text never stands on bare artwork. The shade behind it is part of the page, so a bright picture can't swallow it.
 8. Everything that can be pressed answers twice: it lights up under the pointer and gives way when pressed. `design/look/style.css` does this for every button, so a new one needs nothing of its own.
-9. A list of subjects with one open beside it is `Book`, a list of doors is `Doors`, both in `design/screens/parts.tsx`. A new page uses them instead of tabs.
+9. The window opens at 1080 by 740. What the page is for must be in view there without scrolling, also with nothing typed in yet.
+10. A list of subjects with one open beside it is `Book`, a list of doors is `Doors`, both in `design/screens/parts.tsx`. A new page uses them instead of tabs.
 
 ## What a game has to bring
 
 - **In `game.json`:** the words and limits of the game (`collection`, with `rarities`, `maxSkill` and `pieceLevels` where they differ from Genshin's), and for each connection `short` (one line for lists) and `pages` (which of `today`, `people`, `pulls`, `planner`, `explore`, `bag` it can fill). The first connection naming a page is the one offered there.
 - **Optional, in `game.json`:** `versions` for the calendar, `collection.leads` for guessing wanted stats, `collection.finds` for what chests hold, and a checklist item with the same id as its reset for a challenge. Whatever is missing simply isn't shown.
+- **Also in `collection`:** `rankName`, the game's own word for copies of a character (Constellation, Psyche), and `face`, who stands on the pages until somebody is known.
+- **On a checklist item:** `ticks`, the connections that can see it was done. The account manager's page says so for each task.
 - **A `notice`:** a line the game's owner wants shown. It stands at the foot of each page.
 - **Pictures:** `connections/<name>/pictures.ts`, with a default export of the `PictureSource` in `app/core/pictures.ts`. It loads public lists and answers four questions: a person by name or id, a weapon by name, a gear piece by set and slot, a material by name. See `connections/enka/pictures.ts`. A person may also have `card`, an upright picture for the gallery, and `named`, skill pictures by the skill's name (`connections/star-rail/pictures.ts`). The shell cuts each picture to size and keeps the small copy on the person's computer.
 - **Standing artwork:** if a game's artwork shows people from head to foot, its skin says `standing: true`, and the pages zoom in on the face.
