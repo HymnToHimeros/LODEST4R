@@ -47,8 +47,13 @@ impl Gray {
 
     /// Averages down (or stretches) to a new size.
     pub fn sized(&self, w: usize, h: usize) -> Gray {
-        let across = weights(self.w, w);
-        let down = weights(self.h, h);
+        self.cut(w, h, self.w as f32 / w as f32, self.h as f32 / h as f32)
+    }
+
+    /// The same, but every new dot covers exactly `kx` by `ky` old ones, counted from the top left corner.
+    fn cut(&self, w: usize, h: usize, kx: f32, ky: f32) -> Gray {
+        let across = weights(self.w, w, kx);
+        let down = weights(self.h, h, ky);
         let mut mid = Gray::new(w, self.h);
         for y in 0..self.h {
             let row = &self.px[y * self.w..][..self.w];
@@ -137,12 +142,11 @@ pub fn moved(before: &Gray, now: &Gray) -> Option<(f32, f32)> {
     Some(best)
 }
 
-fn weights(from: usize, to: usize) -> Vec<(usize, Vec<f32>)> {
-    let k = from as f32 / to as f32;
+fn weights(from: usize, to: usize, k: f32) -> Vec<(usize, Vec<f32>)> {
     (0..to).map(|i| {
         let (a, b) = if k >= 1.0 { (i as f32 * k, (i + 1) as f32 * k) } else { let c = (i as f32 + 0.5) * k; ((c - 0.5).max(0.0), (c + 0.5).min(from as f32)) };
         let first = (a as usize).min(from - 1);
-        let last = (b.ceil() as usize).clamp(first + 1, from);
+        let last = (b.ceil() as usize).max(first + 1).min(from);
         let ws: Vec<f32> = (first..last).map(|j| (b.min(j as f32 + 1.0) - a.max(j as f32)).max(0.0)).collect();
         let sum: f32 = ws.iter().sum::<f32>().max(1e-6);
         (first, ws.into_iter().map(|v| v / sum).collect())
@@ -365,22 +369,22 @@ impl Map {
 
     fn view(&self, screen: &Gray, size: usize, s: f32, mask: Mask) -> Option<(Gray, Gray, f32)> {
         let unit = self.unit * (1 << size) as f32;
-        let (w, h) = ((screen.w as f32 / (unit * s)).round() as usize, (screen.h as f32 / (unit * s)).round() as usize);
+        // Exactly this size, because rounding it would put far away pins several dots off.
+        let k = unit * s;
+        let (w, h) = ((screen.w as f32 / k + 0.01) as usize, (screen.h as f32 / k + 0.01) as usize);
         if !(24..3000).contains(&w) || !(14..3000).contains(&h) {
             return None;
         }
         let mut m = Gray::new(w, h);
         for y in 0..h {
             for x in 0..w {
-                m.px[y * w + x] = f32::from(mask((x as f32 + 0.5) / w as f32, (y as f32 + 0.5) / h as f32));
+                m.px[y * w + x] = f32::from(mask((x as f32 + 0.5) * k / screen.w as f32, (y as f32 + 0.5) * k / screen.h as f32));
             }
         }
-        Some((screen.sized(w, h).crisp(), m, unit))
+        Some((screen.cut(w, h, k, k).crisp(), m, unit))
     }
 
-    fn lay(&self, screen: &Gray, view_w: usize, unit: f32, column: f32, row: f32) -> Lay {
-        // From the size that was really used after rounding.
-        let s = screen.w as f32 / (view_w as f32 * unit);
+    fn lay(&self, s: f32, unit: f32, column: f32, row: f32) -> Lay {
         Lay { s, x: -(self.x + column * unit) * s, y: -(self.y + row * unit) * s }
     }
 
@@ -407,7 +411,7 @@ impl Map {
                 let Some((v, m, unit)) = self.view(screen, *size, s, mask) else { continue };
                 for (c, r, _) in ground.tops(&v, &m, 3) {
                     // A closer look tells the right one from the lucky ones.
-                    let lay = self.lay(screen, v.w, unit, c, r);
+                    let lay = self.lay(s, unit, c, r);
                     let Some(f) = [0.98, 1.0, 1.02].iter().filter_map(|z| self.closely(screen, mask, lay, lay.s * z, 0.02)).max_by(|a, b| a.sure.total_cmp(&b.sure)) else { continue };
                     let mut seen = seen.lock().unwrap();
                     seen.push(f);
@@ -445,11 +449,11 @@ impl Map {
         // The middle of the screen stays the middle while the size changes.
         let (mx, my) = ((screen.w as f32 / 2.0 - lay.x) / lay.s, (screen.h as f32 / 2.0 - lay.y) / lay.s);
         let (rx, ry) = ((v.w as f32 * reach) as i32 + 4, (v.h as f32 * reach) as i32 + 4);
-        let left = ((mx - self.x) / unit - v.w as f32 / 2.0).round() as i32 - rx;
-        let top = ((my - self.y) / unit - v.h as f32 / 2.0).round() as i32 - ry;
+        let left = ((mx - self.x - screen.w as f32 / 2.0 / s) / unit).round() as i32 - rx;
+        let top = ((my - self.y - screen.h as f32 / 2.0 / s) / unit).round() as i32 - ry;
         let g = Ground::new(&self.sizes[size].part(left, top, v.w + 2 * rx as usize, v.h + 2 * ry as usize));
         let (c, r, score, lead) = g.find(&v, &m)?;
-        Some(Found::new(self.lay(screen, v.w, unit, c + left as f32, r + top as f32), score, lead, m.px.iter().sum()))
+        Some(Found::new(self.lay(s, unit, c + left as f32, r + top as f32), score, lead, m.px.iter().sum()))
     }
 
     /// Looks around a place where it was a moment ago.
@@ -459,14 +463,92 @@ impl Map {
         for z in zooms {
             best = better(best, self.closely(screen, mask, was, was.s * z, reach));
         }
-        // Then ever smaller steps in size around the best one.
+        // Then smaller steps in size around the best one.
         for step in [0.012, 0.005] {
             let b = best?;
             for z in [1.0 - step, 1.0 + step] {
                 best = better(best, self.closely(screen, mask, b.lay, b.lay.s * z, 0.03));
             }
         }
-        best
+        best.map(|b| Found { lay: self.settle(screen, mask, b.lay).unwrap_or(b.lay), ..b })
+    }
+
+    /// Pulls a place that is nearly right exactly into place. Comparing whole pictures can't tell sizes one percent apart,
+    /// which is a dozen dots at the edge of the screen. This one asks at every dot which way it would have to move.
+    fn settle(&self, screen: &Gray, mask: Mask, lay: Lay) -> Option<Lay> {
+        let across = screen.w as f32 / (self.unit * lay.s);
+        let size = (0..self.sizes.len()).rev().find(|i| across / (1 << i) as f32 >= FEW as f32).unwrap_or(0);
+        let (v, m, unit) = self.view(screen, size, lay.s, mask)?;
+        let g = &self.sizes[size];
+        let read = |x: f32, y: f32| {
+            let (c, r) = (x.floor(), y.floor());
+            if c < 0.0 || r < 0.0 || c as usize + 1 >= g.w || r as usize + 1 >= g.h {
+                return None;
+            }
+            let (i, fx, fy) = (r as usize * g.w + c as usize, x - c, y - r);
+            let (a, b, c, d) = (g.px[i], g.px[i + 1], g.px[i + g.w], g.px[i + g.w + 1]);
+            Some((a * (1.0 - fx) + b * fx) * (1.0 - fy) + (c * (1.0 - fx) + d * fx) * fy)
+        };
+        // The middle of the screen on the map picture, counted from the middle of a dot. `grow` is how much larger the view really is.
+        let half = (screen.w as f32 / 2.0 / (unit * lay.s), screen.h as f32 / 2.0 / (unit * lay.s));
+        let mut mid = ((-lay.x / lay.s - self.x) / unit + half.0 - 0.5, (-lay.y / lay.s - self.y) / unit + half.1 - 0.5);
+        let mut grow = 1.0f32;
+        let start = mid;
+        for _ in 0..8 {
+            let mut a = [[0.0f64; 3]; 3];
+            let mut b = [0.0f64; 3];
+            let (mut vv, mut vm) = (1.0f64, 0.0f64);
+            let mut all = Vec::with_capacity(v.px.len());
+            for y in 0..v.h {
+                for x in 0..v.w {
+                    let i = y * v.w + x;
+                    if m.px[i] == 0.0 {
+                        continue;
+                    }
+                    let (dx, dy) = (x as f32 + 0.5 - half.0, y as f32 + 0.5 - half.1);
+                    let (px, py) = (mid.0 + dx * grow, mid.1 + dy * grow);
+                    let (Some(here), Some(l), Some(r), Some(u), Some(d)) = (read(px, py), read(px - 1.0, py), read(px + 1.0, py), read(px, py - 1.0), read(px, py + 1.0)) else { continue };
+                    let (gx, gy) = ((r - l) / 2.0, (d - u) / 2.0);
+                    vv += f64::from(v.px[i] * v.px[i]);
+                    vm += f64::from(v.px[i] * here);
+                    all.push((v.px[i], here, [gx, gy, gx * dx + gy * dy]));
+                }
+            }
+            // The game draws its map a little softer or stronger than the website.
+            let gain = (vm / vv) as f32;
+            if gain <= 0.05 {
+                return None;
+            }
+            for (seen, here, by) in all {
+                let e = seen * gain - here;
+                // Signs and names that only one of the two shows shouldn't pull.
+                let w = f64::from(1.0 / (1.0 + (e / 5.0).powi(2)));
+                for i in 0..3 {
+                    for j in 0..3 {
+                        a[i][j] += w * f64::from(by[i] * by[j]);
+                    }
+                    b[i] += w * f64::from(by[i] * e);
+                }
+            }
+            let det = |m: &[[f64; 3]; 3]| m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+            let whole = det(&a);
+            if whole.abs() < 1e-3 {
+                return None;
+            }
+            let step = [0, 1, 2].map(|k| { let mut c = a; for i in 0..3 { c[i][k] = b[i]; } (det(&c) / whole) as f32 });
+            mid = (mid.0 + step[0], mid.1 + step[1]);
+            grow += step[2];
+            // It is only meant to finish the last bit. Anything further is a wrong track.
+            if (grow - 1.0).abs() > 0.07 || (mid.0 - start.0).hypot(mid.1 - start.1) > 3.0 {
+                return None;
+            }
+            if step[0].abs() + step[1].abs() < 0.004 && step[2].abs() < 0.00005 {
+                break;
+            }
+        }
+        let s = lay.s / grow;
+        let corner = (mid.0 + 0.5 - half.0 * grow, mid.1 + 0.5 - half.1 * grow);
+        Some(Lay { s, x: -(self.x + corner.0 * unit) * s, y: -(self.y + corner.1 * unit) * s })
     }
 
     /// The spot in the middle of a small round map whose size is known. `was` is where that was before.
@@ -475,7 +557,7 @@ impl Map {
         let disc = |x: f32, y: f32| { let d = (x - 0.5).hypot(y - 0.5); d > 0.1 && d < 0.46 };
         let (v, m, unit) = self.view(small, 0, scale, &disc)?;
         let whole = &self.sizes[0];
-        let half = (v.w as f32 / 2.0, v.h as f32 / 2.0);
+        let half = (small.w as f32 / 2.0 / (unit * scale), small.h as f32 / 2.0 / (unit * scale));
         let spot = |left: i32, top: i32, c: f32, r: f32| (self.x + (left as f32 + c + half.0) * unit, self.y + (top as f32 + r + half.1) * unit);
         if let Some((x, y)) = was {
             let (left, top) = (((x - self.x) / unit - half.0) as i32 - 40, ((y - self.y) / unit - half.1) as i32 - 40);
