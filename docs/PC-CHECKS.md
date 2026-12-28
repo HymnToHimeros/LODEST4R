@@ -119,20 +119,20 @@ None of this has met a real account. For each, good means it matches what you kn
 7. **Wuthering Waves files.** Only if you use wavescan or WuWa Inventory Kamera: choose its file under Connections. Good: the Bag fills with the right names.
 8. **Exploration by marks.** In Star Rail, World, Explore, mark five treasures as found and open "Areas". Good: that world has a percentage and says what is left.
 9. **Opening.** Start LODEST4R. Good: the star draws a circle, the games light up on it, then their posters stand side by side. Press one: it grows into that game's page with the circle. Press "Open": the game's Today comes, and the circle travels there. Then start that game: the bar and cards come up over it by themselves.
-10. **Your own picture.** On Today press "Change picture", "My pictures", and choose a picture from the PC. Pull it, change its size, press "Use this". Good: it stands on the page, and is still there after closing and opening LODEST4R. "Back to the original" brings the game's own back.
+10. **Your own picture.** On Today press "Change picture", "My pictures", and choose a picture from the PC. Pull it, change its size, press "Use it". Good: it stands on the page, and is still there after closing and opening LODEST4R. "Back to the original" brings the game's own back.
 11. **Smooth beside a game.** With a game running, open the full-screen view and go through a few pages. Good: neither stutters.
 
 ## New ideas for 1.0
 
-9. **I have 20 minutes.** On the opening page press it, choose 20, press "Begin". Do the first thing in the game, press "Done". Good: it goes to the next step, and the thing is ticked off on that game's Today.
-10. **Savings.** Open Savings, then a game. Good: "left" for this month is what the game shows, in pulls. Press "Type it in" at a month and enter a number: it stays after closing and opening LODEST4R.
-11. **Past months.** Only for Genshin, Star Rail and Zenless. In Connections turn on "Monthly savings record" and wait a minute. Good: earlier months appear with "From the game's own record", and match the game's own monthly page. The least certain part here.
-12. **Journal.** Leave LODEST4R open, play for ten minutes, close the game and wait half an hour. Good: the session stands there with about the right time, and what you spent.
-13. **Calendar.** Good: the banner ends match the ones in the game.
-14. **Your sky.** Press "Keep it", then "Make it my wallpaper". Good: it is on your desktop. "PC" puts a picture into Pictures, LODEST4R.
-15. **Rehearse.** In a game's pulls choose "Rehearse" and press Ten a few times. Good: the real count further up has not changed.
-16. **A card.** Open a character, press "Make a card", then "Save". Good: the picture is in Pictures, LODEST4R, with the artwork you chose and without your UID.
-17. **Search.** Press Ctrl+K, type part of a character's name, press Enter. Good: that character opens.
+12. **I have 20 minutes.** On the start page press it, choose 20, press "Begin". Do the first thing in the game, press "Done". Good: it goes to the next step, and the thing is ticked off on that game's Today.
+13. **Savings.** Open Savings, then a game. Good: "left" for this month is what the game shows, in pulls. Press "Type it in" at a month and enter a number: it stays after closing and opening LODEST4R.
+14. **Past months.** Only for Genshin, Star Rail and Zenless. In Connections turn on "Monthly savings record" and wait a minute. Good: earlier months appear with "From the game's own record", and match the game's own monthly page. The least certain part here.
+15. **Journal.** Leave LODEST4R open, play for ten minutes, close the game and wait half an hour. Good: the session stands there with about the right time, and what you spent.
+16. **Calendar.** Good: the banner ends match the ones in the game.
+17. **Your sky.** Press "Keep it", then "Make it my wallpaper". Good: it is on your desktop. "PC" puts a picture into Pictures, LODEST4R.
+18. **Rehearse.** In a game's pulls choose "Rehearse" and press Ten a few times. Good: the real count further up has not changed.
+19. **A card.** Open a character, press "Make a card", then "Save". Good: the picture is in Pictures, LODEST4R, with the artwork you chose and without your UID.
+20. **Search.** Press Ctrl+K, type part of a character's name, press Enter. Good: that character opens.
 
 ## Exploration map
 
