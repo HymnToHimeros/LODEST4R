@@ -393,8 +393,8 @@ mod tests {
         g
     }
 
-    /// What a screen would show: the map at some size, tinted, with icons and a panel on top.
-    fn screen(g: &Gray, unit: f32, lay: Lay, w: usize, h: usize) -> Gray {
+    /// What a screen would show: the map at some size, tinted.
+    fn drawn(g: &Gray, unit: f32, lay: Lay, w: usize, h: usize) -> Gray {
         let mut out = Gray::new(w, h);
         for y in 0..h {
             for x in 0..w {
@@ -403,9 +403,22 @@ mod tests {
                 let at = |a: f32, b: f32| if a < 0.0 || b < 0.0 || a >= g.w as f32 || b >= g.h as f32 { 0.0 } else { g.px[b as usize * g.w + a as usize] };
                 let (fx, fy) = (mx - ix, my - iy);
                 let v = (at(ix, iy) * (1.0 - fx) + at(ix + 1.0, iy) * fx) * (1.0 - fy) + (at(ix, iy + 1.0) * (1.0 - fx) + at(ix + 1.0, iy + 1.0) * fx) * fy;
-                let icon = x % 97 < 22 && y % 83 < 22;
-                let panel = x < w / 6;
-                out.px[y * w + x] = if panel { 30.0 } else if icon { 235.0 } else { v * 0.7 + x as f32 * 0.03 + 20.0 };
+                out.px[y * w + x] = v * 0.7 + x as f32 * 0.03 + 20.0;
+            }
+        }
+        out
+    }
+
+    /// The same with icons and a panel on top.
+    fn screen(g: &Gray, unit: f32, lay: Lay, w: usize, h: usize) -> Gray {
+        let mut out = drawn(g, unit, lay, w, h);
+        for y in 0..h {
+            for x in 0..w {
+                if x < w / 6 {
+                    out.px[y * w + x] = 30.0;
+                } else if x % 97 < 22 && y % 83 < 22 {
+                    out.px[y * w + x] = 235.0;
+                }
             }
         }
         out
@@ -436,7 +449,7 @@ mod tests {
         let g = land(1400, 1100);
         let map = Map::new(g.clone(), 8.0, -500.0, -300.0);
         let at = Lay { s: 0.55, x: -5210.0 * 0.55, y: -3390.0 * 0.55 };
-        let small = screen(&g, 8.0, at, 180, 180);
+        let small = drawn(&g, 8.0, at, 180, 180);
         let want = (-500.0 + 5210.0 + 90.0 / 0.55, -300.0 + 3390.0 + 90.0 / 0.55);
         for was in [None, Some((want.0 + 60.0, want.1 - 90.0))] {
             let (x, y) = map.stand(&small, 0.55, was).unwrap();
@@ -463,9 +476,12 @@ mod tests {
         println!("map ready after {:?}", t.elapsed());
         for p in std::env::var("LOOK_SMALL").unwrap_or_default().split(',').filter(|p| !p.is_empty()) {
             let s = open(p);
-            // Cut out by hand at a radius of 0.0888 screen heights.
-            let t = std::time::Instant::now();
-            println!("{p}: {:?} in {:?}", map.stand(&s, s.w as f32 / 156.0 * 0.507, None), t.elapsed());
+            // Cut out by hand at a radius of 0.0867 screen heights.
+            let h = s.h as f32 / 2.0 / 0.0867;
+            for scale in [5.0e-4, 5.2e-4, 5.4e-4, 5.5e-4, 5.6e-4, 5.8e-4, 6.0e-4] {
+                let t = std::time::Instant::now();
+                println!("mini {p} {scale}: {:?} in {:?}", map.stand(&s, scale * h, None), t.elapsed());
+            }
         }
         for p in std::env::var("LOOK_AT").unwrap().split(',') {
             let s = open(p);
