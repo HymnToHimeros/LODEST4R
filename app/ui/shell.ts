@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { Host, OverlayMode } from "../core/host";
+import type { HelperLook, Host, OverlayMode } from "../core/host";
 import { OWN } from "./pictures";
 
 const fail = (e: unknown) => {
@@ -32,8 +32,12 @@ export const shellHost: Host = {
   wallpaper: async (picture) => invoke<void>("wallpaper", new Uint8Array(await picture.arrayBuffer())).catch(fail),
   copy: (text) => invoke<void>("copy_text", { text }).catch(fail),
   openPage: (url) => invoke<void>("open_page", { url }).catch(fail),
-  startHelper: (name) => invoke<void>("helper_start", { name }).catch(fail),
-  lookHelper: () => invoke<{ state: string; text: string; data: unknown }>("helper_look").catch(fail),
+  startHelper: (name, quietly = false) => invoke<void>("helper_start", { name, quietly }).catch(fail),
+  lookHelper: (known) => invoke<HelperLook>("helper_look", { known }).catch(fail),
+  readyHelper: (name) => invoke<void>("helper_ready", { name }).catch(fail),
+  helperAllowed: (name) => invoke<"yes" | "no" | "old">("helper_permitted", { name }).catch(fail),
+  allowHelper: (name, on) => invoke<void>("helper_permit", { name, on }).catch(fail),
+  onOpen: (cb) => { void invoke<string[]>("games_open").then(cb, () => {}); void listen<string[]>("games-open", (e) => cb(e.payload)); },
   stopHelper: () => invoke<void>("helper_stop").catch(fail),
   remind: (title, text) => invoke<void>("remind", { title, text }).catch(fail),
   setLink: (on, views) => invoke<void>("link_set", { on, views }).catch(fail),

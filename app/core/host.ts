@@ -14,6 +14,8 @@ export interface OverlayMode {
   desk: boolean;
 }
 
+export interface HelperLook { state: string; text: string; /** The whole account. */ file?: unknown; files: number; /** The small numbers that change while playing. */ live?: unknown }
+
 /** What the screens need from whatever they run in: the Windows shell or a plain web page. */
 export interface Host {
   load(): Promise<{ text: string | null; previous: string | null }>;
@@ -53,10 +55,19 @@ export interface Host {
   copy(text: string): Promise<void>;
   /** Shows a website in the person's own browser. */
   openPage(url: string): Promise<void>;
-  /** Starts a small program beside the app. Windows asks the person first if it needs more rights. */
-  startHelper(name: string): Promise<void>;
-  lookHelper(): Promise<{ state: string; text: string; data: unknown }>;
+  /** Starts a small program beside the app. Windows asks the person first if it needs more rights. With `quietly` it only starts if Windows doesn't have to ask. */
+  startHelper(name: string, quietly?: boolean): Promise<void>;
+  /** How it is going. `file` comes only if there is a newer one than number `known`. */
+  lookHelper(known: number): Promise<HelperLook>;
   stopHelper(): Promise<void>;
+  /** Lets it fetch its lists ahead, so it can listen at once later. */
+  readyHelper?(name: string): Promise<void>;
+  /** Whether Windows lets it start without asking. "old" if that was allowed for an earlier version. */
+  helperAllowed?(name: string): Promise<"yes" | "no" | "old">;
+  /** Gives or takes that permission. Windows asks for it once. */
+  allowHelper?(name: string, on: boolean): Promise<void>;
+  /** The games whose window is open, by title, and then every time that changes. */
+  onOpen?(cb: (titles: string[]) => void): void;
   /** Shows a message in the corner of the screen, the way Windows does for every program. */
   remind(title: string, text: string): Promise<void>;
   /** What approved apps may read, by the fingerprint of their key. */

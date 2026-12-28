@@ -1,6 +1,7 @@
 import { nextReset } from "./calc";
 import { dayOf } from "./days";
 import { plainName } from "./names";
+import { standing } from "./rounds";
 import type { About, Account, AccountData, Certainty, GamePack, CameIn, Help, ResetDef, RewardDef } from "./types";
 
 // Savings that keep count by themselves. What was typed in stays as it is and is the starting point.
@@ -68,7 +69,9 @@ export function helpLines(pack: GamePack, offset: number, d: AccountData, from: 
         const next = nextReset(reset, offset, t);
         const when = next <= ends ? next : over ? ends : Infinity;
         const key = `${id}/${next}`;
-        if (when > from && when <= to && !had.has(key)) {
+        // Somebody looked shortly before the end, and it was still open.
+        const missed = standing(reset, offset, d.rounds?.[id], next, to) === "missed";
+        if (when > from && when <= to && !missed && !had.has(key)) {
           had.add(key);
           out.push({ at: when, id, name: r.name, by: "help", gives: givesOf(pack, r, h), sure: r.sure === "exact" ? "estimated" : r.sure });
         }

@@ -150,12 +150,28 @@ export function duration(ms: number): string {
   return `${m}m`;
 }
 
-/** Pull numbers are too long for ordinary numbers, but a longer one is always later. */
-const later = (a: PullRecord, b: PullRecord) => a[0].length - b[0].length || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+/** One that was heard while it was made. The game's own history gives it its real number later. */
+export const isHeard = (r: PullRecord) => r[0].startsWith("heard-");
+/** Pull numbers are too long for ordinary numbers, but a longer one is always later. What was only heard is newer than any of them. */
+const later = (a: PullRecord, b: PullRecord) => (isHeard(a) || isHeard(b) ? Number(isHeard(a)) - Number(isHeard(b)) || a[1] - b[1] : 0) || a[0].length - b[0].length || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
 
 /** Adds new pulls to the old ones without counting any twice, oldest first. */
 export function mergePulls(old: PullRecord[], more: PullRecord[]): PullRecord[] {
   return [...new Map([...old, ...more].map((r) => [r[0], r])).values()].sort(later);
+}
+
+/** Takes out what was only heard and has arrived in the game's own history since. */
+export function dropHeard(all: PullRecord[], now: number): PullRecord[] {
+  const real = all.filter((r) => !isHeard(r));
+  const newest = real.at(-1)?.[1] ?? 0;
+  const free = [...real];
+  return [...real, ...all.filter((r) => {
+    if (!isHeard(r)) return false;
+    const same = free.findIndex((x) => x[2] === r[2] && Math.abs(x[1] - r[1]) < 10 * 60_000);
+    if (same >= 0) { free.splice(same, 1); return false; }
+    // The history is up to an hour behind. What is older than its newest pull must be in it, under whatever name.
+    return r[1] > newest - 10 * 60_000 && !(newest >= r[1] - 10 * 60_000 && now - r[1] > 2 * HOUR);
+  })];
 }
 
 type Prize = { name: string; at: number; pulls: number; won?: boolean; /** It counts toward nothing: it came from a free pull, or it isn't the one this count is about. */ aside?: "free" | "other" };

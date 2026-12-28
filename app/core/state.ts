@@ -1,4 +1,4 @@
-import { comesBack, nextReset, countOf, mergePulls, runKey, runOf, staminaNow, staminaOf, withCaps } from "./calc";
+import { comesBack, dropHeard, isHeard, nextReset, countOf, mergePulls, runKey, runOf, staminaNow, staminaOf, withCaps } from "./calc";
 import { changeMap, withFreshCounts, withoutAuto, type MapChange } from "./map";
 import { dayOf } from "./days";
 import { addGains, amountsIn, eventGains, flowOf, helpEnds, offsetOf, recordGains, resetOf } from "./flow";
@@ -6,10 +6,11 @@ import { gainsOf, lookNow, play, settled } from "./journal";
 import { plainName } from "./names";
 import { checkPack, isNewer } from "./pack";
 import { addKnown, addPlay, movesIn, type Watch } from "./plays";
+import { addLook } from "./rounds";
 import { learn, startsGame } from "./route";
 import { STYLE_IDS } from "./types";
 import type {
-  About, Account, ArtChoice, AccountData, AppState, BagPiece, CardId, Earned, GamePack, Goal, Kept, Leak, LinkGrant, Need, Owned, PullRecord, Route, Session, Settings, StaminaEntry, CameIn, Help, Redeemed } from "./types";
+  About, Account, BannerDef, ArtChoice, AccountData, AppState, BagPiece, CardId, Earned, GamePack, Goal, Kept, Leak, LinkGrant, Need, Owned, PullRecord, Route, Session, Settings, StaminaEntry, CameIn, Help, Redeemed } from "./types";
 
 export const emptyData = (): AccountData => ({ stamina: {}, caps: {}, capsRead: {}, own: {}, lists: {}, typedPieces: [], checks: {}, counts: {}, counters: {}, guaranteed: {}, wallet: {}, walletRead: {}, walletPending: {}, pending: {}, pulls: {}, about: {}, aboutAt: {}, counted: {}, countPending: {}, goals: [], wants: {}, plan: { until: "", from: [], extra: 0 } });
 
@@ -52,14 +53,20 @@ export type Action =
   | { do: "removePack"; packId: string; data: "keep" | "delete" }
   | { do: "addAccount"; account: Account }
   | { do: "useAccount"; packId: string; accountId: string }
-  | { do: "editAccount"; accountId: string; name: string; server: string; uid?: string }
+  | { do: "editAccount"; accountId: string; name: string; server: string; uid?: string; level?: number }
+  /** What the game itself says about whose account it is. */
+  | { do: "importWho"; accountId: string; who: { uid?: string; name?: string; level?: number } }
   | { do: "removeAccount"; accountId: string }
   | { do: "typeStamina"; accountId: string; staminaId: string; value: number }
   | { do: "spendStamina"; accountId: string; staminaId: string; amount: number }
   | { do: "importStamina"; accountId: string; staminaId: string; value: number; at: number; watch?: Watch }
   | { do: "setCap"; accountId: string; staminaId: string; cap: number }
   | { do: "importCap"; accountId: string; staminaId: string; cap: number }
-  | { do: "importDone"; accountId: string; itemId: string; count: number; watch?: Watch }
+  | { do: "importDone"; accountId: string; itemId: string; count: number; /** The connection that looked. */ by?: string; watch?: Watch }
+  /** Pulls seen while they were made. */
+  | { do: "hearPulls"; accountId: string; banner: string; pulls: { at: number; name: string; rarity: number }[]; watch?: Watch }
+  /** Listening read something. `lost` are pulls whose banner nobody can tell. */
+  | { do: "heard"; accountId: string; lost?: { at: number }[] }
   | { do: "importPulls"; accountId: string; banner: string; records: PullRecord[]; watch?: Watch }
   | { do: "importCount"; accountId: string; key: string; found: { since: number; sure?: boolean } }
   | { do: "importWallet"; accountId: string; currency: string; amount: number }
@@ -146,6 +153,13 @@ export function act(old: AppState, a: Action, now: number): AppState {
     if (done && before) return;
     d.gains = done ? addGains(d.gains, [{ at: now, id, name: r.name, by: "done", gives: paid ? r.gives : {}, sure: r.sure } satisfies CameIn], now) : d.gains?.filter((g) => g !== before);
   };
+  /** Writes down how far something on the checklist is in this round. */
+  const sawRound = (accountId: string, id: string, done: number, by: string) => {
+    const p = packOf(accountId), acc = s.accounts.find((x) => x.id === accountId), item = p?.checklist.find((x) => x.id === id), reset = item?.reset && p?.resets.find((r) => r.id === item.reset);
+    if (!p || !acc || !item || !reset) return;
+    const d = data(accountId);
+    d.rounds = { ...d.rounds, [id]: addLook(d.rounds?.[id], { ends: nextReset(reset, offsetOf(p, acc), now), at: now, done, of: item.times ?? 1, by }) };
+  };
   /** Holds on to what has filled so far behind a stamina that is about to change. */
   const settleAfter = (accountId: string, staminaId: string) => {
     const d = data(accountId);
@@ -219,6 +233,22 @@ export function act(old: AppState, a: Action, now: number): AppState {
       acc.name = a.name;
       acc.server = a.server;
       if (a.uid !== undefined) acc.uid = a.uid;
+      if (a.level !== undefined) acc.level = a.level || undefined;
+      break;
+    }
+    case "importWho": {
+      const acc = s.accounts.find((x) => x.id === a.accountId);
+      if (!acc) return old;
+      const { uid, name, level } = a.who;
+      // Whatever the person typed stays. "Main" is only what stands there until somebody gives it a name.
+      const next = {
+        ...(uid && !acc.uid && { uid }),
+        ...(name && acc.name === "Main" && !s.accounts.some((x) => x !== acc && x.packId === acc.packId && x.name === name) && { name }),
+        // It only ever grows.
+        ...(level && level > (acc.level ?? 0) && { level }),
+      };
+      if (!Object.keys(next).length) return old;
+      Object.assign(acc, next);
       break;
     }
     case "removeAccount":
@@ -294,13 +324,14 @@ export function act(old: AppState, a: Action, now: number): AppState {
       const item = pack?.checklist.find((x) => x.id === a.itemId);
       const server = pack?.servers.find((x) => x.id === s.accounts.find((y) => y.id === a.accountId)!.server) ?? pack?.servers[0];
       if (!pack || !item || !server) return old;
+      sawRound(a.accountId, item.id, Math.max(0, a.count), a.by ?? "read");
       const at = d.checks[item.id];
       // Only what was still open at a look after the savings were typed in is surely not in them yet.
       const coin = pack.banners[0]?.pays[0]?.currency;
       if (a.count >= (item.times ?? 1)) tickReward(a.accountId, item.id, true, a.watch?.from !== undefined && coin !== undefined && a.watch.from >= (d.walletAt?.[coin] ?? Infinity));
       const had = at !== undefined && comesBack(item, pack.resets, server.utcOffset, at) > now ? (d.counts[item.id] ?? item.times ?? 1) : 0;
       // It only ever adds ticks. One made by hand stays.
-      if (a.count <= had) return old;
+      if (a.count <= had) break;
       if (a.watch?.from) d.plays = addPlay(d.plays, a.watch.from, now, `${item.name} moved on`, a.watch);
       d.checks[item.id] = now;
       d.counts[item.id] = Math.min(item.times ?? 1, a.count);
@@ -319,6 +350,7 @@ export function act(old: AppState, a: Action, now: number): AppState {
     case "check": {
       const d = data(a.accountId);
       delete d.backRead?.[a.itemId];
+      sawRound(a.accountId, a.itemId, a.count, "me");
       tickReward(a.accountId, a.itemId, a.count >= (packOf(a.accountId)?.checklist.find((c) => c.id === a.itemId)?.times ?? 1), !a.had);
       if (a.count > 0) {
         d.checks[a.itemId] = now;
@@ -334,7 +366,7 @@ export function act(old: AppState, a: Action, now: number): AppState {
       const banner = packOf(a.accountId)?.banners.find((b) => b.id === a.banner);
       if (!banner) return old;
       const newest = d.pulls[a.banner]?.at(-1)?.[1] ?? 0;
-      const all = (d.pulls[a.banner] = mergePulls(d.pulls[a.banner] ?? [], a.records));
+      const all = (d.pulls[a.banner] = dropHeard(mergePulls(d.pulls[a.banner] ?? [], a.records), now));
       // The one sign where the game itself says when.
       const last = all.at(-1)?.[1] ?? 0;
       if (last > newest && last <= now) d.plays = addPlay(d.plays, last, last, "something was pulled", a.watch);
@@ -344,6 +376,39 @@ export function act(old: AppState, a: Action, now: number): AppState {
         offerCount(d, key, countOf(c, all));
       }
       if (banner.run) offerCount(d, runKey(banner), runOf(banner, all));
+      break;
+    }
+    case "hearPulls": {
+      const d = data(a.accountId);
+      const banner = packOf(a.accountId)?.banners.find((b) => b.id === a.banner);
+      // They are told again and again, so only what came after the last one is new.
+      const last = d.heard?.pulls?.[a.banner] ?? 0;
+      const fresh = a.pulls.filter((p) => p.at > last);
+      if (!banner || !fresh.length) return old;
+      const had = d.pulls[banner.id] ?? [];
+      const more = fresh.map((p, i): PullRecord => [`heard-${p.at}-${i}`, p.at, p.name, p.rarity]);
+      const all = (d.pulls[banner.id] = mergePulls(had, more));
+      const at = more.at(-1)![1];
+      d.heard = { ...d.heard, at: now, pulls: { ...d.heard?.pulls, [banner.id]: at } };
+      d.plays = addPlay(d.plays, at, at, "something was pulled", a.watch);
+      const known = had.some((r) => !isHeard(r));
+      for (const c of banner.counters) {
+        const key = `${banner.id}/${c.id}`;
+        const typed = d.counters[key] !== undefined && !d.counted[key];
+        if (typed || !known) countOn(d, key, c, more, typed);
+        // With the whole history there, it knows better than counting on does.
+        if (known) offerCount(d, key, countOf(c, all));
+      }
+      if (banner.run) d.counters[runKey(banner)] = (d.counters[runKey(banner)] ?? 0) + more.length;
+      break;
+    }
+    case "heard": {
+      const d = data(a.accountId);
+      const last = d.heard?.pulls?.[""] ?? 0;
+      const lost = (a.lost ?? []).filter((p) => p.at > last);
+      // Once a minute is often enough to say when.
+      if (!lost.length && d.heard && now - d.heard.at < 60_000) return old;
+      d.heard = { ...d.heard, at: now, ...(lost.length && { lost: (d.heard?.lost ?? 0) + lost.length, pulls: { ...d.heard?.pulls, "": Math.max(...lost.map((p) => p.at)) } }) };
       break;
     }
     case "importCount": {
@@ -756,6 +821,22 @@ const sameName = (a: { name: string }, b: { name: string }) => a.name.toLowerCas
 function keepTyped<T extends { name: string; typed?: true }>(old: T[] = [], fresh: T[]): T[] {
   const mine = old.filter((o) => o.typed);
   return [...mine, ...fresh.filter((f) => !mine.some((m) => sameName(m, f)))];
+}
+
+/** Goes on from a counter with pulls that were just made. One the person typed stays theirs. */
+function countOn(d: AccountData, key: string, c: BannerDef["counters"][number], more: PullRecord[], typed: boolean) {
+  let since = d.counters[key] ?? 0;
+  for (const [i, r] of more.entries()) {
+    since = Math.min(c.hard - 1, since + 1);
+    if (r[3] !== (c.rarity ?? 5) || c.ignores?.includes(r[2])) continue;
+    since = 0;
+    // Whether this one was featured decides about the next.
+    const wasSure = d.guaranteed[key];
+    const { sure } = countOf(c, [more[i]!]);
+    if (sure !== undefined) d.guaranteed[key] = wasSure ? false : sure;
+  }
+  d.counters[key] = since;
+  if (!typed) d.counted[key] = true;
 }
 
 /** Takes over a counter from outside, or asks first if the person typed another one. */

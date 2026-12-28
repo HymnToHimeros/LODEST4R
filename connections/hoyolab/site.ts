@@ -13,6 +13,10 @@ export const maybe = async <T,>(wait: Promise<{ data?: T | null }>): Promise<T |
   try { return (await wait).data ?? undefined; } catch (e) { if (e instanceof NeedsPerson) throw e; return undefined; }
 };
 
+/** A challenge on the checklist. Full is done and nothing is open. In between, nobody knows whether that was the goal, so nothing is said. */
+export const cleared = (itemId: string, done: number, of: number): NonNullable<Reading["done"]> =>
+  of > 0 && (done >= of || done <= 0) ? [{ itemId, count: done >= of ? 1 : 0 }] : [];
+
 /** Adds up the numbers on a profile that only grow by playing. `what` says which belong together. */
 export const readMarks = (stats: Record<string, unknown>, what: Record<string, RegExp>): Record<string, number> =>
   Object.fromEntries(Object.entries(what).flatMap(([sign, names]) => {
@@ -110,7 +114,7 @@ export const stamped = (): Record<string, string> => ({
   "x-rpc-app_version": "1.5.0", "x-rpc-client_type": "5", "x-rpc-language": "en-us", "x-rpc-lang": "en-us", ds: stamp(Date.now()),
 });
 
-export interface Role { game_uid: string; region: string; game_biz: string }
+export interface Role { game_uid: string; region: string; game_biz: string; nickname?: string; level?: number }
 
 /** Every game account that belongs to the login. */
 export const roles = async (ask: Job["ask"]): Promise<Role[]> =>
@@ -128,7 +132,9 @@ export async function mine(site: Site, ask: Job["ask"], server: string) {
   const role = all.find((r) => r.region === site.regions[server]) ?? (all.length === 1 ? all[0] : undefined);
   if (!role) throw new Error(`You have ${site.name} accounts on several servers. Pick the right server under the game's name.`);
   const there = Object.keys(site.regions).find((id) => site.regions[id] === role.region);
-  return { role, moved: there && there !== server ? { server: there } : {} };
+  // What the account is called and which level it has comes along with every answer.
+  const who = { uid: role.game_uid, ...(role.nickname && { name: role.nickname }), ...(role.level && { level: role.level }) };
+  return { role, moved: { who, ...(there && there !== server && { server: there }) } as Pick<Reading, "who" | "server"> };
 }
 
 const ALREADY = -5003;

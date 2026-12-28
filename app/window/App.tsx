@@ -66,6 +66,12 @@ export function App({ store, host }: { store: Store; host: Host }) {
     return () => clearInterval(t);
   }, [connector]);
 
+  // A game that is opened is listened to at once, if the person switched that on and Windows was told so.
+  useEffect(() => {
+    host.onOpen?.((titles) => void connector.opened(titles));
+    void connector.prepare();
+  }, [host, connector]);
+
   // Which game is in front is asked a few times a minute, and only the name of the window is looked at.
   useEffect(() => {
     const playing = new Playing(store, host, connector);

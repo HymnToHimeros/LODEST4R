@@ -1,5 +1,5 @@
 import type { Connection, Reading } from "../../app/core/connection";
-import { checkInFor, get, readMarks, historyFor, loginFor, mine, NOTES_OFF, stamped, switchNotesOn, trouble, type Site } from "./site";
+import { checkInFor, cleared, get, readMarks, historyFor, loginFor, mine, NOTES_OFF, stamped, switchNotesOn, trouble, type Site } from "./site";
 import type { About, Owned } from "../../app/core/types";
 
 // What HoYoLAB knows about Genshin Impact, turned into the names used in games/genshin.
@@ -34,9 +34,9 @@ export function read(n: Notes, secondsPerPoint: number, now: number): Reading {
   // Working back from the full time keeps the minutes until the next point right.
   const at = n.current_resin >= n.max_resin || !Number.isFinite(full) ? now : Math.min(now, now + full - (n.max_resin - n.current_resin) * secondsPerPoint * 1000);
   const done: NonNullable<Reading["done"]> = [];
-  if (n.is_extra_task_reward_received) done.push({ itemId: "commissions", count: 1 });
+  done.push({ itemId: "commissions", count: n.is_extra_task_reward_received ? 1 : 0 });
   const bosses = n.resin_discount_num_limit - n.remain_resin_discount_num;
-  if (bosses > 0) done.push({ itemId: "bosses", count: bosses });
+  if (Number.isFinite(bosses)) done.push({ itemId: "bosses", count: Math.max(0, bosses) });
   const back: NonNullable<Reading["back"]> = [];
   // They are worth collecting once the last one is back.
   const trips = (n.expeditions ?? []).map((e) => Number(e.remained_time)).filter(Number.isFinite);
@@ -122,6 +122,11 @@ export function readAreas(d: Index): NonNullable<About["areas"]> {
   });
 }
 
+/** The two challenges that stand on the checklist. */
+export const readCleared = (c: Calendar): NonNullable<Reading["done"]> => (c.fixed_act_list ?? []).flatMap((a) =>
+  a.tower_detail ? cleared("abyss", Math.min(a.tower_detail.max_star, a.tower_detail.total_star), 36)
+    : a.role_combat_detail ? cleared("theater", a.role_combat_detail.max_round_id, a.role_combat_detail.max_round_id > 10 ? 12 : 10) : []);
+
 export function readCalendar(c: Calendar, now: number): Pick<About, "events" | "trials" | "running"> {
   const ends = (x: { countdown_seconds: number }) => now + x.countdown_seconds * 1000;
   const trials: NonNullable<About["trials"]> = [];
@@ -164,7 +169,7 @@ const collection: Connection = {
     await pause(400);
     const detail = ids.length ? await post<Detail>("character/detail", { character_ids: ids }) : undefined;
     if (detail?.data) about.owned = readDetail(detail.data);
-    return { about, ...moved };
+    return { about, done: calendar.data ? readCleared(calendar.data) : [], ...moved };
   },
 };
 
