@@ -1,6 +1,8 @@
 // The shapes every game piece and every saved file must follow.
 // Nothing in app/ may name a real game or assume how one works.
 
+import type { MapMarks } from "./map";
+
 export type Support = "supported" | "manual" | "absent";
 export type FeatureId = "stamina" | "checklist" | "resets" | "pulls";
 export const FEATURES: FeatureId[] = ["stamina", "checklist", "resets", "pulls"];
@@ -212,6 +214,8 @@ export interface AccountData {
   guaranteed: Record<string, boolean>;
   /** What has been saved up for pulls. */
   wallet: Record<string, number>;
+  /** Marks on the exploration map. Missing until it was used. */
+  map?: MapMarks;
   /** Imports waiting for the person to choose, because they typed something else. */
   pending: Record<string, StaminaEntry>;
 }
@@ -242,7 +246,7 @@ export interface Settings {
   cards: Record<CardId, { on: boolean; x: number; y: number }>;
   /** Show the overlay on the desktop too, when no game is in front. */
   onDesktop: boolean;
-  hotkeys: { deck: string; overlay: string; move: string };
+  hotkeys: { deck: string; overlay: string; move: string; map: string };
 }
 
 export interface AppState {

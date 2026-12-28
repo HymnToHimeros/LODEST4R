@@ -46,7 +46,7 @@ function Preview() {
   const [mode, setMode] = useState<"play" | "deck" | "move">("play");
   const on = Object.values(state.packs).filter((p) => p.enabled).map((p) => p.pack);
   const current = on.find((p) => p.id === game) ?? on[0];
-  const overlay: OverlayMode = { game: current?.windowTitles[0] ?? null, deck: mode === "deck", moving: mode === "move" };
+  const overlay: OverlayMode = { game: current?.windowTitles[0] ?? null, deck: mode === "deck", moving: mode === "move", map: false };
   return (
     <div class="preview">
       <header>

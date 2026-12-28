@@ -7,20 +7,36 @@ export interface Kind {
   name: string;
   /** One line drawing in a 24 by 24 box. */
   sign: string;
-  /** Is it found once and for all? Things that grow back never count towards an area. */
+  /** The family it is listed under. */
+  group: string;
+  /** A picture to use in place of the sign. */
+  icon?: string;
+  /** Is it found once and for all, or does it grow back? */
   once: boolean;
+  /** Taken as found when its area is at 100%. */
+  counts: boolean;
   /** Easy to see on the game's own map, so good for lining up. */
   landmark?: boolean;
 }
 
-export interface Place extends Spot { id: string; kind: string; area: string; name: string }
+export interface Place extends Spot {
+  id: string;
+  kind: string;
+  area: string;
+  /** Another area whose border is so close that it could belong there. */
+  near?: string;
+  name: string;
+}
+
+/** What is known about one place, looked up only when it is tapped. */
+export interface More { text?: string; picture?: string }
 
 export interface Area {
   id: string;
   name: string;
   /** Explored, 0 to 100. Null when nobody has said. */
   percent: number | null;
-  from: "HoYoLAB" | "typed in";
+  from: "website" | "typed in";
 }
 
 /** What the person said about a place. "open" is said too: it holds against an area that is at 100%. */
@@ -36,11 +52,11 @@ export interface MapContent {
   places: Place[];
   said: Record<string, Said>;
   /** What the app marked by itself, kept apart from what the person said. */
-  seen: string[];
+  seen: ReadonlySet<string>;
   auto: Record<Auto, boolean>;
   /** Take everything in an area at 100% as found. */
   assume: boolean;
-  hidden: string[];
+  hidden: ReadonlySet<string>;
   showDone: boolean;
 }
 

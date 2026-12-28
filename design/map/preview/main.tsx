@@ -4,7 +4,7 @@ import "../../look/style.css";
 import "../../skins/genshin/skin.css";
 import "../map.css";
 import { MapView } from "../MapView";
-import { isDone, markOf } from "../marks";
+import { isDone, marker } from "../marks";
 import { content as sample } from "../sample";
 import { toScreen, zoom } from "../sheet";
 import type { Lay, MapActions, MapContent } from "../types";
@@ -32,9 +32,9 @@ function useMap(): [MapContent, Acts] {
     setPercent: (id, percent) => set({ ...c, areas: c.areas.map((a) => (a.id === id ? { ...a, percent, from: "typed in" } : a)) }),
     setAssume: (assume) => set({ ...c, assume }),
     setAuto: (which, on) => set({ ...c, auto: { ...c.auto, [which]: on } }),
-    forgetSeen: () => set({ ...c, seen: [] }),
-    pretend: () => { const p = c.places.find((x) => x.kind === "chest" && !isDone(markOf(c, x)) && !c.said[x.id]); if (p) set({ ...c, seen: [...c.seen, p.id] }); },
-    hide: (kind, on) => set({ ...c, hidden: on ? [...c.hidden, kind] : c.hidden.filter((k) => k !== kind) }),
+    forgetSeen: () => set({ ...c, seen: new Set() }),
+    pretend: () => { const p = c.places.find((x) => x.kind === "chest" && !isDone(marker(c)(x)) && !c.said[x.id]); if (p) set({ ...c, seen: new Set([...c.seen, p.id]) }); },
+    hide: (kind, on) => set({ ...c, hidden: new Set(on ? [...c.hidden, kind] : [...c.hidden].filter((k) => k !== kind)) }),
     setShowDone: (showDone) => set({ ...c, showDone }),
     add: (at, name) => set({ ...c, places: [...c.places, { ...at, id: `own-${Date.now()}`, kind: "own", area: "", name }] }),
     remove: (id) => set({ ...c, places: c.places.filter((p) => p.id !== id) }),
@@ -105,7 +105,7 @@ function Preview() {
       <div ref={stage} class={`stage own skin-genshin ${over ? "theirs-under" : "ours-under"} ${free ? "moving" : ""}`} data-style="midnight" onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up}>
         {over && <Ground lay={game} />}
         {over && <div class="game-points">{points.map((p) => { const s = toScreen(game, p); return <svg key={p.id} viewBox="0 0 24 24" style={{ transform: `translate(${s.x}px, ${s.y}px)` }}><path d="M12 2 16 12 12 22 8 12Z" /></svg>; })}</div>}
-        {over && open && <MapView key="over" over content={c} act={act} lay={c.auto.follow ? game : sheet} setLay={setSheet} letThrough={setMoving} close={() => { setOpen(false); setMoving(false); }} shortcut="Alt+4" />}
+        {over && open && <MapView key="over" over content={c} act={act} lay={c.auto.follow ? game : sheet} setLay={setSheet} letThrough={setMoving} close={() => { setOpen(false); setMoving(false); }} shortcut="Alt+4" autos={["follow", "collect"]} />}
         {over && !open && <button type="button" class="start" onClick={() => setOpen(true)}>Show the pins (Alt+4)</button>}
         {!over && <MapView key="app" over={false} content={c} act={act} lay={own} setLay={setOwn}><Ground lay={own} own /></MapView>}
       </div>

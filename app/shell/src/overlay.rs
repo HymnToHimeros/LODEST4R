@@ -18,6 +18,12 @@ pub fn prepare(w: &WebviewWindow) {
     imp::prepare(w);
 }
 
+/// Leaves the overlay out of every picture of the screen. The person still sees it.
+pub fn unseen(app: &AppHandle, on: bool) {
+    let Some(w) = app.get_webview_window(LABEL) else { return };
+    let _ = app.run_on_main_thread(move || imp::unseen(&w, on));
+}
+
 #[cfg(windows)]
 mod imp {
     use tauri::WebviewWindow;
@@ -69,6 +75,12 @@ mod imp {
         }
     }
 
+    pub fn unseen(w: &WebviewWindow, on: bool) {
+        let Ok(h) = w.hwnd() else { return };
+        // SAFETY: a plain call on our own window, on its own thread.
+        let _ = unsafe { SetWindowDisplayAffinity(h, if on { WDA_EXCLUDEFROMCAPTURE } else { WDA_NONE }) };
+    }
+
     pub fn place(w: &WebviewWindow, at: Option<Rect>, clicks: bool) {
         let Ok(h) = w.hwnd() else { return };
         // SAFETY: plain window calls on our own window, on its own thread.
@@ -96,5 +108,6 @@ mod imp {
     use crate::front::Rect;
 
     pub fn prepare(_: &WebviewWindow) {}
+    pub fn unseen(_: &WebviewWindow, _: bool) {}
     pub fn place(_: &WebviewWindow, _: Option<Rect>, _: bool) {}
 }

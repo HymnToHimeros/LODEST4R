@@ -4,11 +4,13 @@ import { FLOATS, Strip } from "../../design/screens/Over";
 import type { Game } from "../../design/screens/types";
 import type { OverlayMode, Store } from "../core/host";
 import { CARDS, type AppState, type CardId } from "../core/types";
+import { MapOver } from "../map/MapOver";
+import { mapFor } from "../map/source";
 import { dress, openGames } from "../ui/games";
 import { useNow, useStore } from "../ui/hooks";
 
 /** Draws nothing at all unless a slotted-in game is in front, or the person wants it on the desktop too. */
-export function Overlay({ store, mode, done }: { store: Store; mode: OverlayMode; done: () => void }) {
+export function Overlay({ store, mode, done, letThrough }: { store: Store; mode: OverlayMode; done: () => void; letThrough?: (on: boolean) => void }) {
   const state = useStore(store);
   const now = useNow(mode.game !== null);
   const game = mode.game === null ? undefined : openGames(store, state, now).find((g) => mode.game === "" || g.pack.windowTitles.includes(mode.game!));
@@ -22,6 +24,14 @@ export function Overlay({ store, mode, done }: { store: Store; mode: OverlayMode
           <button type="button" class="close" onClick={done}>{mode.game ? "Back to the game" : "Close"}</button>
           <main><GamePage key={game.account.id} game={game} /></main>
         </div>
+      </div>
+    );
+  }
+  const source = mode.map && mapFor(game.pack.id);
+  if (source) {
+    return (
+      <div class={`overlay map ${look.class}`} data-style={look["data-style"]}>
+        <MapOver key={game.account.id} store={store} state={state} accountId={game.account.id} source={source} letThrough={letThrough ?? (() => {})} close={done} />
       </div>
     );
   }

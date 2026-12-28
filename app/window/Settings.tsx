@@ -8,7 +8,7 @@ import { Dialog, Switch } from "../ui/parts";
 
 export const STYLES: [StyleId, string][] = [["own", "Game colours"], ["midnight", "Midnight"], ["porcelain", "Porcelain"], ["emerald", "Emerald"]];
 export const CARD_NAMES: Record<CardId, string> = { stamina: "Stamina", resets: "Resets", checklist: "Checklist", pulls: "Pulls" };
-const KEYS = [["deck", "Full-screen view"], ["overlay", "Show or hide the overlay"], ["move", "Move the cards"]] as const;
+const KEYS = [["deck", "Full-screen view"], ["overlay", "Show or hide the overlay"], ["move", "Move the cards"], ["map", "Exploration map"]] as const;
 
 export function SettingsPage({ store, state }: { store: Store; state: AppState }) {
   const [backup, setBackup] = useState(false);
@@ -40,7 +40,7 @@ export function SettingsPage({ store, state }: { store: Store; state: AppState }
           e.preventDefault();
           const f = new FormData(e.currentTarget);
           store.say("");
-          void store.do({ do: "settings", change: { hotkeys: { deck: String(f.get("deck")), overlay: String(f.get("overlay")), move: String(f.get("move")) } } });
+          void store.do({ do: "settings", change: { hotkeys: { deck: String(f.get("deck")), overlay: String(f.get("overlay")), move: String(f.get("move")), map: String(f.get("map")) } } });
         }}>
           {KEYS.map(([id, name]) => <div key={id}><label for={`key-${id}`}>{name}</label><input id={`key-${id}`} name={id} defaultValue={s.hotkeys[id]} required autocomplete="off" /></div>)}
           <button type="submit">Save shortcuts</button>

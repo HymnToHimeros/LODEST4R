@@ -1,4 +1,5 @@
 import { comesBack, countOf, mergePulls, staminaNow } from "./calc";
+import { changeMap, withoutAuto, type MapChange } from "./map";
 import { checkPack, isNewer } from "./pack";
 import { STYLE_IDS } from "./types";
 import type {
@@ -29,7 +30,7 @@ export function newState(): AppState {
         pulls: { on: false, x: 0.98, y: 0.55 },
       },
       onDesktop: false,
-      hotkeys: { deck: "Alt+1", overlay: "Alt+2", move: "Alt+3" },
+      hotkeys: { deck: "Alt+1", overlay: "Alt+2", move: "Alt+3", map: "Alt+4" },
     },
   };
 }
@@ -62,6 +63,7 @@ export type Action =
   | { do: "setWallet"; accountId: string; currency: string; amount: number }
   | { do: "connect"; accountId: string; connectionId: string; warningAccepted: boolean }
   | { do: "disconnect"; accountId: string; connectionId: string }
+  | { do: "map"; accountId: string; change: MapChange }
   | { do: "setLeaks"; leaks: Leak[] }
   | { do: "settings"; change: Partial<Settings> }
   | { do: "card"; card: CardId; change: Partial<Settings["cards"][CardId]> }
@@ -292,6 +294,11 @@ export function act(old: AppState, a: Action, now: number): AppState {
     case "disconnect":
       delete s.connections[`${a.accountId}/${a.connectionId}`];
       break;
+    case "map": {
+      const d = data(a.accountId);
+      d.map = changeMap(d.map, a.change);
+      break;
+    }
     case "setLeaks":
       s.leaks = a.leaks;
       break;
@@ -384,11 +391,11 @@ export function readState(text: string): AppState | null {
     const data = Object.fromEntries(Object.entries(v.data ?? {}).map(([id, d]) => [id, { ...emptyData(), ...d }]));
     // A look that no longer exists falls back to the standard one.
     const style = STYLE_IDS.includes(v.settings.style) ? v.settings.style : fresh.settings.style;
-    return { ...fresh, ...v, packs, data, settings: { ...fresh.settings, ...v.settings, style, cards: { ...fresh.settings.cards, ...v.settings.cards } } };
+    return { ...fresh, ...v, packs, data, settings: { ...fresh.settings, ...v.settings, style, hotkeys: { ...fresh.settings.hotkeys, ...v.settings.hotkeys }, cards: { ...fresh.settings.cards, ...v.settings.cards } } };
   } catch {
     return null;
   }
 }
 
 /** A backup never carries connection switches, so restoring one can't turn anything on. */
-export const backupText = (s: AppState) => JSON.stringify({ ...s, connections: {}, grants: [] }, null, 2);
+export const backupText = (s: AppState) => JSON.stringify({ ...s, data: Object.fromEntries(Object.entries(s.data).map(([id, d]) => [id, withoutAuto(d)])), connections: {}, grants: [] }, null, 2);

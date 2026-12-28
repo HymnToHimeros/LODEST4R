@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { markOf } from "../design/map/marks";
+import { marker } from "../design/map/marks";
 import { content } from "../design/map/sample";
 import { slide, stretch, toMap, toScreen, zoom } from "../design/map/sheet";
+import type { MapContent, Place } from "../design/map/types";
 
+const markOf = (c: MapContent, p: Place) => marker(c)(p);
 const near = (a: { x: number; y: number }, b: { x: number; y: number }) => { expect(a.x).toBeCloseTo(b.x, 6); expect(a.y).toBeCloseTo(b.y, 6); };
 
 describe("laying the pins over another map", () => {
@@ -30,6 +32,10 @@ describe("marks", () => {
     expect(markOf(clean, place("mondstadt", "chest"))).toBe("assumed");
     expect(markOf(clean, place("liyue", "chest"))).toBe("open");
   });
+  it("needs both areas complete beside a border", () => {
+    const p = place("mondstadt", "chest");
+    expect(markOf(clean, { ...p, near: "liyue" })).toBe("open");
+  });
   it("never counts what grows back", () => expect(markOf(clean, place("mondstadt", "plant"))).toBe("open"));
   it("lets the person's own word win", () => {
     const p = place("mondstadt", "chest");
@@ -37,8 +43,8 @@ describe("marks", () => {
   });
   it("keeps the app's own marks below the person's word", () => {
     const p = place("liyue", "chest");
-    expect(markOf({ ...clean, seen: [p.id] }, p)).toBe("seen");
-    expect(markOf({ ...clean, seen: [p.id], said: { [p.id]: "open" } }, p)).toBe("open");
+    expect(markOf({ ...clean, seen: new Set([p.id]) }, p)).toBe("seen");
+    expect(markOf({ ...clean, seen: new Set([p.id]), said: { [p.id]: "open" } }, p)).toBe("open");
   });
   it("goes back to open when the area drops below 100% or the switch is off", () => {
     const p = place("mondstadt", "chest");

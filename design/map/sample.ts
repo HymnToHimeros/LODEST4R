@@ -3,19 +3,19 @@ import type { Area, Kind, MapContent, Place } from "./types";
 // Invented. The spots are scattered by a sum, not taken from any map.
 
 export const kinds: Kind[] = [
-  { id: "waypoint", name: "Waypoints", once: true, landmark: true, sign: "M12 2.5 15 12 12 21.5 9 12ZM5 9.5 2.5 12 5 14.5M19 9.5 21.5 12 19 14.5" },
-  { id: "chest", name: "Chests", once: true, sign: "M4 11V8.5C4 6 6 5 8 5h8c2 0 4 1 4 3.5V11M4 11h16v8H4ZM10.5 11v3.5h3V11" },
-  { id: "oculus", name: "Oculi", once: true, sign: "M12 3c4.5 3.6 6.5 6.500 6.500 9.500S16 20 12 21c-4-1-6.500-5.500-6.500-8.500S7.500 6.600 12 3ZM12 9.500a3 3 0 1 0 .01 0Z" },
-  { id: "puzzle", name: "Puzzles", once: true, sign: "M12 3 21 12 12 21 3 12ZM12 8 16 12 12 16 8 12Z" },
-  { id: "plant", name: "Local specialties", once: false, sign: "M12 21V11M12 15C7 15 5 12 5 8c4 0 7 2 7 7ZM12 11c0-5 3-7 7-7 0 5-3 7-7 7Z" },
-  { id: "own", name: "My own pins", once: true, sign: "M7 21V4M7 4.500c4-2 6 2 11 0v8c-5 2-7-2-11 0" },
+  { id: "waypoint", name: "Waypoints", group: "Found once", once: true, counts: true, landmark: true, sign: "M12 2.5 15 12 12 21.5 9 12ZM5 9.5 2.5 12 5 14.5M19 9.5 21.5 12 19 14.5" },
+  { id: "chest", name: "Chests", group: "Found once", once: true, counts: true, sign: "M4 11V8.5C4 6 6 5 8 5h8c2 0 4 1 4 3.5V11M4 11h16v8H4ZM10.5 11v3.5h3V11" },
+  { id: "oculus", name: "Oculi", group: "Found once", once: true, counts: true, sign: "M12 3c4.5 3.6 6.5 6.500 6.500 9.500S16 20 12 21c-4-1-6.500-5.500-6.500-8.500S7.500 6.600 12 3ZM12 9.500a3 3 0 1 0 .01 0Z" },
+  { id: "puzzle", name: "Puzzles", group: "Found once", once: true, counts: true, sign: "M12 3 21 12 12 21 3 12ZM12 8 16 12 12 16 8 12Z" },
+  { id: "plant", name: "Local specialties", group: "Grows back", once: false, counts: false, sign: "M12 21V11M12 15C7 15 5 12 5 8c4 0 7 2 7 7ZM12 11c0-5 3-7 7-7 0 5-3 7-7 7Z" },
+  { id: "own", name: "My own pins", group: "Yours", once: true, counts: false, sign: "M7 21V4M7 4.500c4-2 6 2 11 0v8c-5 2-7-2-11 0" },
 ];
 
 export const areas: Area[] = [
-  { id: "mondstadt", name: "Mondstadt", percent: 100, from: "HoYoLAB" },
-  { id: "dragonspine", name: "Dragonspine", percent: 74, from: "HoYoLAB" },
-  { id: "liyue", name: "Liyue", percent: 88, from: "HoYoLAB" },
-  { id: "chasm", name: "The Chasm", percent: 41, from: "HoYoLAB" },
+  { id: "mondstadt", name: "Mondstadt", percent: 100, from: "website" },
+  { id: "dragonspine", name: "Dragonspine", percent: 74, from: "website" },
+  { id: "liyue", name: "Liyue", percent: 88, from: "website" },
+  { id: "chasm", name: "The Chasm", percent: 41, from: "website" },
 ];
 
 const middle: Record<string, [number, number, number, number, number]> = {
@@ -41,4 +41,4 @@ for (const p of places) if (!said[p.id] && p.kind !== "plant") {
   if ((p.area === "liyue" && i % 4) || (p.area === "dragonspine" && i % 3 === 0) || (p.area === "chasm" && i % 5 === 0)) said[p.id] = "found";
 }
 
-export const content: MapContent = { kinds, areas, places, said, seen: [], auto: { follow: false, collect: false }, assume: true, hidden: ["plant"], showDone: true };
+export const content: MapContent = { kinds, areas, places, said, seen: new Set<string>(), auto: { follow: false, collect: false }, assume: true, hidden: new Set(["plant"]), showDone: true };
