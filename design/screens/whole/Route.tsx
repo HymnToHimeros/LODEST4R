@@ -1,4 +1,4 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { move } from "../move";
 import { Dial, Star } from "../Orbit";
 import { Crumbs, Glyph, Sure, useKept } from "../parts";
@@ -6,7 +6,7 @@ import type { Game } from "../types";
 import type { RouteView, StepView } from "./types";
 
 const TIMES = [10, 20, 40, 60, 120];
-const about = (n: number) => { const m = Math.max(1, Math.round(n)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`; };
+const about = (n: number) => { if (n < 0.75) return "under 1 min"; const m = Math.max(1, Math.round(n)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`; };
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** Counts on by itself, but only while this page is in sight. */
@@ -59,7 +59,7 @@ function Step({ s, games, leave }: { s: StepView; games: Game[]; leave?: () => v
   return (
     <li class={`skin-${game.skin.id} ${s.done ? `was-${s.done}` : ""}`}>
       <Glyph game={game} of="game" size={44} label={game.content.name} />
-      <p><strong>{s.name}</strong><small>{s.done === "left" ? "Left out" : s.why}</small></p>
+      <p><strong>{s.name}</strong><small>{s.done === "left" ? "Left out" : s.done ? "Done" : s.why}</small></p>
       <span class="takes">{about(s.done === "yes" && s.took !== undefined ? s.took : s.minutes)}{!s.done && <small>{s.opens ? `and ${s.opens} to start the game` : s.own ? "as you usually do" : s.outside ? "without the game" : ""}</small>}</span>
       {leave && <button type="button" class="link" onClick={leave}>Not now</button>}
     </li>
@@ -67,6 +67,8 @@ function Step({ s, games, leave }: { s: StepView; games: Game[]; leave?: () => v
 }
 
 function Going({ games, now, route }: { games: Game[]; now: NonNullable<RouteView["now"]>; route: RouteView }) {
+  const top = useRef<HTMLDivElement>(null);
+  useEffect(() => { top.current?.closest("main")?.scrollTo(0, 0); }, [now.at]);
   const t = useClock();
   const s = now.steps[now.at]!;
   const game = games.find((g) => g.content.id === s.game) ?? games[0]!;
@@ -76,9 +78,9 @@ function Going({ games, now, route }: { games: Game[]; now: NonNullable<RouteVie
   const ahead = now.steps.slice(now.at + 1);
   const mm = `${Math.floor(spent)}:${String(Math.floor((spent * 60) % 60)).padStart(2, "0")}`;
   return (
-    <div class={`hall way going skin-${game.skin.id}`}>
+    <div class={`hall way going skin-${game.skin.id}`} ref={top}>
       <div class="time-given">
-        <Own share={Math.min(1, spent / planned)}><Glyph game={game} of={s.icon ?? "game"} size={44} /><b class="long">{mm}</b><span>of about {about(planned)}</span></Own>
+        <Own share={Math.min(1, spent / planned)}><Glyph game={game} of={s.icon ?? "game"} size={44} /><b class="long">{mm}</b><span>{planned < 0.75 ? "" : "of about "}{about(planned)}</span></Own>
       </div>
       <div class="way-text" key={now.at}>
         <p class="where">{game.content.name}<span>{now.at + 1} of {now.steps.length}</span></p>
@@ -101,7 +103,7 @@ function Finished({ games, now, route, back }: { games: Game[]; now: NonNullable
   const took = (now.ended! - now.began) / 60_000;
   return (
     <div class="hall way">
-      <div class="time-given"><Dial share={Math.min(1, took / now.minutes)}><b class={took > 99 ? "long" : ""}>{Math.max(1, Math.round(took))}</b><span>minutes</span></Dial></div>
+      <div class="time-given"><Dial share={Math.min(1, took / now.minutes)}><b class={took > 99 ? "long" : ""}>{Math.max(1, Math.round(took))}</b><span>{Math.round(took) > 1 ? "minutes" : "minute"}</span></Dial></div>
       <div class="way-text">
         <p class="where"><Star />That was it</p>
         <h1>{did.length === now.steps.length ? "Everything done" : `${did.length} of ${now.steps.length} done`}</h1>

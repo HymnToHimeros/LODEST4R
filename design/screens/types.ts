@@ -393,7 +393,25 @@ export interface GameContent {
 /** `id` only for one that was typed in, `page` where the maker's website takes it. */
 export interface CodeView { id?: string; code: string; gives: string; note?: string; used: boolean; page?: string }
 
+/** Where a pretend pull stands. */
+export interface PretendStand { since: number; sure: boolean; run: number; had: boolean }
+export interface Rehearsal {
+  /** Where the account really stands now. */
+  stand: PretendStand;
+  /** How many the savings pay for, and the chance to get the featured one with them. */
+  saved: number;
+  chance: number;
+  /** Who can be pulled for right now, as far as anybody knows. */
+  wanted: string[];
+  pull(stand: PretendStand): { next: PretendStand; hit?: { pulls: number; won?: boolean; sure: boolean } };
+  /** One of those that count as a lost chance. */
+  other(): string;
+  face(name: string): string | undefined;
+}
+
 export interface Actions {
+  /** Pulling for pretend on a banner. Changes nothing that is saved. */
+  rehearse?(banner: string): Rehearsal | undefined;
   spend(energy: string, amount: number): void;
   setEnergy(energy: string, value: number): void;
   settle(energy: string, take: "import" | "mine"): void;

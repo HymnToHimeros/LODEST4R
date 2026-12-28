@@ -11,6 +11,9 @@ export interface Tools {
   /** Keeps a picture of the person's own, and gives back the address to show it by. */
   savePicture?(picture: Blob): Promise<string>;
   dropPicture?(address: string): void;
+  /** Puts a finished picture into the Pictures folder, and says where. */
+  saveImage?(picture: Blob, name: string): Promise<string>;
+  copyImage?(picture: Blob): Promise<void>;
   /** A website with blueprints of others. */
   found?: { site: string; host: string; open(): void; things(): Promise<{ id: string; name: string }[]>; find(thing: string, server: string): Promise<{ total: number; found: PrintFind[] }> };
 }

@@ -4,6 +4,7 @@ import { Limb } from "./Orbit";
 import { Art, Cover, Glyph, Head, Line, Panel, Scene, Sure, Toggle, TypeIn, useKept, type PageProps } from "./parts";
 import { Leaks } from "./Leaks";
 import { Picture } from "./Picture";
+import { Rehearse } from "./Rehearse";
 import type { Banner, Count, Game, Saving, Wishlist } from "./types";
 
 export function Pity({ game, banner: b }: { game: Game; banner: Banner }) {
@@ -19,8 +20,8 @@ export function Pulls({ game, offer }: PageProps) {
   const prize = b === p.banners[0] ? p.running?.flatMap((r) => r.prizes).find((x) => x.art)?.art : undefined;
   const top = (
     <>
-      <Head title={p.title ?? p.many} tabs={[["now", "Counter"], ["past", "History"], ["save", "Saving"], ["next", "Coming up"]]} at={view} go={show} />
-      {(view === "now" || view === "past") && p.banners.length > 1 && (
+      <Head title={p.title ?? p.many} tabs={[["now", "Counter"], ["past", "History"], ["save", "Saving"], ["next", "Coming up"], ...(game.act.rehearse ? [["try", "Rehearse"] as [string, string]] : [])]} at={view} go={show} />
+      {(view === "now" || view === "past" || view === "try") && p.banners.length > 1 && (
         <div class="kinds" role="group" aria-label="Banner">
           {p.banners.map((x) => <button key={x.id} type="button" aria-pressed={x === b} onClick={() => choose(x.id)}>{x.name}</button>)}
         </div>
@@ -39,7 +40,7 @@ export function Pulls({ game, offer }: PageProps) {
           <Counter game={game} b={b} />
         </header>
       ) : top}
-      {view !== "next" && offer}
+      {view !== "next" && view !== "try" && offer}
       {view === "now" && (
         <div class="panels" key={b.id}>
           <Along game={game} b={b} />
@@ -58,6 +59,7 @@ export function Pulls({ game, offer }: PageProps) {
       )}
       {view === "past" && (b.last ? <History game={game} b={b} /> : <p class="note">No {b.prize} on record yet. Your history comes in through a connection.</p>)}
       {view === "save" && <Save game={game} b={p.banners[0]!} />}
+      {view === "try" && <Rehearse game={game} b={b} />}
       {view === "next" && <Coming game={game} go={() => show("save")} />}
     </>
   );

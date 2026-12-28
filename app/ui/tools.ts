@@ -15,6 +15,8 @@ export function toolsFor(host: Host, store: Store, packId?: string): Tools {
     openPage: show,
     savePicture: async (picture) => host.savePicture(await smaller(picture)),
     dropPicture: (address) => void host.dropPicture(address).catch(() => { /* It only takes up a little room. */ }),
+    ...(host.saveImage && { saveImage: (picture: Blob, name: string) => host.saveImage!(picture, name) }),
+    copyImage: (picture) => navigator.clipboard.write([new ClipboardItem({ "image/png": picture })]).catch(() => { throw new Error("Windows didn't take the picture. Save it instead."); }),
     ...(from && { found: { site: from.site, host: from.hosts.join(", "), open: () => show(from.home), things: () => from.things(host.kept), find: (thing, server) => from.find(host.kept, thing, server) } }),
   };
 }

@@ -60,7 +60,7 @@ export function Calendar({ view }: { view: CalendarView }) {
                 {rows.map(({ i, at, flip, row }) => {
                   const key = `${game.content.id} ${i.id}`;
                   return (
-                    <li key={i.id} class={`${i.kind} ${flip ? "flip" : ""}`} style={i.kind === "banner" ? { left: 0, width: place(at), "--row": row } : { left: place(at), "--row": row }}>
+                    <li key={i.id} class={`${i.kind} ${flip ? "flip" : ""}`} style={i.kind === "banner" ? { left: 0, width: place(at), "--row": row } : flip ? { right: place(days - at), "--row": row } : { left: place(at), "--row": row }}>
                       <button type="button" aria-pressed={key === open} aria-label={`${i.name}, ${i.note}`} onClick={() => pick(key === open ? "" : key)}>
                         {i.kind === "banner" ? i.faces?.map((f) => <Picture key={f} of={f} width={40} class="round" />) : i.kind === "version" ? <Star /> : <i />}
                         <span>{i.name}{i.kind === "banner" && i.pulls !== undefined && <small>{i.pulls} {(i.pulls === 1 ? one : many).toLowerCase()} by the end</small>}</span>
