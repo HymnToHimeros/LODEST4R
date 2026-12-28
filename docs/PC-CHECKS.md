@@ -67,14 +67,26 @@ These need your own SKPORT account. Add Endfield in Settings, Games first. Every
 - **Headhunting history.** Turn it on and wait a few minutes. Good: both numbers on Chartered match the game's own.
 - **Recipes, gear and goals.** Turn it on. The first time it fetches about 25 MB. Good: Factory, Plan a line shows a list to pick from, and characters have pictures.
 
+- **The map.** Open Explore and wait a moment. Good: Valley IV with its pins. In the game open the map, press Alt+4, then "Line up by hand": pull one teleport point onto the same one in the game, then a second one. Good: the other pins fit too.
+- **Mark what I collected.** Only if you use SKPORT. Turn it on in Connections and wait a minute. Good: crates you opened have a dashed ring. If nothing happens at all, tell us: this could not be tried without an account.
+
 ## Wuthering Waves
+
+- **The map.** Open Explore. The first time takes up to half a minute. Good: pins on Huanglong, and under "Areas" the other maps. Some names are still Chinese. Over the game: Alt+4, then line up two Resonance Beacons.
 
 - **Convene history.** Open the Convene history in the game. In LODEST4R turn it on, press "Choose a file" and pick `Client\Saved\Logs\Client.log` in the game's folder. Good: the counters match the game's own.
 - **Echoes, goals, banners.** Turn them on. Good: Echoes lists 209, and a goal for a Resonator shows what the game asks for. Banners may stay empty until the list they come from has caught up.
 
 - **Live Waveplates.** Only if you accept the risk in its warning. Turn it on, type in the email and password of the game account and press "Sign in". Good: Today shows the same Waveplates as the game, give or take a few minutes, and the right server is picked. If it says Kuro wants to check that you are human, or refuses with a number, note the number and leave it off. Then close LODEST4R and open it again: it should still update without asking for the password.
 
+## Honkai: Star Rail and Zenless Zone Zero, the map
+
+- **Star Rail.** Open Explore, "Pins", and choose a place under "Map". Good: the picture of that place with its treasures, and buttons for its storeys. The counts under "Areas" fill in over the next minutes.
+- **Zenless.** Open Explore, press "Add a pin" and tap anywhere. Good: your pin stays after closing and opening LODEST4R. This map has no pins of its own.
+
 ## Silver Palace
+
+- **The map.** The same as in Zenless: it holds only your own pins.
 
 - **Two staminas.** Type both in and look again an hour later. Good: Vitality is 10 higher and Free Time 2 higher.
 - **File from another tool.** Only if you use silver-palace-exporter or silverpalace-toolkit anyway. Good: the count matches the game's history.

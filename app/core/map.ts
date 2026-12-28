@@ -36,7 +36,7 @@ export const withFreshCounts = <T extends { map?: MapMarks }>(d: T): T => (d.map
 export type MapChange =
   | { map: "say"; ids: string[]; what: MapSaid | null }
   | { map: "restore"; said: Record<string, MapSaid | null> }
-  | { map: "saw"; id: string }
+  | { map: "saw"; ids: string[] }
   | { map: "forgetSeen" }
   | { map: "add"; pin: MapMarks["own"][number] }
   | { map: "remove"; id: string }
@@ -62,7 +62,11 @@ export function changeMap(old: MapMarks | undefined, c: MapChange): MapMarks {
     case "say": return say(c.ids.map((id) => [id, c.what]));
     case "restore": return say(Object.entries(c.said));
     // It never touches a place the person said something about.
-    case "saw": return m.said[c.id] || m.seen.includes(c.id) ? m : { ...m, seen: [...m.seen, c.id] };
+    case "saw": {
+      const known = new Set(m.seen);
+      const fresh = c.ids.filter((id) => !m.said[id] && !known.has(id));
+      return fresh.length ? { ...m, seen: [...m.seen, ...fresh] } : m;
+    }
     case "forgetSeen": return { ...m, seen: [] };
     case "add": return { ...m, own: [...m.own.filter((p) => p.id !== c.pin.id), c.pin] };
     case "remove": {

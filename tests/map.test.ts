@@ -86,8 +86,8 @@ describe("what the account says about an area", () => {
 describe("saved marks", () => {
   it("keeps the app's own marks apart and never over the person's word", () => {
     const said = changeMap(noMarks(), { map: "say", ids: ["1"], what: "open" });
-    expect(changeMap(said, { map: "saw", id: "1" }).seen).toEqual([]);
-    const seen = changeMap(said, { map: "saw", id: "2" });
+    expect(changeMap(said, { map: "saw", ids: ["1"] }).seen).toEqual([]);
+    const seen = changeMap(said, { map: "saw", ids: ["2"] });
     expect(seen.seen).toEqual(["2"]);
     expect(changeMap(seen, { map: "forgetSeen" })).toEqual(said);
   });

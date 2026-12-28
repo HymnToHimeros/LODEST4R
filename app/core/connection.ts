@@ -58,6 +58,8 @@ export interface Reading {
   pulls?: Record<string, PullRecord[]>;
   /** Pulls since the last hit, by "banner/counter". `sure` is left out if nobody knows. */
   counts?: Record<string, { since: number; sure?: boolean }>;
+  /** Pins on the map that the website knows were collected. Never touches one the person said something about. */
+  found?: string[];
   /** What is saved up, by currency. */
   wallet?: Record<string, number>;
   about?: About;

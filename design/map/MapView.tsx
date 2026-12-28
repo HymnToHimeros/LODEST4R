@@ -494,7 +494,7 @@ function Areas({ c, mark, act, canType, counts: counted, sheet, show, setSheet }
       <h2>Areas</h2>
       <ul>{regions.map(row)}</ul>
       {setSheet && c.maps && c.maps.length > 1 && <Maps maps={c.maps} sheet={sheet} set={setSheet} />}
-      <Tick on={c.assume} change={act.setAssume}><span>At 100%, count everything as found<small>{counted}. Each area goes by its own percentage first. What you mark yourself always wins.</small></span></Tick>
+      {regions.length > 0 && <Tick on={c.assume} change={act.setAssume}><span>At 100%, count everything as found<small>{counted}. Each area goes by its own percentage first. What you mark yourself always wins.</small></span></Tick>}
     </section>
   );
 }
@@ -519,7 +519,7 @@ function OwnMaps({ act, canType }: { act: MapActions; canType: boolean }) {
   if (!canType) return <p><small>You can add more maps in the app window.</small></p>;
   return (
     <form class="map-choice" onSubmit={(e) => { e.preventDefault(); const f = e.currentTarget.elements.namedItem("map") as HTMLInputElement; if (f.value.trim()) act.addSheet!(f.value.trim()); f.value = ""; }}>
-      <input name="map" maxLength={40} aria-label="Name of a new map" placeholder="A new map, such as a district" autoComplete="off" />
+      <input name="map" maxLength={40} aria-label="Name of a new map" placeholder="Name of a new map" autoComplete="off" />
       <button type="submit">Add</button>
       {act.dropSheet && <button type="button" onClick={act.dropSheet}>Remove this map and its pins</button>}
     </form>

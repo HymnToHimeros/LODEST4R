@@ -2,6 +2,8 @@
 
 Built 28 December 2026 after Himeros approved the design. The first version was tried over the real game the same night: slow, Mondstadt wrongly counted as finished, the automatic extras did nothing and the handling was awkward. This is the second version. It has not been tried over the real game yet. Items are marked **Checked**, **Reported** (other people say so) or **Unchecked**.
 
+Everything up to "The other games" is written for Genshin Impact, which came first. The other games share its rules, marks and handling.
+
 ## What it does
 - **Alt+4** lays pins over your own in-game map: waypoints, chests, oculi, puzzles and, if you want, plants and other things that grow back.
 - Click a pin to mark it found or "check this later". Click it with the other mouse button to mark it found at once. Add your own pins with a name. Every mark can be changed again, and the last change can be undone.
@@ -65,12 +67,32 @@ How marking works: a part of the screen is read with Windows' own text reader ab
 - **Unchecked:** how HoYoLAB names the areas in a real account's percentages.
 - Two safety nets for the future: pins outside the land known on 28 December 2026 never count by themselves, and if the account reports an unfinished part that this map can't place, nothing in that nation counts.
 
+## The other games
+Built 28 December 2026, asked for by Himeros the same day: every game with exploration gets a map. **None of these has been tried over a real game or with a real account.** All websites below answered without a login on that day. No terms allowing or forbidding this use were found on them, so the same rule holds as for Genshin: the app fetches pins and pictures to the person's PC, and nothing of it goes into this repository.
+
+- **Arknights: Endfield** (SKPORT's official map, in English): 6 maps with 8,149 pins. Valley IV 2,434, Wuling 5,617, Marker Stone Interiors 29, Suiming 49, Main Pillar Office 3, OMV Dijiang 17. Pins say which area they are in (exact). The named place inside an area is the nearest one (**estimated**), because the website only gives its middle.
+  - Counted as left to find: what the website puts under "Core Gatherables". That this is also what SKPORT's own numbers count is our reading, **unchecked**.
+  - The website redraws a map now and then under a new address. Those addresses stand in its program, not in its answers, so they are copied by hand (`REDRAWN`). If a map shows pins but old or no land, look there first.
+- **Honkai: Star Rail** (HoYoLAB's official map, in English): 674 maps. 174 are the storeys of the places in the menu and 500 are hidden rooms. Each is counted by itself and adds up under its world. Doors lead to the map behind them. The app counts all of them in the background, slowly, and keeps the result.
+- **Wuthering Waves** (Kuro's official map, **in Chinese only**): the main map with 22,126 pins, and Tethys' Deep 415, Vault Underground 238, Avinoleum 462, Fabricatorium of the Deep 236, Lahai-Roi 2,536, Dimmr Plains 706, Chronorift Metropolis 52 and Simulacrum Nexus of Mengzhou 473.
+  - English names are matched from Nanoka (items and enemies) and the Wuthering Waves Wiki (places, CC BY-SA). On 28 December 2026 7 areas, 36 of the 153 named places and 414 pins of the main map had none and keep their Chinese name.
+  - The website has no borders, so a pin belongs to the nearest named place (**estimated**). Where two areas are almost equally near, the pin counts by itself only when both are at 100%.
+- **Zenless Zone Zero:** Waifei Peninsula has enough to find (Game8 lists 21 Mini Cargo Trucks in one area alone). There is no official map, and the fan maps found don't say that their pins may be used. So its six areas, and one sheet for everywhere else, start empty and take the person's own pins. **Reported** by Game8: the names of the six areas.
+- **Silver Palace:** the same, for the same reason. It starts with one empty sheet.
+
+On an empty map the person can add as many maps of their own as they like. Pins of one's own work as landmarks there: over the game, pull one onto its spot to line up the rest.
+
+**Automatic help**
+- "Follow my map" and "Mark what I open" stay with Genshin. They need real pictures of each game's own map to be tried on, and without those they would be a guess.
+- Endfield has **"Mark what I collected"** instead (Connections, off by default, with a warning). It asks SKPORT once an hour which pins the account has collected. Its marks are kept apart like those of "Mark what I open": they never touch what the person said and can all be taken back at once. SKPORT's program shows that its pins carry such a note. **Unchecked:** what SKPORT really fills in, because that needs an account.
+- "At 100%, count everything as found" works in every game with areas.
+
 ## For the backlog
 The map saves what is left per area and per kind, chests by type, beside the marks (`map.left`). It is filled in the first time the map is opened. The pin list holds no Primogem amounts, so pulls worked out from it would need a separate source.
 
 ## Where it lives
 - `design/map`: the screens, the sums and the preview (`npm run map-page`)
-- `connections/hoyolab-map`: fetches the pins
+- `connections/hoyolab-map`, `hoyolab-map-star-rail`, `skport-map`, `kurobbs-map`: fetch the pins of one game each; `zenless-map` and `silver-palace-map` start empty
 - `app/map`: joins the two
 - `app/core/map.ts`: the rules for saved marks
 - `app/shell/src/kept.rs`: fetches from the web and keeps it on the PC; `app/shell/src/look`: the extras

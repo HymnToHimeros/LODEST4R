@@ -129,6 +129,33 @@ const account: Connection = {
   },
 };
 
+const MAP = "/web/v1/game/endfield/map";
+/** The website's families of things that are found once: crates and the like, places, and papers. */
+const ONCE = ["maintype_2", "maintype_3", "maintype_11"];
+interface MapList { marks?: { id: string; templateId: string; isObtained?: boolean }[] }
+export function readFound(families: { id: string; subTypes: { templateIds: string[] }[] }[], lists: MapList[]): string[] {
+  const once = new Set(families.filter((f) => ONCE.includes(f.id)).flatMap((f) => f.subTypes.flatMap((s) => s.templateIds)));
+  return lists.flatMap((l) => (l.marks ?? []).filter((m) => m.isObtained && once.has(m.templateId)).map((m) => m.id));
+}
+
+const map: Connection = {
+  id: "endfield-map",
+  login,
+  everyMinutes: 60,
+  async run(job) {
+    const { role, moved } = await mine(job);
+    const { data: tree } = await get<{ maps?: { id: string }[] }>(job, `${MAP}/tree`, { role });
+    const { data: families } = await get<{ mainTypes?: Parameters<typeof readFound>[0] }>(job, `${MAP}/catalog`, { role });
+    if (!tree?.maps || !families?.mainTypes) throw new Error("SKPORT didn't show its map.");
+    const lists: MapList[] = [];
+    for (const m of tree.maps) {
+      await job.pause(400);
+      lists.push((await get<MapList>(job, `${MAP}/mark/list`, { query: { mapId: m.id }, role })).data ?? {});
+    }
+    return { found: readFound(families.mainTypes, lists), ...moved };
+  },
+};
+
 const SIGN_IN = "/web/v1/game/endfield/attendance";
 const signIn: Connection = {
   id: "endfield-sign-in",
@@ -208,4 +235,4 @@ const pulls: Connection = {
   },
 };
 
-export default [notes, signIn, account, pulls];
+export default [notes, signIn, account, map, pulls];

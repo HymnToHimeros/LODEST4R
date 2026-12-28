@@ -23,7 +23,7 @@ export function Collect({ store, accountId, source }: { store: Store; accountId:
       // A place the person said is open may well be opened now, but their word stays theirs.
       const place = nearest(d, o, (p) => Boolean(m?.said[p.id] === "found" || m?.seen.includes(p.id)));
       if (!place) return tell(`${o.word} opened at ${clock()}, but no open pin fits. Nothing marked.`);
-      void store.do({ do: "map", accountId, change: { map: "saw", id: place.id } });
+      void store.do({ do: "map", accountId, change: { map: "saw", ids: [place.id] } });
       tell(`${o.word} marked at ${clock()}.`);
     }, (s) => {
       if (s.step === "beside") tell(`Sees a ${s.word}. Waiting for you to open it.`, false);

@@ -175,6 +175,7 @@ export class Connector {
       ...Object.entries(got.pulls ?? {}).map(([banner, records]) => ({ do: "importPulls" as const, accountId: account.id, banner, records })),
       ...Object.entries(got.counts ?? {}).map(([key, found]) => ({ do: "importCount" as const, accountId: account.id, key, found })),
       ...Object.entries(got.wallet ?? {}).map(([currency, amount]) => ({ do: "importWallet" as const, accountId: account.id, currency, amount })),
+      ...(got.found?.length ? [{ do: "map" as const, accountId: account.id, change: { map: "saw" as const, ids: got.found } }] : []),
       ...(got.about ? [{ do: "importAbout" as const, accountId: account.id, about: got.about, some: got.some }] : []),
       ...(got.back ?? []).map((r) => ({ do: "importBack" as const, accountId: account.id, ...r })),
       ...(got.done ?? []).map((r) => ({ do: "importDone" as const, accountId: account.id, ...r })),
