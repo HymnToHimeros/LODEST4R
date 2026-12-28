@@ -15,6 +15,9 @@ export function Sky({ parts: all, savePicture, wallpaper }: { parts: SkyPart[] }
   const parts = all.filter((p) => p.stars.length);
   const box = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), hue = useRef<HTMLDivElement>(null);
   const [size, measure] = useState<[number, number]>([0, 0]);
+  // The stars stay clear of the title and of what stands at the foot.
+  const [free, clear] = useState<[number, number]>([0, 0]);
+  const head = useRef<HTMLElement>(null), foot = useRef<HTMLElement>(null);
   const [names, name] = useKept("sky/names", false);
   const [only, pick] = useState(-1);
   const [over, point] = useState<Placed | null>(null);
@@ -22,10 +25,13 @@ export function Sky({ parts: all, savePicture, wallpaper }: { parts: SkyPart[] }
   const [saving, save] = useState(false);
   const [said, say] = useState("");
   const key = parts.map((p) => `${p.game.content.id} ${p.stars.length} ${p.dust}`).join();
-  const stars = useMemo(() => (size[0] ? place(parts, size[0], size[1]) : []), [key, size]);
+  const stars = useMemo(() => (size[0] ? place(parts, size[0], size[1], ...free) : []), [key, size, free]);
 
   useEffect(() => {
-    const look = new ResizeObserver(([e]) => measure([Math.round(e!.contentRect.width), Math.round(e!.contentRect.height)]));
+    const look = new ResizeObserver(([e]) => {
+      measure([Math.round(e!.contentRect.width), Math.round(e!.contentRect.height)]);
+      if (head.current && foot.current) clear([Math.round(head.current.offsetTop + head.current.offsetHeight) + 24, foot.current.offsetHeight - 40]);
+    });
     look.observe(box.current!);
     return () => look.disconnect();
   }, []);
@@ -75,7 +81,7 @@ export function Sky({ parts: all, savePicture, wallpaper }: { parts: SkyPart[] }
     }} onPointerLeave={() => point(null)}>
       <canvas ref={canvas} role="img" aria-label={`A night sky with ${count} stars`} />
       <div class="sky-hues own" ref={hue} aria-hidden="true">{parts.map((p) => <i key={p.game.content.id} class={`skin-${p.game.skin.id}`} />)}</div>
-      <header>
+      <header ref={head}>
         <h1>Your sky</h1>
         <p>{n(count)} stars{dust > 0 && ` among ${n(dust)} grains of dust, one for every pull`}. <Sure>{guess ? "Partly from who you own" : "Exact"}</Sure></p>
       </header>
@@ -85,7 +91,7 @@ export function Sky({ parts: all, savePicture, wallpaper }: { parts: SkyPart[] }
           <p><strong>{over.name}</strong><small>{over.pulls ? `${over.pulls} ${(over.pulls === 1 ? parts[over.part]!.one : parts[over.part]!.many).toLowerCase()}, ${new Date(over.at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}` : parts[over.part]!.guess ? "Yours" : "From free pulls"}{over.lost && ", not the featured one"}</small></p>
         </div>
       )}
-      <footer>
+      <footer ref={foot}>
         <div class="sky-games" role="group" aria-label="Let one game stand out">{parts.map((p, i) => <button key={p.game.content.id} type="button" aria-pressed={only === i} title={p.game.content.name} aria-label={p.game.content.name} onClick={() => pick(only === i ? -1 : i)}><Glyph game={p.game} of="game" size={44} /><small>{p.stars.length}</small></button>)}</div>
         <p class="sky-key"><Star /><span>the brighter, the fewer pulls it took</span><i /><span>a lost chance</span></p>
         <div class="buttons">

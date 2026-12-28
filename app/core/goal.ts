@@ -1,4 +1,4 @@
-import { affordable, comesBack, nextReset, runKey } from "./calc";
+import { affordable, comesBack, nextReset, notOpen, runKey } from "./calc";
 import { helpEnds, helpLines, helpNow, offsetOf, resetOf } from "./flow";
 import { chanceCurve, pullsFor, type Wish } from "./luck";
 import { plainName } from "./names";
@@ -114,11 +114,13 @@ export function sourcesOf(pack: GamePack, offset: number, d: AccountData, now: n
     const trial = trials.find((t) => plainName(t.name).startsWith(plainName(reset.name)));
     if (trial) matched.add(trial.name);
     const here = nextReset(reset, offset, from);
-    const done = (item && at !== undefined && comesBack(item, pack.resets, offset, at) > from && (d.counts[r.id] ?? item.times ?? 1) >= (item.times ?? 1)) || (from === now && trial !== undefined && trial.done >= trial.of);
+    const done = (item && at !== undefined && comesBack(item, pack.resets, offset, at) > from && (d.counts[r.id] ?? item.times ?? 1) >= (item.times ?? 1)) || (from === now && trial !== undefined && trial.done >= (r.paid ?? trial.of));
     // One that runs right now is something to do, not something that will come.
     const long = reset.every === "month" || reset.every === "days";
-    if (long && !done && from === now) out.push({ id: r.id, name: r.name, kind: "once", gives: trial ? times(r.gives, 1 - trial.done / trial.of) : r.gives, sure: r.sure === "exact" && trial?.done ? "estimated" : r.sure, ends: trial?.ends ?? here, ...off(r.id) });
-    let n = done || (long && from === now) ? 0 : 1;
+    // One that isn't open yet is still to come.
+    const open = long && from === now && (trial !== undefined || !notOpen(reset, offset, now));
+    if (open && !done) out.push({ id: r.id, name: r.name, kind: "once", gives: trial ? times(r.gives, 1 - Math.min(1, trial.done / (r.paid ?? trial.of))) : r.gives, sure: r.sure === "exact" && trial?.done ? "estimated" : r.sure, ends: trial?.ends ?? here, ...off(r.id) });
+    let n = done || open ? 0 : 1;
     for (let t = here; t < until && n < 1500; t = nextReset(reset, offset, t)) n++;
     if (!n) continue;
     const habit = item && habitOf(pack, offset, d, r.id, now);

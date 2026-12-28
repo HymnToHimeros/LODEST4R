@@ -23,7 +23,7 @@ The numbers and names the app needs, as plain data. No code and no images. Looke
 | Expeditions, 20 hours | | The longest kind only |
 | Chronicled Wish | 0.6%, certain at 90, the chosen one half of the time | HoYoverse's own rules page |
 
-Stygian Onslaught has no timer of its own, because it follows versions. HoYoLAB shows its end.
+Stygian Onslaught follows versions, so its timer is a rule of thumb: every 42 days, counted from the one that ran from 23 December 2026 to 26 January 2027, closed for the first 8 days. It moves when a version lasts longer. HoYoLAB shows the real end and wins. Dates from [Tooltip](https://tooltip.gg/gacha-games/genshin-impact/stygian-onslaught-7-3/) and [a calendar for 7.3](https://allthings.how/genshin-impact-events-calendar/), looked up on 28 December 2026.
 
 `time` says how many minutes things usually take, for "I have 20 minutes". These are our own guesses, a rule of thumb, until the app has seen how long the person takes. "Monthly savings record" reads the game's own monthly page. Its address and fields come from genshin.py 1.7.32 and were never tried with a real login.
 
@@ -31,7 +31,7 @@ Genshin Impact belongs to HoYoverse. This is free, non-commercial and unofficial
 
 ## What things pay
 
-For savings that keep count (`rewards`). Commissions 60, Blessing 90, Spiral Abyss 800, Imaginarium Theater 1,000. From [the wiki](https://genshin-impact.fandom.com/wiki/Primogem) and [Insider Gaming](https://insider-gaming.com/primogem-count-genshin-impact-7-4/), looked up on 28 December 2026. For the endgame it is what a full clear pays, a rule of thumb.
+For savings that keep count (`rewards`). Commissions 60, Blessing 90, Spiral Abyss 800, Imaginarium Theater 1,000, Stygian Onslaught 450 for its first three levels. From [the wiki](https://genshin-impact.fandom.com/wiki/Primogem) and [Insider Gaming](https://insider-gaming.com/primogem-count-genshin-impact-7-4/), looked up on 28 December 2026. For the endgame it is what a full clear pays, a rule of thumb.
 
 ## Redeeming codes
 

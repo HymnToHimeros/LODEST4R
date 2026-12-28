@@ -81,6 +81,15 @@
       "day": 1
     },
     {
+      "id": "stygian",
+      "name": "Stygian Onslaught",
+      "every": "days",
+      "days": 42,
+      "from": "2026-12-15",
+      "opens": 8,
+      "hour": 4
+    },
+    {
       "id": "hoyolab",
       "name": "HoYoLAB",
       "every": "day",
@@ -120,6 +129,11 @@
       "id": "theater",
       "name": "Clear the Imaginarium Theater",
       "reset": "theater"
+    },
+    {
+      "id": "stygian",
+      "name": "Clear Stygian Onslaught",
+      "reset": "stygian"
     },
     {
       "id": "starglitter",
@@ -201,6 +215,7 @@
     { "id": "welkin", "name": "Blessing of the Welkin Moon", "reset": "daily", "gives": {"primogems": 90}, "sure": "exact", "income": "welkin" },
     { "id": "abyss", "name": "Clear the Spiral Abyss", "gives": {"primogems": 800}, "sure": "rule of thumb" },
     { "id": "theater", "name": "Clear the Imaginarium Theater", "gives": {"primogems": 1000}, "sure": "rule of thumb" },
+    { "id": "stygian", "name": "Clear Stygian Onslaught", "gives": {"primogems": 450}, "sure": "rule of thumb", "paid": 3 },
     { "id": "events", "name": "Events", "gives": {}, "sure": "rule of thumb" }
   ],
   "banners": [
@@ -477,7 +492,7 @@
     {
       "id": "hoyolab-account",
       "name": "Characters, exploration and events",
-      "ticks": ["abyss", "theater", "events"],
+      "ticks": ["abyss", "theater", "stygian", "events"],
       "short": "Characters with their gear, exploration, events and challenges, updated every hour.",
       "pages": [
         "people",
@@ -711,5 +726,5 @@
       ]
     }
   },
-  "time": {"start": 2, "runs": {"resin": 1.5}, "items": {"commissions": 10, "bosses": 3, "reputation": 12, "battle-pass": 0, "abyss": 30, "theater": 30, "starglitter": 1, "check-in": 0.5, "expeditions": 1, "realm": 2, "transformer": 2}, "outside": ["check-in"]}
+  "time": {"start": 2, "runs": {"resin": 1.5}, "items": {"commissions": 10, "bosses": 3, "reputation": 12, "battle-pass": 0, "abyss": 30, "theater": 30, "stygian": 20, "starglitter": 1, "check-in": 0.5, "expeditions": 1, "realm": 2, "transformer": 2}, "outside": ["check-in"]}
 }

@@ -49,7 +49,7 @@ The rail on the left holds the opening page, one icon per game, and Settings. In
 | Savings | One line per game. One opens with its months | Every month | always |
 | Journal | Two weeks at a glance, then one session at a time | | always |
 | Sky | The night sky, edge to edge | | always |
-| Today | The character and the clock | To do (everything open in one list, with the resets, what to farm, and what is done folded away), gift codes, account manager, other accounts | always |
+| Today | The character and the clock | To do (everything open in one list, with the resets, what to farm, and what is done folded away), gift codes, other accounts | always |
 | Characters | A gallery of upright pictures. One opens as a full page with weapon, gear, talents and goal as its parts | | the game file has `collection` |
 | Team | The team builder | | it has something to show |
 | Wishes (the game's own word) | The pull clock and the counter | Running now, Saving, History, On this banner, Rehearse, Coming up | the game has a pull counter |
@@ -97,8 +97,8 @@ Every one of these is optional, and a game without it looks as before.
 - **Gift codes** on Today, switched on by `codes` in the game file: copy, open the maker's page, tick off, add by hand.
 - **One list, best first.** Whatever can be done goes into `content.first` with a reason and one button. Don't add a page or a door for a new kind of task: let `choresOf` in `app/core/route.ts` list it, and it appears on the start page, on Today and in "I have 20 minutes".
 - **The way to somebody** stands first under Saving: `Way` in `design/screens/Way.tsx`.
-- **The report** stands first in the account manager's room as long as somebody helped in the last two weeks: `Report` in `design/screens/Report.tsx`.
-- **Account manager** on Today, switched on by `rewards` in the game file. "Counted by itself" stands there and under Saving.
+- **The report** stands first on the account manager's page as long as somebody helped in the last two weeks: `Report` in `design/screens/Report.tsx`.
+- **Account manager** is a page of its own beside Connections, switched on by `rewards` in the game file. "Counted by itself" stands there and under Saving.
 - **When somebody played** in the same place: the last signs of somebody playing, exact where the game says so and estimated everywhere else.
 - **All games** has two lists of its own. "Before a break" says what to spend so nothing is lost in 4 to 24 hours. "Gone within a week" gathers events, banners and challenges that aren't done.
 - **The first visit:** on Today one line offers everything that needs no login and carries low risk in one go, after a list of what each one is and where it asks. Anything with a login, a file or more risk keeps its own switch and warning.
