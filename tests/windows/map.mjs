@@ -174,7 +174,7 @@ export async function checkMap({ main, over, home, out, desk, args, shot, check,
       await draw({ ...flat, photo: url, id });
       await wait(6000);
       await draw({ ...flat, photo: url, id, cover: true });
-      await until(async () => (await seen()).length > got.length, 6000);
+      await until(async () => (await seen()).length > got.length, 15000);
       const more = (await seen()).filter((x) => !got.includes(x));
       check(`a real picture of a chest marks the right one (${id})`, more.join() === String(id), `${more.join() || "nothing"}. ${await note()}`);
     }

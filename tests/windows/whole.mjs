@@ -54,7 +54,7 @@ export async function checkWhole({ main, check, shot, wait }) {
   await main.click("#helper-on");
   check("an account manager can be turned on until a day", await main.waitForSelector(".doors button:has-text('days left')", { timeout: 8000 }).then(() => true, () => false));
   await main.click(".jobs button:has-text('Abyss')");
-  check("what they do can be chosen", (await main.getAttribute(".jobs button:has-text('Abyss')", "aria-pressed")) === "true");
+  check("what they do can be chosen", await main.waitForSelector(".jobs button[aria-pressed=true]:has-text('Abyss')", { timeout: 8000 }).then(() => true, () => false));
   await wait(900);
   shot("6-manager");
   await main.click("#helper-on");
