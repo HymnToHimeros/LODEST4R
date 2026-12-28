@@ -221,14 +221,54 @@ export interface FlowStep { name: string; note: string; pic?: string; slow?: boo
 export interface WorksView {
   name: string;
   sums: { name: string; value: string; of?: string; share?: number; note: string }[];
-  lines: { id: string; name: string; rate: string; note: string; wrong?: boolean; pic?: string; steps: FlowStep[] }[];
+  lines: { id: string; name: string; rate: string; /** The same as a plain number. */ each: string; note: string; wrong?: boolean; pic?: string; steps: FlowStep[] }[];
   /** Every line's power together is held against this. */
   power: number;
   /** Recipes typed in by hand. */
   typed: { id: string; name: string; note: string }[];
   /** Missing until there are recipes. */
   plan?: { want: string; rate: number; choices: string[]; branches: FlowStep[][]; end: FlowStep; totals: { name: string; value: string }[]; sure: string };
-  prints: { id: string; name: string; note: string; code: string }[];
+  prints: Print[];
+  /** Missing if the game has nothing to share by code. */
+  sharing?: { how: string; servers: { id: string; name: string }[]; mine: string };
+  /** The one that floats over the game, and how: its width in steps of 1 to 3, and how solid it is, in percent. */
+  pinned?: Print;
+  wide: number;
+  solid: number;
+}
+
+/** A layout to build after. */
+export interface Print {
+  id: string;
+  name: string;
+  note: string;
+  codes: { code: string; trouble?: string }[];
+  /** It comes from another server, so the game won't take its code. */
+  foreign?: string;
+  server?: string;
+  size?: [number, number];
+  /** What it makes, how much, and the power it draws. */
+  makes?: string;
+  power?: { value: string; sure: string };
+  pic?: string;
+  /** Whose it is, and where it was found. */
+  by?: string;
+  link?: string;
+  /** What has to be placed. A count of 0 means nobody said how many. */
+  parts: { id: string; name: string; count: number; placed: number; pic?: string }[];
+  placed: number;
+  of: number;
+  /** As it was typed, to change it. */
+  typed: Record<string, string>;
+}
+/** One found on a website. */
+export interface PrintFind { id: string; name: string; codes: string[]; server: string; size?: [number, number]; makes: string[]; machines: string[]; by: string; link: string; pic?: string; small?: string; likes: number; changed: string }
+
+/** What there is to know about how the game works, to look up. */
+export interface GuideView {
+  name: string;
+  topics: { id: string; name: string; notes: { id: string; title: string; text: string; /** How sure it is, and from where. */ sure: string; mine?: boolean }[] }[];
+  links: { name: string; by: string; url: string; note: string }[];
 }
 
 /** Challenges that stay until they are cleared. */
@@ -299,6 +339,7 @@ export interface GameContent {
   album?: AlbumView;
   workshop?: WorkshopView;
   works?: WorksView;
+  guide?: GuideView;
   records?: RecordsView;
   town?: TownView;
   /** A guess at whether somebody is playing, such as "Probably playing now". */
@@ -346,6 +387,16 @@ export interface Actions {
   /** Something typed in on such a page that has more to it than a number. */
   keep?(page: string, item: Record<string, string>): void;
   drop?(page: string, id: string): void;
+  /** Blueprints. `save` gives back its id. A pin with no id takes the pinned one away. */
+  prints?: {
+    save(p: Record<string, string>, id?: string): string;
+    drop(id: string): void;
+    pin(id: string): void;
+    place(id: string, part: string, count: number): void;
+    /** Takes all ticks back. */
+    again(id: string): void;
+    look(change: { wide?: number; solid?: number }): void;
+  };
   setMost?(energy: string, value: number): void;
   /** So many pulls were just made. They count for everything that banner counts. */
   pulled?(banner: string, count: number): void;

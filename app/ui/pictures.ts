@@ -39,10 +39,15 @@ export function usePictures(packIds: string[], on: boolean) {
   return (packId: string) => (on ? found.get(packId) : undefined);
 }
 
+/** What the address of the person's own pictures begins with. */
+export const OWN = "own:";
+/** Only the person's own pictures, for when none may be fetched from the web. */
+export const loadOwn = (url: string, width: number, height: number) => (url.startsWith(OWN) || url.startsWith("data:") ? loadPicture(url, width, height) : Promise.reject(new Error("Pictures are off.")));
+
 const MOST = 400;
 const kept = new Map<string, Promise<string>>();
 
-/** A picture's address inside this window, cut to size. The oldest are let go once there are many. */
+/** A picture's address inside this window, cut to size, or whole with a height of 0. The oldest are let go once there are many. */
 export function loadPicture(url: string, width: number, height: number): Promise<string> {
   if (!inside) return Promise.resolve(url);
   const key = `${url} ${width} ${height}`;

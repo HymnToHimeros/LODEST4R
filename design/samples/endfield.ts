@@ -1,9 +1,16 @@
-import type { GameContent, Person } from "../screens/types";
+import type { GameContent, Person, Print } from "../screens/types";
 
 // Sample numbers for looking at the design. None of them are real, and nothing here is game logic.
 const tones: Record<string, string> = { Heat: "#ff8a5c", Cryo: "#8fd8ee", Electric: "#d9b6ff", Nature: "#a8d86e", Physical: "#d5d8cf" };
 const person = (id: string, name: string, group: string, kind: string, level: number, rank: number, rarity = 6): Person => ({ id, name, group, kind: `${group}, ${kind}`, tone: tones[group], level, rank: `P${rank}`, rarity, skills: [], ranks: Array.from({ length: 5 }, (_, i) => ({ on: i < rank })), sets: [], pieces: [], stats: [] });
 const pays = [{ id: "main", name: "Oroberyl", have: 9200 }, { id: "ticket", name: "Permits", have: 14 }];
+
+const part = (name: string, count: number, placed: number) => ({ id: name, name, count, placed });
+const print = (id: string, name: string, more: Partial<Print>): Print => ({ id, name, note: "", codes: [], parts: [], placed: 0, of: 0, typed: {}, ...more });
+const prints: Print[] = [
+  print("b1", "Battery hub", { codes: [{ code: "SAMPLE0CODE0ONE" }], server: "Americas / Europe", size: [26, 18], makes: "Battery, 12 a minute", power: { value: "170", sure: "Added up from the machines on the list" }, placed: 7, of: 16, parts: [part("Refining Unit", 4, 4), part("Fitting Unit", 4, 3), part("Shredding Unit", 6, 0), part("Packaging Unit", 2, 0)] }),
+  print("b2", "Capsules for a week", { codes: [{ code: "SAMPLE0CODE0TWO" }], server: "Asia", foreign: "This one is from Asia. The game only takes codes from your own server, so build it by looking.", size: [18, 12], makes: "Healing capsule" }),
+];
 
 export const content: GameContent = {
   id: "endfield", name: "Arknights: Endfield", short: "Endfield", account: "Main", server: "Americas / Europe",
@@ -78,9 +85,9 @@ export const content: GameContent = {
     name: "Factory", power: 3200, typed: [],
     sums: [{ name: "Power", value: "2,840", of: "3,200", share: 0.8875, note: "360 to spare" }, { name: "Lines running well", value: "2", of: "3", note: "One is short of ore" }, { name: "Depot is full in", value: "9h 10m", note: "Batteries first" }],
     lines: [
-      { id: "l1", name: "Battery", rate: "12 a minute", note: "Runs at full speed", steps: [{ name: "Ore", note: "180 a minute" }, { name: "Shredding Unit", note: "6 at work" }, { name: "Packaging Unit", note: "2 at work" }, { name: "Battery", note: "9h until the depot is full" }] },
-      { id: "l2", name: "Healing capsule", rate: "4 a minute", note: "Slowed down, short of powder", wrong: true, steps: [{ name: "Plant", note: "80 a minute" }, { name: "Grinding Unit", note: "2 at work, 3 needed", slow: true }, { name: "Filling Unit", note: "1 at work" }, { name: "Healing capsule", note: "6 a minute if fixed" }] },
-      { id: "l3", name: "Refined part", rate: "30 a minute", note: "Runs at full speed", steps: [{ name: "Metal ore", note: "30 a minute" }, { name: "Refining Unit", note: "1 at work" }, { name: "Fitting Unit", note: "1 at work" }, { name: "Refined part", note: "Used by 2 of your goals" }] },
+      { id: "l1", name: "Battery", rate: "12 a minute", each: "12", note: "Runs at full speed", steps: [{ name: "Ore", note: "180 a minute" }, { name: "Shredding Unit", note: "6 at work" }, { name: "Packaging Unit", note: "2 at work" }, { name: "Battery", note: "9h until the depot is full" }] },
+      { id: "l2", name: "Healing capsule", rate: "4 a minute", each: "4", note: "Slowed down, short of powder", wrong: true, steps: [{ name: "Plant", note: "80 a minute" }, { name: "Grinding Unit", note: "2 at work, 3 needed", slow: true }, { name: "Filling Unit", note: "1 at work" }, { name: "Healing capsule", note: "6 a minute if fixed" }] },
+      { id: "l3", name: "Refined part", rate: "30 a minute", each: "30", note: "Runs at full speed", steps: [{ name: "Metal ore", note: "30 a minute" }, { name: "Refining Unit", note: "1 at work" }, { name: "Fitting Unit", note: "1 at work" }, { name: "Refined part", note: "Used by 2 of your goals" }] },
     ],
     plan: {
       want: "Battery", rate: 12, choices: ["Battery", "Healing capsule", "Refined part"],
@@ -92,7 +99,7 @@ export const content: GameContent = {
       totals: [{ name: "Machines", value: "16" }, { name: "Power", value: "170" }, { name: "Ore a minute", value: "300" }],
       sure: "Exact, worked out from the game's own recipes",
     },
-    prints: [{ id: "b1", name: "Small battery line", note: "16 machines, 170 power", code: "SAMPLE-CODE-1" }, { id: "b2", name: "Capsules for a week", note: "7 machines, 190 power", code: "SAMPLE-CODE-2" }],
+    prints, pinned: prints[0], wide: 2, solid: 85, sharing: { how: "In the game, open Blueprints, choose Import and paste the code.", servers: [{ id: "one", name: "Americas / Europe" }, { id: "two", name: "Asia" }], mine: "one" },
   },
   records: {
     name: "Trials",

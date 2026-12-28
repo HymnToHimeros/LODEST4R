@@ -24,7 +24,10 @@ export function totals(s: Step) {
   }
   const all = [...made.values()];
   const each = (x: Step) => Math.ceil(x.machines - 1e-9);
+  const placed = new Map<string, number>();
+  for (const x of all) if (x.machine) placed.set(x.machine, (placed.get(x.machine) ?? 0) + each(x));
   return {
+    placed: [...placed].map(([name, count]) => ({ name, count })),
     machines: all.reduce((n, x) => n + each(x), 0),
     power: all.reduce((n, x) => n + (x.machine ? each(x) * (x.power / Math.max(1, Math.ceil(x.machines - 1e-9))) : 0), 0),
     raw: all.filter((x) => !x.machine).map((x) => [x.item, x.perMinute] as [string, number]),

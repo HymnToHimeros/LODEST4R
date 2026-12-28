@@ -66,6 +66,10 @@ These need your own SKPORT account. Add Endfield in Settings, Games first. Every
 - **Operators, areas and trials.** Turn it on. Good: one operator's weapon and gear, one area and one stage match the game.
 - **Headhunting history.** Turn it on and wait a few minutes. Good: both numbers on Chartered match the game's own.
 - **Recipes, gear and goals.** Turn it on. The first time it fetches about 25 MB. Good: Factory, Plan a line shows a list to pick from, and characters have pictures.
+- **A friend's code.** No account needed. Factory, Blueprints, "Add a blueprint". Paste the whole message the code came in and press Add. Good: only the code is left, and Copy puts it on the clipboard so it can be pasted into the game's import box.
+- **Shared ones.** Press "Look for shared ones", type HC Valley Battery and press Look. Good: a list with pictures appears, and choosing one adds it to yours with its maker's name.
+- **Over the game.** On a blueprint press "Show it over the game", then open Endfield in borderless window mode. Good: a see-through card shows the layout. Alt+5 opens the panel on the left. Clicks on it tick machines off, clicks beside it go to the game, and the keyboard keeps moving your operator. Alt+5 closes it.
+- **Guide.** On the same panel tap Guide. Good: the notes open, and those about the blueprint you picked come first.
 
 - **The map.** Open Explore and wait a moment. Good: Valley IV with its pins. In the game open the map, press Alt+4, then "Line up by hand": pull one teleport point onto the same one in the game, then a second one. Good: the other pins fit too.
 - **Mark what I collected.** Only if you use SKPORT. Turn it on in Connections and wait a minute. Good: crates you opened have a dashed ring. If nothing happens at all, tell us: this could not be tried without an account.

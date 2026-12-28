@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { Host, OverlayMode } from "../core/host";
+import { OWN } from "./pictures";
 
 const fail = (e: unknown) => {
   throw e instanceof Error ? e : new Error(String(e));
@@ -23,6 +24,10 @@ export const shellHost: Host = {
   forgetLogin: (key) => invoke<void>("login_forget", { key }).catch(fail),
   askOpen: (hosts, a) => invoke<string>("open_ask", { hosts, ask: a }).catch(fail),
   kept: async (name, url, days) => new TextDecoder().decode(await invoke<ArrayBuffer>("kept", { name, url, days }).catch(fail)),
+  savePicture: async (picture) => `${OWN}${await invoke<string>("own_picture", new Uint8Array(await picture.arrayBuffer())).catch(fail)}`,
+  dropPicture: (name) => (name.startsWith(OWN) ? invoke<void>("own_picture_drop", { name: name.slice(OWN.length) }).catch(fail) : Promise.resolve()),
+  copy: (text) => invoke<void>("copy_text", { text }).catch(fail),
+  openPage: (url) => invoke<void>("open_page", { url }).catch(fail),
   startHelper: (name) => invoke<void>("helper_start", { name }).catch(fail),
   lookHelper: () => invoke<{ state: string; text: string; data: unknown }>("helper_look").catch(fail),
   stopHelper: () => invoke<void>("helper_stop").catch(fail),

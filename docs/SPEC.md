@@ -97,6 +97,8 @@ What the core learned, without knowing any of these games:
 - **A featured prize that is certain once** by a number of pulls on one banner (`featured.within`), without a guarantee after a loss.
 - **A pull carries what is known about it:** free ones count toward nothing, and won or lost chances come from the source where it knows.
 - **Pages only some games have:** `pages` in the game file switches on Echoes, Gear, Factory, Trials and City. Everything on them can be typed in, and typed things are kept apart from what a connection reads.
+- **Blueprints and a guide** (`works.prints`, `guide` in the game file, `app/core/prints.ts`): layouts kept by code, picture or hand, each with a list of what to place, shown over the game on Alt+5. LODEST4R only shows them. It never builds, types or clicks in the game. A code can't be read into its contents, so what it needs is typed in or comes from where it was shared. `connections/talos` finds shared ones, one page at a time and only when asked.
+- **Pictures of one's own** (`app/shell/src/own.rs`) stay in a folder on this computer and are not part of a backup.
 - **Files that aren't text, and pasted links** (`bytes`, `files`, `paste` in `app/core/connection.ts`).
 - **Part of a login inside a question:** a connection writes `{{cookie:NAME}}` and the Windows side fills it in, only for websites the login may go to. No connection ever sees it.
 - **A line the game's owner asks for** (`notice`) stands at the foot of each of its pages.

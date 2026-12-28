@@ -1,6 +1,6 @@
 import type { Connection } from "../../app/core/connection";
 import { plainName } from "../../app/core/state";
-import type { About, Goal, Need, Owned, Recipe } from "../../app/core/types";
+import type { About, Goal, Machine, Need, Owned, Recipe } from "../../app/core/types";
 import { HOST, open, type Amount, type Growth, type Items, type Table, type Text } from "./tables";
 
 // What gear, factory lines and goals take in Arknights: Endfield, worked out from the tables AKEData publishes.
@@ -30,6 +30,27 @@ export function readRecipes(crafts: Table<Craft>, groups: Table<{ msPerRound: nu
     return [{ id, recipe }];
   // Where there are several ways, the plain one goes first.
   }).sort((a, b) => last(a.id) - last(b.id) || (a.recipe.more?.length ?? 0) - (b.recipe.more?.length ?? 0) || a.recipe.in.length - b.recipe.in.length).map((r) => r.recipe);
+}
+
+/** The machines of the factory and everything that goes between them, without decorations and planted fields. */
+const NOT_BUILT = [15, 42];
+export function readMachines(all: Table<{ name: Text; powerConsume: number; type: number; range: { width: number; depth: number } }>, say: Say): Machine[] {
+  const by = new Map<string, Machine>();
+  for (const m of Object.values(all)) {
+    const name = say(m.name);
+    // Some are in the files twice, once as a version that takes no power. The one that takes power is the usual one.
+    if (name && !NOT_BUILT.includes(m.type) && (by.get(name)?.power ?? -1) < m.powerConsume) by.set(name, { name, power: m.powerConsume, width: m.range.width, depth: m.range.depth });
+  }
+  return [...by.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** The game's own handbook about the factory, without the signs that colour its words. */
+export function readTexts(entries: Table<{ groupId: string; order: number; desc: Text }>, pages: Table<{ pageIds: string[] }>, page: Table<{ content: Text }>, say: Say): NonNullable<About["texts"]> {
+  return Object.entries(entries).filter(([id, e]) => e.groupId === "wiki_group_tutorial_factory" && pages[id]).sort(([, a], [, b]) => a.order - b.order).flatMap(([id, e]) => {
+    const text = pages[id]!.pageIds.map((p) => say(page[p]?.content).replace(/<[^>]*>/g, "").trim()).filter(Boolean).join("\n\n");
+    const title = say(e.desc);
+    return title && text ? [{ title, text }] : [];
+  });
 }
 
 const SLOTS = ["Armor", "Gloves", "Kit"];
@@ -147,6 +168,8 @@ const data: Connection = {
     const name = (id: string) => say(items[id]?.name) || id;
     const about: About = {
       recipes: readRecipes(await table("FactoryMachineCraftTable"), await table("FactoryMachineCraftGroupTable"), await table("FactoryBuildingTable"), say, name),
+      machines: readMachines(await table("FactoryBuildingTable"), say),
+      texts: readTexts(await table("WikiEntryDataTable"), await table("WikiTutorialPageByEntryTable"), await table("WikiTutorialPageTable"), say),
       makes: readMakes(await table("EquipFormulaTable"), await table("EquipFormulaChainTable"), await table("EquipTable"), await table("EquipSuitTable"), say, name),
       matches: readMatches(await table("GemTagKeyToWeaponTable"), await table("GemTable"), await table("WorldEnergyPointGroupTable"), await table("WorldEnergyPointTable"), say, name),
       needs: [],

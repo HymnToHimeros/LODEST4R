@@ -3,6 +3,7 @@ import { Frame, type Spot } from "../../design/screens/Frame";
 import { GamePage } from "../../design/screens/GamePage";
 import { Home } from "../../design/screens/Home";
 import { PictureLoader } from "../../design/screens/Picture";
+import { ToolsHere } from "../../design/screens/Prints";
 import { toSay } from "../core/reminders";
 import { viewForApp } from "../core/state";
 import type { Host, Store } from "../core/host";
@@ -12,7 +13,8 @@ import { bundledLeaks, updateFor } from "../ui/catalog";
 import { Connector } from "../ui/connections";
 import { dress, openGames } from "../ui/games";
 import { useNow, useStore } from "../ui/hooks";
-import { loadPicture, usePictures } from "../ui/pictures";
+import { loadOwn, loadPicture, usePictures } from "../ui/pictures";
+import { toolsFor } from "../ui/tools";
 import { Accounts } from "./Accounts";
 import { Connections, Offer } from "./Connections";
 import { Games } from "./Games";
@@ -73,9 +75,10 @@ export function App({ store, host }: { store: Store; host: Host }) {
   const look = dress(state, game);
   const today = new Date(now);
   const source = game && mapFor(game.pack.id);
+  const tools = useMemo(() => toolsFor(host, store, game?.pack.id), [host, store, game?.pack.id]);
   const parts = game && { store, state, connector, host, pack: game.pack, account: game.account };
   return (
-    <PictureLoader.Provider value={state.settings.pictures ? loadPicture : null}>
+    <PictureLoader.Provider value={state.settings.pictures ? loadPicture : loadOwn}><ToolsHere.Provider value={tools}>
       <Frame games={games} at={at} go={go} look={look.class} style={look["data-style"]} settings
         mine={game?.pack.connections.length ? [{ id: "connections", name: "Connections" }] : []}
         account={parts && <Accounts store={store} state={state} pack={parts.pack} account={parts.account} connector={connector} />}>
@@ -97,6 +100,6 @@ export function App({ store, host }: { store: Store; host: Host }) {
         ))}
         {at.page === "settings" && <SettingsPage host={host} store={store} state={state} connector={connector} />}
       </Frame>
-    </PictureLoader.Provider>
+    </ToolsHere.Provider></PictureLoader.Provider>
   );
 }

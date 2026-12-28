@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "endfield",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "name": "Arknights: Endfield",
   "shortName": "Endfield",
   "badge": "EF",
@@ -496,7 +496,307 @@
     },
     "works": {
       "name": "Factory",
-      "sure": "Worked out from the recipes, with every machine at full speed"
+      "sure": "Worked out from the recipes, with every machine at full speed",
+      "prints": {
+        "code": {
+          "starts": "EFO01",
+          "others": [
+            {
+              "starts": "EF01",
+              "note": "Codes from the version for mainland China start like this. Yours doesn't take them."
+            },
+            {
+              "starts": "EF001",
+              "note": "The third sign is the letter O, not the number 0."
+            }
+          ]
+        },
+        "perServer": true,
+        "how": "In the game, stand in the AIC area, press F1 for Blueprints, open Shared Blueprints and choose Import. Paste the code there, save it, and place it."
+      }
+    },
+    "guide": {
+      "name": "Guide",
+      "topics": [
+        {
+          "id": "start",
+          "name": "Start here",
+          "also": [
+            "Complex",
+            "Core (PAC)",
+            "Sub-PAC",
+            "Placing",
+            "Moving",
+            "Stash Mode",
+            "Top View",
+            "Shared Facility",
+            "Facility: Construction",
+            "Factory Plan",
+            "AIC Plan",
+            "Datalogger",
+            "Simulation",
+            "Expansion Management",
+            "Protocol Capacity",
+            "Memo",
+            "Zipline"
+          ],
+          "notes": [
+            {
+              "title": "How a factory works",
+              "text": "A Depot Unloader puts something from your Depot on a belt. Machines along the belt turn it into something else, and a Depot Loader brings the result back to the Depot.\nMost machines need power from an Electric Pylon close to them.",
+              "sure": "exact",
+              "from": "From the game's own handbook"
+            },
+            {
+              "title": "How to plan a line",
+              "text": "Begin at the end. Decide how many you want each minute, look up what one round of that machine takes, and work back to the ore.\nPlan a line on the Factory page does these sums for you. From there you can lay the list of machines over the game.",
+              "sure": "rule of thumb",
+              "from": "Our own advice"
+            },
+            {
+              "title": "How much room a base has",
+              "text": "Valley IV: 70 by 70 tiles in the main base and 40 by 40 in the smaller ones.\nWuling: 80 by 80 in the main base and 50 by 50 in the smaller ones.",
+              "sure": "estimated",
+              "from": "Measured by players"
+            },
+            {
+              "title": "Building outside the base",
+              "text": "Each region has a Protocol Capacity. Whatever you place outside a base uses some of it. Once it is used up, nothing more can be placed there.",
+              "sure": "exact",
+              "from": "From the game's own handbook"
+            }
+          ]
+        },
+        {
+          "id": "prints",
+          "name": "Blueprints",
+          "also": [
+            "Blueprint"
+          ],
+          "notes": [
+            {
+              "title": "Use a code",
+              "text": "1. Copy the code in LODEST4R.\n2. In the game, stand in the AIC area and press F1 for Blueprints.\n3. Open Shared Blueprints and choose Import.\n4. Paste the code, save it, and place it.",
+              "sure": "estimated",
+              "from": "From player guides"
+            },
+            {
+              "title": "Why a code is refused",
+              "text": "It is from another server. Asia and Americas / Europe each have their own codes, and so does mainland China.\nIt was typed off a picture. Codes mix the letter O with the number 0, and I with l, so copy them if you can.\nYou haven't unlocked one of its machines yet.",
+              "sure": "estimated",
+              "from": "From player guides"
+            },
+            {
+              "title": "What a blueprint can't hold",
+              "text": "It can be 50 by 50 tiles at most. The PAC and the Sub-PAC are never part of it, so you connect those yourself.\nYou can keep 100 of your own and 100 from others.",
+              "sure": "estimated",
+              "from": "From the Endfield Wiki on wiki.gg"
+            },
+            {
+              "title": "If you are short of machines",
+              "text": "You can place it all the same. What is missing stands there as an Unconstructed Set until you hand in every machine it lacks. Then it becomes real in one go.",
+              "sure": "exact",
+              "from": "From the game's own handbook"
+            }
+          ]
+        },
+        {
+          "id": "power",
+          "name": "Power",
+          "also": [
+            "Power",
+            "Thermal",
+            "Electric Pylon",
+            "Relay Tower",
+            "Xiranite Pylon",
+            "Xiranite Relay"
+          ],
+          "notes": [
+            {
+              "title": "What each fuel gives",
+              "text": "One Thermal Bank gives this much power while it burns:\nOriginium Ore: 50\nLC Valley Battery: 220\nSC Valley Battery: 420\nHC Valley Battery: 1,100\nLC Wuling Battery: 1,600\nSC Wuling Battery: 3,200\nHC Wuling Battery: 6,400",
+              "sure": "exact",
+              "from": "From the game's own files, read through AKEData"
+            },
+            {
+              "title": "How fast fuel burns",
+              "text": "A battery lasts 40 seconds, so one Thermal Bank burns 1.5 a minute. A line that makes 6 batteries a minute keeps four of them going.\nOriginium Ore lasts 8 seconds, so a bank burns 7.5 a minute, and one full belt feeds four.",
+              "sure": "exact",
+              "from": "From the game's own files, read through AKEData"
+            },
+            {
+              "title": "The power you begin with",
+              "text": "The PAC gives 200 in each region by itself. The rest comes from Thermal Banks.",
+              "sure": "estimated",
+              "from": "From player guides"
+            },
+            {
+              "title": "When the power runs out",
+              "text": "Backup Power keeps everything running for 30 minutes. After that it needs 12 hours before it works again, so use the time to add a Thermal Bank or switch machines off.",
+              "sure": "exact",
+              "from": "From the game's own handbook"
+            },
+            {
+              "title": "Pylons and towers",
+              "text": "Inside a base, an Electric Pylon connects by itself and powers what is near it. Outside, lead the power there with Relay Towers first, then set a pylon beside the machines. A Relay Tower alone powers no machine.",
+              "sure": "exact",
+              "from": "From the game's own handbook"
+            }
+          ]
+        },
+        {
+          "id": "belts",
+          "name": "Belts and Depot",
+          "also": [
+            "Transport Belt",
+            "Output Ports",
+            "Control Port",
+            "Depot",
+            "Splitter",
+            "Belt Bridge",
+            "Converger",
+            "Protocol Stash",
+            "Easy Stash",
+            "Supply Port",
+            "Flow Rate",
+            "Regional Transfer"
+          ],
+          "notes": [
+            {
+              "title": "What a belt carries",
+              "text": "One item every 2 seconds, which is 30 a minute. A line that needs more takes a second belt.",
+              "sure": "exact",
+              "from": "From the game's own files, read through AKEData"
+            },
+            {
+              "title": "How long one piece can be",
+              "text": "A belt can be 110 tiles long in one go, a pipe 80 and a conduit 300. After that, begin a new piece at its end.",
+              "sure": "exact",
+              "from": "From the game's own files, read through AKEData"
+            },
+            {
+              "title": "When a line stands still",
+              "text": "Look at the last machine first. If its way out is full, everything behind it waits.\nThen look for a machine without power, and for one that is missing one of the things it takes.",
+              "sure": "rule of thumb",
+              "from": "Our own advice"
+            },
+            {
+              "title": "Splitting and joining",
+              "text": "A Splitter shares one belt out to as many as three. A Converger brings belts together again, and a Belt Bridge lets two cross.",
+              "sure": "exact",
+              "from": "From the game's own handbook"
+            }
+          ]
+        },
+        {
+          "id": "defence",
+          "name": "Defence",
+          "also": [
+            "Combat Facility",
+            "Tower",
+            "Marsh Gas",
+            "Armor Fragger",
+            "Mortar",
+            "Soaker",
+            "Electrocharger",
+            "Rift Neutralization"
+          ],
+          "notes": []
+        },
+        {
+          "id": "fluids",
+          "name": "Fluids and gas",
+          "also": [
+            "Fluid",
+            "Gas",
+            "Pipeline",
+            "Pipe Logistics",
+            "Conduit",
+            "Acid",
+            "Purification",
+            "Waste",
+            "Sprinkler",
+            "Crucible",
+            "Separating",
+            "Pneumatic"
+          ],
+          "notes": [
+            {
+              "title": "Fluids don't mix",
+              "text": "A Fluid Supply Unit stops when the pool already holds another fluid. It stands beside a lake or other water, with its outlet above the water.",
+              "sure": "exact",
+              "from": "From the game's own handbook"
+            }
+          ]
+        },
+        {
+          "id": "arrays",
+          "name": "Arrays",
+          "also": [
+            "Array",
+            "Forge of",
+            "Lucidolite",
+            "Heavy Xiranite"
+          ],
+          "notes": [
+            {
+              "title": "What an array does",
+              "text": "A Forge of Luminance is 5 by 5 tiles. Once Xiragen flows in steadily, it throws an L-Array on the ground in front of it. Certain materials change while they pass through on a belt, so lay the belt there and not beside it.",
+              "sure": "exact",
+              "from": "From the game's own handbook and the game's files"
+            }
+          ]
+        },
+        {
+          "id": "machines",
+          "name": "Machines",
+          "notes": []
+        }
+      ],
+      "links": [
+        {
+          "name": "Factory guide for version 1.5",
+          "by": "Talos II Codex",
+          "url": "https://talos2codex.com/guides/factory",
+          "note": "A long walk through the whole factory."
+        },
+        {
+          "name": "Factory and base building",
+          "by": "Game8",
+          "url": "https://game8.co/games/Arknights-Endfield/archives/537154",
+          "note": "Good for the first weeks."
+        },
+        {
+          "name": "Blueprints and codes",
+          "by": "Game8",
+          "url": "https://game8.co/games/Arknights-Endfield/archives/534265",
+          "note": "A short list of codes with pictures."
+        },
+        {
+          "name": "Factory facts",
+          "by": "yuanaruru",
+          "url": "https://yuanaruru.com/endfield-wiki/aic",
+          "note": "Numbers for power, machines and arrays."
+        },
+        {
+          "name": "Base guide",
+          "by": "Lungmen Dragons",
+          "url": "https://lungmendragons.com/guides/endfield/base-guide",
+          "note": "Base sizes and how to lay out power."
+        },
+        {
+          "name": "Endfield Tools",
+          "by": "Endfield Tools",
+          "url": "https://endfieldtools.dev/",
+          "note": "More than 2,800 shared blueprints and a planner."
+        },
+        {
+          "name": "Turn a code into one for your server",
+          "by": "AKEData",
+          "url": "https://blueprint.akedata.wiki/",
+          "note": "Paste a code from another server and get one that yours takes."
+        }
+      ]
     },
     "records": {
       "name": "Trials",
@@ -592,17 +892,18 @@
     {
       "id": "endfield-data",
       "name": "Recipes, gear and what your goals need",
-      "short": "What every piece of gear and every factory line takes, what each weapon wants, and the materials for your goals. No login.",
+      "short": "What every piece of gear and every factory line takes, what each weapon wants, the materials for your goals, and the game's own factory handbook. No login.",
       "pages": [
         "workshop",
         "works",
-        "planner"
+        "planner",
+        "guide"
       ],
       "risk": "low",
       "uses": "The names and levels of the operators you set goals for, worked with on this computer. No login.",
       "sentTo": "AKEData (akedata.wiki), a fan website with the game's own numbers. It only sees that its lists are fetched, and nothing about you.",
       "couldGoWrong": "The website is run by fans, so it can be down or late after a game update. Gryphline doesn't allow taking the game's files apart, and this website is made that way, so it could be taken down.",
-      "gives": "The cost of every piece of gear, the factory's recipes, what each weapon wants from an Essence and where to get it, and the materials your goals still need. The first time it fetches about 25 MB, and after that it keeps a copy for a month.",
+      "gives": "The cost of every piece of gear, the factory's recipes, what each weapon wants from an Essence and where to get it, the materials your goals still need, the power and size of every machine, and the 124 pages of the game's own factory handbook for the Guide. The first time it fetches about 25 MB, and after that it keeps a copy for a month.",
       "instead": "Type in the pieces, recipes and materials you need by hand."
     }
   ]

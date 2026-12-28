@@ -1,3 +1,4 @@
+import { PrintCard } from "./Prints";
 import { Pity } from "./Pulls";
 import { Energy, Timers } from "./Today";
 import type { Game } from "./types";
@@ -37,4 +38,5 @@ export const FLOATS = {
     const b = game.content.pulls?.banners[0];
     return b ? <><h2>{b.name}</h2><Pity game={game} banner={b} /><p><b>{b.since}</b> of {b.hard}</p></> : null;
   },
+  print: PrintCard,
 };

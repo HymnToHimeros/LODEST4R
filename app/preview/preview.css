@@ -11,7 +11,7 @@ html, body, #root { height: 100%; margin: 0; background: #0b090e; }
 .preview :is(header, footer) :focus-visible { outline: 2px solid #e9bfab; outline-offset: -2px; }
 .play { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
 .stage { position: relative; overflow: hidden; }
-.stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.stage > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .none { position: absolute; inset: auto 18px 18px; margin: 0; padding: 16px 20px; background: #0b090ee0; border-radius: 20px; }
 .play > footer { display: flex; justify-content: center; gap: 4px 20px; padding: 4px 10px; }
 .play > footer button { color: #f0ebe9; }

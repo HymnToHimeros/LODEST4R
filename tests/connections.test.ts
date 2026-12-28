@@ -45,7 +45,7 @@ async function setup(answers: Record<string, unknown | unknown[]> = {}, looks: (
   const log: string[] = [];
   let text: string | null = null;
   const host: Host = {
-    load: async () => ({ text, previous: null }),
+    savePicture: async () => "own:x.png", dropPicture: async () => {}, copy: async () => {}, openPage: async () => {}, load: async () => ({ text, previous: null }),
     save: async (t) => { text = t; return true; },
     onOtherSave: () => {}, setTitles: async () => {}, setHotkeys: async () => {},
     signIn: async () => "",

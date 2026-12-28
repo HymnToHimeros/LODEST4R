@@ -6,6 +6,7 @@ import { request } from "node:http";
 import { dirname, join, resolve } from "node:path";
 import { chromium } from "playwright-core";
 import { checkMap } from "./map.mjs";
+import { checkPrints } from "./prints.mjs";
 
 const exe = resolve(process.argv[2]);
 const out = resolve("windows-pictures");
@@ -201,6 +202,8 @@ try {
   await call("helper_stop");
   await wait(3000);
   check("it is gone after stopping", !helpers());
+
+  await checkPrints({ main, over: pages().find((p) => p.url().includes("overlay")), home, out, desk, args, shot, check, wait, windows });
 } catch (e) {
   log(e);
   problems.push("the check itself broke");

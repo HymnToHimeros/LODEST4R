@@ -19,6 +19,7 @@ The menu belongs to one game at a time. A row of game marks on top switches betw
 | Echoes, or another collection (the game's own word) | What is found, what is missing and where, what is left this week | the content has `album` |
 | Gear | Tabs: to make, to raise, essences | the content has `workshop` |
 | Factory | Tabs: lines running now, plan a line, blueprints | the content has `works` |
+| Guide (the game's own word) | Short notes by topic with a search, notes of your own, links to longer guides | the game file has `guide` |
 | Trials | Only the stages not cleared yet | the content has `records` |
 | City | What the second stamina buys, property income, popularity | the content has `town` |
 | Connections | Every way this account can fill itself, each with a switch | the game file has `connections` |
@@ -60,6 +61,13 @@ Every one of these is optional, and a game without it looks as before.
 
 Echoes, Gear, Factory, Trials and City are switched on by `pages` in the game file (`app/core/types.ts`). `app/ui/own.ts` fills them from what a connection read and what was typed in. Their buttons report to `Actions.own`, and typed entries go through `keep` and `drop`.
 
+## Blueprints and the guide
+
+- **Blueprints** is a tab of Factory. A pasted code is enough: codes are picked out of a whole message. Everything else can be typed in, with a picture of your own.
+- One blueprint at a time can lie over the game as a see-through card. The planner's lines can be put there too.
+- **Alt+5** opens both beside the running game (`design/screens/Desk.tsx`). The mouse stays with the game except on that panel. The overlay never takes the keyboard, so everything there is a tap, and typing happens in the app window.
+- A game switches them on with `works.prints` and `guide` in its game file.
+
 ## Where it is
 
-`design/screens/Frame.tsx` draws the menu and `GamePage.tsx` decides which pages a game has. The pages are `Today`, `Roster`, `Pulls`, `Planner`, `Explore`, `Bag`, `Team`, `Album` (Echoes), `Workshop` (Gear), `Works` (Factory), `Records` (Trials) and `Town` (City) in the same folder. `app/ui/content.ts` fills them. `app/window` has Connections and Settings.
+`design/screens/Frame.tsx` draws the menu and `GamePage.tsx` decides which pages a game has. The pages are `Today`, `Roster`, `Pulls`, `Planner`, `Explore`, `Bag`, `Team`, `Album` (Echoes), `Workshop` (Gear), `Works` (Factory), `Guide`, `Records` (Trials) and `Town` (City) in the same folder. `app/ui/content.ts` fills them. `app/window` has Connections and Settings.
