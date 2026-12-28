@@ -1,77 +1,102 @@
 import { useState } from "preact/hooks";
-import { Chips, Form, Panel, Sure, useKept } from "./parts";
+import { Chips, Form, Head, Panel, Sure, useKept, type PageProps } from "./parts";
+import { Picture } from "./Picture";
 import type { Game, Person } from "./types";
 
-export function Roster({ game }: { game: Game }) {
+export function Roster({ game, offer }: PageProps) {
   const { name, roster: r } = game.content;
+  const { Sign } = game.skin;
   const [id, open] = useKept(`${name}/person`, "");
+  const [group, pick] = useKept(`${name}/group`, "");
   const [find, look] = useState("");
   if (!r) return null;
   const one = r.people.find((p) => p.id === id);
   if (one) return <Sheet game={game} p={one} back={() => open("")} />;
   const word = find.trim().toLowerCase();
-  const shown = r.people.filter((p) => `${p.name} ${p.kind} ${p.sets.join(" ")}`.toLowerCase().includes(word));
+  const shown = r.people.filter((p) => (!group || p.group === group) && `${p.name} ${p.kind} ${p.sets.join(" ")}`.toLowerCase().includes(word));
+  const groups = [...new Map(r.people.filter((p) => p.group).map((p) => [p.group!, p.tone])).entries()].sort(([a], [b]) => a.localeCompare(b));
+  const stars = [...new Set(shown.map((p) => p.rarity))].sort((a, b) => b - a);
   return (
-    <div class="roster">
-      {r.people.length > 8 && <input class="find" type="search" aria-label="Search" placeholder={`Search ${r.people.length} ${r.many.toLowerCase()}`} value={find} onInput={(e) => look(e.currentTarget.value)} />}
-      {shown.length > 0 && (
-        <ul class="people">
-          {shown.map((p) => (
-            <li key={p.id}>
-              <button type="button" class={`person r${p.rarity}`} style={{ "--tone": p.tone }} onClick={() => open(p.id)}>
-                <strong>{p.name}</strong><small>{p.kind || (p.rarity ? `${p.rarity} stars` : "")}</small>
-                <span><b>{p.level}</b><i>{p.rank}</i></span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {word && !shown.length && <p class="note">Nobody here matches that.</p>}
-      {r.read && <p class="note">{r.read}</p>}
-      <Panel title={`Add a ${r.one.toLowerCase()} by hand`} wide>
+    <>
+      <Head title={r.many} side={r.people.length ? `${r.people.length}` : undefined}>
+        {r.people.length > 8 && (
+          <div class="tools">
+            <input class="find" type="search" aria-label="Search" placeholder="Search" value={find} onInput={(e) => look(e.currentTarget.value)} />
+            {Sign && groups.length > 1 && <div class="signs" role="group" aria-label="Show only">{groups.map(([g, tone]) => <button key={g} type="button" title={g} aria-label={g} aria-pressed={g === group} style={{ "--tone": tone }} onClick={() => pick(g === group ? "" : g)}><Sign of={g} /></button>)}</div>}
+          </div>
+        )}
+      </Head>
+      {offer}
+      {stars.map((n) => (
+        <section class="gallery" key={n} aria-label={n ? `${n} stars` : r.many}>
+          <h2>{n ? `${n} stars` : "Others"}<small>{shown.filter((p) => p.rarity === n).length}</small></h2>
+          <ul class="people">
+            {shown.filter((p) => p.rarity === n).map((p) => (
+              <li key={p.id}>
+                <button type="button" class="person" style={{ "--tone": p.tone }} onClick={() => open(p.id)}>
+                  <Picture of={p.art} width={250} height={340} class="art" />
+                  {Sign && p.group && <Sign of={p.group} />}
+                  <span class="plaque"><strong>{p.name}</strong><small>Level {p.level}<i />{p.rank}</small></span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      {!shown.length && r.people.length > 0 && <p class="note">Nobody here matches that.</p>}
+      <details class="by-hand" open={r.people.length === 0}><summary>Add a {r.one.toLowerCase()} by hand</summary>
         <Form id="person" button="Add" fields={[{ name: "name", label: "Name" }, { name: "level", label: "Level", max: r.maxLevel, first: 1 }, { name: "rank", label: "Extra copies", max: r.maxRank, first: 0 }, { name: "rarity", label: "Stars", max: 5, first: 5 }]}
           send={(v) => game.act.addPerson({ name: v.name!, level: Number(v.level), rank: Number(v.rank), rarity: Number(v.rarity) })} />
         <p class="note">Someone you add by hand is never changed by a connection.</p>
-      </Panel>
-    </div>
+      </details>
+      {r.read && <p class="note">{r.read}</p>}
+    </>
   );
 }
 
 function Sheet({ game, p, back }: { game: Game; p: Person; back: () => void }) {
   const r = game.content.roster!;
+  const { Sign } = game.skin;
+  const [tuning, tune] = useState(false);
   return (
-    <>
-      <button type="button" class="quiet back" onClick={back}>All {r.many.toLowerCase()}</button>
+    <div class="sheet" style={{ "--tone": p.tone }}>
+      <header class="cover">
+        <Picture of={p.art} width={1000} height={500} class="art" />
+        <button type="button" class="quiet back" onClick={back}>‹ All {r.many.toLowerCase()}</button>
+        <div>
+          <p class="kind">{Sign && p.group && <Sign of={p.group} />}{[p.kind, p.rarity && `${p.rarity} stars`].filter(Boolean).join(", ")}</p>
+          <h1>{p.name}</h1>
+          <p class="level">Level <b>{p.level}</b><i />{p.rank}</p>
+          {p.ranks.some((x) => x.pic) && <ul class="ranks" aria-hidden="true">{p.ranks.map((x, i) => <li key={i} class={x.on ? "on" : ""}><Picture of={x.pic} width={26} /></li>)}</ul>}
+        </div>
+      </header>
       <div class="panels">
-        <section class="panel wide person-head" style={{ "--tone": p.tone }}>
-          <div><h2>{p.name}</h2><p>{[p.kind, p.rarity && `${p.rarity} stars`].filter(Boolean).join(", ")}</p></div>
-          <p class="huge small">{p.level}<span>level<br />{p.rank}</span></p>
-        </section>
-        {p.gear && <Panel title={r.gear}><p class="gear">{p.gear.name}<small>{p.gear.note}</small></p></Panel>}
-        {p.skills.length > 0 && <Panel title={r.skills}><ul class="rows">{p.skills.map((s) => <li key={s.name}><span>{s.name}</span><strong>{s.level}</strong></li>)}</ul></Panel>}
+        {p.gear && <Panel title={r.gear}><div class="thing"><Picture of={p.gear.pic} width={84} class="tile" /><p><strong>{p.gear.name}</strong><small>{p.gear.note}</small></p></div></Panel>}
+        {p.skills.length > 0 && <Panel title={r.skills}><ul class="talents">{p.skills.map((s) => <li key={s.name}><Picture of={s.pic} width={44} class="round" /><b>{s.level}</b><small>{s.name}</small></li>)}</ul></Panel>}
         {p.pieces.length > 0 && (
           <Panel title={r.pieces} side={p.sets.join(", ")} wide>
-            <p class="note">Pick the extra stats that matter for {p.name}. The score says how close each piece comes to the best one possible for them.</p>
-            <Chips label="Stats that count" items={p.stats} change={(id, on) => game.act.want(p.id, id, on)} />
-            {p.score && <p class="huge small">{p.score}<span>on average<br /><Sure>Rule of thumb</Sure></span></p>}
             <ul class="pieces">
               {p.pieces.map((x) => (
                 <li key={x.slot}>
-                  <small>{x.slot}, +{x.level}{x.score && `, ${x.score}`}</small><strong>{x.main}</strong>
+                  <Picture of={x.pic} width={64} class="tile" />
+                  <div><small>{x.slot}, +{x.level}</small><strong>{x.main}</strong></div>
                   <ul>{x.subs.map((s) => <li key={s}>{s}</li>)}</ul>
+                  {x.score && <b class="score">{x.score}</b>}
                 </li>
               ))}
             </ul>
+            {p.score && <p class="verdict"><b>{p.score}</b> on average, for {p.stats.filter((s) => s.on).map((s) => s.name).join(", ") || "no stats yet"}. <Sure>Rule of thumb</Sure> <button type="button" class="link" aria-expanded={tuning} onClick={() => tune(!tuning)}>{tuning ? "Done" : "Choose the stats"}</button></p>}
+            {(tuning || !p.score) && <><p class="note">Pick the extra stats that matter for {p.name}. The score says how close each piece comes to the best one possible for them.</p><Chips label="Stats that count" items={p.stats} change={(id, on) => game.act.want(p.id, id, on)} /></>}
           </Panel>
         )}
         <Panel title="Goal" side={p.goal ? "On your Planner" : undefined} wide>
           <Form id="goal" button={p.goal ? "Change" : "Set goal"} fields={[
             { name: "level", label: "Level", max: r.maxLevel, first: p.goal?.level ?? 90 }, { name: "gear", label: r.gear, max: r.maxLevel, first: p.goal?.gear ?? 90 }, { name: "skills", label: r.skills, max: 10, first: p.goal?.skills ?? 9 },
           ]} send={(v) => game.act.setGoal(p.id, { level: Number(v.level), gear: Number(v.gear), skills: Number(v.skills) })} />
-          {p.goal && <button type="button" class="quiet drop" onClick={() => game.act.setGoal(p.id, null)}>Remove goal</button>}
+          {p.goal && <button type="button" class="link" onClick={() => game.act.setGoal(p.id, null)}>Remove goal</button>}
         </Panel>
         {p.typed && <Panel title="Added by hand" wide><button type="button" class="quiet" onClick={() => { back(); game.act.dropPerson(p.id); }}>Remove {p.name}</button></Panel>}
       </div>
-    </>
+    </div>
   );
 }

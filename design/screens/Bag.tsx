@@ -1,38 +1,55 @@
 import { useState } from "preact/hooks";
-import { Chips, Panel, Sure, useKept } from "./parts";
-import type { Game } from "./types";
+import { Chips, Head, Sure, useKept, type PageProps } from "./parts";
+import { Picture } from "./Picture";
 
 const PAGE = 40;
 
-export function Bag({ game }: { game: Game }) {
+export function Bag({ game, offer }: PageProps) {
   const { name, bag: b } = game.content;
+  const [view, show] = useKept(`${name}/bag`, "pieces");
   const [slot, choose] = useKept(`${name}/slot`, "");
   const [find, look] = useState("");
   const [many, more] = useState(PAGE);
+  const [tuning, tune] = useState(false);
   if (!b) return null;
   const word = find.trim().toLowerCase();
   const fits = (...text: (string | undefined)[]) => text.join(" ").toLowerCase().includes(word);
   const items = b.items.filter((i) => (!slot || i.slot === slot) && fits(i.set, i.who, i.main));
   const things = b.things.filter((t) => fits(t.name));
   const weapons = b.weapons.filter((w) => fits(w.name, w.note));
+  const views: [string, string][] = [["pieces", b.pieces], ...(b.weapons.length ? [["gear", `${b.gear}s`] as [string, string]] : []), ...(b.things.length ? [["things", "Materials"] as [string, string]] : [])];
+  const at = views.some(([id]) => id === view) ? view : "pieces";
+  const total = { pieces: items.length, gear: weapons.length, things: things.length }[at]!;
+  const empty = !b.items.length && !b.weapons.length && !b.things.length;
   return (
-    <div class="roster">
-      <input class="find" type="search" aria-label="Search" placeholder="Search your bag" value={find} onInput={(e) => { look(e.currentTarget.value); more(PAGE); }} />
-      <Panel title={b.pieces} side={`${items.length}`} wide>
-        <p class="note">Pick the extra stats you want. The score says how close a piece comes to the best one possible for them. The main stat is up to you.</p>
-        <Chips label="Stats that count" items={b.stats} change={(id, on) => game.act.want("", id, on)} />
-        <div class="chips" role="group" aria-label="Slot">{["", ...b.slots].map((s) => <button key={s} type="button" aria-pressed={s === slot} onClick={() => { choose(s); more(PAGE); }}>{s || "All"}</button>)}</div>
-        <ul class="rows scored">
-          {items.slice(0, many).map((i, n) => (
-            <li key={n}><span><b>{i.main}</b>, {i.slot} +{i.level}<small>{[i.set, i.who && `worn by ${i.who}`, i.left].filter(Boolean).join(". ")}</small><small>{i.subs.join(", ")}</small></span><strong>{i.score ?? "–"}</strong></li>
-          ))}
-        </ul>
-        {items.length > many && <button type="button" class="quiet drop" onClick={() => more(many + PAGE)}>Show more</button>}
-        {items.length > 0 && <p><Sure>Rule of thumb</Sure></p>}
-      </Panel>
-      {weapons.length > 0 && <Panel title={`${b.gear}s`} side={`${weapons.length}`} wide><ul class="rows">{weapons.slice(0, 200).map((w, n) => <li key={n}><span>{w.name}</span><small>{w.note}</small></li>)}</ul></Panel>}
-      {things.length > 0 && <Panel title="Materials" side={`${things.length}`} wide><ul class="rows across">{things.map((t) => <li key={t.name}><span>{t.name}</span><strong>{t.count.toLocaleString("en-GB")}</strong></li>)}</ul></Panel>}
+    <>
+      <Head title={b.name} tabs={views.length > 1 ? views : undefined} at={at} go={(v) => { show(v); more(PAGE); }}>
+        {!empty && <div class="tools"><input class="find" type="search" aria-label="Search" placeholder="Search" value={find} onInput={(e) => { look(e.currentTarget.value); more(PAGE); }} />
+          {at === "pieces" && b.slots.length > 1 && <select aria-label="Slot" value={slot} onChange={(e) => { choose(e.currentTarget.value); more(PAGE); }}><option value="">Every slot</option>{b.slots.map((s) => <option key={s}>{s}</option>)}</select>}
+        </div>}
+      </Head>
+      {offer}
+      {empty && <p class="note">Nothing here yet. Your {b.pieces.toLowerCase()}, weapons and materials appear once a connection has read them.</p>}
+      {at === "pieces" && !empty && (
+        <>
+          <p class="verdict">Sorted by {b.stats.filter((s) => s.on).map((s) => s.name).join(", ") || "nothing yet"}. <Sure>Rule of thumb</Sure> <button type="button" class="link" aria-expanded={tuning} onClick={() => tune(!tuning)}>{tuning ? "Done" : "Choose the stats"}</button></p>
+          {tuning && <><p class="note">The score says how close a piece comes to the best one possible for these extra stats. The main stat is up to you.</p><Chips label="Stats that count" items={b.stats} change={(id, on) => game.act.want("", id, on)} /></>}
+          <ul class="pieces two">
+            {items.slice(0, many).map((i, n) => (
+              <li key={n}>
+                <Picture of={i.pic} width={64} class="tile" />
+                <div><small>{i.slot}, +{i.level}</small><strong>{i.main}</strong><small>{[i.set, i.who && `worn by ${i.who}`, i.left].filter(Boolean).join(". ")}</small></div>
+                <ul>{i.subs.map((s) => <li key={s}>{s}</li>)}</ul>
+                <b class="score">{i.score ?? "–"}</b>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {at === "gear" && <ul class="stock wide-names">{weapons.slice(0, many).map((w, n) => <li key={n}><Picture of={w.pic} width={64} class="tile" /><strong>{w.name}</strong><small>{w.note}</small></li>)}</ul>}
+      {at === "things" && <ul class="stock">{things.slice(0, many * 3).map((t) => <li key={t.name}><Picture of={t.pic} width={64} class="tile" /><strong>{t.count.toLocaleString("en-GB")}</strong><small>{t.name}</small></li>)}</ul>}
+      {total > (at === "things" ? many * 3 : many) && <button type="button" class="quiet drop" onClick={() => more(many + PAGE)}>Show more</button>}
       {b.read && <p class="note">{b.read}</p>}
-    </div>
+    </>
   );
 }

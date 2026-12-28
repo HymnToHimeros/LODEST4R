@@ -6,7 +6,7 @@ export function Leaks({ game }: { game: Game }) {
   return (
     <>
       <Toggle id="leaks" label="Show leaks" on={on} change={act.showLeaks} />
-      {!on ? <p class="quiet-line">Leaks are hidden everywhere, the overlay included.</p> : !leaks.length ? <p class="quiet-line">No leaks here yet.</p> : (
+      {!on ? <p class="quiet-line">Leaks are hidden everywhere, the overlay included. Turn this on to see upcoming versions, characters and banners here, always marked as leaked.</p> : !leaks.length ? <p class="quiet-line">Nothing has come in yet. Upcoming versions, characters and banners appear here once the leak server is running.</p> : (
         <ol class="coming">
           {leaks.map((v) => (
             <li key={v.version}>

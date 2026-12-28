@@ -3,7 +3,7 @@
 How LODEST4R looks. Nothing here does any work: there are no timers, no saving and no game rules.
 
 - **look:** colours, lettering and the pieces every screen is made of
-- **screens:** the shape of each page (all games, today, pulls, team, backlog, leaks, over the game), the same for every game
+- **screens:** the menu (`Frame`), the shape of each page and what floats over the game, the same for every game. See [PAGES.md](../docs/PAGES.md)
 - **skins:** one folder per game with its colours, lettering, dial, mark and scene
 - **samples:** made-up numbers to look at while designing
 - **map:** the exploration map, with its own sample and preview
@@ -17,4 +17,4 @@ Where to look when something is wrong:
 
 `npm run design-page` builds the preview. A check in `tests` fails if these parts start reaching into each other or into the code.
 
-The scenes, marks and dials are drawn for this project. No game images are used. The games' names belong to their owners (HoYoverse for these three). LODEST4R is free, non-commercial and not connected to them.
+The scenes, marks and dials are drawn for this project. The program and this repository carry no game images. The app can show pictures of characters and items, which it fetches to the person's own computer. The games' names belong to their owners (HoYoverse for these three). LODEST4R is free, non-commercial and not connected to them.

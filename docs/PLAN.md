@@ -18,7 +18,7 @@ Astral Relay is the inspiration. We write our own program and borrow ideas only.
 Think of a console and its cartridges.
 
 - **The base** is LODEST4R itself: windows, overlay, accounts, timers, shortcuts and the leaks switch. It knows nothing about any particular game.
-- **Each game is a slot-in piece.** You add, switch off, update or remove it from a "My games" page. Someone who only plays Genshin sees only Genshin. Removing a game asks whether to keep or delete what you saved for it. Each piece tells the base what it can do, and the app shows only that. No empty cards for things a game doesn't have.
+- **Each game is a slot-in piece.** You add, switch off, update or remove it from Settings, under "Games". Someone who only plays Genshin sees only Genshin. Removing a game asks whether to keep or delete what you saved for it. Each piece tells the base what it can do, and the app shows only that. No empty cards for things a game doesn't have.
 - **Other apps can plug in.** LODEST4R has a socket on your own computer that other apps can connect to, such as a small tool you make later. Each app has to ask first, you choose what it can see, and you can cut it off any time. It never gets your login.
 
 That is why the skeleton comes first, with no real game in it.
@@ -50,7 +50,7 @@ This covers HoYoLAB (live stamina, daily sign-in), SKPORT for Endfield, Wutherin
 
 **Step 1: the skeleton**
 - The app window, the overlay, accounts, settings and shortcuts
-- The "My games" page and the slots
+- The list of games in Settings and the slots
 - Saving your data, and typing things in by hand
 - The leaks switch, the switches and warnings for riskier connections, and the place where other apps will plug in
 - A tiny made-up game, to prove a game can be slotted in, changed and taken out

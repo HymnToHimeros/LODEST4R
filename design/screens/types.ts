@@ -10,6 +10,8 @@ export interface Skin {
   focus: number;
   Dial: ComponentType<{ share: number; children?: ComponentChildren }>;
   Mark: ComponentType;
+  /** A small sign for a group of characters, such as an element. */
+  Sign?: ComponentType<{ of: string }>;
 }
 
 export interface Energy {
@@ -53,7 +55,7 @@ export interface Banner {
   pays: { id: string; name: string; have: number }[];
   note?: string;
   /** `least` marks one whose count began before the history does. */
-  last?: { name: string; pulls: number; won?: boolean; least?: boolean }[];
+  last?: { name: string; pulls: number; won?: boolean; least?: boolean; face?: string }[];
   /** What the savings will have grown to by the chosen day. */
   later?: { tries: number; chance: string };
   /** How many pulls the history holds. */
@@ -66,9 +68,9 @@ export interface Banner {
 export interface Saving { until: string; days: number; income: { id: string; name: string; note: string; on: boolean }[]; extra: number; unit: string }
 
 export interface Planner {
-  goals: { id: string; name: string; text: string; tone?: string }[];
+  goals: { id: string; name: string; text: string; tone?: string; face?: string }[];
   /** Things to farm, by when they can be farmed. The first group is what is open today. */
-  groups: { name: string; today?: boolean; items: { id: string; name: string; left: number; note: string; typed?: boolean }[] }[];
+  groups: { name: string; today?: boolean; items: { id: string; name: string; left: number; note: string; typed?: boolean; pic?: string }[] }[];
   /** Choices for when something can be farmed. */
   days: { id: string; name: string }[];
   read?: string;
@@ -76,7 +78,7 @@ export interface Planner {
 
 export interface Choice { id: string; name: string; on: boolean }
 /** `score` is how close the chosen extra stats come to the best possible. */
-export interface PieceView { slot: string; name: string; level: number; main: string; subs: string[]; score?: string }
+export interface PieceView { slot: string; name: string; level: number; main: string; subs: string[]; score?: string; pic?: string }
 
 export interface BagView {
   name: string;
@@ -86,8 +88,8 @@ export interface BagView {
   slots: string[];
   /** Best first. */
   items: (PieceView & { set: string; who?: string; stars: number; left?: string })[];
-  weapons: { name: string; note: string }[];
-  things: { name: string; count: number }[];
+  weapons: { name: string; note: string; pic?: string }[];
+  things: { name: string; count: number; pic?: string }[];
   read?: string;
 }
 
@@ -99,9 +101,16 @@ export interface Person {
   /** Such as "C2". */
   rank: string;
   kind: string;
+  /** Such as an element. Characters can be sorted by it. */
+  group?: string;
   tone?: string;
-  gear?: { name: string; note: string };
-  skills: { name: string; level: number }[];
+  /** Addresses of pictures: wide artwork and a face. */
+  art?: string;
+  face?: string;
+  gear?: { name: string; note: string; pic?: string };
+  skills: { name: string; level: number; pic?: string }[];
+  /** One for each extra copy there can be. */
+  ranks: { pic?: string; on: boolean }[];
   /** Such as "4 of Some Set". */
   sets: string[];
   pieces: PieceView[];
@@ -126,7 +135,7 @@ export interface GameContent {
   lists: { name: string; ends: string; items: Item[] }[];
   timers: { name: string; left: string; share: number }[];
   trials?: { name: string; ends: string; done: number; of: number; unit: string }[];
-  pulls?: { one: string; many: string; banners: Banner[]; running?: { name: string; ends: string; prizes: string[] }[]; saving?: Saving };
+  pulls?: { one: string; many: string; banners: Banner[]; running?: { name: string; ends: string; prizes: { name: string; art?: string; pic?: string }[] }[]; saving?: Saving };
   team?: {
     score: number;
     name: string;

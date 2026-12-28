@@ -24,12 +24,14 @@ Agreed 27 December 2026. PLAN.md is the plain summary. Items are marked **Decide
 
 ### Step 1: skeleton (no real game)
 - App window, overlay (thin bar, movable cards, full-screen view), configurable shortcuts, multiple accounts, settings, local storage with export and backup.
-- Pack loading and the "My games" page; feature declarations (3.6); manual entry; the leaks switch and separate leak layer; connection switches, warnings and encrypted login storage; permission model for the app link, with the link itself closed.
+- Pack loading and the games list in Settings; feature declarations (3.6); manual entry; the leaks switch and separate leak layer; connection switches, warnings and encrypted login storage; permission model for the app link, with the link itself closed.
 - **Done when:** the made-up test pack can be added, disabled, updated and removed without changing the core; a second test pack with different features and different stamina and pull rules shows only its own features; nothing takes focus; hidden means not drawing.
 
 ### Step 2: design (**Decided** 27 December 2026)
 Order of work for every part: skeleton, design, games, with game code last. No game code is merged until the person has agreed the design for that game.
 
+- The layout of the app is in [PAGES.md](PAGES.md). It wins over older mentions of pages here.
+- **Pictures (built 0.5.0):** names are matched with public lists (Enka.Network's API-docs for characters, weapons and gear, Project Amber/Yatta for materials) and the pictures come from Enka.Network. They are cut to size and kept only on the person's computer for 180 days, and a switch turns them off. No text of HoYoverse's that clearly covers fan apps was found, so whether their rules allow this is unconfirmed. LODEST4R stays free and credits the owners.
 - `design/screens` draws from two plain shapes in `types.ts`: `Skin` (how a game looks) and `GameContent` (what a page shows). It imports nothing else.
 - `design/skins/<game>` holds one game's colours, lettering, dial, mark and scene. Skins never import each other.
 - `design/samples` stands in for real content. In the app, one adapter turns saved data and a game pack into `GameContent`. That adapter is the only place code and design meet.

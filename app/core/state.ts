@@ -30,6 +30,7 @@ export function newState(): AppState {
         pulls: { on: false, x: 0.98, y: 0.55 },
       },
       onDesktop: false,
+      pictures: true,
       hotkeys: { deck: "Alt+1", overlay: "Alt+2", move: "Alt+3", map: "Alt+4" },
     },
   };

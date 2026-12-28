@@ -1,62 +1,82 @@
 import { useState } from "preact/hooks";
-import { Line, Panel, Sure, Toggle, TypeIn, useKept } from "./parts";
+import { Head, Line, Panel, Sure, Toggle, TypeIn, useKept, type PageProps } from "./parts";
+import { Leaks } from "./Leaks";
+import { Picture } from "./Picture";
 import type { Banner, Game, Saving } from "./types";
 
 export function Pity({ game, banner: b }: { game: Game; banner: Banner }) {
   return <Line game={game} at={b.since / b.hard} soft={b.soft === undefined ? undefined : b.soft / b.hard} />;
 }
 
-export function Pulls({ game }: { game: Game }) {
+export function Pulls({ game, offer }: PageProps) {
   const { name, pulls: p } = game.content;
   const [id, choose] = useKept(`${name}/banner`, "");
+  const [view, show] = useKept(`${name}/pulls`, "now");
   const b = p?.banners.find((x) => x.id === id) ?? p?.banners[0];
   if (!p || !b) return null;
   return (
     <>
-      {p.banners.length > 1 && (
+      <Head title={p.many} tabs={[["now", "Counter"], ["past", "History"], ["save", "Saving"], ["next", "Coming up"]]} at={view} go={show} />
+      {view !== "next" && offer}
+      {view !== "next" && p.banners.length > 1 && (
         <div class="chips" role="group" aria-label="Banner">
           {p.banners.map((x) => <button key={x.id} type="button" aria-pressed={x === b} onClick={() => choose(x.id)}>{x.name}</button>)}
         </div>
       )}
-      {p.running && p.running.length > 0 && (
-        <Panel title="Running now" wide>
-          <ul class="rows">{p.running.map((r) => <li key={r.name + r.prizes.join()}><span>{r.prizes.join(", ") || r.name}<small>{r.name}</small></span><strong>{r.ends}</strong></li>)}</ul>
-        </Panel>
-      )}
-      <div class="panels" key={b.id}>
-        <Counter game={game} b={b} />
-        <Panel title="What you've saved">
-          <div class="wallet">
-            {b.pays.map((c) => (
-              <div key={c.id}>
-                <label for={`save-${c.id}`}>{c.name}</label>
-                <input id={`save-${c.id}`} type="number" inputMode="numeric" min="0" max="9999999" placeholder="0" defaultValue={c.have || ""}
-                  onChange={(e) => game.act.save(c.id, Number(e.currentTarget.value) || 0)} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
-              </div>
-            ))}
-          </div>
-          <p class="huge small">{b.saved}<span>{word(p, b.saved)} you can pay for</span></p>
-        </Panel>
-        <Panel title="Your odds">
-          <dl class="pairs">
-            <div><dt>Chance of {b.featured ?? "one"} {b.saved ? "with all you've saved" : `in the next ${b.tries}`}</dt><dd>{b.chance}</dd><Sure>{b.chanceSure}</Sure></div>
-            <div><dt>{word(p, b.most)} at most for {b.featured ?? "one"}</dt><dd>{b.most}</dd><small>{b.mostCost}</small></div>
-          </dl>
-        </Panel>
-        {p.saving && <Later game={game} b={b} s={p.saving} />}
-        {b.last && (
-          <Panel title={`Your last ${b.prize}s`} side={b.kept === undefined ? undefined : `${b.kept.toLocaleString("en-GB")} ${word(p, b.kept)} on record`} wide>
-            <ul class="last">
-              {b.last.map((l, i) => (
-                <li key={i}>
-                  <span>{l.name}{l.won === false && <small>not the featured one</small>}</span>
-                  <span class="track" style={{ "--at": l.pulls / b.hard }} /><strong>{l.pulls}{l.least && "+"}</strong>
+      {view === "now" && (
+        <div class="panels" key={b.id}>
+          <Counter game={game} b={b} />
+          {p.running && p.running.length > 0 && (
+            <Panel title="Running now" wide>
+              <ul class="running">{p.running.map((r) => (
+                <li key={r.name + r.prizes.map((x) => x.name).join()}>
+                  <Picture of={r.prizes.find((x) => x.art)?.art} width={420} height={190} class="art" />
+                  {!r.prizes.some((x) => x.art) && <span class="pair">{r.prizes.map((x) => <Picture key={x.name} of={x.pic} width={84} />)}</span>}
+                  <p><strong>{r.prizes.map((x) => x.name).join(", ") || r.name}</strong><small>{r.name}, {r.ends}</small></p>
                 </li>
+              ))}</ul>
+            </Panel>
+          )}
+        </div>
+      )}
+      {view === "past" && (b.last ? (
+        <section class="part">
+          <h2>Your last {b.prize}s{b.kept !== undefined && <small>{b.kept.toLocaleString("en-GB")} {word(p, b.kept)} on record</small>}</h2>
+          <ul class="last">
+            {b.last.map((l, i) => (
+              <li key={i}>
+                <Picture of={l.face} width={52} class="round" />
+                <span>{l.name}{l.won === false && <small>not the featured one</small>}</span>
+                <span class="track" style={{ "--at": l.pulls / b.hard }} /><strong>{l.pulls}{l.least && "+"}</strong>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : <p class="note">No {b.prize} on record yet.</p>)}
+      {view === "save" && (
+        <div class="panels" key={b.id}>
+          <Panel title="What you've saved">
+            <div class="wallet">
+              {b.pays.map((c) => (
+                <div key={c.id}>
+                  <label for={`save-${c.id}`}>{c.name}</label>
+                  <input id={`save-${c.id}`} type="number" inputMode="numeric" min="0" max="9999999" placeholder="0" defaultValue={c.have || ""}
+                    onChange={(e) => game.act.save(c.id, Number(e.currentTarget.value) || 0)} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
+                </div>
               ))}
-            </ul>
+            </div>
+            <p class="huge small">{b.saved}<span>{word(p, b.saved)} you can pay for</span></p>
           </Panel>
-        )}
-      </div>
+          <Panel title="Your odds">
+            <dl class="pairs">
+              <div><dt>Chance of {b.featured ?? "one"} {b.saved ? "with all you've saved" : `in the next ${b.tries}`}</dt><dd>{b.chance}</dd><Sure>{b.chanceSure}</Sure></div>
+              <div><dt>{word(p, b.most)} at most for {b.featured ?? "one"}</dt><dd>{b.most}</dd><small>{b.mostCost}</small></div>
+            </dl>
+          </Panel>
+          {p.saving && <Later game={game} b={b} s={p.saving} />}
+        </div>
+      )}
+      {view === "next" && <Leaks game={game} />}
     </>
   );
 }

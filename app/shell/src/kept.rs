@@ -8,12 +8,12 @@ use tokio::sync::Semaphore;
 
 const LARGEST: usize = 60_000_000;
 
-fn check(name: &str) -> Result<(), String> {
+pub fn check(name: &str) -> Result<(), String> {
     let ok = !name.is_empty() && name.len() <= 120 && !name.starts_with('.') && name.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '-' | '.'));
     if ok && !name.contains("..") { Ok(()) } else { Err("That can't be kept under this name.".into()) }
 }
 
-fn young(file: &Path, days: u64) -> bool {
+pub fn young(file: &Path, days: u64) -> bool {
     fs::metadata(file).and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok()).is_some_and(|age| age < Duration::from_secs(days * 86_400))
 }
 
@@ -37,7 +37,7 @@ pub async fn get(dir: &Path, name: &str, url: &str, days: u64) -> Result<Vec<u8>
 }
 
 /// Failing to keep a copy is no reason to fail: it is fetched again next time.
-fn keep(file: &PathBuf, bytes: &[u8]) {
+pub fn keep(file: &PathBuf, bytes: &[u8]) {
     static COUNT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let n = COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let new = file.with_extension(format!("new{n}"));
@@ -47,7 +47,7 @@ fn keep(file: &PathBuf, bytes: &[u8]) {
     }
 }
 
-async fn ask(url: &str) -> Result<Vec<u8>, String> {
+pub async fn ask(url: &str) -> Result<Vec<u8>, String> {
     let url = Url::parse(url).ok().filter(|u| u.scheme() == "https" && u.port().is_none() && u.username().is_empty()).ok_or("That address can't be used.")?;
     static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
     // A map asks for many small pictures at once. The website gets them a few at a time.

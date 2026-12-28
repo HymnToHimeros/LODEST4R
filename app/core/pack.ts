@@ -61,7 +61,8 @@ export function checkPack(raw: unknown): { pack: GamePack } | { problems: string
       ["exact", "estimated", "rule of thumb"].includes(c.certainty as string)));
   list("connections", "connection", (c) =>
     ["low", "medium", "high"].includes(c.risk as string) &&
-    ["uses", "sentTo", "couldGoWrong", "gives", "instead"].every((k) => isText(c[k])));
+    ["uses", "sentTo", "couldGoWrong", "gives", "instead"].every((k) => isText(c[k])) &&
+    (c.short === undefined || isText(c.short)) && (c.pages === undefined || (Array.isArray(c.pages) && c.pages.every(isText))));
 
   const col = raw.collection;
   if (col !== undefined && !(isBag(col) && ["one", "many", "rank", "gear", "gearRank", "pieces", "skills", "bag"].every((k) => isText(col[k])) && isNum(col.maxLevel) && isNum(col.maxRank) &&

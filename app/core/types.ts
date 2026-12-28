@@ -108,6 +108,10 @@ export interface ConnectionDef {
   couldGoWrong: string;
   gives: string;
   instead: string;
+  /** The same as `gives` in a line, for lists. */
+  short?: string;
+  /** The pages it can fill. The first connection for a page is offered there. */
+  pages?: string[];
 }
 
 export interface GamePack {
@@ -288,6 +292,8 @@ export const CARDS: CardId[] = ["stamina", "resets", "checklist", "pulls"];
 export interface Settings {
   style: StyleId;
   showLeaks: boolean;
+  /** Fetches pictures of characters and items from the web. */
+  pictures: boolean;
   /** Lets approved apps on this computer read what they were granted. */
   link: boolean;
   bar: boolean;
