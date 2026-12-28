@@ -28,10 +28,9 @@ export function meaning(code: number, message = ""): Omit<Redeemed, "at"> | unde
 }
 
 const redeemer = (id: string, site: Site, list: string, host: string, page: string, post: boolean): Connection => {
-  const login = account(site.login, "");
   return {
     id,
-    login: { ...login, part: "hoyolab-codes", hosts: ["api-os-takumi.mihoyo.com", host], open: [] },
+    login: account(site, "hoyolab-codes", [host]),
     everyMinutes: 180,
     forCodes: true,
     needs: list,

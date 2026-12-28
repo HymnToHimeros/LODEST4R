@@ -41,6 +41,8 @@ export interface LoginPlan {
     /** Explains an answer that is a refusal, by throwing. */
     read(answer: string): void;
   };
+  /** Said when the website ends this login by itself after a while, though nobody did anything wrong. Its sign-in then starts anew, because the website's page may still look signed in. */
+  runsOut?: string;
   /** Asks the website whether the login really works. */
   works(ask: (a: Ask) => Promise<string>): Promise<boolean>;
 }

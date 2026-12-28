@@ -1,7 +1,7 @@
-import type { Connection } from "../../app/core/connection";
+import type { Connection, LoginPlan } from "../../app/core/connection";
 import type { Earned } from "../../app/core/types";
 import { site as genshin } from "./genshin";
-import { get, maybe, mine, stamped, type Site } from "./site";
+import { account, get, maybe, mine, stamped, type Site } from "./site";
 import { site as starRail } from "./star-rail";
 import { site as zenless } from "./zenless";
 
@@ -42,9 +42,9 @@ export const readZenless = (d: ZenlessMonth): Earned[] => {
 };
 
 /** `month` is written as 202612. Genshin only wants the number of the month, and its record never goes back a whole year. */
-const diary = <T extends { optional_month?: (string | number)[] }>(id: string, site: Site, url: string, short: boolean, read: (d: T) => Earned[]): Connection => ({
+const diary = <T extends { optional_month?: (string | number)[] }>(id: string, site: Site, url: string, short: boolean, read: (d: T) => Earned[], login: LoginPlan = site.login): Connection => ({
   id,
-  login: site.login,
+  login,
   everyMinutes: 360,
   async run({ server, ask, pause }) {
     const { role, moved } = await mine(site, ask, server);
@@ -71,6 +71,8 @@ const diary = <T extends { optional_month?: (string | number)[] }>(id: string, s
 
 export default [
   diary<GenshinMonth>("hoyolab-diary", genshin, "https://sg-hk4e-api.hoyolab.com/event/ysledgeros/month_info", true, readGenshin),
-  diary<StarRailMonth>("star-rail-diary", starRail, "https://sg-public-api.hoyolab.com/event/srledger/month_info", false, readStarRail),
+  diary<StarRailMonth>("star-rail-diary", starRail, "https://sg-public-api.hoyolab.com/event/srledger/month_info", false, readStarRail,
+    // Unlike the other two, Star Rail's record wants the account part of the login (seen in genshin.py and its issue 151).
+    account(starRail, "hoyolab-record", ["sg-public-api.hoyolab.com"])),
   diary<ZenlessMonth>("zenless-diary", zenless, "https://sg-public-api.hoyolab.com/event/nap_ledger/month_info", false, readZenless),
 ];

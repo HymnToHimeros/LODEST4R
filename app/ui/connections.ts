@@ -49,6 +49,12 @@ export class Connector {
     return pack.connections.filter((c) => isOn(this.store.state, account.id, c.id) && this.find(c.id)?.login?.part === part);
   }
 
+  /** What else is switched on and saved from the same website, but under another name. */
+  private others(pack: GamePack | undefined, account: Account, login: LoginPlan) {
+    const all = (pack?.connections ?? []).filter((c) => isOn(this.store.state, account.id, c.id)).flatMap((c) => this.find(c.id)?.login ?? []);
+    return [...new Map(all.filter((l) => l.id === login.id && l.part !== login.part).map((l) => [l.part, l])).values()];
+  }
+
   private wrong(account: Account, id: string, what: { text: string; signIn: boolean } | null) {
     if (what) this.trouble.set(`${account.id}/${id}`, what);
     else this.trouble.delete(`${account.id}/${id}`);
@@ -92,7 +98,7 @@ export class Connector {
     const c = this.find(id);
     if (!c) throw new Error("This version of LODEST4R doesn't include it.");
     const broken = c.login && this.mine(pack, account, c.login.part).some((x) => this.trouble.get(`${account.id}/${x.id}`)?.signIn);
-    if (c.login && (broken || !this.sharing(this.store.state, pack, account, id, "part")) && !(await (c.login.typed ? this.typed(pack, account, c.login, values ?? {}) : this.window(account, c.login, false)))) throw new Error("The window was closed before you were signed in.");
+    if (c.login && (broken || !this.sharing(this.store.state, pack, account, id, "part")) && !(await (c.login.typed ? this.typed(pack, account, c.login, values ?? {}) : this.window(account, c.login, false, broken, pack)))) throw new Error("The window was closed before you were signed in.");
     await this.store.do({ do: "connect", accountId: account.id, connectionId: id, warningAccepted: true });
     this.wrong(account, id, null);
     this.next.delete(`${account.id}/${id}`);
@@ -106,18 +112,24 @@ export class Connector {
     const login = this.find(id)?.login;
     if (!login) return;
     const signIn = this.trouble.get(`${account.id}/${id}`)?.signIn ?? false;
-    if (!(await this.window(account, login, !signIn))) return;
-    for (const c of this.mine(pack, account, login.part)) await this.run(pack, account, c.id).catch((e: Error) => this.store.say(`${c.name}: ${e.message}`));
+    if (!(await this.window(account, login, !signIn, signIn, pack))) return;
+    // A new sign-in also brings back whatever else had lost its own part of it.
+    const parts = [login, ...this.others(pack, account, login)];
+    const again = parts.flatMap((l) => this.mine(pack, account, l.part).filter((c) => l === login || this.trouble.get(`${account.id}/${c.id}`)?.signIn));
+    for (const c of again) await this.run(pack, account, c.id).catch((e: Error) => this.store.say(`${c.name}: ${e.message}`));
   }
 
   /** Waits at the website's window until a login works. With `stay` the person closes the window. */
-  private async window(account: Account, login: LoginPlan, stay: boolean): Promise<boolean> {
+  private async window(account: Account, login: LoginPlan, stay: boolean, again = false, pack?: GamePack): Promise<boolean> {
     if (this.signingIn) throw new Error("A sign-in window is already open. Close it first.");
     this.signingIn = true;
     const key = loginKey(account, login.part);
     const browser = loginKey(account, login.id);
     this.memos.delete(key);
     try {
+      // The page may still look signed in although this login has run out. Only a new sign-in brings a new one.
+      let fresh = Boolean(login.runsOut && !stay && again);
+      if (fresh) await this.host.forgetBrowser(browser);
       await this.host.openLogin(browser, login);
       let good = false;
       // A saved login that no longer works must not count as signed in, so each one is tried on the website once.
@@ -133,8 +145,19 @@ export class Connector {
         try {
           good = await login.works((a) => this.host.ask(key, a));
           tried = true;
-        } catch { tried = false; /* No answer. Try again in a moment. */ }
-        if (good && !stay) {
+        } catch { tried = false; /* No answer. Try again in a moment. */ continue; }
+        if (!good && login.runsOut && !fresh) {
+          fresh = true;
+          tried = false;
+          await this.host.closeLogin();
+          await this.host.forgetBrowser(browser);
+          await this.host.openLogin(browser, login);
+          continue;
+        }
+        if (!good) continue;
+        // One sign-in is enough for everything that uses this website.
+        for (const other of this.others(pack, account, login)) await this.host.lookLogin(browser, loginKey(account, other.part), other).catch(() => {});
+        if (!stay) {
           await this.host.closeLogin();
           return true;
         }
@@ -293,7 +316,8 @@ export class Connector {
       await this.keep(pack, account, id, got, true);
       this.wrong(account, id, null);
     } catch (e) {
-      this.wrong(account, id, { text: (e as Error).message, signIn: e instanceof NeedsPerson && e.where === "sign in" });
+      const signIn = e instanceof NeedsPerson && e.where === "sign in";
+      this.wrong(account, id, { text: (signIn && c.login?.runsOut) || (e as Error).message, signIn });
       // Wait an hour after a hiccup, but only a little while offline. If only the person can fix it, stop asking until they do.
       this.next.set(key, e instanceof NeedsPerson ? Infinity : Date.now() + (offline(e as Error) ? 300_000 : 3_600_000));
       throw e;
