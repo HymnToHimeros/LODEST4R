@@ -110,7 +110,7 @@ export function wholeOf(store: Store, host: Host, state: AppState, games: OpenGa
     return {
       days: days.slice(-14).map((d) => ({ name: day(d.at, now), short: new Date(d.at).toLocaleDateString("en-GB", { weekday: "short" }), minutes: d.minutes })),
       week: sum(days.slice(-7)), before: sum(days.slice(-14, -7)),
-      sessions: list.slice(-120).reverse().flatMap((s: Session): SessionView[] => {
+      sessions: [...list].sort((a, b) => b.from - a.from).slice(0, 120).flatMap((s: Session): SessionView[] => {
         const g = games.find((x) => x.pack.id === s.packId);
         if (!g) return [];
         const w = words(g);

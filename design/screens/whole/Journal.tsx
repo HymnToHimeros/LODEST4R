@@ -14,7 +14,7 @@ export function Journal({ games, view, whole }: { games: Game[]; view: JournalVi
   const s = view.sessions.find((x) => x.id === id) ?? view.sessions[0];
   const played = games.filter((g) => view.days.some((d) => d.minutes[g.content.id]));
   const most = Math.max(30, ...view.days.flatMap((d) => Object.values(d.minutes)));
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Date().toLocaleDateString("sv-SE");
   return (
     <div class="journal-page">
       <header class="page-head"><h1>Journal<small>What playing brought you</small></h1><button type="button" class="quiet" onClick={() => write(!writing)}>{writing ? "Close" : "Write one down"}</button></header>

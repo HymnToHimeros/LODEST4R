@@ -66,6 +66,7 @@
 
 /* ---- Sky ---- */
 .app main:has(> .sky-page) { padding: 0; } .app .room:has(.sky-page) > .top { background: none; } .app .room:has(.sky-page) > .top::before { display: none; } .sky-page:not(.nothing) { position: relative; height: 100%; min-height: 560px; overflow: hidden; color: #f8f1ec; --ink: #f8f1ec; --soft: #cdbfc8; --hair-2: #fbe3d84d; } .sky-page canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.app .room:has(.sky-page) > .top { --ink: #f8f1ec; --soft: #cdbfc8; } .app .room:has(.sky-page) > .top, .sky-key { --metal: #f0cfae; }
 .sky-hues { position: absolute; visibility: hidden; --night: var(--light); } .sky-hues i { background: var(--light); color: var(--metal); }
 .sky-page > header { position: absolute; left: var(--side); top: 118px; pointer-events: none; } .app .sky-page h1 { font-size: 54px; } .sky-page > header p { margin-top: 8px; color: var(--soft); }
 .sky-page > footer { position: absolute; inset: auto 0 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: 18px 34px; padding: 60px var(--side) 34px; background: linear-gradient(transparent, #07060dd9); }
@@ -98,3 +99,9 @@
 .finder-line { display: flex; align-items: center; gap: 16px; padding: 14px 26px; border-bottom: 1px solid var(--hair); color: var(--metal); } .finder-line .icon { width: 26px; height: 26px; } .app .finder-line input:not([type="checkbox"], [type="file"], [type="range"]) { flex: 1; min-height: 54px; padding: 0; border: 0; outline: 0; background: none; font: 400 24px/1.2 var(--display); } .finder kbd { padding: 3px 9px; border: 1px solid var(--hair-2); border-radius: 6px; font: 500 13px/1.3 var(--text); color: var(--soft); }
 .finder ul { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--hair-2) transparent; padding: 10px !important; } .finder li { display: flex; align-items: center; gap: 18px; padding: 9px 16px; border-radius: 12px; cursor: pointer; } .finder li[aria-selected="true"] { background: color-mix(in srgb, var(--ink) 9%, transparent); } .finder li p { flex: 1; } .finder :is(strong, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .app .finder strong { font: 400 20px/1.3 var(--display); }
 .finder .tile { flex: none; display: grid; place-items: center; width: 48px; } .finder .tile .icon { color: var(--metal); } .finder .glyph { border-radius: 11px; overflow: hidden; } .finder > .note { padding: 26px; }
+
+@container app (max-width: 980px) { .app .hall.pretend { grid-template-columns: minmax(0, 1fr); justify-items: center; } .pretend-text { width: 100%; } }
+@container app (max-width: 560px) {
+  .route-page { grid-template-columns: minmax(0, 1fr); --clock: min(300px, 74cqw); } .app :is(.calendar-page, .savings-page, .journal-page) .page-head { flex-wrap: wrap; } .app :is(.calendar-page, .savings-page, .journal-page) .page-head h1 small { display: block; margin: 6px 0 0; white-space: normal; }
+  .rehearse { grid-template-columns: minmax(0, 1fr); } .rehearse .pairs { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); } .sky-page > header { right: var(--side); }
+}
