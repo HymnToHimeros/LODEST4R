@@ -3,6 +3,7 @@ import { useEffect, useRef } from "preact/hooks";
 import { Icon } from "./Icons";
 import { pagesOf } from "./GamePage";
 import { move } from "./move";
+import { Opening } from "./Opening";
 import { Star } from "./Orbit";
 import { Glyph } from "./parts";
 import type { Game } from "./types";
@@ -53,6 +54,7 @@ export function Frame({ games, at, go, account, mine = [], whole = [], settings,
         )}
         <main key={`${at.game} ${at.page}`}>{children}</main>
       </div>
+      {settings && games.length > 0 && <Opening games={games} />}
     </div>
   );
 }

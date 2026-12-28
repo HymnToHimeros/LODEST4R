@@ -159,16 +159,6 @@
 .fill { height: 3px; margin: 8px 0 6px; background: linear-gradient(90deg, var(--metal) calc(var(--at) * 100%), var(--hair-2) 0); }
 
 .app :is(.ahead, .to-do) > h2 { margin-bottom: 18px; }
-.path { position: relative; padding-top: 74px; }
-.path > svg { position: absolute; inset: 14px 0 auto; width: 100%; height: 60px; overflow: visible; }
-.path > svg path { fill: none; stroke: var(--hair-2); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-.path .now { position: absolute; top: calc(74px - 60px * var(--lift)); translate: -50% -50%; } .path .now .star { width: 34px; height: 34px; }
-.path ol { position: relative; height: 84px; }
-.path li { position: absolute; top: calc(0px - 60px * var(--lift)); width: 12.500%; translate: -50% -17px; text-align: center; }
-.path li > div { display: grid; justify-items: center; gap: 2px; }
-.path .glyph { background: var(--bg); box-shadow: 0 0 0 5px var(--bg); border-radius: 9px; overflow: hidden; }
-.path time { margin-top: 8px; font: 400 22px/1.1 var(--display); }
-.path p { color: var(--soft); font-size: 15px; line-height: 1.25; }
 .to-dos { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 30px 40px; }
 .app .to-do h3 { display: flex; align-items: center; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--hair-2); font: 400 19px/1.2 var(--display); }
 .to-do h3 .glyph { border-radius: 8px; overflow: hidden; }
@@ -272,9 +262,6 @@
 
   .day h1 small { white-space: nowrap; } .day p { text-align: end; font-size: 15px; }
   .day { margin-bottom: -24px; padding-top: 20px; }
-  .path { padding: 0 0 0 8px; } .path > svg { display: none; } .path .now { top: 0; left: 25px !important; translate: -50% -30%; }
-  .path ol { height: auto; padding-top: 30px; } .path ol::before { content: ""; position: absolute; top: 10px; bottom: 30px; left: 17px; border-inline-start: 1.5px solid var(--hair-2); }
-  .path li { position: relative; top: 0; left: 0 !important; width: auto; translate: none; } .path li > div { display: grid; grid-template-columns: 34px 62px minmax(0, 1fr); align-items: center; gap: 14px; padding: 9px 0; text-align: start; } .path time { margin: 0; } .path p { font-size: 16px; text-align: start; margin: 0; max-width: none; justify-self: start; }
   .stage { --tall: 620px; } .stage .art { width: 190%; right: -62%; bottom: auto; height: 420px; mask: linear-gradient(#000 60%, transparent); } .stage .standing { width: 100%; right: -14%; height: 460px; }
   .stage::after { background: linear-gradient(transparent 22%, color-mix(in srgb, var(--bg) 82%, transparent) 52%, var(--bg) 74%); }
   .stage > .limb { display: none; } .whose { flex-wrap: wrap; }

@@ -4,10 +4,12 @@
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 let deep = 0;
 
-/** Makes a change to the screen as one movement. `from` is the small picture that grows into the large one. */
-export function move(change: () => void, from?: Element | null) {
+/** Makes a change to the screen as one movement. `from` is the small picture that grows into the large one. `kind` names a movement with rules of its own. */
+export function move(change: () => void, from?: Element | null, kind = "") {
   if (!document.startViewTransition || document.hidden || calm() || deep) return change();
-  if (from instanceof HTMLElement) from.style.viewTransitionName = "opened";
+  const root = document.documentElement, name = kind || "opened";
+  root.dataset.move = kind;
+  if (from instanceof HTMLElement) from.style.viewTransitionName = name;
   const going = document.startViewTransition(async () => {
     deep++;
     change();
@@ -17,5 +19,6 @@ export function move(change: () => void, from?: Element | null) {
     deep--;
     if (from instanceof HTMLElement) from.style.viewTransitionName = "";
   });
-  going.finished.catch(() => { /* The next movement began before this one was over. */ });
+  // A next movement may begin before this one is over.
+  going.finished.catch(() => {}).then(() => { if (root.dataset.move === kind) delete root.dataset.move; });
 }

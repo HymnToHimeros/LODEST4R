@@ -9,7 +9,6 @@
 .app :is(.hall, .halls) .dial-text > .glyph { --size: calc(var(--clock) * .13) !important; margin-bottom: 4px; }
 .app :is(.hall, .halls) .dial-text > span:not(.glyph) { font: 400 calc(var(--clock) * .052)/1.3 var(--display); }
 .stage.lobby { --clock: clamp(240px, calc(var(--high) * .5), 540px); --tall: var(--high); margin: 0; padding-top: 0; grid-template-rows: minmax(0, 1fr) auto; }
-.today-is { position: absolute; top: 34px; left: var(--side); font: 400 21px/1.2 var(--display); } .today-is span { margin-inline-start: 12px; color: var(--soft); }
 .lobby .hall { align-self: center; padding-top: 40px; }
 .hall-text { display: grid; justify-items: start; gap: 8px; color: var(--soft); font-size: 18px; } .hall-text strong { color: var(--ink); }
 .app .hall-text h1 { font-size: clamp(40px, 4.400cqw, 68px); line-height: 1.02; color: var(--ink); margin-bottom: 10px; text-wrap: balance; }
@@ -22,9 +21,9 @@
 .pick-game .glyph { border-radius: 18px; overflow: hidden; }
 /* The ring round an icon says how full that game's stamina is. */
 .pick-game button::before { content: ""; position: absolute; inset: 2px; border-radius: 25px; padding: 2px; background: conic-gradient(var(--metal) calc(var(--at) * 360deg), var(--hair-2) 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
-.app.at-home { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
-.at-home > .rail { position: absolute; z-index: 5; top: 18px; right: 24px; padding: 0; background: none; } .at-home > .rail > :not(.low) { display: none; }
-.app main:has(> .home-page) { padding: 0; } .home-page { gap: 0; padding-bottom: 90px; }
+.app.at-home:has(.stage.lobby) { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.at-home:has(.stage.lobby) > .rail { position: absolute; z-index: 5; top: 18px; right: 24px; padding: 0; background: none; } .at-home:has(.stage.lobby) > .rail > :not(.low) { display: none; }
+.app main:has(> .home-page) { padding: 0; } .home-page { gap: 0; } .home-page:has(> .wall) { padding-bottom: 60px; }
 .home-page > :is(.doors, .room-of) { margin-inline: var(--side); }
 
 /* ---- Doors ---- */
@@ -230,3 +229,74 @@
 /* A tap in the middle of a movement still counts. */
 ::view-transition { pointer-events: none; }
 @container app (max-width: 760px) { .game-page > .map-frame { height: calc(var(--high) - 80px); } .art-picker .choice { padding: 26px 22px; } }
+
+/* ---- Opening LODEST4R: the star draws its orbit, the games light up on it, and the orbit opens onto the page ---- */
+.opening { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; overflow: hidden; pointer-events: none; background: radial-gradient(circle at 50% 50%, color-mix(in oklab, var(--bg), var(--light) 22%), var(--bg) 58%); animation: gone .7s 2.15s cubic-bezier(.6, 0, .3, 1) both; }
+.opening > * { grid-area: 1 / 1; } .opening .orbit { position: relative; width: min(56vh, 74cqw, 520px); aspect-ratio: 1; animation: widen .8s 2.05s cubic-bezier(.6, 0, .4, 1) both; }
+.opening svg { overflow: visible; } .opening .orbit > svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; }
+.opening .thin { stroke: var(--hair-2); stroke-width: .3; animation: come 1s .2s both; } .opening .draw { stroke: var(--metal); stroke-width: .7; stroke-dasharray: 1 1; animation: draw 1.35s .15s cubic-bezier(.6, .05, .25, 1) both; }
+.opening .runner { position: absolute; inset: 6%; animation: round 1.35s .15s cubic-bezier(.6, .05, .25, 1) both; } .opening .runner .star { position: absolute; left: 50%; top: 0; width: 46px; height: 46px; translate: -50% -50%; fill: var(--metal-a); filter: drop-shadow(0 0 14px var(--metal)); }
+.opening .moon { position: absolute; inset: 6%; rotate: var(--turn); } .opening .moon > span { position: absolute; left: 50%; top: 0; translate: -50% -50%; rotate: calc(-1 * var(--turn)); border-radius: 15px; overflow: hidden; animation: light .5s calc(.42s + var(--i) * .15s) cubic-bezier(.2, 1.5, .4, 1) both; } .opening .moon .glyph { display: block; }
+.opening p { display: flex; gap: .16em; margin: 0; padding-inline-start: .16em; font: 400 clamp(28px, 5cqw, 52px)/1 var(--display); color: var(--ink); animation: leave .35s 2s both; } .opening p span { animation: letter .7s calc(.55s + var(--i) * .07s) cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes gone { to { opacity: 0; } } @keyframes widen { to { scale: 3.4; } } @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } } @keyframes round { from { rotate: 0deg; } to { rotate: 360deg; } }
+@keyframes light { from { opacity: 0; scale: .5; } } @keyframes letter { from { opacity: 0; translate: 0 14px; } }
+
+/* ---- The start page: the games side by side, the next day below, all in one window ---- */
+.wall { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: var(--high); min-height: 640px; }
+.app .wall .day { margin: 0; padding: 26px calc(var(--side) + 0px) 18px; }
+.wall .worlds { display: flex; gap: 2px; min-height: 0; }
+.app .world { position: relative; flex: 1 1 0; min-width: 0; isolation: isolate; overflow: hidden; display: flex; align-items: flex-end; padding: 0; border: 0; border-radius: 0; background: linear-gradient(color-mix(in oklab, var(--bg), var(--tone, var(--light)) 50%), color-mix(in oklab, var(--bg), var(--light) 26%)); color: var(--ink); text-align: start; white-space: normal; transition: flex-grow .55s cubic-bezier(.2, .8, .2, 1), opacity .3s; }
+.app .world.dim { opacity: .38; }
+.world .scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -3; opacity: .6; } .world:has(.art.ready) .scene { opacity: .22; }
+.world .art { z-index: -2; } .world .art-at.placed > .art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.world .art-at:not(.placed) > .art { position: absolute; top: var(--world-y, 0px); bottom: 60px; left: calc(50% + var(--world-x, 0px)); translate: -50% 0; width: var(--world-w, 1100px); height: var(--world-h, auto); } .world .art img { object-position: 50% 0; }
+.world.stands .art-at:not(.placed) > .art { bottom: -40%; width: 760px; }
+.world::after { content: ""; position: absolute; inset: 30% 0 0; z-index: -1; background: linear-gradient(transparent, color-mix(in oklab, var(--bg), var(--light) 8%) 72%); }
+.world-text { display: grid; gap: 4px; width: 100%; padding: 0 clamp(14px, 1.8cqw, 26px) 26px; font-weight: 500; line-height: 1.35; color: var(--soft); } .world-text strong { color: var(--ink); } .app .world-text .now-full { color: var(--hot); }
+.world-name { font: 400 clamp(20px, 2.1cqw, 28px)/1.1 var(--display); color: var(--ink); margin-bottom: 8px; text-wrap: balance; }
+.world-now { display: flex; align-items: center; color: var(--ink); } .world-now .glyph { margin-inline-end: 8px; } .app .world-now b { font: 400 clamp(38px, 4.300cqw, 58px)/1 var(--display); font-variant-numeric: lining-nums; } .world-now i { align-self: flex-end; margin: 0 0 6px 4px; font: 400 18px/1 var(--display); color: var(--soft); }
+.world-more { display: grid; min-height: 2.7em; align-content: start; }
+@media (hover: hover) { .app .worlds .world:is(:hover, :focus-visible) { flex-grow: 1.55; filter: none; } } .app .world:focus-visible { outline-offset: -4px; } .app .world:active { scale: none !important; }
+/* Behind the opening they unfold one after another. */
+.app:has(.opening) .world { animation: unfold .8s calc(2.1s + var(--i) * .07s) cubic-bezier(.2, .7, .2, 1) both; } @keyframes unfold { from { clip-path: inset(0 50%); } to { clip-path: inset(0 0); } }
+
+/* The next day */
+.ahead { padding: 20px var(--side) 22px; } .app .ahead > h2 { margin-bottom: 14px; font-size: 23px; }
+.sky { position: relative; height: 78px; } .sky > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; } .sky path { vector-effect: non-scaling-stroke; }
+.sky .way { stroke: var(--metal); stroke-width: 1.5; opacity: .75; } .sky .lead { stroke: color-mix(in oklab, var(--light), var(--ink) 45%); stroke-width: 1.2; opacity: .6; }
+.sky .hour { position: absolute; translate: -50% -26px; color: var(--soft); font-size: 14px; line-height: 1; } .sky .hour::after { content: ""; position: absolute; left: 50%; top: 20px; width: 1px; height: 12px; background: var(--hair-2); }
+.sky .now { position: absolute; translate: -50% -50%; } .sky .now .star { width: 34px; height: 34px; }
+.sky .bead { position: absolute; width: 11px; height: 11px; translate: -50% -50%; border-radius: 50%; background: color-mix(in oklab, var(--light), white 55%); box-shadow: 0 0 0 4px var(--bg), 0 0 14px 3px var(--light); }
+.ahead ol { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.app .ahead li button { display: grid; justify-items: center; align-content: start; gap: 3px; width: 100%; padding: 4px 6px; border: 0; background: none; color: var(--soft); font-size: 15px; line-height: 1.2; white-space: normal; text-wrap: balance; } .ahead li .glyph { border-radius: 9px; overflow: hidden; } .app .ahead li time { margin-top: 5px; font: 400 22px/1.1 var(--display); color: var(--ink); }
+
+/* From a poster into its game and back: the poster itself grows until it is the window. */
+.stage.lobby { view-transition-name: none; } [data-move^="poster"] .stage.lobby, [data-move="poster-back"] .world.last { view-transition-name: poster; }
+[data-move^="poster"] :is(.lobby .hall > .dial, .stage.lobby > .art-at > .art) { view-transition-name: none; }
+::view-transition-group(poster) { animation-duration: .75s; animation-timing-function: cubic-bezier(.5, .05, .15, 1); overflow: hidden; z-index: 2; }
+::view-transition-image-pair(poster) { isolation: auto; } ::view-transition-old(poster), ::view-transition-new(poster) { height: 100%; width: 100%; object-fit: cover; mix-blend-mode: normal; }
+::view-transition-old(poster) { animation: stay .7s both; } ::view-transition-new(poster) { animation: come .34s .06s both; }
+
+/* The game wakes: its own clock runs outwards once, the hand goes to where it stands, and the few lines arrive. */
+.hall { position: relative; } .hall > .wake { position: absolute; left: 0; top: 50%; width: var(--clock); translate: 0 -50%; opacity: 0; pointer-events: none; animation: wake 1.5s .3s cubic-bezier(.1, .6, .3, 1) both; } .app .hall > .wake > .dial { width: 100%; } .wake .mark { display: none; }
+@keyframes wake { from { scale: .75; opacity: 0; } 25% { opacity: .55; } to { scale: 2.6; rotate: 40deg; opacity: 0; } }
+.lobby .hall > .dial { animation: sweep 1.2s .35s cubic-bezier(.3, .1, .1, 1) both; } .rundown li, .lobby .hall-text > :is(.say, .enter) { animation: arrive-up .5s calc(.5s + var(--i, 0) * .09s) cubic-bezier(.2, .7, .2, 1) both; }
+.rundown li:nth-child(1) { --i: 1; } .rundown li:nth-child(2) { --i: 2; } .rundown li:nth-child(3) { --i: 3; } .rundown li:nth-child(4) { --i: 4; } .lobby .enter { --i: 5; } @keyframes arrive-up { from { opacity: 0; translate: 0 12px; } }
+.through { position: absolute; inset: 0; z-index: 0; } .app .through { padding: 0; border: 0; background: none; opacity: 0; cursor: pointer; } .app .through:active { scale: none !important; } .lobby > :is(.hall, .pick-game, .back-home, .change-art) { z-index: 1; } .lobby .hall { pointer-events: none; } .lobby .hall button { pointer-events: auto; }
+.app .back-home { position: absolute; top: 24px; left: calc(var(--side) - 12px); display: flex; align-items: center; gap: 8px; padding: 8px 14px 8px 8px; border: 0; background: none; color: var(--soft); font-size: 17px; } .app .back-home:hover { color: var(--ink); } .back-home .icon { width: 20px; height: 20px; }
+.rundown { display: grid; width: min(400px, 100%); margin-top: 14px !important; } .rundown li + li { border-top: 1px solid var(--hair); }
+.app .rundown button { display: grid; grid-template-columns: 104px minmax(0, 1fr); align-items: baseline; gap: 0 14px; width: 100%; min-height: 50px; padding: 9px 0; border: 0; background: none; color: var(--soft); text-align: start; font-size: 16px; line-height: 1.25; } .app .rundown button:hover { color: var(--ink); } .rundown strong { font: 400 20px/1.15 var(--display); color: var(--ink); } .rundown small { grid-column: 2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app .hall-text .enter { margin-top: 16px; }
+
+@media (max-height: 800px) { .wall { min-height: 560px; } .app .wall .day { padding-block: 16px 12px; } .app .day h1 { font-size: 28px; } .ahead { padding-block: 24px 10px; } .ahead > h2 { display: none; } .world-text { padding-bottom: 16px; } .stage.lobby { --clock: clamp(200px, calc(var(--high) * .42), 340px); } .app .rundown button { min-height: 40px; padding: 5px 0; } .app .hall-text h1 { font-size: 40px; margin-bottom: 0; } }
+@container app (max-width: 1000px) { .worlds:is(.n5, .n6) .world-more { display: none; } .app .worlds .world-name { font-size: 19px; } .app .worlds .world-now b { font-size: 34px; } }
+@container app (max-width: 760px) {
+  .wall { height: auto; } .wall .worlds { flex-direction: column; } .app .worlds .world:nth-child(n) { flex: none; height: 230px; }
+  .world .art-at:not(.placed) > .art { left: auto; right: -46%; translate: none; width: 620px; height: auto; top: var(--world-low, -30px); bottom: -50px; } .world.stands .art-at:not(.placed) > .art { right: -24%; width: 420px; bottom: -190px; top: 0; }
+  .world::after { inset: 0; background: linear-gradient(90deg, color-mix(in oklab, var(--bg), var(--light) 8%) 12%, transparent 72%); } .world-text { padding: 0 20px 20px; width: 62%; } .world-more { min-height: 0; } .app .worlds .world-now b { font-size: 46px; } .app .worlds .world-name { font-size: 24px; }
+  .sky { display: none; } .ahead > h2 { display: block; } .ahead ol { grid-auto-flow: row; } .app .ahead li button { grid-template-columns: 36px 62px minmax(0, 1fr); justify-items: start; align-items: center; gap: 14px; padding: 9px 0; text-align: start; font-size: 16px; } .app .ahead li time { margin: 0; }
+  .rundown { text-align: start; } .hall > .wake { left: 50%; top: 0; translate: -50% 0; }
+}
+/* Over the game the bar and cards come up softly once, when the game comes to the front. */
+.overlay:not(.deck, .map) > * { animation: come .5s both; }
+@container app (max-width: 1240px) and (min-width: 761px) { .stage.lobby::after { background: linear-gradient(90deg, var(--bg) 34%, color-mix(in srgb, var(--bg) 74%, transparent) 56%, transparent 76%), linear-gradient(transparent 66%, color-mix(in srgb, var(--bg) 88%, transparent)); } }

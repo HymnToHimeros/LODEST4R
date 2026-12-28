@@ -21,6 +21,15 @@ Every character, portrait and game icon can be changed ("Change picture", `desig
 - An own picture stays on the person's computer, in the program's folder. It is never sent anywhere, and no import replaces it.
 - `dressed()` in `design/screens/art.ts` puts the choices onto a game's content. A page only draws what it is given and never asks where a picture came from.
 
+## Coming in
+
+Himeros laid this order down on 28 December 2026: the opening, the posters, one press, the circle.
+
+1. **The opening** (`Opening.tsx`), once with every start: the star draws its orbit, the games light up on it, and it opens onto the page. Three seconds, and any press ends it.
+2. **The posters.** The first press lets the poster grow into the window.
+3. **The rundown** in that game's own light, with its clock waking up. A press on Open, on the picture or on one of the lines goes in.
+4. **The game's pages.** When the game itself comes to the front, the overlay shows by itself, and the app window behind it turns to that game's Today, unless somebody is using it.
+
 ## Movement
 
 - Going from page to page, what both pages show travels (the clock, the character, the folder that was opened), and the rest cross-fades. `move()` in `design/screens/move.ts` does it for any change.
@@ -33,7 +42,8 @@ The rail on the left holds the opening page, one icon per game, and Settings. In
 
 | Page | What fills it | Doors or folders | Shows when |
 | --- | --- | --- | --- |
-| Opening page | The chosen game: its character, clock and Enter, with the other games in a row below | What is still to do in all games, what is gone soon, before a break | always |
+| Start page | A poster for each game side by side, and below them the next day: an orbit from now to the same hour tomorrow, with a line from each hour to what happens then | Today in all games, before a break, gone within a week | always |
+| Rundown | One game after its poster was pressed: its character, its clock, the few things worth knowing, and Open | | a poster was pressed |
 | Today | The character and the clock | Today, this week, challenges, resets, what to farm, events, gift codes, other accounts | always |
 | Characters | A gallery of upright pictures. One opens as a full page with weapon, gear, talents and goal as its parts | | the game file has `collection` |
 | Team | The team builder | | it has something to show |

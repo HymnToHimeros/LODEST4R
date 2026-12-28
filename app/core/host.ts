@@ -25,6 +25,8 @@ export interface Host {
   setHotkeys(keys: Settings["hotkeys"]): Promise<void>;
   /** Since when it is known which window is in front, and when each of those titles last was. */
   seen?(): Promise<{ since: number; titles: Record<string, number> }>;
+  /** Tells the title of the game that has just come to the front, or nothing when it leaves. */
+  onGame?(cb: (title: string | null) => void): void;
   /** Opens the website in this login's own browser window. */
   openLogin(browser: string, plan: LoginPlan): Promise<void>;
   /** Is someone signed in there by now? Locks a new login away. */

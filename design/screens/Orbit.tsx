@@ -38,18 +38,3 @@ export function Limb({ share, soft, steps = 8 }: { share: number; /** From here 
     </svg>
   );
 }
-
-/** Things standing in order along a low, wide orbit. The star is now, at its beginning. */
-export function Path({ children }: { children: ComponentChildren[] }) {
-  const n = children.length;
-  // Height of the curve over its lowest point, 0 to 1.
-  const y = (x: number) => 1 - (2 * x - 1) ** 2;
-  const place = (x: number) => ({ left: `${(x * 100).toFixed(2)}%`, "--lift": y(x).toFixed(3) });
-  return (
-    <div class="path">
-      <svg viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60Q500-60 1000 60" /></svg>
-      <span class="now" style={place(0.012)}><Star /></span>
-      <ol>{children.map((c, i) => <li key={i} style={place((i + 1) / (n + 0.55))}>{c}</li>)}</ol>
-    </div>
-  );
-}

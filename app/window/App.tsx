@@ -59,6 +59,11 @@ export function App({ store, host }: { store: Store; host: Host }) {
   const titles = Object.values(state.packs).filter((p) => p.enabled).flatMap((p) => p.pack.windowTitles).join("\n");
   const { onDesktop } = state.settings;
   useEffect(() => void host.setTitles(titles ? titles.split("\n") : [], onDesktop && titles !== ""), [host, titles, onDesktop]);
+  // Once a game comes to the front, its page stands ready here, for a second monitor. Never while somebody is using this window.
+  useEffect(() => host.onGame?.((title) => {
+    const pack = title && Object.values(store.state.packs).find((p) => p.enabled && p.pack.windowTitles.includes(title))?.pack;
+    if (pack) setSpot((s) => (s?.game === pack.id || s?.page === "settings" || document.hasFocus() ? s : { game: pack.id, page: "today" }));
+  }), [host, store]);
   const keys = JSON.stringify(state.settings.hotkeys);
   useEffect(() => void host.setHotkeys(JSON.parse(keys)).catch((e: Error) => store.say(e.message)), [host, store, keys]);
 
@@ -94,7 +99,7 @@ export function App({ store, host }: { store: Store; host: Host }) {
             offer={<Offer page={at.page} all={() => go({ game: game.pack.id, page: "connections" })} {...parts} />} />
         )}
         {at.page === "home" && (games.length ? (
-          <Home games={games} day={today.toLocaleDateString("en-GB", { weekday: "long" })} date={today.toLocaleDateString("en-GB", { day: "numeric", month: "long" })} open={(id) => go({ game: id, page: "today" })} />
+          <Home games={games} day={today.toLocaleDateString("en-GB", { weekday: "long" })} date={today.toLocaleDateString("en-GB", { day: "numeric", month: "long" })} open={(id, page = "today") => go({ game: id, page })} />
         ) : (
           <Start store={store} state={state} icons={icons} own={() => { keep("settings", "games"); go({ page: "settings" }); }} />
         ))}

@@ -50,7 +50,7 @@ function useGame(skin: (typeof skins)[number], gallery: string[], keep: (all: st
       showLeaks: (leaksOn) => set((c) => ({ ...c, leaksOn })),
     };
   }, []);
-  const all = useMemo(() => dressed({ ...content, gallery }, choices), [content, choices, gallery]);
+  const all = useMemo(() => dressed({ ...content, gallery, next: content.next.map((n) => ({ ...n, time: new Date(Date.now() + n.hours * 3600e3).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) })) }, choices), [content, choices, gallery]);
   return { skin, content: all, act: { ...act, keepArt: (a) => keep([a, ...gallery]), dropArt: (a) => keep(gallery.filter((x) => x !== a)) } };
 }
 
@@ -80,7 +80,7 @@ function Preview() {
       </header>
       {side === "app" ? (
         <Frame settings games={games} at={game ? { game: at, page } : { page: "home" }} go={(to) => { if (to.page === "settings") return; go(to.game ?? ""); turn(to.page); }} look={dress(game)} style={style}>
-          {game ? <GamePage key={at} game={game} page={page} go={turn} /> : <Home games={games} day="Sunday" date="27 December" open={(id) => { go(id); turn("today"); }} />}
+          {game ? <GamePage key={at} game={game} page={page} go={turn} /> : <Home games={games} day="Sunday" date="27 December" open={(id, to = "today") => { go(id); turn(to); }} />}
           <p class="sample">Sample numbers</p>
         </Frame>
       ) : (

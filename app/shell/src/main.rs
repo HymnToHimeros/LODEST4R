@@ -409,6 +409,7 @@ fn watch_front(app: AppHandle) {
             }
         }
         refresh_overlay(&app);
+        let _ = app.emit_to("main", "game-in-front", now.as_ref().map(|(t, _)| t.clone()));
         last = now;
     }
 }

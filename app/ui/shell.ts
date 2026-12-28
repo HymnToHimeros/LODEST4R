@@ -14,6 +14,7 @@ export const shellHost: Host = {
   setTitles: (titles, onDesktop) => invoke("set_titles", { titles, onDesktop }),
   setHotkeys: (keys) => invoke<void>("set_hotkeys", { keys }).catch(fail),
   seen: () => invoke<{ since: number; titles: Record<string, number> }>("games_seen").catch(fail),
+  onGame: (cb) => { let last: string | null = null; void listen<string | null>("game-in-front", (e) => { if (e.payload !== last) cb(last = e.payload); }); },
   openLogin: (browser, plan) => invoke<void>("login_open", { browser, page: plan.page }).catch(fail),
   lookLogin: (browser, key, plan) => invoke<"closed" | "waiting" | "same" | "new">("login_look", { browser, key, page: plan.page, hosts: plan.hosts, open: plan.open ?? [], cookies: plan.cookies }).catch(fail),
   closeLogin: () => invoke<void>("login_close").catch(fail),

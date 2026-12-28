@@ -118,7 +118,7 @@ None of this has met a real account. For each, good means it matches what you kn
 6. **Endfield's last sign-in.** With "Operators, areas and trials" on, compare the time on Today with when you last played.
 7. **Wuthering Waves files.** Only if you use wavescan or WuWa Inventory Kamera: choose its file under Connections. Good: the Bag fills with the right names.
 8. **Exploration by marks.** In Star Rail, World, Explore, mark five treasures as found and open "Areas". Good: that world has a percentage and says what is left.
-9. **Opening.** Start LODEST4R. Good: one game fills the window with its character and its clock. Press another game's icon at the bottom: the picture and the clock change smoothly. Press Enter: Today opens and the clock travels there.
+9. **Opening.** Start LODEST4R. Good: the star draws a circle, the games light up on it, then their posters stand side by side. Press one: it grows into that game's page with the circle. Press "Open": the game's Today comes, and the circle travels there. Then start that game: the bar and cards come up over it by themselves.
 10. **Your own picture.** On Today press "Change picture", "My pictures", and choose a picture from the PC. Pull it, change its size, press "Use this". Good: it stands on the page, and is still there after closing and opening LODEST4R. "Back to the original" brings the game's own back.
 11. **Smooth beside a game.** With a game running, open the full-screen view and go through a few pages. Good: neither stutters.
 
