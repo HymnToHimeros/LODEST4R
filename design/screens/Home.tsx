@@ -17,7 +17,7 @@ export function Home({ games, day, date, open, children }: { games: Game[]; day:
               {energy && <span class="poster-dial"><skin.Dial share={(energy.now ?? 0) / energy.cap}><b>{energy.now ?? "–"}</b></skin.Dial></span>}
               <span class="poster-text">
                 <span class="poster-name">{name}</span>
-                {energy && (energy.now === null ? <span>{energy.short} not typed in yet</span> : energy.full ? <span>{energy.short} full in <strong>{energy.full}</strong></span> : <span><strong>{energy.short} is full</strong></span>)}
+                {energy && (energy.now === null ? <span>{energy.short} not typed in yet</span> : energy.full ? <span>{energy.short} full in <strong>{energy.full}</strong></span> : energy.now < energy.cap ? <span>{energy.short} isn't filling yet</span> : <span><strong>{energy.short} is full</strong></span>)}
                 {headline && <span>{headline}</span>}
               </span>
             </button>

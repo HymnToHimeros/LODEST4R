@@ -24,12 +24,14 @@ Agreed 27 December 2026. PLAN.md is the plain summary. Items are marked **Decide
 
 ### Step 1: skeleton (no real game)
 - App window, overlay (thin bar, movable cards, full-screen view), configurable shortcuts, multiple accounts, settings, local storage with export and backup.
-- Pack loading and the "My games" page; feature declarations (3.6); manual entry; the leaks switch and separate leak layer; connection switches, warnings and encrypted login storage; permission model for the app link, with the link itself closed.
+- Pack loading and the games list in Settings; feature declarations (3.6); manual entry; the leaks switch and separate leak layer; connection switches, warnings and encrypted login storage; permission model for the app link, with the link itself closed.
 - **Done when:** the made-up test pack can be added, disabled, updated and removed without changing the core; a second test pack with different features and different stamina and pull rules shows only its own features; nothing takes focus; hidden means not drawing.
 
 ### Step 2: design (**Decided** 27 December 2026)
 Order of work for every part: skeleton, design, games, with game code last. No game code is merged until the person has agreed the design for that game.
 
+- The layout of the app is in [PAGES.md](PAGES.md). It wins over older mentions of pages here.
+- **Pictures (built 0.5.0):** names are matched with public lists (Enka.Network's API-docs for characters, weapons and gear, Project Amber/Yatta for materials) and the pictures come from Enka.Network. They are cut to size and kept only on the person's computer for 180 days, and a switch turns them off. No text of HoYoverse's that clearly covers fan apps was found, so whether their rules allow this is unconfirmed. LODEST4R stays free and credits the owners.
 - `design/screens` draws from two plain shapes in `types.ts`: `Skin` (how a game looks) and `GameContent` (what a page shows). It imports nothing else.
 - `design/skins/<game>` holds one game's colours, lettering, dial, mark and scene. Skins never import each other.
 - `design/samples` stands in for real content. In the app, one adapter turns saved data and a game pack into `GameContent`. That adapter is the only place code and design meet.
@@ -61,11 +63,11 @@ Reuse the HoYoLAB connection. Own rules, team logic and gear logic.
 Zenless (built 28 December 2026, not tried with a real account): facts, sources and decisions are in `games/zenless/README.md`.
 
 ### Step 5: Wuthering Waves, Endfield, Silver Palace
-Order among the three not set. Each needs its own connections.
+Order among the three not decided. **Suggested by Claude, not chosen by Himeros:** Endfield, then Wuthering Waves, then Silver Palace, because Endfield connects best and Silver Palace is newest. Each needs its own connections.
 
 ### 3.6 Feature declarations
 - A pack lists each feature as supported, manual only, or absent. The app shows only supported and manual ones.
-- The core must not assume HoYoLAB, one stamina type, a fixed refill rate, one daily reset, a 50/50 rule, one pity counter or one pull currency. Packs define all of these, including several counters at once: Endfield is reported to have separate counts at 80 and 120.
+- The core must not assume HoYoLAB, one stamina type, a fixed refill rate, one daily reset, a 50/50 rule, one pity counter or one pull currency. Packs define all of these, including several counters at once: Endfield's limited character banners count to 80 and to 120, and the free ten-pull counts toward neither. A pack can also define several stamina pools: Silver Palace has two, Vitality and Free Time.
 
 ### 3.7 Evidence per game (looked up 27 December 2026, nothing run by us)
 | Feature | Finding |
@@ -75,11 +77,13 @@ Order among the three not set. Each needs its own connections.
 | Exploration | Genshin: percent per area. Star Rail: total chest count seen. Zenless: a percent per area (`area_collections`), described only by projects for the Chinese site |
 | Traffic import | Genshin: Irminsul. Star Rail: Astral Relay, using Reliquary Archiver. Zenless: one open tool, whose author says it breaks with every version, so not built |
 | Wuthering Waves pulls | Several open trackers use the in-game history link; one reports six months of history |
-| Wuthering Waves stamina | One project (Valdi1111/WebsiteValdi) reads it through the launcher login with email and password. Data comes from the last server save, so it can lag. Optional risky connection under section 6; manual entry stays |
+| Wuthering Waves stamina | One project (Valdi1111/WebsiteValdi) reads it through the launcher login. Its documentation says the email and password are used once and only a login token is kept; Google, Apple, Steam and PlayStation-only logins are not covered. Data comes from the last server save, so it can lag. Optional risky connection under section 6; manual entry stays |
 | Endfield sign-in | Several open tools through SKPORT, its companion site |
-| Endfield stamina ("sanity") | Community code for SKPORT reads it; one project reports the format did not match its code |
-| Endfield pulls | A tracker accepts a file; how to get the file is not found |
-| Silver Palace | Released 14 December 2026. pitytracker.fun says it imports pull history; method not seen. Stamina and sign-in sources not checked |
+| Endfield stamina ("sanity") | At least three open tools say they read it through SKPORT (akef, endfield-widget, WebsiteValdi). Gryphline's own launcher also shows it while the game is closed |
+| Endfield pulls | Read through the account login, from the official record page (akef, WebsiteValdi) |
+| Silver Palace | Released 14 December 2026. No source found for live stamina, sign-in or owned characters. Three ways to import pulls: copy the link the game shows while its history page is briefly blocked (silverpalace-toolkit), read that one page's traffic (silver-palace-exporter), or use the login saved on the computer (tracker-import, riskiest, not advised) |
+| Silver Palace pull rules | Official letter, 19 December 2026: featured character by pull 100, featured Motive (weapon) by pull 80, chance rising from pull 66, count carried to the next banner of the same kind. No rule that a lost 50/50 guarantees the next: a standard 5-star is reported not to reset the count |
+| Fan rules, last three games | Read 28 December 2026. Kuro Games' rules leave software out, so they give no permission. Gryphline's and Elementa's do not mention software. The app must say it is unofficial; for Silver Palace the wording is "Derivative Works of Silver Palace" or "Unofficial Works" |
 
 ## 4. Leaks
 - One global switch covers app and overlay. Hidden means absent from search, planner, calendar and team results.
@@ -105,7 +109,7 @@ Order among the three not set. Each needs its own connections.
 - The warning names: what it uses, where it is sent, what could go wrong (account action, login theft, breakage), what it gives, and the manual alternative.
 - Risk levels shown: login cookie (HoYoLAB, SKPORT), game password (Wuthering Waves launcher login, highest), passive traffic import, pull-history link.
 - Use the least powerful method available: a cookie or token before a password. Where the company has its own sign-in page, use that page so the app never sees the password.
-- Where a password is unavoidable, use it to get a token and then drop it. Keep the password only if the connection can't work otherwise, and say so in the warning. **Unchecked** for Wuthering Waves.
+- Where a password is unavoidable, use it to get a token and then drop it. Keep the password only if the connection can't work otherwise, and say so in the warning. For Wuthering Waves, one open project does it this way; not tested by us.
 - Logins are encrypted with the Windows account's own protection, sent only to that game company's servers, and never appear in logs, exports, backups, the app link or another connection.
 - "Forget this login" deletes it from the app and stops the connection. It also explains how to end the session on the company's side.
 - A human check is shown to the person. The app does not use solving services.

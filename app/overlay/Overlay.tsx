@@ -1,5 +1,7 @@
 import { useRef, useState } from "preact/hooks";
+import { Frame } from "../../design/screens/Frame";
 import { GamePage } from "../../design/screens/GamePage";
+import { PictureLoader } from "../../design/screens/Picture";
 import { FLOATS, Strip } from "../../design/screens/Over";
 import type { Game } from "../../design/screens/types";
 import type { OverlayMode, Store } from "../core/host";
@@ -9,12 +11,16 @@ import { MapOver } from "../map/MapOver";
 import { mapFor } from "../map/source";
 import { dress, openGames } from "../ui/games";
 import { useNow, useStore } from "../ui/hooks";
+import { loadPicture, usePictures } from "../ui/pictures";
 
 /** Draws nothing at all unless a slotted-in game is in front, or the person wants it on the desktop too. */
 export function Overlay({ store, mode, done, letThrough }: { store: Store; mode: OverlayMode; done: () => void; letThrough?: (on: boolean) => void }) {
   const state = useStore(store);
   const now = useNow(mode.game !== null);
-  const game = mode.game === null ? undefined : openGames(store, state, now).find((g) => mode.game === "" || g.pack.windowTitles.includes(mode.game!));
+  const [page, go] = useState("today");
+  // Only the full view shows pictures, so nothing is fetched for the thin bar.
+  const pictures = usePictures(Object.keys(state.packs).filter((id) => state.packs[id]!.enabled), mode.deck && state.settings.pictures);
+  const game = mode.game === null ? undefined : openGames(store, state, now, pictures).find((g) => mode.game === "" || g.pack.windowTitles.includes(mode.game!));
   if (!game) return null;
   const look = dress(state, game);
   const source = letThrough && mapFor(game.pack.id);
@@ -24,10 +30,12 @@ export function Overlay({ store, mode, done, letThrough }: { store: Store; mode:
   if (mode.deck) {
     return (
       <div class="overlay deck">
-        <div class={`app solo ${look.class}`} data-style={look["data-style"]}>
-          <button type="button" class="close" onClick={done}>{mode.game ? "Back to the game" : "Close"}</button>
-          <main><GamePage key={game.account.id} game={game} /></main>
-        </div>
+        <PictureLoader.Provider value={state.settings.pictures ? loadPicture : null}>
+          <Frame games={[game]} at={{ game: game.content.id, page }} go={(to) => go(to.page)} look={`solo ${look.class}`} style={look["data-style"]}>
+            <button type="button" class="close" onClick={done}>{mode.game ? "Back to the game" : "Close"}</button>
+            <GamePage key={game.account.id} game={game} page={page} go={go} />
+          </Frame>
+        </PictureLoader.Provider>
         {collects}
       </div>
     );

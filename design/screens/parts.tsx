@@ -9,6 +9,19 @@ export function useKept<T>(key: string, first: T): [T, (v: T) => void] {
   return [value, (v) => { kept.set(key, v); set(v); }];
 }
 
+export interface PageProps { game: Game; go: (page: string) => void; map?: () => ComponentChildren; offer?: ComponentChildren }
+
+/** The top of a page: its name, the few views it has, and what helps to find things. */
+export function Head({ title, side, tabs, at, go, children }: { title: string; side?: string; tabs?: [id: string, name: string][]; at?: string; go?: (id: string) => void; children?: ComponentChildren }) {
+  return (
+    <header class="page-head">
+      <h1>{title}{side && <small>{side}</small>}</h1>
+      {tabs && <div class="tabs" role="group" aria-label={title}>{tabs.map(([id, name]) => <button key={id} type="button" aria-pressed={id === at} onClick={() => go!(id)}>{name}</button>)}</div>}
+      {children}
+    </header>
+  );
+}
+
 export const Sure = ({ children }: { children: string }) => <small class="certain">{children}</small>;
 
 /** A thin line with the game's own mark standing where things are now. */
@@ -68,7 +81,7 @@ export function TypeIn({ label, max, set, close }: { label: string; max: number;
 }
 
 /** A few boxes filled in together. */
-export function Form({ id, fields, button, send }: { id: string; fields: { name: string; label: string; max?: number; first?: number }[]; button: string; send: (v: Record<string, string>) => void }) {
+export function Form({ id, fields, button, send }: { id: string; fields: { name: string; label: string; max?: number; first?: number; of?: [string, string][] }[]; button: string; send: (v: Record<string, string>) => void }) {
   return (
     <form class="boxes" onSubmit={(e) => {
       e.preventDefault();
@@ -77,9 +90,9 @@ export function Form({ id, fields, button, send }: { id: string; fields: { name:
       form.reset();
     }}>
       {fields.map((f) => (
-        <div key={f.name} class={f.max === undefined ? "long" : ""}>
+        <div key={f.name} class={f.max === undefined && !f.of ? "long" : ""}>
           <label for={`${id}-${f.name}`}>{f.label}</label>
-          {f.max === undefined
+          {f.of ? <select id={`${id}-${f.name}`} name={f.name}>{f.of.map(([v, name]) => <option key={v} value={v}>{name}</option>)}</select> : f.max === undefined
             ? <input id={`${id}-${f.name}`} name={f.name} required maxLength={60} />
             : <input id={`${id}-${f.name}`} name={f.name} type="number" inputMode="numeric" required min="0" max={f.max} defaultValue={f.first} />}
         </div>

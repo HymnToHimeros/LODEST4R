@@ -1,6 +1,7 @@
 import { skinFor } from "../../design/skins";
 import type { Game } from "../../design/screens/types";
 import type { Store } from "../core/host";
+import type { Pictures } from "../core/pictures";
 import { activeAccount } from "../core/state";
 import type { Account, AppState, GamePack } from "../core/types";
 import { actionsFor, contentOf } from "./content";
@@ -8,10 +9,10 @@ import { actionsFor, contentOf } from "./content";
 export interface OpenGame extends Game { pack: GamePack; account: Account }
 
 /** Every game that is switched on, dressed in its skin and ready for a screen. */
-export function openGames(store: Store, state: AppState, now: number): OpenGame[] {
+export function openGames(store: Store, state: AppState, now: number, pictures?: (packId: string) => Pictures | undefined): OpenGame[] {
   return Object.values(state.packs).filter((p) => p.enabled).flatMap(({ pack }) => {
     const account = activeAccount(state, pack.id);
-    return account ? [{ pack, account, skin: skinFor(pack.id), content: contentOf(state, pack, account, now), act: actionsFor(store, pack, account.id) }] : [];
+    return account ? [{ pack, account, skin: skinFor(pack.id), content: contentOf(state, pack, account, now, pictures?.(pack.id)), act: actionsFor(store, pack, account.id) }] : [];
   }).sort((a, b) => a.skin.order - b.skin.order);
 }
 

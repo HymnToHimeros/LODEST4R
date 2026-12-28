@@ -1,13 +1,10 @@
 import type { Connection } from "../../app/core/connection";
 import type { Owned, Piece } from "../../app/core/types";
+import { ELEMENTS, NAMES, SLOTS, WEAPONS } from "./words";
 
 // Enka.Network shows what a player put on display in the game. No login, only the account's number.
 // Its names live in a public file of their own: https://github.com/EnkaNetwork/API-docs
 
-const NAMES = "https://raw.githubusercontent.com/EnkaNetwork/API-docs/master/store/gi";
-const ELEMENTS: Record<string, string> = { Fire: "Pyro", Water: "Hydro", Wind: "Anemo", Electric: "Electro", Grass: "Dendro", Ice: "Cryo", Rock: "Geo" };
-const WEAPONS: Record<string, string> = { WEAPON_SWORD_ONE_HAND: "Sword", WEAPON_CATALYST: "Catalyst", WEAPON_CLAYMORE: "Claymore", WEAPON_BOW: "Bow", WEAPON_POLE: "Polearm" };
-const SLOTS: Record<string, string> = { EQUIP_BRACER: "Flower of Life", EQUIP_NECKLACE: "Plume of Death", EQUIP_SHOES: "Sands of Eon", EQUIP_RING: "Goblet of Eonothem", EQUIP_DRESS: "Circlet of Logos" };
 const FLAT: Record<string, string> = { HP: "HP", ATTACK: "ATK", DEFENSE: "DEF", ELEMENT_MASTERY: "Elemental Mastery" };
 const SHARE: Record<string, string> = {
   HP_PERCENT: "HP", ATTACK_PERCENT: "ATK", DEFENSE_PERCENT: "DEF", CRITICAL: "CRIT Rate", CRITICAL_HURT: "CRIT DMG", CHARGE_EFFICIENCY: "Energy Recharge", HEAL_ADD: "Healing Bonus", PHYSICAL_ADD_HURT: "Physical DMG Bonus",

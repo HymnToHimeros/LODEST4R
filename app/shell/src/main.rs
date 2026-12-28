@@ -7,6 +7,7 @@ mod link;
 mod login;
 mod look;
 mod overlay;
+mod picture;
 mod secrets;
 mod store;
 
@@ -92,6 +93,12 @@ fn overlay_done(app: AppHandle, shell: Shared) {
         s.map_passes = false;
     }
     refresh_overlay(&app);
+}
+
+/// A picture from the web, cut to the size it is shown at.
+#[tauri::command]
+async fn picture(app: AppHandle, url: String, width: u32, height: u32) -> Result<tauri::ipc::Response, String> {
+    picture::get(&store::dir(&app)?, &url, width, height).await.map(tauri::ipc::Response::new)
 }
 
 /// Hands the mouse to the game while the map stays open, or takes it back.
@@ -314,7 +321,7 @@ fn main() {
         .manage(helper::Shared::default())
         .manage(Mutex::new(link::Link::default()))
         .invoke_handler(tauri::generate_handler![
-            load_state, save_state, set_titles, set_hotkeys, overlay_mode_now, overlay_done, overlay_pass, kept,
+            load_state, save_state, set_titles, set_hotkeys, overlay_mode_now, overlay_done, overlay_pass, kept, picture,
             look::look_map, look::look_follow, look::look_collect,
             login_open, login_look, login_close, login_ask, login_forget, browser_forget,
             open_ask, helper_start, helper_look, helper_stop, link_set

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
+import { Frame, type Spot } from "../../design/screens/Frame";
 import { GamePage } from "../../design/screens/GamePage";
 import { Home } from "../../design/screens/Home";
+import { PictureLoader } from "../../design/screens/Picture";
 import { viewForApp } from "../core/state";
 import type { Host, Store } from "../core/host";
 import { MapPage } from "../map/MapPage";
@@ -9,16 +11,17 @@ import { bundledLeaks, updateFor } from "../ui/catalog";
 import { Connector } from "../ui/connections";
 import { dress, openGames } from "../ui/games";
 import { useNow, useStore } from "../ui/hooks";
+import { loadPicture, usePictures } from "../ui/pictures";
 import { Accounts } from "./Accounts";
+import { Connections, Offer } from "./Connections";
 import { Games } from "./Games";
 import { SettingsPage } from "./Settings";
 
 export function App({ store, host }: { store: Store; host: Host }) {
   const state = useStore(store);
   const now = useNow(true);
-  /** "home", "games", "settings", or "game:" and the game's id. */
-  const [page, setPage] = useState("home");
-  const go = (to: string) => { if (store.notice) store.say(""); setPage(to); };
+  const [spot, setSpot] = useState<Spot | null>(null);
+  const go = (to: Spot) => { if (store.notice) store.say(""); setSpot(to); };
 
   useEffect(() => {
     if (JSON.stringify(store.state.leaks) !== JSON.stringify(bundledLeaks)) void store.do({ do: "setLeaks", leaks: bundledLeaks });
@@ -45,41 +48,41 @@ export function App({ store, host }: { store: Store; host: Host }) {
   // Approved apps get a fresh copy of what they may read whenever something changes.
   useEffect(() => void host.setLink(state.settings.link, state.settings.link ? Object.fromEntries(state.grants.map((g) => [g.keyHash, JSON.stringify(viewForApp(state, g.id))])) : {}).catch((e: Error) => store.say(e.message)), [host, store, state]);
 
-  const games = openGames(store, state, now);
-  const game = games.find((g) => page === `game:${g.pack.id}`);
-  const at = game ? page : page.startsWith("game:") ? "home" : page;
+  const pictures = usePictures(Object.keys(state.packs).filter((id) => state.packs[id]!.enabled), state.settings.pictures);
+  const games = openGames(store, state, now, pictures);
+  // With one game there is nothing to choose, so the app opens right on it.
+  const start: Spot = games.length === 1 ? { game: games[0]!.pack.id, page: "today" } : { page: "home" };
+  const wanted = spot ?? start;
+  const game = games.find((g) => g.pack.id === wanted.game);
+  const at: Spot = game || !wanted.game ? wanted : start;
+  const own = at.page === "settings" || at.page === "connections";
   const look = dress(state, game);
   const today = new Date(now);
-  const mapPage = (packId: string, accountId: string) => {
-    const source = mapFor(packId);
-    return source ? { map: { name: "Map", body: () => <MapPage store={store} state={state} accountId={accountId} source={source} /> } } : undefined;
-  };
+  const source = game && mapFor(game.pack.id);
+  const parts = game && { store, state, connector, host, pack: game.pack, account: game.account };
   return (
-    <div class={`app ${look.class}`} data-style={look["data-style"]}>
-      <nav aria-label="Pages">
-        <span class="brand" aria-label="LODEST4R"><b>LODEST4R</b></span>
-        <button type="button" aria-current={at === "home" ? "page" : undefined} onClick={() => go("home")}><span class="pin all"><i /><i /><i /></span><span>All games</span></button>
-        {games.map(({ pack, skin, content }) => (
-          <button key={pack.id} type="button" class={`skin-${skin.id}`} aria-current={game?.pack === pack ? "page" : undefined} onClick={() => go(`game:${pack.id}`)}><span class="pin"><skin.Mark /></span><span>{content.short}</span></button>
-        ))}
-        <button type="button" class="low" aria-current={at === "games" ? "page" : undefined} onClick={() => go("games")}><span class="pin slot-pin" /><span>My games</span></button>
-        <button type="button" aria-current={at === "settings" ? "page" : undefined} onClick={() => go("settings")}><span class="pin set-pin" /><span>Settings</span></button>
-      </nav>
-      <main key={at}>
+    <PictureLoader.Provider value={state.settings.pictures ? loadPicture : null}>
+      <Frame games={games} at={at} go={go} look={look.class} style={look["data-style"]} settings
+        mine={game?.pack.connections.length ? [{ id: "connections", name: "Connections" }] : []}
+        account={parts && <Accounts store={store} state={state} pack={parts.pack} account={parts.account} connector={connector} />}>
         {store.notice && <div class="notice" role="status"><p>{store.notice}</p><button type="button" class="quiet" onClick={() => store.say("")}>Close</button></div>}
-        {game && <GamePage key={game.account.id} game={game} more={mapPage(game.pack.id, game.account.id)}><Accounts store={store} state={state} pack={game.pack} account={game.account} connector={connector} /></GamePage>}
-        {at === "home" && (games.length ? (
-          <Home games={games} day={today.toLocaleDateString("en-GB", { weekday: "long" })} date={today.toLocaleDateString("en-GB", { day: "numeric", month: "long" })} open={(id) => go(`game:${id}`)} />
+        {parts && at.page === "connections" && <Connections key={parts.account.id} {...parts} />}
+        {game && parts && !own && (
+          <GamePage key={game.account.id} game={game} page={at.page} go={(page) => go({ game: game.pack.id, page })}
+            map={source && (() => <MapPage store={store} state={state} accountId={game.account.id} source={source} />)}
+            offer={<Offer page={at.page} all={() => go({ game: game.pack.id, page: "connections" })} {...parts} />} />
+        )}
+        {at.page === "home" && (games.length ? (
+          <Home games={games} day={today.toLocaleDateString("en-GB", { weekday: "long" })} date={today.toLocaleDateString("en-GB", { day: "numeric", month: "long" })} open={(id) => go({ game: id, page: "today" })} />
         ) : (
           <section class="empty">
             <h1>No game slotted in</h1>
             <p>LODEST4R is empty until you add a game.</p>
-            <button type="button" onClick={() => go("games")}>Add a game</button>
+            <Games store={store} state={state} connector={connector} />
           </section>
         ))}
-        {at === "games" && <Games store={store} state={state} connector={connector} host={host} />}
-        {at === "settings" && <SettingsPage store={store} state={state} />}
-      </main>
-    </div>
+        {at.page === "settings" && <SettingsPage store={store} state={state} connector={connector} />}
+      </Frame>
+    </PictureLoader.Provider>
   );
 }

@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import { Line, Panel, Sure, Ticks, TypeIn } from "./parts";
+import { Line, Panel, Scene, Sure, Ticks, TypeIn, type PageProps } from "./parts";
 import { Needs } from "./Planner";
 import type { Energy as EnergyData, Game } from "./types";
 
@@ -12,7 +12,7 @@ export function Energy({ game, energy: e, small }: { game: Game; energy: EnergyD
       <skin.Dial share={(now ?? 0) / e.cap}><b>{now ?? "–"}</b><span>of {e.cap}</span></skin.Dial>
       <div class="energy-text">
         <h2>{small ? e.short : e.name}</h2>
-        {now === null ? <p>Not known yet</p> : e.full ? <p>Full in <strong>{e.full}</strong>{!small && <>, {e.at}</>}</p> : <p><strong>Full</strong></p>}
+        {now === null ? <p>Not known yet</p> : e.full ? <p>Full in <strong>{e.full}</strong>{!small && <>, {e.at}</>}</p> : now < e.cap ? <p>Not filling yet</p> : <p><strong>Full</strong></p>}
         {!small && now !== null && <Sure>{e.sure}</Sure>}
         {!small && game.content.energies[0] === e && game.content.playing && <p class="playing">{game.content.playing}<small>A guess from {e.short} being spent</small></p>}
         {!small && e.other !== undefined && (
@@ -45,37 +45,51 @@ export function Timers({ game }: { game: Game }) {
   return <ul class="rows across">{game.content.timers.map((t) => <li key={t.name}><span>{t.name}</span><strong>{t.left}</strong><Line game={game} at={t.share} /></li>)}</ul>;
 }
 
-export function Today({ game }: { game: Game }) {
+export function Today({ game, go, offer }: PageProps) {
   const { content: c } = game;
   const [first, second, ...rest] = c.lists;
   const list = (l: (typeof c.lists)[number], wide?: boolean) => <Panel key={l.name} title={l.name} side={l.ends} wide={wide}><Ticks game={game} items={l.items} /></Panel>;
+  const farm = c.planner?.groups.find((g) => g.today && g.items.length > 0);
+  const events = c.backlog?.events ?? [];
   return (
-    <div class="panels">
-      {c.energies.length > 0 && <section class="panel lead">{c.energies.map((e) => <Energy key={e.id} game={game} energy={e} />)}</section>}
-      {first && list(first)}
-      {second && list(second)}
-      {c.planner?.groups.filter((g) => g.today).map((g) => <Panel key={g.name} title="Farm today" side="Still needed" wide><Needs game={game} group={g} /></Panel>)}
-      {c.others && (
-        <Panel title="Your other accounts" wide>
-          <ul class="rows">{c.others.map((o) => <li key={o.id}><span>{o.name}<small>{[o.energy, o.playing].filter(Boolean).join(". ")}</small></span><button type="button" class="quiet small" onClick={() => game.act.useAccount(o.id)}>Open</button></li>)}</ul>
-        </Panel>
-      )}
-      {c.timers.length > 0 && <Panel title="On a timer" wide><Timers game={game} /></Panel>}
-      {rest.map((l) => list(l, true))}
-      {c.trials && (
-        <Panel title="Challenges" wide>
-          <ul class="trials">
-            {c.trials.map((t) => (
-              <li key={t.name}>
-                <p class="big">{t.done}<span>/{t.of}</span></p>
-                <div class="pips" aria-hidden="true">{Array.from({ length: Math.min(12, t.of) }, (_, i) => <i key={i} class={i < Math.round((t.done / t.of) * Math.min(12, t.of)) ? "on" : ""} />)}</div>
-                <h3>{t.name}</h3>
-                <small>{t.unit}, ends in {t.ends}</small>
-              </li>
-            ))}
-          </ul>
-        </Panel>
-      )}
-    </div>
+    <>
+      <header class="lead-scene">
+        <Scene game={game} />
+        <h1 class="unseen">Today</h1>
+        {c.energies.map((e) => <Energy key={e.id} game={game} energy={e} />)}
+      </header>
+      {offer}
+      <div class="panels">
+        {first && list(first)}
+        {second && list(second)}
+        {farm && <Panel title="Farm today" wide><Needs game={game} group={{ ...farm, items: farm.items.slice(0, 6) }} />{farm.items.length > 6 && <button type="button" class="link" onClick={() => go("planner")}>All {farm.items.length} on your Planner</button>}</Panel>}
+        {events.length > 0 && (
+          <Panel title="Before it's gone" side={c.backlog!.pulls ? `About ${c.backlog!.pulls} ${c.pulls?.many.toLowerCase() ?? "pulls"} still in it` : undefined} wide>
+            <ul class="ending">{events.map((e) => <li key={e.name}><strong>{e.name}</strong><small>{e.ends}</small><b>{e.worth ?? e.pulls}</b></li>)}</ul>
+          </Panel>
+        )}
+        {c.trials && (
+          <Panel title="Challenges" wide>
+            <ul class="trials">
+              {c.trials.map((t) => (
+                <li key={t.name}>
+                  <p class="big">{t.done}<span>/{t.of}</span></p>
+                  <div class="pips" aria-hidden="true">{Array.from({ length: Math.min(12, t.of) }, (_, i) => <i key={i} class={i < Math.round((t.done / t.of) * Math.min(12, t.of)) ? "on" : ""} />)}</div>
+                  <h3>{t.name}</h3>
+                  <small>{t.unit}, ends in {t.ends}</small>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        )}
+        {rest.map((l) => list(l, true))}
+        {c.timers.length > 0 && <Panel title="On a timer" wide><Timers game={game} /></Panel>}
+        {c.others && (
+          <Panel title="Your other accounts" wide>
+            <ul class="rows">{c.others.map((o) => <li key={o.id}><span>{o.name}<small>{[o.energy, o.playing].filter(Boolean).join(". ")}</small></span><button type="button" class="quiet small" onClick={() => game.act.useAccount(o.id)}>Open</button></li>)}</ul>
+          </Panel>
+        )}
+      </div>
+    </>
   );
 }

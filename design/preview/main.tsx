@@ -2,6 +2,7 @@ import { render } from "preact";
 import { useMemo, useState } from "preact/hooks";
 import "../look/style.css";
 import "../screens/screens.css";
+import { Frame } from "../screens/Frame";
 import { GamePage } from "../screens/GamePage";
 import { Home } from "../screens/Home";
 import { FLOATS, Strip } from "../screens/Over";
@@ -23,7 +24,7 @@ function useGame(skin: (typeof skins)[number]): Game {
     return {
       spend: (id, n) => energy(id, (now) => now - n),
       setEnergy: (id, n) => energy(id, () => n),
-      settle: () => {},
+      settleSaved: () => {}, settle: () => {},
       tick: (id, done) => set((c) => ({ ...c, lists: c.lists.map((l) => ({ ...l, items: l.items.map((i) => (i.id === id ? { ...i, done } : i)) })) })),
       setPity: (id, n) => banner(id, (b) => ({ since: Math.min(b.hard - 1, n) })),
       gotOne: (id, featured) => banner(id, (b) => ({ since: 0, sure: b.sure === undefined ? undefined : !featured })),
@@ -42,6 +43,7 @@ function useGame(skin: (typeof skins)[number]): Game {
 function Preview() {
   const games = skins.map(useGame);
   const [at, go] = useState("");
+  const [page, turn] = useState("today");
   const [side, setSide] = useState<"app" | "game">("app");
   const [look, setLook] = useState<string>("own");
   const [cards, setCards] = useState(true);
@@ -62,17 +64,10 @@ function Preview() {
         </select>
       </header>
       {side === "app" ? (
-        <div class={`app ${dress(game)}`} data-style={style}>
-          <nav aria-label="Games">
-            <span class="brand" aria-label="LODEST4R"><b>LODEST4R</b></span>
-            <button type="button" aria-current={!game ? "page" : undefined} onClick={() => go("")}><span class="pin all"><i /><i /><i /></span><span>All games</span></button>
-            {games.map(({ skin, content }) => (
-              <button key={skin.id} type="button" class={`skin-${skin.id}`} aria-current={skin.id === at ? "page" : undefined} onClick={() => go(skin.id)}><span class="pin"><skin.Mark /></span><span>{content.short}</span></button>
-            ))}
-            <p class="sample">Sample numbers</p>
-          </nav>
-          <main key={at}>{game ? <GamePage game={game} /> : <Home games={games} day="Sunday" date="27 December" open={go} />}<p class="sample small">Sample numbers</p></main>
-        </div>
+        <Frame games={games} at={game ? { game: at, page } : { page: "home" }} go={(to) => { go(to.game ?? ""); turn(to.page); }} look={dress(game)} style={style}>
+          {game ? <GamePage key={at} game={game} page={page} go={turn} /> : <Home games={games} day="Sunday" date="27 December" open={(id) => { go(id); turn("today"); }} />}
+          <p class="sample">Sample numbers</p>
+        </Frame>
       ) : (
         <div class={`over-stage ${dress(playing)}`} data-style={style}>
           <Scene game={playing} />

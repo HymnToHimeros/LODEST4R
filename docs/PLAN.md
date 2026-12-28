@@ -18,7 +18,7 @@ Astral Relay is the inspiration. We write our own program and borrow ideas only.
 Think of a console and its cartridges.
 
 - **The base** is LODEST4R itself: windows, overlay, accounts, timers, shortcuts and the leaks switch. It knows nothing about any particular game.
-- **Each game is a slot-in piece.** You add, switch off, update or remove it from a "My games" page. Someone who only plays Genshin sees only Genshin. Removing a game asks whether to keep or delete what you saved for it. Each piece tells the base what it can do, and the app shows only that. No empty cards for things a game doesn't have.
+- **Each game is a slot-in piece.** You add, switch off, update or remove it from Settings, under "Games". Someone who only plays Genshin sees only Genshin. Removing a game asks whether to keep or delete what you saved for it. Each piece tells the base what it can do, and the app shows only that. No empty cards for things a game doesn't have.
 - **Other apps can plug in.** LODEST4R has a socket on your own computer that other apps can connect to, such as a small tool you make later. Each app has to ask first, you choose what it can see, and you can cut it off any time. It never gets your login.
 
 That is why the skeleton comes first, with no real game in it.
@@ -50,7 +50,7 @@ This covers HoYoLAB (live stamina, daily sign-in), SKPORT for Endfield, Wutherin
 
 **Step 1: the skeleton**
 - The app window, the overlay, accounts, settings and shortcuts
-- The "My games" page and the slots
+- The list of games in Settings and the slots
 - Saving your data, and typing things in by hand
 - The leaks switch, the switches and warnings for riskier connections, and the place where other apps will plug in
 - A tiny made-up game, to prove a game can be slotted in, changed and taken out
@@ -79,6 +79,7 @@ Leaks are tagged "leaked, unconfirmed" with their source and date. When somethin
 **Step 5: Wuthering Waves, Endfield and Silver Palace**
 - Design first here too, then the code
 - Each has a different company behind it and needs its own connections.
+- You haven't chosen an order for these three. My suggestion is Endfield first because it connects best, then Wuthering Waves, then Silver Palace because it is the newest.
 
 Connecting other apps opens once Genshin's everyday things work, so there is something to share.
 
@@ -116,18 +117,19 @@ How it will be:
 | | Genshin | Star Rail | Zenless | Wuthering Waves | Endfield | Silver Palace |
 |---|---|---|---|---|---|---|
 | Timers, checklist, typing in | We build it | We build it | We build it | We build it | We build it | We build it |
-| Live stamina, game closed | Yes | Yes | Yes | Partly | Yes | Not checked |
-| Automatic daily sign-in | Yes | Yes | Yes | Not checked | Yes | Not checked |
-| Pull history import | Yes | Yes | Yes | Yes | Partly | Partly |
+| Live stamina, game closed | Yes | Yes | Yes | Partly | Yes | Not found |
+| Automatic daily sign-in | Yes | Yes | Yes | Not found | Yes | Not found |
+| Pull history import | Yes | Yes | Yes | Yes | Yes | Partly |
 | Exploration progress | Yes, in percent | Partly | Not found | Not checked | Not checked | Not checked |
 | Automatic collection import | Yes | Yes | Not checked | Not checked | Not checked | Not checked |
 | Leaks | Partly | Partly | Partly | Partly | Not checked | Not checked |
 | Team scores | We build it | We build it | We build it | We build it | We build it | We build it |
 
 **The catches**
-- **Wuthering Waves stamina:** the one tool I found needs your game email and password, which is riskier than a cookie. It's an option you can switch on after a warning. The number can also lag a bit while you play.
-- **Endfield pulls:** a tracker can load a history file, but I didn't find how to get that file from the game.
-- **Silver Palace pulls:** one tracker site says it imports them. I haven't seen how. The game only came out on 14 December 2026, so tools are still new.
+- **Wuthering Waves stamina:** the one tool I found needs your game email and password once, then keeps only a login key. That is still riskier than a cookie. It's an option you can switch on after a warning. The number can also lag a bit while you play.
+- **Endfield:** stamina, sign-in and pulls can all come through your SKPORT login, which is an unofficial use of it. Gryphline's own launcher also shows your stamina.
+- **Silver Palace:** I found no way to get live stamina, sign-in or your characters, so you type those in. It has two kinds of stamina, so it gets two dials. Pulls can be imported, but you have to copy a link for each banner. The game only came out on 14 December 2026, so tools are still new.
+- **Silver Palace odds:** the featured character is guaranteed by pull 100 and the featured weapon by pull 80. Losing a 50/50 does not guarantee the next one.
 - **Star Rail exploration:** only a total chest count, not a percent per area.
 - **Leaks:** Nanoka can be read for Genshin, Star Rail and Zenless, and it marks which data is live and which is a test version. It also lists Wuthering Waves. I found no terms of use.
 
@@ -158,6 +160,7 @@ One folder for each thing, with a short note inside saying what it holds. A fold
 
 - Live resin and daily sign-in work only while your computer is on and LODEST4R is running, because there is no server behind it.
 - The connections to HoYoLAB and to SKPORT, Endfield's companion site, are unofficial. They can break after an update, and sign-in can sometimes ask for a "prove you're human" check that you do yourself.
+- Wuthering Waves' fan rules leave software out, so they don't give the app permission. Endfield's and Silver Palace's don't mention software. The app says clearly that it is unofficial.
 - The overlay needs the game in windowed or borderless mode. It can't draw over exclusive full screen.
 - Automatic import isn't approved by HoYoverse. Astral Relay says it knew of no bans as of November 2026, and that this is no guarantee.
 
