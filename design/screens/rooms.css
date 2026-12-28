@@ -426,3 +426,6 @@
   .app .stage .energy-text .warn { max-width: 340px; margin-inline-start: -12px; padding: 7px 12px; border-radius: 10px; background: color-mix(in srgb, var(--bg) 78%, transparent); }
 }
 @container app (min-width: 761px) and (max-width: 1000px) { .app .gates:has(> :nth-child(4)) { grid-template-columns: 1fr 1fr; } .stage.cover.reading::after { background: linear-gradient(90deg, var(--bg) 12%, transparent 34%, transparent 38%, color-mix(in srgb, var(--bg) 92%, transparent) 58%), linear-gradient(transparent 76%, var(--bg)); } }
+@container app (min-width: 761px) and (max-width: 1000px) { .app .sky-games button { padding-inline: 4px; } .app .sky-games .glyph { --size: 36px !important; } .app .sky-games { gap: 6px; } .app .game-page .chips { flex-wrap: wrap; } }
+/* On the smallest window the number and its maximum share a narrow poster. */
+@container app (min-width: 761px) and (max-width: 1000px) { .app .worlds .world-now { gap: 0; } .app .worlds .world-now .glyph { --size: 26px !important; margin-inline-end: 7px; } .app .worlds .world-now b { font-size: 28px; } .app .worlds .world-now i { margin: 0 0 3px 3px; font-size: 13px; } }
