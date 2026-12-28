@@ -206,6 +206,8 @@ export interface GamePack {
   pullsTitle?: string;
   /** A line the game's owner wants to be shown. */
   notice?: string;
+  /** Where gift codes go. `page` is the maker's own website for it, with {code} where the code belongs. */
+  codes?: { how: string; page?: string };
   /** Pages only some games have. */
   pages?: PagesDef;
 }
@@ -329,7 +331,7 @@ export interface About {
   owned?: Owned[];
   areas?: Area[];
   /** Things to do that end. `pays` is what is left to earn, in one of the game's currencies. */
-  events?: { name: string; ends: number; done: boolean; pays?: { currency: string; amount: number } }[];
+  events?: { name: string; ends: number; done: boolean; /** Nobody said when it ends, so that is worked out. */ guess?: true; pays?: { currency: string; amount: number } }[];
   trials?: { name: string; ends: number; done: number; of: number; unit: string }[];
   /** Everything in the bag, worn or not. */
   bag?: Bag;
@@ -341,6 +343,8 @@ export interface About {
   running?: { name: string; ends: number; prizes: string[] }[];
   /** Everything there is to find, for a collection to complete. */
   album?: { name: string; kind: string; where?: string }[];
+  /** Gift codes that can still be used, and what they give. */
+  codes?: { code: string; gives: string[]; note?: string }[];
   /** What of that collection the account is known to have. */
   got?: string[];
   /** What can be made, and what one of each takes. */

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "silver-palace",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "name": "Silver Palace",
   "badge": "SP",
   "windowTitles": [
@@ -320,6 +320,17 @@
     "firstStats": []
   },
   "pages": {
+    "album": {
+      "name": "Safes",
+      "one": "Safe",
+      "many": "Safes",
+      "kinds": [
+        "Story",
+        "City",
+        "Sewers",
+        "Special Response"
+      ]
+    },
     "records": {
       "name": "Challenges",
       "groups": [
@@ -422,6 +433,53 @@
       "couldGoWrong": "Nothing by reading the file. The tools that make such files carry a risk of their own: they step between the game's history page and its server for a moment, and Elementa's terms forbid tools it hasn't allowed.",
       "gives": "Your Revelations of the last six months, and counters set from them. LODEST4R keeps them after that.",
       "instead": "Type in how many Revelations it has been since your last 5-star."
+    },
+    {
+      "id": "silver-palace-calendar",
+      "name": "Banners and events",
+      "short": "What runs right now and when it ends. No login.",
+      "pages": [
+        "today",
+        "pulls"
+      ],
+      "risk": "low",
+      "uses": "Nothing of yours. No login.",
+      "sentTo": "Silver Palace Lab's open lists on GitHub. It only sees that its list is fetched.",
+      "couldGoWrong": "Players keep it by hand from the official notices, so it can be late when a new version comes.",
+      "gives": "The Revelations and events running now, with their end.",
+      "instead": "Look at the game's own notices."
+    },
+    {
+      "id": "silver-palace-safes",
+      "name": "Safes and their codes",
+      "short": "The safes in the city with their fixed codes, so you only tick off what you opened. No login.",
+      "pages": [
+        "album"
+      ],
+      "risk": "low",
+      "uses": "Nothing of yours. No login.",
+      "sentTo": "Silver Palace Lab's open lists on GitHub. It only sees that its list is fetched.",
+      "couldGoWrong": "Players collected the codes, so one could be wrong. It gives away the answers to small riddles.",
+      "gives": "The safes known in version 1.0 with a fixed code and where each one is.",
+      "instead": "Type in the safes you know."
+    },
+    {
+      "id": "silver-palace-codes",
+      "name": "Gift codes",
+      "short": "The gift codes that still work and what they give. No login.",
+      "pages": [
+        "today"
+      ],
+      "risk": "low",
+      "uses": "Nothing of yours. No login.",
+      "sentTo": "Silver Palace Lab's open lists on GitHub. It only sees that its list is fetched.",
+      "couldGoWrong": "Its codes are reported by players, so some may be over already. LODEST4R never uses a code for you.",
+      "gives": "Every code known to work right now. You copy it, use it, and tick it off.",
+      "instead": "Type in codes you find yourself, on the Today page."
     }
-  ]
+  ],
+  "codes": {
+    "how": "On the maker's own website.",
+    "page": "https://silverpalace.elementagames.com/special/gift/"
+  }
 }

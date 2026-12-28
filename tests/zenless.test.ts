@@ -8,6 +8,7 @@ import { checkPack } from "../app/core/pack";
 import type { GamePack } from "../app/core/types";
 import { Connector } from "../app/ui/connections";
 import { actionsFor, contentOf } from "../app/ui/content";
+import codes from "../connections/codes";
 import enka, { readShown } from "../connections/enka-zenless";
 import modules from "../connections/hoyolab";
 import { lastWon, readNotes } from "../connections/hoyolab/zenless";
@@ -18,7 +19,7 @@ import { readZod } from "../connections/zod/read";
 
 const pack = JSON.parse(readFileSync(join(__dirname, "../games/zenless/game.json"), "utf8")) as GamePack;
 const id = "zenless-main";
-const all = [...modules, ...enka, ...zod, ...nanoka];
+const all = [...modules, ...enka, ...zod, ...nanoka, ...codes];
 
 const note = {
   energy: { progress: { max: 240, current: 200 }, restore: 40 * 360 - 120 }, vitality: { max: 400, current: 400 }, card_sign: "CardSignDone",

@@ -652,9 +652,9 @@
       ],
       "risk": "low",
       "uses": "Nothing of yours. No login.",
-      "sentTo": "GitHub, where the list lies that the maker of Tide Tracker fills from the Wuthering Waves Wiki (CC BY-SA 3.0).",
-      "couldGoWrong": "The list is filled by fans, so it can be late or wrong. Only confirmed entries are shown.",
-      "gives": "The banners running now and the events that are ending, with their dates.",
+      "sentTo": "Kuro Games' own server for the game's notices, and GitHub, where the list lies that the maker of Tide Tracker fills from the Wuthering Waves Wiki (CC BY-SA 3.0). Both only see that they are fetched.",
+      "couldGoWrong": "The notices aren't meant for other programs, so they can move. The list of banners is filled by fans, so it can be late or wrong. Only confirmed entries are shown.",
+      "gives": "The banners running now, and the events with their end from the game's own notice board.",
       "instead": "Look them up in the game."
     },
     {
@@ -670,6 +670,23 @@
       "couldGoWrong": "This is the riskiest connection in LODEST4R. It signs in the way the launcher does, which Kuro never allowed, and Kuro's terms forbid programs it hasn't approved. In the worst case your account could be banned. Whoever gets hold of a password has the whole account, so only type it in on a computer you trust. It can also stop working with any update.",
       "gives": "Your Waveplates and Waveplate Crystals, right even with the game closed, updated every 15 minutes while LODEST4R runs. While you play they can be some minutes behind.",
       "instead": "Type your Waveplates in once. They count up by themselves from there, and one tap takes off what you spend."
+    },
+    {
+      "id": "wuthering-codes",
+      "name": "Gift codes",
+      "short": "The gift codes that still work and what they give. No login.",
+      "pages": [
+        "today"
+      ],
+      "risk": "low",
+      "uses": "Nothing of yours. No login.",
+      "sentTo": "Open Gacha Codes (api.ennead.cc), a fan project that gathers codes. It only sees that its list is fetched.",
+      "couldGoWrong": "It is run by fans, so a code can be over or come late. LODEST4R never uses a code for you.",
+      "gives": "Every code known to work right now. You copy it, use it, and tick it off.",
+      "instead": "Type in codes you find yourself, on the Today page."
     }
-  ]
+  ],
+  "codes": {
+    "how": "Only in the game, from Union Level 2: Settings, Other Settings, Redemption Code. What it gives comes by mail."
+  }
 }

@@ -12,10 +12,15 @@ import { Store, type Host } from "../app/core/host";
 import type { GamePack, PullRecord, Recipe } from "../app/core/types";
 import { lineFor, totals } from "../app/core/works";
 import { Connector } from "../app/ui/connections";
-import { contentOf } from "../app/ui/content";
+import { actionsFor, contentOf } from "../app/ui/content";
 import akedata, { readMakes, readMatches, readRecipes } from "../connections/akedata";
 import { parse } from "../connections/akedata/tables";
 import skport, { readNotes, readPeople, readRow, type Card } from "../connections/skport";
+import codeLists, { readReported } from "../connections/codes";
+import { readCalendar, readSafes } from "../connections/silver-palace/lab";
+import { readBoard as readEndfieldBoard } from "../connections/skport/notices";
+import { readBoard as readWavesBoard } from "../connections/wuthering/notices";
+import enkaEndfield, { readShown } from "../connections/enka-endfield";
 import { stamp } from "../connections/skport/site";
 import silverFiles from "../connections/silver-palace";
 import wuthering, { readEchoes, resonatorNeeds, weaponNeeds } from "../connections/wuthering";
@@ -27,7 +32,7 @@ import { featuredOn, readSchedule, type Schedule } from "../connections/wutherin
 
 const packs = [endfieldRaw, wutheringRaw, silverRaw] as unknown as GamePack[];
 const [endfield, waves, silver] = packs as [GamePack, GamePack, GamePack];
-const all: Connection[] = [...skport, ...akedata, ...wuthering, ...silverFiles];
+const all: Connection[] = [...skport, ...enkaEndfield, ...akedata, ...wuthering, ...silverFiles, ...codeLists];
 const banner = (p: GamePack, id: string) => p.banners.find((b) => b.id === id)!;
 const HOUR = 3_600_000;
 
@@ -225,6 +230,64 @@ describe("SKPORT for Endfield", () => {
     expect(t.data().pulls.chartered!.map((p) => p[5])).toEqual(["", "free", "won"]);
     expect(t.data().counters["chartered/six"]).toBe(0);
     expect(t.content().pulls!.banners.find((b) => b.id === "chartered/six")!.run).toMatchObject({ at: 2, had: true });
+  });
+});
+
+describe("Endfield's public profile", () => {
+  const names = {
+    avatars: { 54: { NameHash: "1", Rarity: 6, Element: "Cryst", Profession: "SUPPORTER" } }, weapons: { 9: { NameHash: "2", Rarity: 6 } },
+    equips: { Items: { 5: { Rarity: 5, Icon: "/ui/ef/itemicon/item_suit_hand_03.png", SuitId: "s" }, 6: { Rarity: 5, Icon: "/ui/ef/itemicon/item_parts_body_01.png", SuitId: "" } }, Suits: { s: { NameHash: "-3" } } }, words: { 1: "New Operator", 2: "Big Hammer", "-3": "Fine Set" },
+  };
+  const shown = { templateId: 54, level: 80, potentialLevel: 2, weapon: { templateId: 9, weaponLv: 70, refineLv: 1 }, equip: [{ value: { templateid: 5, enhance: [{ key: 2, value: 3 }, { key: 1, value: 0 }] } }, { value: { templateid: 6 } }], skillInfo: { levelInfo: [{ skillId: "x_NormalSkill", skillLevel: 7 }], normalSkill: "x_NormalSkill" } };
+  it("reads who is on display", () => {
+    expect(readShown([shown, { templateId: 1, level: 1 }], names)).toMatchObject([{ name: "New Operator", element: "Cryo", kind: "Supporter", rank: 2, gear: { name: "Big Hammer", level: 70 }, skills: [{ name: "Battle Skill", level: 7 }], pieces: [{ slot: "Armor" }, { slot: "Gloves", set: "Fine Set", subs: [["Raised", "0, 3", 0]] }] }]);
+  });
+  it("says plainly what is missing", async () => {
+    const t = await setup(endfield, "asia", () => { throw new Error("It answered with error 400."); });
+    await expect(t.run("endfield-profile")).rejects.toThrow("UID first");
+    await t.store.do({ do: "editAccount", accountId: t.account.id, name: "Main", server: "asia", uid: "4000000001" });
+    t.account.uid = "4000000001";
+    await expect(t.connector.run(endfield, t.account, "endfield-profile")).rejects.toThrow("no player with that UID");
+  });
+});
+
+describe("what the games themselves announce", () => {
+  const now = Date.UTC(2026, 11, 28, 12), DAY = 24 * HOUR;
+  it("reads Wuthering Waves' events from its board, without what stays for good", () => {
+    const n = (en: string, more = {}) => ({ startTimeMs: now - DAY, endTimeMs: now + 9 * DAY, permanent: 0, tabTitle: { en }, ...more });
+    const events = readWavesBoard({ game: [n("[Fine Gifts] \n7-Day Login Event"), n("The \"Way Back\" web event is live now!"), n("Patch Notes"), n("[Bloom] New Permanent Event"), n("Old Event", { endTimeMs: now - 1 }), n("Next Event", { startTimeMs: now + 1 }), n("Endless Event", { endTimeMs: now + 99 * DAY })], activity: [n("Contest Event Now Live!")] }, now);
+    expect(events.map((e) => e.name)).toEqual(["Fine Gifts", "Way Back", "Contest Event"]);
+  });
+  it("reads Endfield's events, and works out an end that only names the version", () => {
+    const n = (title: string, html: string, tab = "events") => ({ tab, title, data: { html } });
+    const versions = { ...endfield.versions!, list: [{ name: "1", from: "2026-12-01" }, { name: "2", expected: "2027-01-07" }] };
+    const got = readEndfieldBoard({ data: { list: [
+      n("Big\\nArena", "<p>▼// Event Time&nbsp;</p><p>Dec. 16, 2026 at 12:00 (server time) – Dec. 30, 2026 at 04:00 (server time)</p><p>▼// Event Rewards"), n("Presents", "▼// Event Time Dec. 23, 2026 at 12:00 (server time) - Before version update and maintenance ▼// More"),
+      n("Later", "▼// Event Time Dec. 31, 2026 at 12:00 (server time) - Before version update ▼//"), n("Thanks", "Dear player"), n("Notes", "▼// Event Time Dec. 1, 2026 at 12:00 - Before version update", "updates"), n("Forever", "▼// Event Time Once it is out ▼//"),
+    ] } }, versions, 8, now);
+    expect(got).toEqual([{ name: "Big Arena", ends: Date.UTC(2026, 11, 29, 20), done: false }, { name: "Presents", ends: Date.UTC(2027, 0, 7), done: false, guess: true }]);
+  });
+  it("reads Silver Palace's calendar and safes", () => {
+    const got = readCalendar({ events: [
+      { id: "banner-1", names: { en: "The Fine Case (New Star)" }, starts: "2026-12-14T11:00:00+08:00", ends: "2027-01-04T12:00:00+08:00" }, { id: "banner-2", names: { en: "Next (Other)" }, starts: "2027-01-04T12:00:00+08:00", ends: "2027-01-25T06:00:00+08:00" },
+      { id: "pass", names: { en: "Warrant" }, starts: "2026-12-14T11:00:00+08:00", ends_server_time: "2027-02-17T03:59:59" }, { id: "launch", names: { en: "Launch" }, starts: "2026-12-14T11:00:00+08:00" },
+    ] }, 1, now);
+    expect(got).toEqual({ running: [{ name: "The Fine Case", ends: Date.UTC(2027, 0, 4, 4), prizes: ["New Star"] }], events: [{ name: "Warrant", ends: Date.UTC(2027, 1, 17, 2, 59, 59), done: false }] });
+    expect(readSafes([{ code: "0009", region_group: "x", district: { en: "First · North" }, title: { en: "Fine Safe" } }, { code: "?", region_group: "x", title: { en: "Bad" } }])).toEqual([{ name: "Fine Safe", kind: "City", where: "Code 0009. First, North" }]);
+  });
+  it("keeps track of gift codes, typed ones too", async () => {
+    expect(readReported([{ code: "OLDCODE", status: "expired" }, { code: "NEWCODE", status: "reported", rewards_en: "Coins ×20" }])).toEqual([{ code: "NEWCODE", gives: ["Coins, 20"], note: "Reported by players, may be over" }]);
+    const t = await setup(waves, "asia", () => JSON.stringify([{ code: "FINEGIFT", rewards: ["Astrite x50", "Shell Credit x10000", "Unknown reward (1_2) x5"] }, { code: "<b>" }]));
+    await t.run("wuthering-codes");
+    expect(t.content().codes).toMatchObject({ open: [{ code: "FINEGIFT", gives: "Astrite, 50; Shell Credit, 10,000" }], used: [] });
+    const act = actionsFor(t.store, waves, t.account.id), soon = () => new Promise((go) => setTimeout(go));
+    act.keep!("codes", { name: "MYOWN" });
+    act.own!("codes", "FINEGIFT", 1);
+    await soon();
+    expect(t.content().codes).toMatchObject({ open: [{ code: "MYOWN", note: "Typed in" }], used: [{ code: "FINEGIFT" }] });
+    act.drop!("codes", t.content().codes!.open[0]!.id!);
+    await soon();
+    expect(t.content().codes!.open).toEqual([]);
   });
 });
 

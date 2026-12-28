@@ -9,6 +9,7 @@ import { act, newState } from "../app/core/state";
 import type { GamePack } from "../app/core/types";
 import { Connector } from "../app/ui/connections";
 import { contentOf } from "../app/ui/content";
+import codes from "../connections/codes";
 import enka, { readShown } from "../connections/enka";
 import good from "../connections/good";
 import modules from "../connections/hoyolab";
@@ -36,7 +37,7 @@ function wishes(url: string) {
   })) } };
 }
 
-const all = [...modules, ...enka, ...good, ...traffic];
+const all = [...modules, ...enka, ...good, ...traffic, ...codes];
 const helper: { state: string; text: string; data: unknown }[] = [];
 
 /** A pretend Windows side and a pretend HoYoLAB. Every answer here is made up. */

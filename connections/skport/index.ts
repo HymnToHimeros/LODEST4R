@@ -1,5 +1,6 @@
 import { NeedsPerson, type Connection, type Job, type Reading } from "../../app/core/connection";
 import type { About, Area, Owned, Piece, PullRecord } from "../../app/core/types";
+import { calendar } from "./notices";
 import { get, history, historyKey, login, mine } from "./site";
 
 // What SKPORT knows about Arknights: Endfield, turned into the names used in games/endfield.
@@ -269,4 +270,4 @@ const pulls: Connection = {
   },
 };
 
-export default [notes, signIn, account, map, pulls];
+export default [notes, signIn, account, map, pulls, calendar];

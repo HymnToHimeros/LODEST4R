@@ -4,6 +4,7 @@ import type { About, Goal, Need, Owned } from "../../app/core/types";
 import { file } from "./file";
 import { history } from "./history";
 import { HOST as GITHUB, readSchedule, SCHEDULE, type Schedule } from "./schedule";
+import { BOARD, BOARD_HOST, readBoard, type Board } from "./notices";
 import { waveplates } from "./waveplates";
 import { HOST, open, type Entry, type List } from "./tables";
 
@@ -107,10 +108,15 @@ const echoes: Connection = {
 
 const calendar: Connection = {
   id: "wuthering-calendar",
-  open: [GITHUB],
+  open: [GITHUB, BOARD_HOST],
   everyMinutes: 360,
-  async run({ list }) {
-    return { about: readSchedule(JSON.parse(await list("tide-tracker-schedule.json", SCHEDULE, 1)) as Schedule, Date.now()) };
+  async run({ list, ask }) {
+    const now = Date.now();
+    const known = readSchedule(JSON.parse(await list("tide-tracker-schedule.json", SCHEDULE, 1)) as Schedule, now);
+    // The game's own word counts more. Without it, the other list still helps.
+    const board = await ask({ method: "GET", url: BOARD, headers: {} }).then((t) => readBoard(JSON.parse(t) as Board, now), () => []);
+    const events = [...board, ...(known.events ?? []).filter((e) => !board.some((b) => plainName(b.name) === plainName(e.name)))];
+    return { about: { ...known, events } };
   },
 };
 

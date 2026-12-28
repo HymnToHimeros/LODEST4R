@@ -351,9 +351,16 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
       const low = areas.filter((x) => x.parent === a.id && x.share < 1).sort((x, y) => x.share - y.share)[0];
       return { id: a.id, name: a.name, share: a.share, typed: a.typed, note: [a.typed ? `${Math.round(a.share * 100)}%, typed in` : a.share >= 1 ? "Finished" : low ? `Least explored: ${low.name}, ${Math.floor(low.share * 100)}%` : "Explored", unmarked(a.name)].filter(Boolean).join(". ") };
     }),
-    events: events.map((e) => ({ name: e.name, ends: `${duration(e.ends - now)} left`, worth: e.pays ? `${amount(e.pays.amount)} ${pack.currencies.find((c) => c.id === e.pays!.currency)?.name ?? ""}` : "" })),
+    events: events.map((e) => ({ name: e.name, ends: `${e.guess ? "about " : ""}${duration(e.ends - now)} left${e.guess ? ", until the next version" : ""}`, worth: e.pays ? `${amount(e.pays.amount)} ${pack.currencies.find((c) => c.id === e.pays!.currency)?.name ?? ""}` : "" })),
     ...read("events", "areas"),
   });
+  /** New ones first. One the person typed in stays until they take it away. */
+  const codes = (def: NonNullable<GamePack["codes"]>): GameContent["codes"] => {
+    const known = d.about.codes ?? [];
+    const typed = (d.lists.codes ?? []).filter((t) => !known.some((c) => c.code.toLowerCase() === t.name.toLowerCase())).map((t) => ({ id: t.id, code: t.name, gives: [] as string[], note: "Typed in" }));
+    const all = [...known, ...typed].map((c) => ({ ...c, gives: c.gives.join("; "), used: (d.own[`codes/${c.code}`] ?? 0) > 0, ...(def.page && { page: def.page.replace("{code}", encodeURIComponent(c.code)) }) }));
+    return { how: def.how, open: all.filter((c) => !c.used), used: all.filter((c) => c.used) };
+  };
   const energy = pack.stamina[0];
   const today = gameDay(main.day, offset, now);
   /** Where somebody stands on the way to their goal. Nothing is said about a part nobody knows. */
@@ -418,6 +425,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     headline: has("checklist") ? (toDo ? `${toDo} still to do today` : "Nothing left to do today") : "",
     ...(has("pulls") && pack.banners.length > 0 && { pulls: { ...(pack.pullsTitle && { title: pack.pullsTitle }), one, many, ...wishlist(), banners: pack.banners.flatMap((b) => b.counters.map((c) => banner(b, c))), running: still(d.about.running).map((r) => ({ ...r, prizes: r.prizes.map((name) => ({ name, art: pics?.person(name)?.art, card: pics?.person(name)?.card, pic: pics?.gear(name) })), ends: `${duration(r.ends - now)} left` })), ...(income.length > 0 && coin && { saving: { until: d.plan.until, days, extra: d.plan.extra, unit: pack.currencies.find((c) => c.id === coin)!.name, income: income.map((i) => ({ id: i.id, name: i.name, note: `${i.perDay} a day`, on: d.plan.from.includes(i.id) })) } }) } }),
     playing: playing(d, now),
+    ...(pack.codes && { codes: codes(pack.codes) }),
     ...(played(d, now).length > 0 && { played: played(d, now) }),
     ...(others.length > 0 && { others }),
     ...(challenges.length > 0 && { challenges }),

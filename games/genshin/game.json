@@ -539,6 +539,24 @@
       "couldGoWrong": "HoYoverse doesn't approve of tools like this, so your account is at your own risk. The makers of similar tools say they know of no ban for it, but nobody can promise that. It can stop working after a game update until it is fixed. Antivirus programs may complain about it.",
       "gives": "Your characters and everything in your bag at once: every artifact, weapon and material. Press \"Listen\" before you start the game. It stops by itself when it has everything.",
       "instead": "The HoYoLAB connections and the file from another tool give you most of it. You can also add characters by hand."
+    },
+    {
+      "id": "genshin-codes",
+      "name": "Gift codes",
+      "short": "The gift codes that still work and what they give. No login.",
+      "pages": [
+        "today"
+      ],
+      "risk": "low",
+      "uses": "Nothing of yours. No login.",
+      "sentTo": "Open Gacha Codes (api.ennead.cc), a fan project that gathers codes. It only sees that its list is fetched.",
+      "couldGoWrong": "It is run by fans, so a code can be over or come late. LODEST4R never uses a code for you.",
+      "gives": "Every code known to work right now. You copy it, use it, and tick it off.",
+      "instead": "Type in codes you find yourself, on the Today page."
     }
-  ]
+  ],
+  "codes": {
+    "how": "In the game: Settings, Account, Redeem Code. From Adventure Rank 10.",
+    "page": "https://genshin.hoyoverse.com/en/gift?code={code}"
+  }
 }

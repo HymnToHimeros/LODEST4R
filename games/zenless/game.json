@@ -596,6 +596,20 @@
       "couldGoWrong": "HoYoverse doesn't approve of tools like this, so your account is at your own risk. Nobody can promise that it stays without consequences. After a game update it can stop working until fans have renewed those lists, and says so. Antivirus programs may complain about it.",
       "gives": "Your Agents and everything in your bag at once: every Drive Disc, W-Engine and material. Your goals then count what you already have. Press \"Listen\" before you start the game. It stops by itself when it has everything.",
       "instead": "HoYoLAB gives you your Agents, and a file from a scanner fills the bag. You can also add Agents by hand."
+    },
+    {
+      "id": "zenless-codes",
+      "name": "Gift codes",
+      "short": "The gift codes that still work and what they give. No login.",
+      "pages": [
+        "today"
+      ],
+      "risk": "low",
+      "uses": "Nothing of yours. No login.",
+      "sentTo": "Open Gacha Codes (api.ennead.cc), a fan project that gathers codes. It only sees that its list is fetched.",
+      "couldGoWrong": "It is run by fans, so a code can be over or come late. LODEST4R never uses a code for you.",
+      "gives": "Every code known to work right now. You copy it, use it, and tick it off.",
+      "instead": "Type in codes you find yourself, on the Today page."
     }
   ],
   "pages": {
@@ -608,5 +622,9 @@
         "A-rank"
       ]
     }
+  },
+  "codes": {
+    "how": "In the game: the menu, More, Redemption Code.",
+    "page": "https://zenless.hoyoverse.com/redemption?code={code}"
   }
 }

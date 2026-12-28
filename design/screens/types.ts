@@ -344,6 +344,8 @@ export interface GameContent {
   town?: TownView;
   /** A guess at whether somebody is playing, such as "Probably playing now". */
   playing?: string;
+  /** Gift codes: what can still be typed in, and what was. */
+  codes?: { how: string; open: CodeView[]; used: CodeView[] };
   /** The last times somebody probably played, newest first. */
   played?: { when: string; why: string; away: boolean; /** The game itself says when. */ sure: boolean }[];
   /** The other accounts of this game. */
@@ -357,6 +359,9 @@ export interface GameContent {
 }
 
 /** Everything a person can do on the screens. Whoever shows a screen decides what happens. */
+/** `id` only for one that was typed in, `page` where the maker's website takes it. */
+export interface CodeView { id?: string; code: string; gives: string; note?: string; used: boolean; page?: string }
+
 export interface Actions {
   spend(energy: string, amount: number): void;
   setEnergy(energy: string, value: number): void;

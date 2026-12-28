@@ -863,6 +863,20 @@
       "instead": "Add your operators on the Operators page by hand and tick off the trials yourself."
     },
     {
+      "id": "endfield-profile",
+      "name": "Public profile",
+      "short": "The operators you put on display in the game. Needs your UID, no login.",
+      "pages": [
+        "people"
+      ],
+      "risk": "low",
+      "uses": "Your UID, the number the game shows in your profile. No login.",
+      "sentTo": "Enka.Network, a fan website that anyone can look players up on. The names come from its public list on GitHub.",
+      "couldGoWrong": "Enka.Network keeps the UIDs people look up. It is run by fans, so it can be down after a game update.",
+      "gives": "The operators you put on display in the game, with their weapon, skills and gear. Useful if you don't want to use SKPORT.",
+      "instead": "Add your operators on the Operators page by hand."
+    },
+    {
       "id": "endfield-map",
       "name": "Mark what I collected",
       "short": "Marks crates, Aurylene and the rest on your map once SKPORT knows you have them. Updated every hour.",
@@ -906,6 +920,37 @@
       "couldGoWrong": "The website is run by fans, so it can be down or late after a game update. Gryphline doesn't allow taking the game's files apart, and this website is made that way, so it could be taken down.",
       "gives": "The cost of every piece of gear, the factory's recipes, what each weapon wants from an Essence and where to get it, the materials your goals still need, the power and size of every machine, and the 124 pages of the game's own factory handbook for the Guide. The first time it fetches about 25 MB, and after that it keeps a copy for a month.",
       "instead": "Type in the pieces, recipes and materials you need by hand."
+    },
+    {
+      "id": "endfield-calendar",
+      "name": "Events",
+      "short": "The events running now, from the game's own notice board. No login.",
+      "pages": [
+        "today"
+      ],
+      "risk": "low",
+      "uses": "Nothing of yours. No login.",
+      "sentTo": "Gryphline's own server for the game's notices. It only sees that they are fetched.",
+      "couldGoWrong": "It isn't meant for other programs, so it can change without notice. Many events only say they end with the version. Their end is then worked out from the next version's date and marked as about.",
+      "gives": "Every event running now and how long it still lasts.",
+      "instead": "Look at the game's own notices."
+    },
+    {
+      "id": "endfield-codes",
+      "name": "Gift codes",
+      "short": "The gift codes that still work and what they give. No login.",
+      "pages": [
+        "today"
+      ],
+      "risk": "low",
+      "uses": "Nothing of yours. No login.",
+      "sentTo": "Open Gacha Codes (api.ennead.cc), a fan project that gathers codes. It only sees that its list is fetched.",
+      "couldGoWrong": "It is run by fans, so a code can be over or come late. LODEST4R never uses a code for you.",
+      "gives": "Every code known to work right now. You copy it, use it, and tick it off.",
+      "instead": "Type in codes you find yourself, on the Today page."
     }
-  ]
+  ],
+  "codes": {
+    "how": "Only in the game: Settings, Platform & Account, Exchange Code. What it gives comes by mail."
+  }
 }

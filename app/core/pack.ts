@@ -88,6 +88,8 @@ export function checkPack(raw: unknown): { pack: GamePack } | { problems: string
 
   if (raw.pullsTitle !== undefined && !isText(raw.pullsTitle)) bad.push("The name of the page with the banners is empty.");
   if (raw.notice !== undefined && !isText(raw.notice)) bad.push("The notice is empty.");
+  const codes = raw.codes;
+  if (codes !== undefined && !(isBag(codes) && isText(codes.how) && (codes.page === undefined || (isText(codes.page) && /^https:\/\//.test(codes.page))))) bad.push("The part about gift codes is incomplete.");
   // Each of these pages is drawn as it is, so a broken one would break the screen.
   const pages = raw.pages;
   const texts = (o: Bag, ...keys: string[]) => keys.every((k) => isText(o[k]));
