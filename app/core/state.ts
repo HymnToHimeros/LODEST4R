@@ -11,6 +11,9 @@ import { STYLE_IDS } from "./types";
 import type {
   About, Account, ArtChoice, AccountData, AppState, BagPiece, CardId, Earned, GamePack, Goal, Kept, Leak, LinkGrant, Need, Owned, PullRecord, Route, Session, Settings, StaminaEntry, CameIn, Help, Redeemed } from "./types";
 
+/** Shorter than this isn't being away. */
+export const AWAY = 3 * 3_600_000;
+
 export const emptyData = (): AccountData => ({ stamina: {}, caps: {}, capsRead: {}, own: {}, lists: {}, typedPieces: [], checks: {}, counts: {}, counters: {}, guaranteed: {}, wallet: {}, walletRead: {}, walletPending: {}, pending: {}, pulls: {}, about: {}, aboutAt: {}, counted: {}, countPending: {}, goals: [], wants: {}, plan: { until: "", from: [], extra: 0 } });
 
 export function newState(): AppState {
@@ -80,6 +83,11 @@ export type Action =
   | { do: "keepArt"; address: string }
   | { do: "dropArt"; address: string }
   | { do: "setWish"; accountId: string; key: string; copies: number }
+  /** Who the savings are for. `key` is the banner to pull on, one copy if nothing else was said. */
+  | { do: "setAim"; accountId: string; aim: NonNullable<AccountData["aim"]> | null; key?: string }
+  /** Somebody looks at the program, or has read what happened in between. */
+  | { do: "visit" }
+  | { do: "caughtUp" }
   | { do: "importBack"; accountId: string; itemId: string; at: number; watch?: Watch }
   | { do: "importPlayed"; accountId: string; from: number; to: number; sign: string; watch?: Watch }
   | { do: "told"; keys: string[] }
@@ -440,6 +448,27 @@ export function act(old: AppState, a: Action, now: number): AppState {
       break;
     case "setWish":
       data(a.accountId).wish = { ...data(a.accountId).wish, [a.key]: Math.max(0, Math.round(a.copies)) };
+      break;
+    case "setAim": {
+      const d = data(a.accountId);
+      if (!a.aim) { delete d.aim; break; }
+      d.aim = a.aim;
+      if (a.key) {
+        // Whoever is after somebody on one banner isn't saving for another one at the same time, unless they said so.
+        const mine = d.wish?.[a.key] ?? 0;
+        d.wish = { ...d.wish, [a.key]: Math.max(1, mine) };
+      }
+      break;
+    }
+    case "visit": {
+      const last = s.visit?.last;
+      const from = s.visit?.from ?? (last !== undefined && now - last >= AWAY ? last : undefined);
+      s.visit = { last: now, ...(from !== undefined && { from }) };
+      break;
+    }
+    case "caughtUp":
+      if (s.visit?.from === undefined) return old;
+      s.visit = { last: now };
       break;
     case "importPlayed":
       if (!(a.from > 0 && a.to >= a.from && a.to <= now + 300_000)) return old;

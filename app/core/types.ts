@@ -433,7 +433,9 @@ export interface AccountData {
   /** How many of each prize the savings are for, by "banner/counter". */
   wish?: Record<string, number>;
   /** Saving up until a day, written like 2027-01-31. `from` names entries in the game's income. */
-  plan: { until: string; from: string[]; extra: number };
+  plan: { until: string; from: string[]; extra: number; /** What the way to somebody shall not count on. */ without?: string[] };
+  /** Who the savings are for. How many copies stands in `wish`, the day in `plan`. `odds` is how sure it shall be, 0 to 1. */
+  aim?: { name: string; odds?: number };
   /** When somebody was probably playing, newest first, and what gave it away. */
   plays?: Play[];
   /** When each part of `about` was last read. */
@@ -606,4 +608,6 @@ export interface AppState {
   pace?: Record<string, number[]>;
   /** Every time somebody played, oldest first. */
   journal?: Session[];
+  /** When the program was last looked at, and since when nobody had before that. `from` goes once the news was read. */
+  visit?: { last: number; from?: number };
 }
