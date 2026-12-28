@@ -50,7 +50,9 @@ export function find({ agents, engines, sets, items, bangboo = {} }: Lists) {
     kinds: KINDS.map(([name]) => name),
     kind: (name: string) => sorted.get(plain(name)),
     gearKind: (name: string) => shape.get(plain(name)),
-    person: (name: string, id = "") => people.get(id.match(/^(?:name-)?(\d{4})$/)?.[1] ?? "") ?? people.get(plain(name)),
+    person: (name: string, id = "") => people.get(id.match(/^(?:name-)?(\d{4})$/)?.[1] ?? "") ?? people.get(plain(name))
+      // The list has "Jane" where the game says "Jane Doe".
+      ?? people.get(plain(name.split(" ")[0] ?? "")),
     gear: byName(Object.values(engines).map((e) => ({ name: e.en, icon: e.icon }))),
     // All six discs of a set share one picture.
     piece: (name: string) => set(name),
