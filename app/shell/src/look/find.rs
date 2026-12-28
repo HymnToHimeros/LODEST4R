@@ -1,7 +1,7 @@
 //! Finds a picture of a part of a map on the whole map. Plain sums: nothing here knows a screen or a game.
 //! Both pictures lose their soft shading first, so a different tint or brightness doesn't matter.
 
-use std::sync::Arc;
+use std::sync::{atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed}, Arc, Mutex};
 
 use rustfft::{num_complex::Complex32, Fft, FftPlanner};
 
@@ -20,17 +20,24 @@ pub struct Lay {
     pub y: f32,
 }
 
-/// `score` is how alike the two are, 0 to 1. `lead` is how much better this spot is than the next best one within reach.
+/// `score` is how alike the two are, 0 to 1. `sure` compares that with what luck could give: above 1 is no luck.
+/// `lead` is how much better this spot is than the next best one within reach.
 #[derive(Clone, Copy, Debug)]
 pub struct Found {
     pub lay: Lay,
     pub score: f32,
+    pub sure: f32,
     pub lead: f32,
 }
 
 impl Found {
-    pub fn sure(&self) -> bool {
-        self.score > 0.3 && self.lead > 1.5
+    fn new(lay: Lay, score: f32, lead: f32, dots: f32) -> Self {
+        // The fewer dots there are to compare, the better two unlike pictures can match.
+        Found { lay, score, lead, sure: score / (0.2 + 9.0 / dots.max(1.0).sqrt()) }
+    }
+
+    pub fn is_it(&self) -> bool {
+        self.sure > 1.0 && self.lead > 1.2
     }
 }
 
@@ -167,7 +174,7 @@ impl Plan {
 
 /// A piece of the map, ready to be searched many times.
 struct Ground {
-    plan: Plan,
+    plan: Arc<Plan>,
     w: usize,
     h: usize,
     edges: Vec<Complex32>,
@@ -176,47 +183,45 @@ struct Ground {
 
 impl Ground {
     fn new(g: &Gray) -> Self {
-        let plan = Plan::new(g.w.next_power_of_two(), g.h.next_power_of_two());
+        Self::with(Arc::new(Plan::new(g.w.next_power_of_two(), g.h.next_power_of_two())), g)
+    }
+
+    fn with(plan: Arc<Plan>, g: &Gray) -> Self {
         let edges = plan.ahead(g);
         let power = plan.ahead(&Gray { w: g.w, h: g.h, px: g.px.iter().map(|v| v * v).collect() });
         Ground { plan, w: g.w, h: g.h, edges, power }
     }
 
-    /// Where `view` fits best. `mask` is 1 where the view shows the map. Gives column, row, score and lead.
-    fn find(&self, view: &Gray, mask: &Gray) -> Option<(f32, f32, f32, f32)> {
-        if view.w >= self.w || view.h >= self.h {
+    /// How well a view fits at every place, row by row, and how wide a row is.
+    fn scores(&self, v: &View) -> Option<(Vec<f32>, usize)> {
+        if v.w >= self.w || v.h >= self.h {
             return None;
         }
-        let n: f32 = mask.px.iter().sum();
-        let mean = view.px.iter().zip(&mask.px).map(|(a, b)| a * b).sum::<f32>() / n.max(1.0);
-        let view = Gray { w: view.w, h: view.h, px: view.px.iter().zip(&mask.px).map(|(a, b)| (a - mean) * b).collect() };
-        let energy: f32 = view.px.iter().map(|v| v * v).sum();
-        if n < 200.0 || energy < n {
-            return None;
-        }
-        let (v, m) = (self.plan.ahead(&view), self.plan.ahead(mask));
         let i = Complex32::i();
         // Two answers in one go: how alike they are, and how much there is to compare with.
-        let both = (0..v.len()).map(|k| self.edges[k] * v[k].conj() + i * self.power[k] * m[k].conj()).collect();
+        let both = (0..v.edges.len()).map(|k| self.edges[k] * v.edges[k].conj() + i * self.power[k] * v.mask[k].conj()).collect();
         let size = (self.plan.w * self.plan.h) as f32;
         let out = self.plan.back(both);
-        let score = |x: usize, y: usize| { let c = out[y * self.plan.w + x]; c.re / size / ((c.im / size).max(n * 4.0) * energy).sqrt() };
-        let (cols, rows) = (self.w - view.w, self.h - view.h);
-        let mut best = (0, 0, f32::MIN);
-        for y in 0..rows {
-            for x in 0..cols {
-                let s = score(x, y);
-                if s > best.2 {
-                    best = (x, y, s);
-                }
-            }
+        let (cols, rows) = (self.w - v.w, self.h - v.h);
+        let mut all = Vec::with_capacity(cols * rows);
+        for row in out.chunks_exact(self.plan.w).take(rows) {
+            all.extend(row[..cols].iter().map(|c| c.re / size / ((c.im / size).max(v.dots * 4.0) * v.energy).sqrt()));
         }
-        let (bx, by, top) = best;
+        Some((all, cols))
+    }
+
+    /// Where `view` fits best: column, row, score and lead.
+    fn find(&self, view: &Gray, mask: &Gray) -> Option<(f32, f32, f32, f32)> {
+        let (all, cols) = self.scores(&View::new(&self.plan, view, mask)?)?;
+        let rows = all.len() / cols;
+        let score = |x: usize, y: usize| all[y * cols + x];
+        let at = (0..all.len()).max_by(|a, b| all[*a].total_cmp(&all[*b]))?;
+        let (bx, by, top) = (at % cols, at / cols, all[at]);
         let mut next = 0.02f32;
-        for y in 0..rows {
-            for x in 0..cols {
-                if x.abs_diff(bx) > 9 || y.abs_diff(by) > 9 {
-                    next = next.max(score(x, y));
+        for (y, row) in all.chunks_exact(cols).enumerate() {
+            for (x, v) in row.iter().enumerate() {
+                if *v > next && (x.abs_diff(bx) > 9 || y.abs_diff(by) > 9) {
+                    next = *v;
                 }
             }
         }
@@ -228,6 +233,83 @@ impl Ground {
     }
 }
 
+/// A picture made ready for one plan. The mask is 1 where it shows the map.
+struct View {
+    w: usize,
+    h: usize,
+    dots: f32,
+    energy: f32,
+    edges: Vec<Complex32>,
+    mask: Vec<Complex32>,
+}
+
+impl View {
+    fn new(plan: &Plan, view: &Gray, mask: &Gray) -> Option<Self> {
+        if view.w > plan.w || view.h > plan.h {
+            return None;
+        }
+        let dots: f32 = mask.px.iter().sum();
+        let mean = view.px.iter().zip(&mask.px).map(|(a, b)| a * b).sum::<f32>() / dots.max(1.0);
+        let even = Gray { w: view.w, h: view.h, px: view.px.iter().zip(&mask.px).map(|(a, b)| (a - mean) * b).collect() };
+        let energy: f32 = even.px.iter().map(|v| v * v).sum();
+        (dots >= 200.0 && energy >= dots).then(|| View { w: view.w, h: view.h, dots, energy, edges: plan.ahead(&even), mask: plan.ahead(mask) })
+    }
+}
+
+/// A whole map cut into squares that overlap, because many small sums are faster than one big one, and the sea can be left out.
+struct Blocks {
+    plan: Arc<Plan>,
+    all: Vec<(usize, usize, Ground)>,
+}
+
+const SIDE: usize = 512;
+/// The widest view that fits between the squares without a gap.
+const WIDEST: usize = 136;
+
+impl Blocks {
+    fn new(g: &Gray) -> Self {
+        let plan = Arc::new(Plan::new(SIDE, SIDE));
+        let mut all = Vec::new();
+        for y in (0..g.h).step_by(SIDE - WIDEST) {
+            for x in (0..g.w).step_by(SIDE - WIDEST) {
+                let part = g.part(x as i32, y as i32, SIDE, SIDE);
+                if part.px.iter().filter(|p| p.abs() > 3.0).count() > SIDE * SIDE / 100 {
+                    all.push((x, y, Ground::with(plan.clone(), &part)));
+                }
+            }
+        }
+        Blocks { plan, all }
+    }
+
+    /// The `n` best places that aren't next to each other: column, row, score.
+    fn tops(&self, view: &Gray, mask: &Gray, n: usize) -> Vec<(f32, f32, f32)> {
+        let Some(v) = View::new(&self.plan, view, mask) else { return Vec::new() };
+        let mut tops: Vec<(f32, f32, f32)> = Vec::new();
+        for (left, top, ground) in &self.all {
+            let Some((mut all, cols)) = ground.scores(&v) else { continue };
+            for _ in 0..n {
+                let Some(at) = (0..all.len()).max_by(|a, b| all[*a].total_cmp(&all[*b])) else { break };
+                let (bx, by, score) = (at % cols, at / cols, all[at]);
+                if tops.len() >= 3 * n && tops.iter().all(|t| t.2 > score) {
+                    break;
+                }
+                tops.push(((left + bx) as f32, (top + by) as f32, score));
+                for y in by.saturating_sub(6)..(by + 7).min(all.len() / cols) {
+                    all[y * cols..][bx.saturating_sub(6)..(bx + 7).min(cols)].fill(-1.0);
+                }
+            }
+        }
+        tops.sort_by(|a, b| b.2.total_cmp(&a.2));
+        let mut out: Vec<(f32, f32, f32)> = Vec::new();
+        for t in tops {
+            if out.len() < n && out.iter().all(|o| (o.0 - t.0).hypot(o.1 - t.1) > 6.0) {
+                out.push(t);
+            }
+        }
+        out
+    }
+}
+
 /// The whole map in several sizes.
 pub struct Map {
     /// Map units per dot in the sharpest picture, and where its corner lies.
@@ -235,20 +317,22 @@ pub struct Map {
     x: f32,
     y: f32,
     sizes: Vec<Gray>,
-    whole: Vec<(usize, Ground)>,
+    whole: Vec<(usize, Blocks)>,
 }
 
 /// Which part of the screen shows the map, given a point as a share of the width and height.
-pub type Mask<'a> = &'a dyn Fn(f32, f32) -> bool;
+pub type Mask<'a> = &'a (dyn Fn(f32, f32) -> bool + Sync);
 
 const FEW: usize = 230;
+/// A place this sure needs no comparing with others.
+const CLEAR: f32 = 1.35;
 
 impl Map {
     pub fn new(g: Gray, unit: f32, x: f32, y: f32) -> Self {
         let half = g.sized(g.w / 2, g.h / 2);
         let quarter = half.sized(half.w / 2, half.h / 2);
         let sizes = vec![g.crisp(), half.crisp(), quarter.crisp()];
-        let whole = [1, 2].into_iter().map(|i| (i, Ground::new(&sizes[i]))).collect();
+        let whole = [1, 2].into_iter().map(|i| (i, Blocks::new(&sizes[i]))).collect();
         Map { unit, x, y, sizes, whole }
     }
 
@@ -273,59 +357,83 @@ impl Map {
         Lay { s, x: -(self.x + column * unit) * s, y: -(self.y + row * unit) * s }
     }
 
-    /// Looks everywhere, for a screen that nothing is known about.
-    pub fn search(&self, screen: &Gray, mask: Mask, smallest: f32, largest: f32) -> Option<Found> {
-        let mut best: Option<Found> = None;
-        // From the middle outwards, because most people neither zoom all the way in nor out.
-        let steps = ((largest / smallest).ln() / 0.06f32.ln_1p()).ceil() as i32;
-        for i in 0..=steps {
-            let k = steps / 2 + if i % 2 == 0 { i / 2 } else { -(i + 1) / 2 };
-            let s = smallest * 1.06f32.powi(k);
-            // The small picture is enough while a lot of the map is in sight.
-            let coarse = screen.w as f32 / (self.unit * 4.0 * s) >= 64.0;
-            if let Some((size, ground)) = self.whole.iter().find(|(i, _)| *i == if coarse { 2 } else { 1 }) {
-                if let Some((v, m, unit)) = self.view(screen, *size, s, mask) {
-                    if let Some((c, r, score, lead)) = ground.find(&v, &m) {
-                        if best.is_none_or(|b| score * lead.min(2.0) > b.score * b.lead.min(2.0)) {
-                            best = Some(Found { lay: self.lay(screen, v.w, unit, c, r), score, lead });
-                        }
+    /// Looks everywhere, for a screen that nothing is known about. `stop` is asked now and then.
+    pub fn search(&self, screen: &Gray, mask: Mask, smallest: f32, largest: f32, first: Option<f32>, stop: &(dyn Fn() -> bool + Sync)) -> Option<Found> {
+        const STEP: f32 = 1.07;
+        let steps = ((largest / smallest).ln() / STEP.ln()).ceil() as usize;
+        // From the size it had last time outwards, or else from the middle.
+        let start = first.map_or(steps / 2, |s| ((s / smallest).max(1.0).ln() / STEP.ln()).round() as usize);
+        let mut order: Vec<usize> = (0..=steps).collect();
+        order.sort_by_key(|k| k.abs_diff(start));
+        let next = AtomicUsize::new(0);
+        // Every place that looked promising, and the first one that is beyond doubt.
+        let seen: Mutex<Vec<Found>> = Mutex::new(Vec::new());
+        let done = AtomicBool::new(false);
+        let hands = std::thread::available_parallelism().map_or(1, |n| (n.get() / 3).clamp(1, 3));
+        let work = || {
+            while !done.load(Relaxed) && !stop() {
+                let Some(k) = order.get(next.fetch_add(1, Relaxed)) else { return };
+                let s = smallest * STEP.powi(*k as i32);
+                // The smallest picture that still shows enough of the map.
+                let across = screen.w as f32 / (self.unit * s);
+                let Some((size, ground)) = self.whole.iter().rev().find(|(i, _)| across / (1 << i) as f32 >= 64.0).or(self.whole.first()) else { return };
+                let Some((v, m, unit)) = self.view(screen, *size, s, mask) else { continue };
+                for (c, r, _) in ground.tops(&v, &m, 3) {
+                    // A closer look tells the right one from the lucky ones.
+                    let lay = self.lay(screen, v.w, unit, c, r);
+                    let Some(f) = [0.98, 1.0, 1.02].iter().filter_map(|z| self.closely(screen, mask, lay, lay.s * z, 0.02)).max_by(|a, b| a.sure.total_cmp(&b.sure)) else { continue };
+                    let mut seen = seen.lock().unwrap();
+                    seen.push(f);
+                    if f.sure > CLEAR {
+                        done.store(true, Relaxed);
                     }
                 }
             }
-            // Good enough to stop looking. The next step checks it more closely.
-            if best.is_some_and(|b| b.score > 0.34 && b.lead > 2.2) {
-                break;
+        };
+        std::thread::scope(|t| {
+            for _ in 1..hands {
+                t.spawn(work);
             }
-        }
-        let rough = best?;
-        self.near(screen, mask, rough.lay, &[0.955, 0.98, 1.0, 1.02, 1.045], 0.1).map(|f| Found { lead: rough.lead, ..f })
+            work();
+        });
+        let mut seen = seen.into_inner().unwrap();
+        seen.sort_by(|a, b| b.sure.total_cmp(&a.sure));
+        let best = *seen.first()?;
+        let middle = |l: Lay| ((screen.w as f32 / 2.0 - l.x) / l.s, (screen.h as f32 / 2.0 - l.y) / l.s);
+        let (x, y) = middle(best.lay);
+        let other = seen.iter().find(|f| { let (a, b) = middle(f.lay); (a - x).hypot(b - y) > 0.1 * screen.w as f32 / best.lay.s }).map_or(0.05, |f| f.sure.max(0.05));
+        // Only the one that won is worth measuring to the last bit.
+        let fine = self.near(screen, mask, best.lay, &[1.0], 0.02).filter(|f| f.sure > best.sure).unwrap_or(best);
+        Some(Found { lead: best.sure / other, ..fine })
     }
 
-    /// Looks around a place where it was a moment ago. `reach` is how far, as a share of the screen.
-    pub fn near(&self, screen: &Gray, mask: Mask, was: Lay, zooms: &[f32], reach: f32) -> Option<Found> {
-        let across = screen.w as f32 / (self.unit * was.s);
+    /// Compares closely at one size. `reach` is how far around, as a share of the screen.
+    fn closely(&self, screen: &Gray, mask: Mask, lay: Lay, s: f32, reach: f32) -> Option<Found> {
+        let across = screen.w as f32 / (self.unit * lay.s);
         let size = (0..self.sizes.len()).rev().find(|i| across / (1 << i) as f32 >= FEW as f32).unwrap_or(0);
-        let try_at = |lay: Lay, s: f32, reach: f32| -> Option<Found> {
-            let (v, m, unit) = self.view(screen, size, s, mask)?;
-            // The middle of the screen stays the middle while the size changes.
-            let (mx, my) = ((screen.w as f32 / 2.0 - lay.x) / lay.s, (screen.h as f32 / 2.0 - lay.y) / lay.s);
-            let (rx, ry) = ((v.w as f32 * reach) as i32 + 4, (v.h as f32 * reach) as i32 + 4);
-            let left = ((mx - self.x) / unit - v.w as f32 / 2.0).round() as i32 - rx;
-            let top = ((my - self.y) / unit - v.h as f32 / 2.0).round() as i32 - ry;
-            let g = Ground::new(&self.sizes[size].part(left, top, v.w + 2 * rx as usize, v.h + 2 * ry as usize));
-            let (c, r, score, lead) = g.find(&v, &m)?;
-            Some(Found { lay: self.lay(screen, v.w, unit, c + left as f32, r + top as f32), score, lead })
-        };
-        let better = |a: Option<Found>, b: Option<Found>| match (a, b) { (Some(a), Some(b)) => Some(if b.score > a.score { b } else { a }), (a, b) => a.or(b) };
+        let (v, m, unit) = self.view(screen, size, s, mask)?;
+        // The middle of the screen stays the middle while the size changes.
+        let (mx, my) = ((screen.w as f32 / 2.0 - lay.x) / lay.s, (screen.h as f32 / 2.0 - lay.y) / lay.s);
+        let (rx, ry) = ((v.w as f32 * reach) as i32 + 4, (v.h as f32 * reach) as i32 + 4);
+        let left = ((mx - self.x) / unit - v.w as f32 / 2.0).round() as i32 - rx;
+        let top = ((my - self.y) / unit - v.h as f32 / 2.0).round() as i32 - ry;
+        let g = Ground::new(&self.sizes[size].part(left, top, v.w + 2 * rx as usize, v.h + 2 * ry as usize));
+        let (c, r, score, lead) = g.find(&v, &m)?;
+        Some(Found::new(self.lay(screen, v.w, unit, c + left as f32, r + top as f32), score, lead, m.px.iter().sum()))
+    }
+
+    /// Looks around a place where it was a moment ago.
+    pub fn near(&self, screen: &Gray, mask: Mask, was: Lay, zooms: &[f32], reach: f32) -> Option<Found> {
+        let better = |a: Option<Found>, b: Option<Found>| match (a, b) { (Some(a), Some(b)) => Some(if b.sure > a.sure { b } else { a }), (a, b) => a.or(b) };
         let mut best = None;
         for z in zooms {
-            best = better(best, try_at(was, was.s * z, reach));
+            best = better(best, self.closely(screen, mask, was, was.s * z, reach));
         }
         // Then ever smaller steps in size around the best one.
         for step in [0.012, 0.005] {
             let b = best?;
             for z in [1.0 - step, 1.0 + step] {
-                best = better(best, try_at(b.lay, b.lay.s * z, 0.03));
+                best = better(best, self.closely(screen, mask, b.lay, b.lay.s * z, 0.03));
             }
         }
         best
@@ -348,7 +456,6 @@ impl Map {
             }
         }
         // Everywhere, one square after the other. Each overlaps the next, so nothing falls between two.
-        const SIDE: usize = 512;
         let (dx, dy) = (SIDE - v.w - 1, SIDE - v.h - 1);
         let mut tops: Vec<(f32, f32, f32, f32)> = Vec::new();
         for top in (0..whole.h).step_by(dy) {
@@ -437,11 +544,11 @@ mod tests {
         let map = Map::new(g.clone(), 8.0, 0.0, 0.0);
         let all: Mask = &|x, _| x > 0.17;
         let first = Lay { s: 0.45, x: -1700.0, y: -1300.0 };
-        let f = map.search(&screen(&g, 8.0, first, 1280, 720), all, 0.25, 1.0).unwrap();
-        assert!(f.sure() && worst(f.lay, first, 1280.0, 720.0) < 6.0, "{f:?}");
+        let f = map.search(&screen(&g, 8.0, first, 1280, 720), all, 0.25, 1.0, None, &|| false).unwrap();
+        assert!(f.is_it() && worst(f.lay, first, 1280.0, 720.0) < 6.0, "{f:?}");
         let next = Lay { s: 0.49, x: -2150.0, y: -1290.0 };
         let f = map.near(&screen(&g, 8.0, next, 1280, 720), all, f.lay, &[0.87, 0.93, 1.0, 1.07, 1.15], 0.5).unwrap();
-        assert!(f.sure() && worst(f.lay, next, 1280.0, 720.0) < 6.0, "{f:?}");
+        assert!(f.is_it() && worst(f.lay, next, 1280.0, 720.0) < 6.0, "{f:?}");
     }
 
     #[test]
@@ -462,8 +569,8 @@ mod tests {
         let map = Map::new(land(1400, 1100), 8.0, 0.0, 0.0);
         let mut other = land(700, 420);
         other.px.reverse();
-        let f = map.search(&other.sized(1280, 720), &|_, _| true, 0.25, 1.0);
-        assert!(!f.is_some_and(|f| f.sure()), "{f:?}");
+        let f = map.search(&other.sized(1280, 720), &|_, _| true, 0.25, 1.0, None, &|| false);
+        assert!(!f.is_some_and(|f| f.is_it()), "{f:?}");
     }
 
     /// For trying real pictures by hand: LOOK_MAP is a picture of the map at 8 units a dot, LOOK_AT a list of screens.
@@ -487,8 +594,8 @@ mod tests {
             let s = open(p);
             let h = s.h as f32;
             let t = std::time::Instant::now();
-            let f = map.search(&s, &|x, y| y > 0.08 && y < 0.9 && x > 0.2, h * 2.5e-4, h * 1.8e-3);
-            println!("{p}: {f:?} sure {} in {:?}", f.is_some_and(|f| f.sure()), t.elapsed());
+            let f = map.search(&s, &|x, y| y > 0.08 && y < 0.9 && x > 0.2, h * 2.8e-4, h * 3.4e-3, None, &|| false);
+            println!("{p}: {f:?} sure {} in {:?}", f.is_some_and(|f| f.is_it()), t.elapsed());
             if let Some(f) = f {
                 let t = std::time::Instant::now();
                 let n = map.near(&s, &|x, y| y > 0.08 && y < 0.9 && x > 0.2, Lay { x: f.lay.x + 200.0, ..f.lay }, &[1.0], 0.5);
