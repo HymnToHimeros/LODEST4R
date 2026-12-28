@@ -50,5 +50,5 @@ export function search(all: Found[], text: string, most = 24): Found[] {
     const n = name === whole ? 100 : name.startsWith(whole) ? 80 : ` ${name}`.includes(` ${whole}`) ? 60 : inName === 1 ? 40 : inName ? 20 : f.icon === "guide" ? 4 : 6;
     return { f, n: n - Math.min(9, name.length / 10) + (f.what === "Page" || f.what === "Game" ? 3 : 0) };
   }).filter((x) => x.n > 0).sort((a, b) => b.n - a.n).map((x) => x.f)
-    .filter((f) => { const k = `${f.game?.content.id} ${f.page} ${f.name}`; return !seen.has(k) && Boolean(seen.add(k)); }).slice(0, most);
+    .filter((f) => { const k = `${f.game?.content.id} ${f.name}`; return !seen.has(k) && Boolean(seen.add(k)); }).slice(0, most);
 }

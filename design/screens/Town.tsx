@@ -24,9 +24,9 @@ export function Town({ game, offer }: PageProps) {
           </ul>
         </section>
         <Panel title="Property">
-          <p class="big">{t.waiting.value}<span class="unit">{t.waiting.what}</span></p>
+          {t.waiting.value !== "0" && <p class="big">{t.waiting.value}<span class="unit">{t.waiting.what}</span></p>}
           <p class="note">{t.waiting.note}</p>
-          <button type="button" class="quiet small" onClick={() => act.own?.("town", "collected", 1)}>Collected</button>
+          {t.waiting.value !== "0" && <button type="button" class="quiet small" onClick={() => act.own?.("town", "collected", 1)}>Collected</button>}
           <ul class="rows owned">{t.owned.map((o) => <li key={o.id} class={o.own ? "" : "not-yet"}><span>{o.name}<small>{o.note}</small></span><strong>{o.earns}</strong><button type="button" class="quiet small" aria-pressed={o.own} onClick={() => act.own?.("town", o.id, o.own ? 0 : 1)}>{o.own ? "Yours" : "I have it"}</button></li>)}</ul>
         </Panel>
         <Panel title={s.name}>

@@ -29,10 +29,10 @@ export function Workshop({ game, offer }: PageProps) {
       {offer}
       {view === "make" && (
         <div class="panels">
-          <section class="panel wide">
+          {w.make.length > 0 && <section class="panel wide">
             <p class="huge small">{w.make.length}<span>{w.make.length === 1 ? "piece" : "pieces"} left to make</span></p>
             {w.short && <p class="note">{w.short}</p>}
-          </section>
+          </section>}
           {ready.length > 0 && <Panel title="Ready now" side={`${ready.length}`} wide>{list(ready)}</Panel>}
           {later.length > 0 && <Panel title="Short of something" side={`${later.length}`} wide>{list(later)}</Panel>}
           {w.stock.length > 0 && <Panel title="What you have" wide><div class="wallet">{w.stock.map((s) => <Amount key={s.name} id={`stock-${s.name}`} label={s.name} value={s.have} set={(n) => act.own?.("stock", s.name, n)} />)}</div></Panel>}

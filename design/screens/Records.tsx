@@ -12,14 +12,14 @@ export function Records({ game, offer }: PageProps) {
       <Doors id={`${game.content.name}/records`} label={r.name} doors={[
         ...r.groups.map((g): Door => ({ id: g.name, name: g.name, note: g.of ? `${g.cleared} of ${g.of} cleared` : g.note, room: () => (
           <section class="record">
-            <div class="record-top"><p class="huge">{g.cleared}<span>of {g.of} cleared</span></p><p>{g.note}{g.ends && <><br />{g.ends}</>}</p></div>
+            <div class="record-top">{g.of > 0 && <p class="huge">{g.cleared}<span>of {g.of} cleared</span></p>}<p>{g.note}{g.ends && <><br />{g.ends}</>}</p></div>
             <div class="pips" aria-hidden="true">{Array.from({ length: Math.min(24, g.of) }, (_, i) => <i key={i} class={i < Math.floor((g.cleared / g.of) * Math.min(24, g.of)) ? "on" : ""} />)}</div>
             <ul class="checks">
               {g.items.map((i) => (
                 <li key={i.id}><button type="button" class="tick" aria-pressed="false" onClick={() => game.act.own?.("records", i.id, 1)}><i style={{ "--at": 0 }} /><span>{i.name}<small>{i.note}</small></span><small>{i.worth}</small></button></li>
               ))}
             </ul>
-            {!g.of && <p class="note">Nothing on the list yet.</p>}
+            {!g.of && <p class="note">No stages known yet. A connection brings them in, or you add your own.</p>}
             {g.back.length > 0 && <p class="note">Ticked off by hand: {g.back.map((i) => <button key={i.id} type="button" class="link" onClick={() => game.act.own?.("records", i.id, 0)}>{i.name}</button>)}. Tap one to bring it back.</p>}
           </section>
         ) })),

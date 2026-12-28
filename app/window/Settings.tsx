@@ -39,7 +39,7 @@ export function SettingsPage({ host, store, state, connector, icons, games, mana
               <li><span>Pictures of characters and items<small>Fetched from sites made by players, such as Enka.Network, and kept on this computer</small></span><Switch id="pictures-on" on={s.pictures} label="Pictures" onChange={(pictures) => store.do({ do: "settings", change: { pictures } })} /></li>
               <li><span>Leaks<small>Always marked as leaked and unconfirmed</small></span><Switch id="leaks-on" on={s.showLeaks} label="Show leaks" onChange={(showLeaks) => store.do({ do: "settings", change: { showLeaks } })} /></li>
             </ul>
-            <Solid id="solid-art" label="Artwork behind the pages" least={0} value={s.solid.art} says={(n) => (n === 0 ? "None" : `${n}%`)} set={(art) => store.do({ do: "settings", change: { solid: { ...s.solid, art } } })} />
+            <Solid id="solid-art" label="Opacity of the artwork behind the pages" least={0} value={s.solid.art} says={(n) => (n === 0 ? "None" : `${n}%`)} set={(art) => store.do({ do: "settings", change: { solid: { ...s.solid, art } } })} />
           </section>
         </> },
         { id: "over", name: "Over the game", leaf: () => <>
@@ -53,7 +53,7 @@ export function SettingsPage({ host, store, state, connector, icons, games, mana
             </ul>
           </section>
           <section>
-            <h2>How solid it is</h2>
+            <h2>Opacity</h2>
             <Solid id="solid-over" label="Behind the bar and the cards" least={0} value={s.solid.over} says={(n) => (n === 0 ? "Only the words" : `${n}%`)} set={(over) => store.do({ do: "settings", change: { solid: { ...s.solid, over } } })} />
           </section>
           <section>

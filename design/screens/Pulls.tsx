@@ -23,10 +23,10 @@ export function Pulls({ game, offer }: PageProps) {
   const more = b.also || b.gifts || b.note || b.run;
   const next = p.ahead?.find((a) => a.what === "begins") ?? p.ahead?.[0];
   const doors: Door[] = [
-    ...(p.running?.length ? [{ id: "run", name: "Running now", note: `${p.running.length} ${p.running.length === 1 ? "banner" : "banners"}`, room: () => <Running game={game} /> }] : []),
+    ...(p.running?.length ? [{ id: "run", name: "Running now", note: `${p.running.length} ${p.running.length === 1 ? "banner" : "banners"}`, room: () => <><Running game={game} /><Along game={game} b={b} /></> }] : []),
     { id: "save", name: "Saving", note: `${b.saved} ${word(p, b.saved)} ready`, room: () => <Save game={game} b={p.banners[0]!} /> },
     { id: "past", name: "History", note: b.luck ? `Every ${b.luck.average} ${word(p, 2)} on average` : "Nothing on record yet", room: () => (b.last ? <History game={game} b={b} /> : <p class="note">No {b.prize} on record yet. Your history comes in through a connection.</p>) },
-    ...(more ? [{ id: "also", name: "On this banner", note: b.gifts ? "Presents along the way" : "Good to know", room: () => <Along game={game} b={b} /> }] : []),
+    ...(more && !p.running?.length ? [{ id: "also", name: "On this banner", note: b.gifts ? "Presents along the way" : "Good to know", room: () => <Along game={game} b={b} /> }] : []),
     ...(game.act.rehearse ? [{ id: "try", name: "Rehearse", note: "Pull for pretend", room: () => <Rehearse game={game} b={b} /> }] : []),
     { id: "next", name: "Coming up", note: next ? `${next.name} ${next.left}` : "Leaks", room: (open) => <Coming game={game} go={() => open("save")} /> },
   ];
