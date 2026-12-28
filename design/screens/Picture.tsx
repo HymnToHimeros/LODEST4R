@@ -36,7 +36,7 @@ export function Picture({ of, width, height = width, class: name = "", alt = "",
     if (!near || !of || !load) return;
     // The same picture may have come in elsewhere on the screen since this place was drawn.
     const meanwhile = shown.get(key);
-    if (meanwhile) { if (now.src !== meanwhile) setGot({ key, src: meanwhile, ready: true }); return; }
+    if (meanwhile) { if (now.src !== meanwhile) setGot({ key, src: meanwhile, ready: false }); return; }
     let here = true;
     // Twice the size, so it stays sharp on a fine screen.
     load(of, width * 2, height * 2).then((src) => here && setGot({ key, src, ready: false }), () => { /* The page is complete without it. */ if (here) failed?.(); });
