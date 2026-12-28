@@ -104,7 +104,9 @@ try {
   await main.click("text=Show me one");
   await wait(1500);
   shot("7b-reminder");
-  check("a reminder can be shown", (await main.locator(".notice").count()) === 0);
+  // The program can't tell whether Windows took the message, so Windows is asked for the ones it holds. It keeps them while it is set to "do not disturb", too.
+  const held = execFileSync("powershell", ["-NoProfile", "-Command", "[void][Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]; [Windows.UI.Notifications.ToastNotificationManager]::History.GetHistory('io.github.hymntohimeros.lodest4r') | % { $_.Content.GetXml() }"], { encoding: "utf8" });
+  check("Windows received the reminder", held.includes("This is what a reminder looks like."), held.slice(0, 300));
   await main.click("#remind-on");
 
   await main.click(".app > nav button:has-text('Connections')");
