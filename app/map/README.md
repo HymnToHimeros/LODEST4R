@@ -7,6 +7,7 @@ Joins the map screens in `design/map` to real pins and saved marks. Taking this 
 - **useMap.ts:** pins, percentages and marks put together
 - **Ground.tsx:** the map picture, drawn from small squares
 - **MapOver.tsx:** the layer over the game
+- **look.ts, Collect.tsx:** the two extras that look at the screen, off until switched on. The looking itself is in `app/shell/src/look`
 - **MapPage.tsx:** the page inside the app
 
 The marks are saved with the account. Their rules are in `app/core/map.ts`.

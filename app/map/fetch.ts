@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { nameOf } from "./look";
 import type { Get } from "./source";
 
 const kept = (name: string, url: string, days: number) =>
@@ -8,8 +9,6 @@ export const getText: Get = async (name, url, days) => new TextDecoder().decode(
 
 const MOST = 600;
 const pictures = new Map<string, Promise<string>>();
-
-const nameOf = (url: string) => new URL(url).pathname.toLowerCase().replace(/[^a-z0-9.]+/g, "-").slice(-110).replace(/^[-.]+/, "");
 
 /** A picture's address inside this window. The oldest are let go once there are many. */
 export function getPicture(url: string): Promise<string> {

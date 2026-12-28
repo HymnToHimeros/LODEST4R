@@ -29,6 +29,10 @@ interface Props {
   /** Start by lining up, when that was never done. */
   start?: Phase;
   watch?: (p: Phase) => void;
+  /** Whether the game has the mouse right now. The shortcut takes it back. */
+  passes?: boolean;
+  /** Following is on, but the game's map isn't found at the moment. */
+  lost?: boolean;
   /** Which extras this place can offer. */
   autos?: Auto[];
   children?: ComponentChildren;
@@ -69,7 +73,7 @@ const ROOMY = 26;
 const CROWD = 62;
 const MOST = 260;
 
-export function MapView({ content: c, act, lay, setLay, over, letThrough, close, shortcut, sheets, sheet, setSheet, more, picture, canType = true, start = "ready", watch, autos = [], children }: Props) {
+export function MapView({ content: c, act, lay, setLay, over, letThrough, close, shortcut, sheets, sheet, setSheet, more, picture, canType = true, start = "ready", watch, passes, lost = false, autos = [], children }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState<Phase>(start);
   const [picked, pick] = useState<string[]>([]);
@@ -102,6 +106,11 @@ export function MapView({ content: c, act, lay, setLay, over, letThrough, close,
     setPhase(next); pick([]); setPanel(""); setFresh(null); setHeld(null); setNote("");
     letThrough?.(next === "moving");
   };
+  const passed = useRef(passes);
+  useEffect(() => {
+    if (passed.current && !passes && phase === "moving") go(c.auto.follow ? "ready" : "lining");
+    passed.current = passes;
+  }, [passes]);
   const escape = () => (picked.length || fresh || panel ? (pick([]), setFresh(null), setPanel("")) : phase !== "ready" ? go("ready") : close?.());
   useEffect(() => {
     const key = (e: KeyboardEvent) => e.key === "Escape" && escape();
@@ -182,7 +191,7 @@ export function MapView({ content: c, act, lay, setLay, over, letThrough, close,
   return (
     <div class={`map-view is-${phase} ${over ? "over-game" : "in-app"}`} ref={root} onPointerDown={press} onPointerMove={move} onPointerUp={lift} onPointerCancel={lift}>
       {children}
-      {(phase !== "moving" || c.auto.follow) && (
+      {(phase !== "moving" || (c.auto.follow && !lost)) && (
         <div class="map-pins" style={{ transform: `translate(${lay.x}px, ${lay.y}px)` }}>
           {groups.map((g) => {
             const p = g[0]!;
@@ -211,6 +220,7 @@ export function MapView({ content: c, act, lay, setLay, over, letThrough, close,
       )}
 
       <div class="map-bar" role="toolbar" aria-label="Map">
+        {phase === "ready" && lost && <><p>Looking for your map.</p><button type="button" onClick={() => go("lining")}>Line up by hand</button></>}
         {phase === "ready" && <>
           <p><b>{left}</b> left{want > 0 && <span> <b>{want}</b> on your list</span>}</p>
           <button type="button" aria-pressed={panel === "show"} onClick={() => (pick([]), setPanel(panel === "show" ? "" : "show"))}>Pins</button>
@@ -219,8 +229,8 @@ export function MapView({ content: c, act, lay, setLay, over, letThrough, close,
           {autos.length > 0 && <button type="button" aria-pressed={panel === "auto"} onClick={() => (pick([]), setPanel(panel === "auto" ? "" : "auto"))}>Automatic</button>}
           {over && <button type="button" class="main" onClick={() => go("moving")}>Move my map</button>}
         </>}
-        {phase === "moving" && c.auto.follow && <><p>The pins follow your map.</p><button type="button" class="main" onClick={() => go("ready")}>Mark pins</button></>}
-        {phase === "moving" && !c.auto.follow && <><p>The pins are put away. Drag and zoom your own map.</p><button type="button" class="main" onClick={() => go("lining")}>Line up the pins</button></>}
+        {phase === "moving" && c.auto.follow && <><p>{lost ? "Looking for your map. Keep it open and still for a moment." : "The pins follow your map."}</p>{passes ? <p>Press <kbd>{shortcut}</kbd> to mark pins.</p> : <button type="button" class="main" onClick={() => go("ready")}>Mark pins</button>}</>}
+        {phase === "moving" && !c.auto.follow && <><p>The pins are put away. Drag and zoom your own map.</p>{passes ? <p>Then press <kbd>{shortcut}</kbd>.</p> : <button type="button" class="main" onClick={() => go("lining")}>Line up the pins</button>}</>}
         {phase === "lining" && <>
           <p>{held ? "Does everything fit? If not, pull a second waypoint into place." : "Lay this map over yours: drag it, scroll to change its size, or pull a waypoint onto the same one."}</p>
           <span class="map-size"><button type="button" aria-label="Pins closer together" onClick={() => size(1 / 1.03)}>−</button><button type="button" aria-label="Pins further apart" onClick={() => size(1.03)}>+</button></span>

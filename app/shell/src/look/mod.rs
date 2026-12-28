@@ -10,7 +10,7 @@ use std::{
 };
 
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::{front::Rect, kept, overlay, store, Shell};
 use find::{Gray, Lay, Map};
@@ -47,8 +47,8 @@ pub struct Small { x: f32, y: f32, radius: f32, /** Dots per map unit. */ scale:
 pub struct Signs {
     /// Words that appear while something can be opened.
     words: Vec<String>,
-    /// A word that appears once it really was opened.
-    proof: String,
+    /// Any of these appears once it really was opened.
+    proof: Vec<String>,
     /// Where the first ones appear.
     part: Part,
     small: Small,
@@ -69,8 +69,10 @@ fn unseen(app: &AppHandle) {
 
 /// Odd means running. Gives the new number.
 fn turn(n: &AtomicU64, on: bool) -> u64 {
-    n.fetch_update(Relaxed, Relaxed, |v| Some(v + if (v % 2 == 1) == on { 2 } else { 1 })).unwrap_or(0);
-    n.load(Relaxed)
+    let was = n.load(Relaxed);
+    let new = was + if (was % 2 == 1) == on { 2 } else { 1 };
+    n.store(new, Relaxed);
+    new
 }
 
 /// Puts the map picture together from its squares. Fetched once, then kept on the PC.
@@ -181,9 +183,11 @@ pub fn look_collect(app: AppHandle, on: bool, signs: Option<Signs>) {
     let (true, Some(signs)) = (on, signs) else { return };
     std::thread::spawn(move || {
         let words: Vec<(String, String)> = signs.words.iter().map(|w| (plain(w), w.clone())).collect();
-        let proof = plain(&signs.proof);
+        let proof: Vec<String> = signs.proof.iter().map(|w| plain(w)).collect();
         let mut near: Option<(String, Instant)> = None;
         let mut place: Option<(f32, f32)> = None;
+        let mut before = None;
+        let mut asked = Instant::now();
         loop {
             std::thread::sleep(Duration::from_millis(if near.is_some() { 350 } else { 700 }));
             if app.state::<Looking>().collect.load(Relaxed) != me {
@@ -203,16 +207,19 @@ pub fn look_collect(app: AppHandle, on: bool, signs: Option<Signs>) {
                 None => continue,
             };
             if let Some((_, word)) = words.iter().find(|(w, _)| seen.contains(w.as_str())) {
-                // Where the person stands is looked up once per chest, while they are next to it.
-                if near.as_ref().is_none_or(|(w, _)| w != word) || place.is_none() {
-                    place = stand(&app, r, signs.small, place);
+                // Where the person stands is looked up once per chest, while they are next to it. If that fails, now and then again.
+                let new = near.as_ref().is_none_or(|(w, _)| w != word);
+                if new || (place.is_none() && asked.elapsed() > Duration::from_secs(2)) {
+                    place = stand(&app, r, signs.small, before);
+                    before = place.or(before);
+                    asked = Instant::now();
                 }
                 near = Some((word.clone(), Instant::now()));
                 continue;
             }
             let Some((word, at)) = near.clone() else { continue };
             // Walking away also makes the word go. Only the reward proves that it was opened.
-            if read(Part { left: 0.0, top: 0.15, right: 1.0, bottom: 0.9 }).is_some_and(|t| t.is_ok_and(|t| plain(&t).contains(&proof))) {
+            if read(Part { left: 0.0, top: 0.15, right: 1.0, bottom: 0.9 }).is_some_and(|t| t.is_ok_and(|t| { let t = plain(&t); proof.iter().any(|w| t.contains(w.as_str())) })) {
                 if let Some((x, y)) = place {
                     let _ = app.emit_to(overlay::LABEL, "map-opened", Opened { word, x, y });
                 }

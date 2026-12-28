@@ -28,7 +28,7 @@ export function MapPage({ store, state, accountId, source }: { store: Store; sta
     <>
       <div class="map-frame" ref={frame}>
         {map.data && at ? (
-          <MapView key={sheet} over={false} content={map.content} act={map.act} lay={at} setLay={setLay} sheets={source.sheets} sheet={sheet} setSheet={setSheet} more={map.more} picture={map.picture}>
+          <MapView key={sheet} over={false} content={map.content} act={map.act} lay={at} setLay={setLay} sheets={source.sheets} sheet={sheet} setSheet={setSheet} more={map.more} picture={map.picture} autos={source.look ? ["follow", "collect"] : []}>
             <Ground picture={map.data.picture} lay={at} width={size.w} height={size.h} />
           </MapView>
         ) : (

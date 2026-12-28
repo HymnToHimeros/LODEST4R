@@ -54,6 +54,7 @@
 .map-view .map-size.alone button { border: 0; }
 .map-view .map-close { position: absolute; z-index: 4; right: 18px; top: 18px; }
 .map-close kbd { font: inherit; color: var(--soft); margin-left: 10px; }
+.map-bar kbd { font: inherit; font-weight: 600; color: var(--ink); }
 .map-card { max-height: calc(100% - 160px); overflow-y: auto; touch-action: pan-y; position: absolute; z-index: 4; top: 0; left: 0; width: min(290px, calc(100% - 24px)); padding: 18px; border-radius: 20px; }
 .map-card > p { margin-top: 6px; color: var(--soft); }
 .map-choice { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }

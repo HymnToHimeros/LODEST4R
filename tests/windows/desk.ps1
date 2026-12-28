@@ -1,5 +1,5 @@
 # Small helpers for the check on a real Windows desktop: look at the screen, list windows, click, press keys.
-param([string]$Do, [string]$One, [string]$Two)
+param([string]$Do, [string]$One, [string]$Two, [string]$Three)
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms
 Add-Type @"
@@ -41,11 +41,22 @@ switch ($Do) {
   "click" { [void][Desk]::SetCursorPos([int]$One, [int]$Two); Start-Sleep -Milliseconds 200; [Desk]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [Desk]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero) }
   "alt" { $k = [byte][char]$One; [Desk]::keybd_event(18, 0, 0, [UIntPtr]::Zero); [Desk]::keybd_event($k, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60; [Desk]::keybd_event($k, 0, 2, [UIntPtr]::Zero); [Desk]::keybd_event(18, 0, 2, [UIntPtr]::Zero) }
   "game" {
-    # A stand-in for a running game: one flat colour over the whole screen, which writes down every click it gets.
+    # A stand-in for a running game: one flat colour, or the picture named third, over the whole screen. It writes down every click it gets.
     $f = New-Object Windows.Forms.Form
     $f.Text = $One; $f.FormBorderStyle = "None"; $f.WindowState = "Maximized"; $f.BackColor = [Drawing.Color]::FromArgb(0, 160, 90)
     $f.Add_MouseDown({ Add-Content $Two "$($_.X),$($_.Y)" })
     $f.Add_Shown({ $f.Activate() })
+    if ($Three) {
+      # The picture can be swapped while this runs.
+      $script:at = $null
+      $f.BackgroundImageLayout = "None"
+      $t = New-Object Windows.Forms.Timer; $t.Interval = 50
+      $t.Add_Tick({
+        $new = (Get-Item $Three).LastWriteTimeUtc
+        if ($new -ne $script:at) { try { $f.BackgroundImage = [Drawing.Image]::FromStream((New-Object IO.MemoryStream (, [IO.File]::ReadAllBytes($Three)))); $script:at = $new } catch { } }
+      })
+      $t.Start()
+    }
     [void]$f.ShowDialog()
   }
 }

@@ -9,7 +9,7 @@ import { Overlay } from "./Overlay";
 const store = new Store(shellHost);
 
 function Root() {
-  const [mode, setMode] = useState<OverlayMode>({ game: null, deck: false, moving: false, map: false });
+  const [mode, setMode] = useState<OverlayMode>({ game: null, deck: false, moving: false, map: false, passes: false });
   useEffect(() => {
     overlayMode.onChange(setMode);
     void overlayMode.now().then(setMode);

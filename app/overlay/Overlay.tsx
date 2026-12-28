@@ -4,6 +4,7 @@ import { FLOATS, Strip } from "../../design/screens/Over";
 import type { Game } from "../../design/screens/types";
 import type { OverlayMode, Store } from "../core/host";
 import { CARDS, type AppState, type CardId } from "../core/types";
+import { Collect } from "../map/Collect";
 import { MapOver } from "../map/MapOver";
 import { mapFor } from "../map/source";
 import { dress, openGames } from "../ui/games";
@@ -16,6 +17,9 @@ export function Overlay({ store, mode, done, letThrough }: { store: Store; mode:
   const game = mode.game === null ? undefined : openGames(store, state, now).find((g) => mode.game === "" || g.pack.windowTitles.includes(mode.game!));
   if (!game) return null;
   const look = dress(state, game);
+  const source = letThrough && mapFor(game.pack.id);
+  // Never on the desktop: only while the game itself is in front.
+  const collects = source && mode.game && <Collect store={store} accountId={game.account.id} source={source} />;
 
   if (mode.deck) {
     return (
@@ -24,14 +28,15 @@ export function Overlay({ store, mode, done, letThrough }: { store: Store; mode:
           <button type="button" class="close" onClick={done}>{mode.game ? "Back to the game" : "Close"}</button>
           <main><GamePage key={game.account.id} game={game} /></main>
         </div>
+        {collects}
       </div>
     );
   }
-  const source = mode.map && mapFor(game.pack.id);
-  if (source) {
+  if (mode.map && source) {
     return (
       <div class={`overlay map ${look.class}`} data-style={look["data-style"]}>
-        <MapOver key={game.account.id} store={store} state={state} accountId={game.account.id} source={source} letThrough={letThrough ?? (() => {})} close={done} />
+        <MapOver key={game.account.id} store={store} state={state} accountId={game.account.id} source={source} letThrough={letThrough} passes={mode.passes} close={done} />
+        {collects}
       </div>
     );
   }
@@ -39,6 +44,7 @@ export function Overlay({ store, mode, done, letThrough }: { store: Store; mode:
   return (
     <div class={`overlay ${mode.moving ? "moving" : ""} ${look.class}`} data-style={look["data-style"]}>
       {state.settings.bar && <Strip game={game} />}
+      {collects}
       {shown.map((c) => <Card key={c} id={c} game={game} store={store} state={state} moving={mode.moving} />)}
       {mode.moving && <button type="button" class="close" onClick={done}>Done moving</button>}
     </div>

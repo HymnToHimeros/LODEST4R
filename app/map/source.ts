@@ -23,7 +23,32 @@ export interface MapData {
   picture: Picture;
 }
 
+/** Shares of the screen's width and height. */
+interface Part { left: number; top: number; right: number; bottom: number }
+
+/** What the extras need to know to recognise this game's screen. */
+export interface Look {
+  /** The one map this works for. */
+  sheet: string;
+  /** How often the picture is halved before comparing. */
+  halved: number;
+  /** Where the game shows its map, and how small and large it can be: dots for a map unit, for each dot of the screen's height. */
+  part: Part;
+  smallest: number;
+  largest: number;
+  signs: {
+    /** The names of kinds, as the game writes them beside something that can be opened, and where. */
+    words: string[];
+    part: Part;
+    /** Any of these on the screen means it was opened. */
+    proof: string[];
+    /** The round map in the corner. All in shares of the screen's height. */
+    small: { x: number; y: number; radius: number; scale: number };
+  };
+}
+
 export interface MapSource {
+  look?: Look;
   packId: string;
   /** For messages. */
   website: string;

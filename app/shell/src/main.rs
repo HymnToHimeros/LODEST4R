@@ -43,6 +43,7 @@ struct OverlayMode {
     deck: bool,
     moving: bool,
     map: bool,
+    passes: bool,
 }
 
 #[derive(Deserialize)]
@@ -62,7 +63,7 @@ fn from_main(w: &WebviewWindow) -> Result<(), String> {
 
 fn overlay_mode(s: &Shell) -> OverlayMode {
     let game = if s.hidden_by_person && !s.deck_open && !s.map_open { None } else { s.front.as_ref().map(|(t, _)| t.clone()) };
-    OverlayMode { deck: s.deck_open && game.is_some(), moving: s.moving && game.is_some(), map: s.map_open && game.is_some(), game }
+    OverlayMode { deck: s.deck_open && game.is_some(), moving: s.moving && game.is_some(), map: s.map_open && game.is_some(), passes: s.map_passes, game }
 }
 
 /// Shows or hides the overlay and decides whether clicks pass through to the game.
@@ -159,7 +160,8 @@ fn set_hotkeys(app: AppHandle, window: WebviewWindow, keys: Hotkeys) -> Result<(
                         }
                         1 => s.hidden_by_person = !s.hidden_by_person,
                         3 => {
-                            s.map_open = !s.map_open;
+                            // While the game has the mouse, nothing on the map can be clicked. The shortcut takes it back first.
+                            s.map_open = !s.map_open || s.map_passes;
                             s.map_passes = false;
                             s.moving = false;
                             s.deck_open = false;

@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { request } from "node:http";
 import { dirname, join, resolve } from "node:path";
 import { chromium } from "playwright-core";
+import { checkMap } from "./map.mjs";
 
 const exe = resolve(process.argv[2]);
 const out = resolve("windows-pictures");
@@ -63,6 +64,9 @@ try {
   await wait(2000);
   shot("6-game-closed");
   check("the overlay goes away with the game", !windows().find((w) => w.title === "LODEST4R overlay")?.visible);
+
+  await checkMap({ main, over: pages().find((p) => p.url().includes("overlay")), home, out, desk, args, shot, check, wait, log, windows });
+  await wait(1500);
 
   await main.click("text=Settings");
   await main.click("#desktop-on");
