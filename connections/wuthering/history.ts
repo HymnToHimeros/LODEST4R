@@ -65,7 +65,7 @@ export const history: Connection = {
     const there = REGIONS[part("svr_id")] ?? server;
     const offset = pack.servers.find((s) => s.id === there)?.utcOffset ?? 0;
     // Without the list of past banners, the names of the standard Resonators decide.
-    const past = await list("tide-tracker-schedule.json", SCHEDULE, 1).then((t) => JSON.parse(t) as Schedule, (): Schedule => ({}));
+    const past = await list("tide-tracker-schedule.json", SCHEDULE, 1).then((t) => JSON.parse(t) as Schedule).catch((): Schedule => ({}));
     const pulls: Record<string, PullRecord[]> = {};
     for (const [banner, type] of Object.entries(BANNERS)) {
       await pause(400);
@@ -77,6 +77,8 @@ export const history: Connection = {
       if (answer.code !== 0) throw new Error(`The Convene history answered with a problem (${answer.code}${answer.message ? `, ${answer.message}` : ""}).`);
       pulls[banner] = readRows(answer.data ?? [], offset, banner === "character" ? (at) => featuredOn(past, "CHARACTER", at) : () => []);
     }
+    // A link that was cut short gets an answer too, only with nothing in it.
+    if (!Object.values(pulls).some((rows) => rows.length)) throw new Error(`There is nothing in this history. ${TOO_OLD}`);
     return { pulls, ...(there !== server && { server: there }) };
   },
 };
