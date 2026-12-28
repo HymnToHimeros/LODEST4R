@@ -5,7 +5,7 @@ use std::collections::VecDeque;
 use super::find::Lay;
 
 /// Milliseconds a game may take to show what the mouse did. Rule of thumb.
-const LATEST: f32 = 200.0;
+const LATEST: f32 = 400.0;
 /// The overlay needs a moment too, so the pins may go ahead by this much. Rule of thumb.
 const OURS: f32 = 20.0;
 /// After this long without the button the map lies still.
@@ -21,6 +21,8 @@ pub struct Drag {
     pulled: VecDeque<(f64, Far)>,
     mouse: Option<(i32, i32)>,
     let_go: f64,
+    /// How many pictures in a row fit no pull at all.
+    odd: u32,
     /// How long the game takes to show a pull.
     late: f32,
     /// How far the map goes for every dot the mouse goes, if that isn't the same.
@@ -57,6 +59,7 @@ impl Drag {
         let pace = self.pace.unwrap_or(1.0);
         let mut then = self.by(at - f64::from(self.late));
         if at - self.let_go > REST {
+            self.odd = 0;
             then = self.by(at);
             if let Some((was, before)) = self.rest {
                 let (px, py) = (then.0 - before.0, then.1 - before.1);
@@ -82,10 +85,17 @@ impl Drag {
             }));
             let best = way.filter(|p| p.0 <= at && p.0 >= at - f64::from(LATEST)).min_by(|a, b| miss(a.1).total_cmp(&miss(b.1)));
             if let Some((when, p)) = best.filter(|p| miss(p.1) < 5.0) {
+                self.odd = 0;
                 then = p;
                 // Before the map begins to move, nothing tells how late it is.
                 if at <= self.let_go && self.rest.is_some_and(|(r, _)| (lay.x - r.x).hypot(lay.y - r.y) > 8.0) {
                     self.late += ((at - when) as f32 - self.late) * 0.3;
+                }
+            } else {
+                // One picture that fits nothing isn't worth a jump. Several are: the map stopped at its edge, or is moved by something else.
+                self.odd += 1;
+                if self.odd < 4 {
+                    return;
                 }
             }
         }

@@ -129,6 +129,7 @@ export async function checkMap({ main, over, home, out, desk, args, shot, check,
     const gaps = way.slice(1).map((w, i) => w[0] - way[i][0]).sort((a, b) => a - b);
     const jump = Math.max(0, ...way.slice(1).map((w, i) => Math.hypot(w[2] - way[i][2], w[3] - way[i][3])));
     check("the pins go along while the map is dragged", way.length > 25, `${way.length} steps, half of them within ${Math.round(gaps[gaps.length >> 1] ?? 0)} ms, the largest ${Math.round(jump * dots)} px`);
+    log("on the way", way.map((w, i) => `${Math.round(w[0] - way[0][0])}:${Math.round(w[2] * dots)},${Math.round(w[3] * dots)}`).join(" "));
     await try1("following is right again after that", first, 15000);
     desk("move", ...empty.map((n) => String(Math.round(n))));
     await until(() => !holds(), 3000);
