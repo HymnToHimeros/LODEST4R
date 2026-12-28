@@ -11,6 +11,8 @@ const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 /** Below this nothing is lost by waiting. */
 const IDLE = 2;
+/** Fifteen small steps don't matter three times as much as five. The route shares the worth of a task out over at most this many. */
+const STEPS = 5;
 
 export interface First extends Omit<Chore, "what"> {
   what: Chore["what"] | "banner";
@@ -45,7 +47,7 @@ export function firstOf(pack: GamePack, account: Account, d: AccountData, now: n
   for (const c of choresOf(pack, account, d, {}, now, true)) {
     if (c.what === "stamina" && c.worth <= IDLE) continue;
     const had = out.get(c.id);
-    out.set(c.id, had ? { ...had, count: had.count + 1, minutes: had.minutes + c.minutes, worth: had.worth + c.worth } : { ...c, when: whenOf(c.ends - now) });
+    out.set(c.id, had ? { ...had, count: had.count + 1, minutes: had.minutes + c.minutes, worth: had.worth + (c.what === "item" && had.count >= STEPS ? 0 : c.worth) } : { ...c, when: whenOf(c.ends - now) });
   }
   return order([...out.values(), ...leaving(pack, account, d, now)].map((x) => ((d.own[asideKey(x.id)] ?? 0) > now ? { ...x, aside: true as const } : x)));
 }

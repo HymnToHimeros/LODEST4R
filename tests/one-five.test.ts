@@ -37,6 +37,12 @@ describe("what comes first", () => {
   it("keeps quiet about Resin that has a long way to go", () => {
     expect(list(run(fresh(), T, { do: "typeStamina", accountId: id, staminaId: "resin", value: 10 })).some((x) => x.id === "stamina-resin")).toBe(false);
   });
+  it("puts a day that ends tonight before fifteen small steps with days to go", () => {
+    const waves = load("wuthering-waves"), s = run(newState(), T, { do: "addPack", pack: waves, server: waves.servers[0]!.id });
+    const all = firstOf(waves, s.accounts[0]!, s.data[s.accounts[0]!.id] ?? emptyData(), T);
+    expect(all[0]!.when).toBe("day");
+    expect(all.find((x) => x.count === 15)!.worth).toBeLessThan(all.find((x) => x.id === "activity")!.worth);
+  });
   it("drops what is ticked, and brings it back the next day", () => {
     const s = run(fresh(), T, { do: "check", accountId: id, itemId: "commissions", count: 1 });
     expect(list(s).some((x) => x.id === "commissions")).toBe(false);
