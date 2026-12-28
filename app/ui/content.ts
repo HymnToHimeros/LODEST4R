@@ -3,7 +3,7 @@ import type { Actions, Banner, Challenge, Energy, GameContent, HelperView, Item,
 import { affordable, isHeard, chanceByRun, chanceFeatured, comesBack, daysUntil, duration, gameDay, mostPulls, nextReset, pieceScore, prizes, statKey, resetShare, runKey, staminaNow, staminaOf, withCaps } from "../core/calc";
 import { betterOnes, outlook, wantsOf } from "../core/gear";
 import type { Store } from "../core/host";
-import { byMonth, chanceCurve, luckOf, pullsFor, type Wish } from "../core/luck";
+import { byMonth, luckOf, pullsFor } from "../core/luck";
 import type { Pictures } from "../core/pictures";
 import { lastPlay } from "../core/plays";
 import { pullOnce } from "../core/rehearse";
@@ -13,7 +13,7 @@ import { when as seenAt } from "../core/days";
 import { standing } from "../core/rounds";
 import { emptyData, isOn, plainName, visibleLeaks } from "../core/state";
 import { choicesOf, needsOf, ownPages, printOfLine } from "./own";
-import { aimable, savedBy } from "../core/goal";
+import { aimable, comesLater, curveOf, savedBy, wishesOf } from "../core/goal";
 import { firstViews, plusActions, wayView } from "./plus";
 import { reportView } from "./report";
 import { comingUp } from "../core/versions";
@@ -54,7 +54,6 @@ function once<K extends object, V>(size = 12) {
     return is;
   };
 }
-const curves = once<object, number[]>(30);
 const lucks = once<object, ReturnType<typeof luckOf>>(30);
 const bags = once<object, GameContent["bag"]>(8);
 const people = once<object, Person[]>(8);
@@ -239,10 +238,11 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     const pay = first.pays[0]!;
     const same = pack.banners.filter((b) => JSON.stringify(b.pays[0]) === JSON.stringify(first.pays[0])).flatMap((b) => b.counters.filter(aimable).map((c) => ({ b, c, key: `${b.id}/${c.id}` })));
     const copies = (key: string) => d.wish?.[key] ?? (!d.wish && key === same[0]?.key ? 1 : 0);
-    // Where so many pulls make it certain, that works once for each banner. Whoever has it already waits for the next one.
-    const list: Wish[] = same.map(({ b, c, key }) => ({ counter: c, since: d.counters[key] ?? 0, sure: d.guaranteed[key] ?? false, copies: copies(key), ...(c.featured?.within && { run: d.guaranteed[runKey(b)] ? 0 : d.counters[runKey(b)] ?? 0 }) }));
-    const wanted = list.some((w) => w.copies > 0);
-    const curve = wanted ? curves([`${pack.id} ${pack.version}`, JSON.stringify(list.map((w) => [w.since, w.sure, w.copies, w.run]))], () => chanceCurve(list)) : [];
+    const day0 = d.plan.until ? Date.parse(d.plan.until) : undefined;
+    const curve = curveOf(pack, wishesOf(d, same, comesLater(pack, d, now, day0))), wanted = curve.length > 0;
+    // Every date ahead is the start of another banner, and what counts on one banner alone begins again there.
+    const ahead = curveOf(pack, wishesOf(d, same, true));
+    const chanceThen = (n: number) => percent(ahead[Math.min(n, ahead.length - 1)] ?? 0);
     const chance = (n: number) => percent(curve[Math.min(n, curve.length - 1)] ?? 0);
     const saved = affordable(first, wallet);
     const perDay = income.filter((i) => d.plan.from.includes(i.id)).reduce((n, i) => n + i.perDay, 0);
@@ -270,7 +270,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
         const n = daysUntil(iso, now), then = savedBy(pack, offset, d, now, wallet, m.at);
         return {
           name: m.version ? `Version ${m.version}` : ["This version", "The next version", "The version after that"][m.turn] ?? "A later version", what: WHAT[m.what], iso, day: day(m.at), left: n < 1 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`, sure: m.known ? "Announced" : SURE["rule of thumb"],
-          ...(m.what !== "stream" && { pulls: then, ...(wanted && { chance: chance(then) }) }),
+          ...(m.what !== "stream" && { pulls: then, ...(wanted && { chance: chanceThen(then) }) }),
         };
       }) }),
     };
