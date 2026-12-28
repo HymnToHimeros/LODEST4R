@@ -1,4 +1,5 @@
 import { act, newState, readState, type Action } from "./state";
+import { withoutAuto } from "./map";
 import type { Ask, LoginPlan } from "./connection";
 import type { AppState, Settings } from "./types";
 
@@ -7,6 +8,10 @@ export interface OverlayMode {
   game: string | null;
   deck: boolean;
   moving: boolean;
+  /** The exploration map is open. */
+  map: boolean;
+  /** The map is open, but the mouse belongs to the game. */
+  passes: boolean;
 }
 
 /** What the screens need from whatever they run in: the Windows shell or a plain web page. */
@@ -79,7 +84,7 @@ export class Store {
   restore(text: string): boolean {
     const next = readState(text);
     if (!next) return false;
-    void this.change((s) => ({ ...next, connections: {}, grants: [], rev: s.rev + 1 }));
+    void this.change((s) => ({ ...next, data: Object.fromEntries(Object.entries(next.data).map(([id, d]) => [id, withoutAuto(d)])), connections: {}, grants: [], rev: s.rev + 1 }));
     return true;
   }
 

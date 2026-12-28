@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview-page": "vite build --config vite.preview.config.ts",
     "design-page": "vite build --config design/vite.config.ts",
+    "map-page": "vite build --config design/map/vite.config.ts",
     "test": "vitest run --root . --testTimeout 30000",
     "tauri": "tauri"
   },

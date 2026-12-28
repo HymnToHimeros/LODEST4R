@@ -133,6 +133,8 @@ How it will be:
 
 **Team scores.** 100% is the strongest team the app can find from the characters you own. Every score shows its reasons, such as "strong reactions, weak healing". Scores are estimates. We test them against teams already known to be good before you rely on them. Your game data feeds this part.
 
+**Map.** Alt+4 lays exploration pins over your own in-game map. The design and its rules are in [MAP.md](MAP.md).
+
 **Backlog.** HoYoLAB can report how much of each area you have explored, but not which chests are missing. So pulls left from exploration are an estimate. Past events count only if they can still be played.
 
 **Online status.** I found no source or project that shows whether an account is online, and looked again on 27 December 2026. The app can show "probably playing" when resin suddenly drops. That is a guess and would be labelled as one.

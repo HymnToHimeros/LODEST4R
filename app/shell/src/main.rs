@@ -2,8 +2,10 @@
 
 mod front;
 mod helper;
+mod kept;
 mod link;
 mod login;
+mod look;
 mod overlay;
 mod secrets;
 mod store;
@@ -25,6 +27,9 @@ struct Shell {
     hidden_by_person: bool,
     deck_open: bool,
     moving: bool,
+    map_open: bool,
+    /// The person is moving the game's own map, so the mouse belongs to the game.
+    map_passes: bool,
     /// Show the overlay on the empty desktop too, when no game is in front.
     on_desktop: bool,
     /// What the overlay lies over: a game's title, or no title for the desktop.
@@ -37,6 +42,8 @@ struct OverlayMode {
     game: Option<String>,
     deck: bool,
     moving: bool,
+    map: bool,
+    passes: bool,
 }
 
 #[derive(Deserialize)]
@@ -45,6 +52,7 @@ struct Hotkeys {
     overlay: String,
     #[serde(rename = "move")]
     move_cards: String,
+    map: String,
 }
 
 type Shared<'a> = State<'a, Mutex<Shell>>;
@@ -54,18 +62,18 @@ fn from_main(w: &WebviewWindow) -> Result<(), String> {
 }
 
 fn overlay_mode(s: &Shell) -> OverlayMode {
-    let game = if s.hidden_by_person && !s.deck_open { None } else { s.front.as_ref().map(|(t, _)| t.clone()) };
-    OverlayMode { deck: s.deck_open && game.is_some(), moving: s.moving && game.is_some(), game }
+    let game = if s.hidden_by_person && !s.deck_open && !s.map_open { None } else { s.front.as_ref().map(|(t, _)| t.clone()) };
+    OverlayMode { deck: s.deck_open && game.is_some(), moving: s.moving && game.is_some(), map: s.map_open && game.is_some(), passes: s.map_passes, game }
 }
 
 /// Shows or hides the overlay and decides whether clicks pass through to the game.
 fn refresh_overlay(app: &AppHandle) {
-    let (mode, at) = {
+    let (mode, at, map_catches) = {
         let shell = app.state::<Mutex<Shell>>();
         let s = shell.lock().unwrap();
-        (overlay_mode(&s), s.front.as_ref().map(|(_, r)| *r))
+        (overlay_mode(&s), s.front.as_ref().map(|(_, r)| *r), !s.map_passes)
     };
-    overlay::place(app, at.filter(|_| mode.game.is_some()), mode.deck || mode.moving);
+    overlay::place(app, at.filter(|_| mode.game.is_some()), mode.deck || mode.moving || (mode.map && map_catches));
     let _ = app.emit_to(overlay::LABEL, "overlay-mode", mode);
 }
 
@@ -80,8 +88,22 @@ fn overlay_done(app: AppHandle, shell: Shared) {
         let mut s = shell.lock().unwrap();
         s.deck_open = false;
         s.moving = false;
+        s.map_open = false;
+        s.map_passes = false;
     }
     refresh_overlay(&app);
+}
+
+/// Hands the mouse to the game while the map stays open, or takes it back.
+#[tauri::command]
+fn overlay_pass(app: AppHandle, shell: Shared, on: bool) {
+    shell.lock().unwrap().map_passes = on;
+    refresh_overlay(&app);
+}
+
+#[tauri::command]
+async fn kept(app: AppHandle, name: String, url: String, days: u64) -> Result<tauri::ipc::Response, String> {
+    kept::get(&store::dir(&app)?, &name, &url, days).await.map(tauri::ipc::Response::new)
 }
 
 #[tauri::command]
@@ -111,14 +133,14 @@ fn set_titles(window: WebviewWindow, shell: Shared, titles: Vec<String>, on_desk
     Ok(())
 }
 
-/// Sets all three shortcuts, and says which one another program already uses.
+/// Sets all four shortcuts, and says which one another program already uses.
 #[tauri::command]
 fn set_hotkeys(app: AppHandle, window: WebviewWindow, keys: Hotkeys) -> Result<(), String> {
     from_main(&window)?;
     let g = app.global_shortcut();
     g.unregister_all().map_err(|e| e.to_string())?;
     let mut failed = Vec::new();
-    for (text, what) in [(keys.deck, 0u8), (keys.overlay, 1), (keys.move_cards, 2)] {
+    for (text, what) in [(keys.deck, 0u8), (keys.overlay, 1), (keys.move_cards, 2), (keys.map, 3)] {
         let set = Shortcut::from_str(&text).map_err(|e| e.to_string()).and_then(|k| {
             g.on_shortcut(k, move |app, _, e| {
                 if e.state != ShortcutState::Pressed {
@@ -134,10 +156,19 @@ fn set_hotkeys(app: AppHandle, window: WebviewWindow, keys: Hotkeys) -> Result<(
                         0 => {
                             s.deck_open = !s.deck_open;
                             s.moving = false;
+                            s.map_open = false;
                         }
                         1 => s.hidden_by_person = !s.hidden_by_person,
+                        3 => {
+                            // While the game has the mouse, nothing on the map can be clicked. The shortcut takes it back first.
+                            s.map_open = !s.map_open || s.map_passes;
+                            s.map_passes = false;
+                            s.moving = false;
+                            s.deck_open = false;
+                        }
                         _ => {
                             s.moving = !s.moving;
+                            s.map_open = false;
                             s.deck_open = false;
                             s.hidden_by_person = false;
                         }
@@ -258,6 +289,8 @@ fn watch_front(app: AppHandle) {
             if s.front.is_none() {
                 s.deck_open = false;
                 s.moving = false;
+                s.map_open = false;
+                s.map_passes = false;
             }
         }
         refresh_overlay(&app);
@@ -277,10 +310,12 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show_main(app)))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(Mutex::new(Shell::default()))
+        .manage(look::Looking::default())
         .manage(helper::Shared::default())
         .manage(Mutex::new(link::Link::default()))
         .invoke_handler(tauri::generate_handler![
-            load_state, save_state, set_titles, set_hotkeys, overlay_mode_now, overlay_done,
+            load_state, save_state, set_titles, set_hotkeys, overlay_mode_now, overlay_done, overlay_pass, kept,
+            look::look_map, look::look_follow, look::look_collect,
             login_open, login_look, login_close, login_ask, login_forget, browser_forget,
             open_ask, helper_start, helper_look, helper_stop, link_set
         ])

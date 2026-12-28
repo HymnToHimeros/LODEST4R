@@ -3,6 +3,8 @@ import { GamePage } from "../../design/screens/GamePage";
 import { Home } from "../../design/screens/Home";
 import { viewForApp } from "../core/state";
 import type { Host, Store } from "../core/host";
+import { MapPage } from "../map/MapPage";
+import { mapFor } from "../map/source";
 import { bundledLeaks, updateFor } from "../ui/catalog";
 import { Connector } from "../ui/connections";
 import { dress, openGames } from "../ui/games";
@@ -48,6 +50,10 @@ export function App({ store, host }: { store: Store; host: Host }) {
   const at = game ? page : page.startsWith("game:") ? "home" : page;
   const look = dress(state, game);
   const today = new Date(now);
+  const mapPage = (packId: string, accountId: string) => {
+    const source = mapFor(packId);
+    return source ? { map: { name: "Map", body: () => <MapPage store={store} state={state} accountId={accountId} source={source} /> } } : undefined;
+  };
   return (
     <div class={`app ${look.class}`} data-style={look["data-style"]}>
       <nav aria-label="Pages">
@@ -61,7 +67,7 @@ export function App({ store, host }: { store: Store; host: Host }) {
       </nav>
       <main key={at}>
         {store.notice && <div class="notice" role="status"><p>{store.notice}</p><button type="button" class="quiet" onClick={() => store.say("")}>Close</button></div>}
-        {game && <GamePage key={game.account.id} game={game}><Accounts store={store} state={state} pack={game.pack} account={game.account} connector={connector} /></GamePage>}
+        {game && <GamePage key={game.account.id} game={game} more={mapPage(game.pack.id, game.account.id)}><Accounts store={store} state={state} pack={game.pack} account={game.account} connector={connector} /></GamePage>}
         {at === "home" && (games.length ? (
           <Home games={games} day={today.toLocaleDateString("en-GB", { weekday: "long" })} date={today.toLocaleDateString("en-GB", { day: "numeric", month: "long" })} open={(id) => go(`game:${id}`)} />
         ) : (
