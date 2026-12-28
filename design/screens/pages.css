@@ -183,3 +183,4 @@
 .helper .toggle { margin-bottom: 18px; } .helper .huge { margin-top: 26px; }
 .helper .huge + .certain { display: block; margin: 10px 0 0; }
 @media (max-width: 720px) { .app .helper .huge.small { display: block; font-size: 40px; line-height: 1.15; } .helper .huge span { display: block; } }
+.app .codes-page > .offer, .panel > .note + .offer { margin-top: 14px; }

@@ -29,7 +29,8 @@ export function helpEnds(pack: GamePack, offset: number, h: Help): number {
 /** Whoever looks after the account right now. */
 export function helpNow(pack: GamePack, offset: number, d: AccountData, now: number): Help | undefined {
   const h = d.help?.at(-1);
-  return h && h.from <= now && now < helpEnds(pack, offset, h) ? h : undefined;
+  // Pages look at the clock only now and then, so one that was just turned on may seem to begin a moment from now.
+  return h && h.from <= now + 5 * 60_000 && now < helpEnds(pack, offset, h) ? h : undefined;
 }
 export const helps = (pack: GamePack, offset: number, d: AccountData, id: string, now: number) => helpNow(pack, offset, d, now)?.does.includes(id) ?? false;
 
