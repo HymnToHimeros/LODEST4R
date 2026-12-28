@@ -1,54 +1,109 @@
 //! Moves the pins with the mouse while the map is dragged. Comparing pictures always comes a moment late, so it only corrects.
 
+use std::collections::VecDeque;
+
 use super::find::Lay;
+
+/// Milliseconds a game may take to show what the mouse did. Rule of thumb.
+const LATEST: f32 = 200.0;
+/// The overlay needs a moment too, so the pins may go ahead by this much. Rule of thumb.
+const OURS: f32 = 20.0;
+/// After this long without the button the map lies still.
+const REST: f64 = 350.0;
+
+type Far = (f32, f32);
 
 #[derive(Default)]
 pub struct Drag {
-    /// Where the map was in the last picture, and how far the mouse had pulled by then.
-    seen: Option<(Lay, (f32, f32))>,
-    /// How far the mouse has pulled in all, counted only while its button is down on the game.
-    pulled: (f32, f32),
+    /// Where the map was in the last picture, and how far the mouse had pulled for that.
+    seen: Option<(Lay, Far)>,
+    /// How far the mouse has pulled in all, counted only while its button is down on the game, and when.
+    pulled: VecDeque<(f64, Far)>,
     mouse: Option<(i32, i32)>,
-    /// How far the map goes for every dot the mouse goes. Learned while dragging, because games may differ.
+    let_go: f64,
+    /// How long the game takes to show a pull.
+    late: f32,
+    /// How far the map goes for every dot the mouse goes, if that isn't the same.
     pace: Option<f32>,
+    /// Where all of it last lay still.
+    rest: Option<(Lay, Far)>,
 }
 
 impl Drag {
-    pub fn pull(&mut self, mouse: (i32, i32), down: bool) {
+    /// `at` is a time in milliseconds.
+    pub fn pull(&mut self, at: f64, mouse: (i32, i32), down: bool) {
+        let (mut x, mut y) = self.pulled.back().map_or((0.0, 0.0), |p| p.1);
         if let (true, Some(was)) = (down, self.mouse) {
-            self.pulled.0 += (mouse.0 - was.0) as f32;
-            self.pulled.1 += (mouse.1 - was.1) as f32;
+            x += (mouse.0 - was.0) as f32;
+            y += (mouse.1 - was.1) as f32;
+        }
+        if down {
+            self.let_go = at;
         }
         self.mouse = down.then_some(mouse);
+        self.pulled.push_back((at, (x, y)));
+        while self.pulled.len() > 2 && self.pulled[1].0 < at - 1500.0 {
+            self.pulled.pop_front();
+        }
     }
 
-    /// To be asked just before a picture is taken.
-    pub fn pulled(&self) -> (f32, f32) {
-        self.pulled
+    /// How far the mouse had pulled at some moment.
+    fn by(&self, at: f64) -> Far {
+        self.pulled.iter().rev().find(|p| p.0 <= at).or(self.pulled.front()).map_or((0.0, 0.0), |p| p.1)
     }
 
-    /// What a picture showed, and how far the mouse had pulled when it was taken.
-    pub fn saw(&mut self, lay: Lay, pulled: (f32, f32)) {
-        if let Some((was, before)) = self.seen {
-            let (px, py) = (pulled.0 - before.0, pulled.1 - before.1);
-            let far = px.hypot(py);
-            if far > 24.0 && (lay.s / was.s - 1.0).abs() < 0.004 {
-                let pace = (((lay.x - was.x) * px + (lay.y - was.y) * py) / (far * far)).clamp(0.0, 2.0);
-                self.pace = Some(self.pace.map_or(pace, |p| p + (pace - p) * 0.4));
+    /// What a picture showed that was taken at `at`. `same` is when it shows nothing new.
+    pub fn saw(&mut self, at: f64, lay: Lay, same: bool) {
+        let pace = self.pace.unwrap_or(1.0);
+        let mut then = self.by(at - f64::from(self.late));
+        if at - self.let_go > REST {
+            then = self.by(at);
+            if let Some((was, before)) = self.rest {
+                let (px, py) = (then.0 - before.0, then.1 - before.1);
+                let far = px.hypot(py);
+                let went = ((lay.x - was.x) * px + (lay.y - was.y) * py) / (far * far).max(1.0);
+                // Much less than the mouse is the edge of the map, or a panel that was dragged.
+                if far > 60.0 && (lay.s / was.s - 1.0).abs() < 0.004 && (0.4..2.5).contains(&went) {
+                    // A slower map looked like a late one until now.
+                    if (went - pace).abs() > 0.05 {
+                        self.late = 0.0;
+                    }
+                    self.pace = Some(went);
+                }
+            }
+            self.rest = Some((lay, then));
+        } else if let Some((was, before)) = self.seen.filter(|(was, _)| (lay.s / was.s - 1.0).abs() < 0.004) {
+            // The picture shows a pull from a moment ago. Which one tells how late the game is.
+            let miss = |p: Far| (lay.x - was.x - (p.0 - before.0) * pace).hypot(lay.y - was.y - (p.1 - before.1) * pace);
+            // The newest that fits counts. The mouse is read every few milliseconds, so also between two readings.
+            let way = self.pulled.iter().zip(self.pulled.iter().skip(1)).rev().flat_map(|(a, b)| (1..=8).rev().map(move |k| {
+                let k = k as f32 / 8.0;
+                (a.0 + (b.0 - a.0) * f64::from(k), (a.1.0 + (b.1.0 - a.1.0) * k, a.1.1 + (b.1.1 - a.1.1) * k))
+            }));
+            let best = way.filter(|p| p.0 <= at && p.0 >= at - f64::from(LATEST)).min_by(|a, b| miss(a.1).total_cmp(&miss(b.1)));
+            if let Some((when, p)) = best.filter(|p| miss(p.1) < 5.0) {
+                then = p;
+                // Before the map begins to move, nothing tells how late it is.
+                if at <= self.let_go && self.rest.is_some_and(|(r, _)| (lay.x - r.x).hypot(lay.y - r.y) > 8.0) {
+                    self.late += ((at - when) as f32 - self.late) * 0.3;
+                }
             }
         }
-        self.seen = Some((lay, pulled));
+        if !same || self.seen.is_none() {
+            self.seen = Some((lay, then));
+        }
     }
 
     pub fn lost(&mut self) {
         self.seen = None;
+        self.rest = None;
     }
 
-    /// Where the map should be right now.
-    pub fn now(&self) -> Option<Lay> {
+    /// Where the game should show the map at `at`.
+    pub fn now(&self, at: f64) -> Option<Lay> {
         let (lay, then) = self.seen?;
-        let pace = self.pace.unwrap_or(1.0);
-        Some(Lay { x: lay.x + (self.pulled.0 - then.0) * pace, y: lay.y + (self.pulled.1 - then.1) * pace, ..lay })
+        let (pace, p) = (self.pace.unwrap_or(1.0), self.by(at - f64::from((self.late - OURS).max(0.0))));
+        Some(Lay { x: lay.x + (p.0 - then.0) * pace, y: lay.y + (p.1 - then.1) * pace, ..lay })
     }
 }
 
@@ -56,50 +111,58 @@ impl Drag {
 mod tests {
     use super::*;
 
-    /// Drags in a circle while pictures come `late` steps after they were taken, and gives the worst distance after the start.
-    fn worst(pace: f32, late: usize) -> f32 {
+    const S: Lay = Lay { s: 1.0, x: 0.0, y: 0.0 };
+
+    /// Drags there and back twice, for a game that shows it `late` ms late and moves its map `pace` times as far.
+    /// A picture takes 70 ms to compare. Gives the largest jump and the furthest the pins were off, in the second round.
+    fn drag(pace: f32, late: f64) -> (f32, f32) {
         let mut d = Drag::default();
-        let at = |i: usize| ((700.0 + 300.0 * (i as f32 / 30.0).sin()) as i32, (500.0 + 200.0 * (i as f32 / 20.0).cos()) as i32);
-        let real = |i: usize| Lay { s: 1.0, x: (at(i).0 - at(0).0) as f32 * pace, y: (at(i).1 - at(0).1) as f32 * pace };
-        d.saw(real(0), (0.0, 0.0));
-        let mut taken: Option<(usize, (f32, f32))> = None;
-        let mut far = 0.0f32;
-        for i in 0..400 {
-            d.pull(at(i), true);
+        // Every other drag goes the same way back.
+        let at = |t: f64| { let k = (t % 3000.0 / 1400.0).min(1.0); let k = if t % 6000.0 < 3000.0 { k } else { 1.0 - k }; ((900.0 * (k * 2.2).sin()) as i32, (400.0 * (k * 6.3).sin()) as i32) };
+        let down = |t: f64| t % 3000.0 < 1500.0;
+        let real = |t: f64| { let m = at((t - late).max(0.0)); Lay { x: m.0 as f32 * pace, y: m.1 as f32 * pace, ..S } };
+        let mut taken = None;
+        let (mut jump, mut far, mut last) = (0.0f32, 0.0f32, None::<Lay>);
+        for i in 0..1500 {
+            let t = f64::from(i) * 8.0;
+            d.pull(t, at(t), down(t));
             match taken {
-                Some((t, p)) if i - t >= late => { d.saw(real(t), p); taken = None; }
-                None => taken = Some((i, d.pulled())),
+                Some(when) if t - when >= 70.0 => { let lay = real(when); let same = d.now(when).is_some_and(|n| (n.x - lay.x).hypot(n.y - lay.y) < 1.5); d.saw(when, lay, same); taken = None; }
+                None => taken = Some(t),
                 _ => {}
             }
-            if i > 60 {
-                let (now, real) = (d.now().unwrap(), real(i));
+            let Some(now) = d.now(t) else { continue };
+            if t > 6000.0 {
+                let real = real(t);
                 far = far.max((now.x - real.x).hypot(now.y - real.y));
+                if let Some(l) = last { jump = jump.max((now.x - l.x).hypot(now.y - l.y)); }
             }
+            last = Some(now);
         }
-        far
+        (jump, far)
     }
 
     #[test]
-    fn stays_on_the_map_however_late_the_pictures_come() {
-        assert!(worst(1.0, 6) < 0.5);
-        // A map that moves faster or slower than the mouse is learned quickly.
-        assert!(worst(1.3, 6) < 6.0, "{}", worst(1.3, 6));
-        assert!(worst(0.7, 6) < 6.0, "{}", worst(0.7, 6));
+    fn goes_along_smoothly_however_late_everything_is() {
+        // The mouse does up to 20 dots in one step here. The pins may be ahead by the moment the overlay needs itself.
+        for (pace, late) in [(1.0, 0.0), (1.0, 33.0), (1.0, 100.0), (1.3, 0.0), (0.7, 0.0)] {
+            let (jump, far) = drag(pace, late);
+            assert!(jump < 45.0 && far < 75.0, "pace {pace}, {late} ms late: {jump}, {far}");
+        }
     }
 
     #[test]
     fn moving_the_mouse_without_the_button_moves_nothing() {
         let mut d = Drag::default();
-        let lay = Lay { s: 2.0, x: 5.0, y: 6.0 };
-        d.saw(lay, d.pulled());
-        d.pull((0, 0), false);
-        d.pull((90, 40), false);
-        d.pull((90, 40), true);
-        assert_eq!(d.now(), Some(lay));
-        d.pull((100, 45), true);
-        assert_eq!(d.now(), Some(Lay { x: 15.0, y: 11.0, ..lay }));
+        d.saw(0.0, S, false);
+        d.pull(8.0, (0, 0), false);
+        d.pull(16.0, (90, 40), false);
+        d.pull(24.0, (90, 40), true);
+        assert_eq!(d.now(24.0), Some(S));
+        d.pull(32.0, (100, 45), true);
+        assert_eq!(d.now(32.0), Some(Lay { x: 10.0, y: 5.0, ..S }));
         // The button goes up and the pins stay where they are.
-        d.pull((300, 300), false);
-        assert_eq!(d.now(), Some(Lay { x: 15.0, y: 11.0, ..lay }));
+        d.pull(40.0, (300, 300), false);
+        assert_eq!(d.now(40.0), Some(Lay { x: 10.0, y: 5.0, ..S }));
     }
 }

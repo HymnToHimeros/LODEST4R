@@ -145,6 +145,8 @@ pub fn look_follow(app: AppHandle, on: bool, was: Option<Lay>, part: Part, small
         return;
     }
     let drag = Arc::new(Mutex::new(Drag::default()));
+    let start = Instant::now();
+    let clock = move || start.elapsed().as_secs_f64() * 1000.0;
     // The pins follow the mouse by themselves. This only adds a few numbers, so it can be quick.
     let (app2, drag2) = (app.clone(), drag.clone());
     std::thread::spawn(move || {
@@ -153,9 +155,9 @@ pub fn look_follow(app: AppHandle, on: bool, was: Option<Lay>, part: Part, small
             let now = {
                 let mut d = drag2.lock().unwrap();
                 if let Some(at) = overlay::mouse() {
-                    d.pull(at, overlay::pulling());
+                    d.pull(clock(), at, overlay::pulling());
                 }
-                d.now()
+                d.now(clock())
             };
             if now != told {
                 told = now;
@@ -212,10 +214,10 @@ pub fn look_follow(app: AppHandle, on: bool, was: Option<Lay>, part: Part, small
                         continue;
                     }
                 }
-                let l = drag.lock().unwrap().now().unwrap_or(l);
+                let taken = clock();
+                let l = drag.lock().unwrap().now(taken).unwrap_or(l);
                 let big = missed > 0 || wide.is_some_and(|s| (s / l.s - 1.0).abs() < 0.1);
                 let (part, dx, dy) = middle(r, if big { 0.66 } else { 0.45 });
-                let pulled = drag.lock().unwrap().pulled();
                 let Some(g) = screen::take(part).map(|p| p.gray()) else { continue };
                 let here = Lay { x: l.x - dx, y: l.y - dy, ..l };
                 let good = |f: &find::Found| f.sure > 1.0;
@@ -234,12 +236,11 @@ pub fn look_follow(app: AppHandle, on: bool, was: Option<Lay>, part: Part, small
                     missed = 0;
                     same = piece.map(|p| (p, Instant::now()));
                     still = if moved < 1.5 { still + 1 } else { 0 };
-                    let mut d = drag.lock().unwrap();
-                    if moved >= 1.5 || d.now().is_none() {
+                    if moved >= 1.5 {
                         last = Some(lay);
                         size = Some(lay.s);
-                        d.saw(lay, pulled);
                     }
+                    drag.lock().unwrap().saw(taken, lay, moved < 1.5);
                     tell("on");
                     // The game needs its power more than the pins do.
                     wait = BUSY;
