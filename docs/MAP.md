@@ -37,7 +37,9 @@ How following works: a picture of the screen, only while the map layer is open, 
 
 How marking works: a part of the screen is read with Windows' own text reader about once a second. When a chest's name appears, the round map in the corner tells where the person stands. When the reward shows up, the nearest open chest of that type within 30 map units is marked. Two that are equally near are both left open.
 - **Checked** on three real screenshots: the round map always fits best at the same size, 0.000545 dots per map unit for each dot of screen height, and one place stands out clearly (0.54 to 0.77 against 0.33 to 0.40 for the next best).
-- **Unchecked:** that the game shows the chest's name in English at that spot, and which words follow. Velshin and teyvat-chest-tracker report reading that name. It needs the game in English, the round map facing north, and won't work under the ground.
+- **Checked** on 84 random photos that players attached to chest pins on the official map: 13 gave a place, and all 13 were within 54 map units of the chest in the photo, 9 of them within 20 (players often stand back for a photo). It was never sure of a wrong place. The other 71 were left open. Most of those show no round map at all; some come from phones, open sea, cities or underground, where it doesn't work.
+- **Checked** on the same photos: beside a chest the game shows its name ("Exquisite Chest"), right of the middle, where the app reads.
+- **Unchecked:** which words show the reward afterwards. It needs the game in English and the round map facing north. One 4K photo had a smaller round map, which the app would not recognise.
 - Two finds of the same kind within a moment, or a chest that gives neither Adventure EXP nor Primogems, can be missed.
 
 ## Where the pins come from
