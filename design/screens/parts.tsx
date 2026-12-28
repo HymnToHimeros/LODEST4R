@@ -136,3 +136,6 @@ export function Cover({ game }: { game: Game }) {
 export function Scene({ game }: { game: Game }) {
   return <img class="scene" src={game.skin.scene} alt="" style={{ objectPosition: `${game.skin.focus}% 40%` }} />;
 }
+
+/** "an operator", "a resonator". */
+export const an = (one: string) => `${/^[aeiou]/i.test(one) ? "an" : "a"} ${one.toLowerCase()}`;

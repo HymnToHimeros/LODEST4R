@@ -86,7 +86,7 @@
 .ways small { display: block; line-height: 1.4; } .app .ways .big { font-size: calc(38px * var(--display-size)); }
 .app .unit { font: 400 16px/1.3 "Hanken Grotesk", sans-serif; margin-inline-start: 12px; letter-spacing: 0; }
 .app .panel > .big { font-size: calc(50px * var(--display-size)); }
-.owned { margin-top: 14px !important; } .owned .not-yet { opacity: .6; } .owned strong { text-align: end; }
+.owned { margin-top: 14px !important; } .owned .not-yet { opacity: .75; } .owned strong { text-align: end; }
 
 @container app (max-width: 760px) {
   .counts, .matching { grid-template-columns: minmax(0, 1fr); }
@@ -160,7 +160,7 @@
 .goals dt { color: var(--soft); } .goals dd { font-variant-numeric: tabular-nums; font-weight: 550; }
 .goals dd i { margin: 0 6px; font-style: normal; font-weight: 400; color: var(--soft); }
 .goals dl .track { grid-column: 1 / -1; height: 2px; margin: 5px 0 0; }
-.goals .there { opacity: .55; }
+.goals .there { opacity: .75; }
 .app .goals .aside { position: absolute; top: 14px; right: 14px; padding: 4px 10px; border-radius: 99px; background: var(--pop); font-size: 13px; }
 @media (hover: hover) { .app .goals .aside { opacity: 0; } .app .goals li:is(:hover, :focus-within) .aside { opacity: 1; } }
 .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-bottom: 22px; border-block: 1px solid var(--hair); }

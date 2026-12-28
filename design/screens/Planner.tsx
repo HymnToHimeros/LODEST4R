@@ -1,6 +1,6 @@
 import "./own.css";
 import { useState } from "preact/hooks";
-import { Head, Sure, TypeIn, type PageProps } from "./parts";
+import { an, Head, Sure, TypeIn, type PageProps } from "./parts";
 import { Picture } from "./Picture";
 import type { Game, NeedView, Planner as Data } from "./types";
 
@@ -68,8 +68,8 @@ export function Planner({ game, go, offer }: PageProps) {
       {p.goals.length === 0 && r && (
         <section class="start">
           <h2>Nobody to raise yet</h2>
-          <p>Pick a {r.one.toLowerCase()} and say how far you want to take them. What they still need is gathered here.</p>
-          <button type="button" onClick={() => go("people")}>Pick a {r.one.toLowerCase()}</button>
+          <p>Pick {an(r.one)} and say how far you want to take them. What they still need is gathered here.</p>
+          <button type="button" onClick={() => go("people")}>Pick {an(r.one)}</button>
         </section>
       )}
       {p.goals.length > 0 && (
