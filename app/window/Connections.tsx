@@ -38,7 +38,7 @@ function useWires({ store, state, connector, host, pack, account }: Props) {
           <dt>What you get</dt><dd>{warning.gives}</dd>
           <dt>Without it</dt><dd>{warning.instead}</dd>
         </dl>
-        <p>{connector.kind(warning.id).site ? "{connector.kind(warning.id).typed ? "Your password is never stored. The key you get for it is, encrypted on this computer." : "Your login is stored encrypted on this computer."} You can turn this off and erase it any time." : "You can turn this off any time."}</p>
+        <p>{connector.kind(warning.id).site ? `${connector.kind(warning.id).typed ? "Your password is never stored. The key you get for it is, encrypted on this computer." : "Your login is stored encrypted on this computer."} You can turn this off and erase it any time.` : "You can turn this off any time."}</p>
         <div class="buttons">
           <button type="button" class="quiet" autofocus onClick={() => warn(null)}>Leave it off</button>
           <button type="button" onClick={() => {
