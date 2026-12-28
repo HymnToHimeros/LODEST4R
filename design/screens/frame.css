@@ -155,24 +155,9 @@
 .app main:has(> .home-page) { padding: 0 0 60px; }
 .day { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; padding-top: 24px; margin-bottom: -20px; }
 .app .day h1 { font-size: 34px; } .day p { color: var(--soft); } .day strong { color: var(--ink); }
-.worlds { display: flex; gap: 2px; height: clamp(440px, 68vh, 760px); }
-.app .world { position: relative; flex: 1 1 0; isolation: isolate; overflow: hidden; display: flex; align-items: flex-end; padding: 0; border: 0; border-radius: 0; background: linear-gradient(color-mix(in oklab, var(--bg), var(--tone, var(--light)) 50%), color-mix(in oklab, var(--bg), var(--light) 26%)); color: var(--ink); text-align: start; white-space: normal; transition: flex-grow .55s cubic-bezier(.2, .8, .2, 1); }
-.world .scene { z-index: -3; opacity: .6; } .world:has(.art.ready) .scene { opacity: .22; }
-.world .art { position: absolute; z-index: -2; top: var(--world-y, 0px); bottom: 60px; left: calc(50% + var(--world-x, 0px)); translate: -50% 0; width: var(--world-w, 1100px); height: var(--world-h, auto); }
-.world .art img { object-position: 50% 0; }
-.world.stands .art { bottom: -40%; width: 760px; } .world.stands .art img { object-position: 50% 0; }
-.world::after { content: ""; position: absolute; inset: 30% 0 0; z-index: -1; background: linear-gradient(transparent, color-mix(in oklab, var(--bg), var(--light) 8%) 72%); }
-.world-text { display: grid; gap: 4px; width: 100%; padding: 0 clamp(14px, 1.8cqw, 26px) 26px; font-weight: 500; line-height: 1.35; color: var(--soft); }
-.world-text strong { color: var(--ink); } .app .world-text .now-full { color: var(--hot); }
-.world-name { font: 400 clamp(20px, 2.1cqw, 28px)/1.1 var(--display); color: var(--ink); margin-bottom: 8px; text-wrap: balance; }
-.world-now { display: flex; align-items: center; color: var(--ink); }
-.world-now .glyph { margin-inline-end: 8px; }
-.app .world-now b { font: 400 clamp(38px, 4.300cqw, 58px)/1 var(--display); font-variant-numeric: lining-nums; }
-.world-now i { align-self: flex-end; margin: 0 0 6px 4px; font: 400 18px/1 var(--display); color: var(--soft); }
+
 .fill { height: 3px; margin: 8px 0 6px; background: linear-gradient(90deg, var(--metal) calc(var(--at) * 100%), var(--hair-2) 0); }
-.world-more { display: grid; min-height: 2.7em; align-content: start; }
-@media (hover: hover) { .app .worlds .world:is(:hover, :focus-visible) { flex-grow: 1.55; filter: none; } .worlds.n1 .world { cursor: pointer; } }
-.app .world:focus-visible { outline-offset: -4px; } .app .world:active { scale: none !important; }
+
 .app :is(.ahead, .to-do) > h2 { margin-bottom: 18px; }
 .path { position: relative; padding-top: 74px; }
 .path > svg { position: absolute; inset: 14px 0 auto; width: 100%; height: 60px; overflow: visible; }
@@ -266,13 +251,10 @@
 :is(.pieces ul, .subs) > li { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; color: var(--soft); font-size: 15.5px; }
 :is(.pieces ul, .subs) b { font-weight: 500; } :is(.pieces ul, .subs) .on { color: var(--ink); } :is(.pieces ul, .subs) .on b { color: var(--metal); font-weight: 650; }
 .app .verdict { margin: 18px 0 0; color: var(--soft); } .verdict > b { color: var(--ink); }
-.swaps { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 0 50px; }
-.swaps li { display: flex; align-items: center; gap: 18px; padding: 10px 0; } .swaps p { flex: 1; } .swaps small { display: block; }
-.app .swaps .climb { flex: none; display: flex; align-items: baseline; gap: 14px; color: var(--soft); } .app .swaps .climb b { font: 400 30px/1 var(--display); color: var(--metal); }
 
 /* ---- Forms with a few boxes ---- */
 .boxes { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-top: 14px; }
-.boxes > div { flex: 1 1 100px; } .boxes > .long { flex: 3 1 190px; } .boxes > .pick { flex: 1 1 150px; }
+.boxes > div { flex: 1 1 100px; } .boxes > .long { flex: 3 1 190px; } .boxes > .one-of { flex: 1 1 150px; }
 .app :is(.boxes, .wallet) label { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 15px; color: var(--soft); }
 .app .toggle { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; }
 .app .pair-in > span { display: grid; grid-template-columns: minmax(0, 1fr) 84px; gap: 8px; }
@@ -281,17 +263,13 @@
 @container app (max-width: 1120px) { .pieces:has(> :nth-child(6)) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @container app (max-width: 900px) {
   .app .game-page > .browse { grid-template-columns: minmax(0, 1fr); margin-inline-end: 0; } .glimpse { display: none; }
-  .worlds:is(.n4, .n5, .n6) { flex-wrap: wrap; height: auto; } .worlds:is(.n4, .n5, .n6) .world { flex: 1 1 33%; min-height: 440px; }
+
 }
 @container app (max-width: 760px) {
   .panels, .wide > .checks { grid-template-columns: minmax(0, 1fr); } .app .wide > .checks li:nth-child(2) { border-top: 1px solid var(--hair); }
   .app .panel, .app :is(.part, .record, .start, .chosen, section:not([class])) { padding: 22px 20px 24px; }
   .app .page-head h1 { font-size: 38px; }
-  .worlds, .worlds:is(.n4, .n5, .n6) { flex-direction: column; flex-wrap: nowrap; height: auto; }
-  .app .worlds .world:nth-child(n) { flex: none; min-height: 0; height: 250px; align-items: flex-end; }
-  .world .art { left: auto; right: -46%; translate: none; width: 620px; height: auto; top: var(--world-low, -30px); bottom: -50px; } .world.stands .art { right: -24%; width: 420px; bottom: -190px; top: 0; }
-  .world::after { inset: 0; background: linear-gradient(90deg, color-mix(in oklab, var(--bg), var(--light) 8%) 12%, transparent 72%); }
-  .world-text { padding: 0 20px 20px; width: 62%; } .world-more { min-height: 0; } .app .world-now b { font-size: 46px; }
+
   .day h1 small { white-space: nowrap; } .day p { text-align: end; font-size: 15px; }
   .day { margin-bottom: -24px; padding-top: 20px; }
   .path { padding: 0 0 0 8px; } .path > svg { display: none; } .path .now { top: 0; left: 25px !important; translate: -50% -30%; }
@@ -308,7 +286,7 @@
   .ranks { position: static; width: auto; overflow: visible; margin-bottom: 26px; } .ranks::before { content: none; } .ranks ul { display: flex; justify-content: space-between; } .ranks li { position: static; transform: none; margin: 0; width: 46px; height: 46px; }
   .stage.cover .art { width: 200%; right: -56%; height: 520px; } .stage.cover .standing { width: 108%; right: -14%; height: 560px; }
   .pieces, .pieces:has(> :nth-child(6)) { grid-template-columns: 1fr 1fr; }
-  .needs, .ending, .swaps { grid-template-columns: minmax(0, 1fr); }
+  .needs, .ending { grid-template-columns: minmax(0, 1fr); }
   .people { grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 12px 10px; }
   .app .tools .find { max-width: none; flex: 1 1 100%; } .app .tools .end { margin: 0; }
 }

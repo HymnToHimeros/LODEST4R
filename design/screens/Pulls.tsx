@@ -1,65 +1,60 @@
 import { useState } from "preact/hooks";
 import { ChangeArt } from "./ArtPicker";
-import { Limb } from "./Orbit";
-import { Art, Cover, Glyph, Head, Line, Panel, Scene, Sure, Toggle, TypeIn, useKept, type PageProps } from "./parts";
+import { move } from "./move";
+import { Art, Cover, Doors, Glyph, Line, Panel, Scene, Sure, Toggle, TypeIn, useKept, type Door, type PageProps } from "./parts";
 import { Leaks } from "./Leaks";
 import { Picture } from "./Picture";
 import type { Banner, Count, Game, Saving, Wishlist } from "./types";
 
-export function Pity({ game, banner: b }: { game: Game; banner: Banner }) {
-  return <Line game={game} at={b.since / b.hard} soft={b.soft === undefined ? undefined : b.soft / b.hard} />;
-}
+const FEW = 12;
 
+/** One banner's count on the game's own clock. What else there is to know waits behind the doors. */
 export function Pulls({ game, offer }: PageProps) {
   const { name, pulls: p } = game.content;
   const [id, choose] = useKept(`${name}/banner`, "");
-  const [view, show] = useKept(`${name}/pulls`, "now");
   const b = p?.banners.find((x) => x.id === id) ?? p?.banners[0];
   if (!p || !b) return null;
+  const { Dial } = game.skin;
   const prize = b === p.banners[0] ? p.running?.flatMap((r) => r.prizes).find((x) => x.art)?.art : undefined;
-  const top = (
-    <>
-      <Head title={p.title ?? p.many} tabs={[["now", "Counter"], ["past", "History"], ["save", "Saving"], ["next", "Coming up"]]} at={view} go={show} />
-      {(view === "now" || view === "past") && p.banners.length > 1 && (
-        <div class="kinds" role="group" aria-label="Banner">
-          {p.banners.map((x) => <button key={x.id} type="button" aria-pressed={x === b} onClick={() => choose(x.id)}>{x.name}</button>)}
-        </div>
-      )}
-    </>
-  );
+  const more = b.also || b.gifts || b.note || b.run;
+  const next = p.ahead?.find((a) => a.what === "begins") ?? p.ahead?.[0];
+  const doors: Door[] = [
+    ...(p.running?.length ? [{ id: "run", name: "Running now", note: `${p.running.length} ${p.running.length === 1 ? "banner" : "banners"}`, room: () => <Running game={game} /> }] : []),
+    { id: "save", name: "Saving", note: `${b.saved} ${word(p, b.saved)} ready`, room: () => <Save game={game} b={p.banners[0]!} /> },
+    { id: "past", name: "History", note: b.luck ? `Every ${b.luck.average} ${word(p, 2)} on average` : "Nothing on record yet", room: () => (b.last ? <History game={game} b={b} /> : <p class="note">No {b.prize} on record yet. Your history comes in through a connection.</p>) },
+    ...(more ? [{ id: "also", name: "On this banner", note: b.gifts ? "Presents along the way" : "Good to know", room: () => <Along game={game} b={b} /> }] : []),
+    { id: "next", name: "Coming up", note: next ? `${next.name} ${next.left}` : "Leaks", room: (open) => <Coming game={game} go={() => open("save")} /> },
+  ];
   return (
     <>
-      {view === "now" ? (
-        <header class="stage draw" key={b.id}>
-          <Scene game={game} />
-          {prize && !game.content.choices?.pulls ? <Art game={game} of={prize} /> : <Cover game={game} place="pulls" />}
-          <div class="stage-top">{top}</div>
-          <ChangeArt game={game} spot={{ place: "pulls" }} />
-          <Limb share={b.since / b.hard} soft={b.soft === undefined ? undefined : b.soft / b.hard} />
-          <Counter game={game} b={b} />
-        </header>
-      ) : top}
-      {view !== "next" && offer}
-      {view === "now" && (
-        <div class="panels" key={b.id}>
-          <Along game={game} b={b} />
-          {p.running && p.running.length > 0 && (
-            <Panel title="Running now" wide>
-              <ul class="running">{p.running.map((r) => (
-                <li key={r.name + r.prizes.map((x) => x.name).join()}>
-                  {r.prizes.some((x) => x.card) ? <span class="cards">{r.prizes.filter((x) => x.card).slice(0, 2).map((x) => <Picture key={x.name} of={x.card} width={250} height={340} />)}</span> : <Picture of={r.prizes.find((x) => x.art)?.art} {...(game.skin.standing ? { width: 300, height: 476, class: "art standing" } : { width: 420, height: 190, class: "art" })} />}
-                  {!r.prizes.some((x) => x.art) && <span class="pair">{r.prizes.map((x) => <Picture key={x.name} of={x.pic} width={84} />)}</span>}
-                  <p><strong>{r.prizes.map((x) => x.name).join(", ") || r.name}</strong><small>{r.name}, {r.ends}</small></p>
-                </li>
-              ))}</ul>
-            </Panel>
-          )}
+      <header class="stage daily counter">
+        <Scene game={game} />
+        {prize && !game.content.choices?.pulls ? <Art key={prize} game={game} of={prize} /> : <Cover game={game} place="pulls" />}
+        <div class="counter-top">
+          <h1>{p.title ?? p.many}</h1>
+          {p.banners.length > 1 && <div class="kinds" role="group" aria-label="Banner">{p.banners.map((x) => <button key={x.id} type="button" aria-pressed={x === b} onClick={() => move(() => choose(x.id))}>{x.name}</button>)}</div>}
         </div>
-      )}
-      {view === "past" && (b.last ? <History game={game} b={b} /> : <p class="note">No {b.prize} on record yet. Your history comes in through a connection.</p>)}
-      {view === "save" && <Save game={game} b={p.banners[0]!} />}
-      {view === "next" && <Coming game={game} go={() => show("save")} />}
+        <div class="hall">
+          <Dial share={Math.min(1, b.since / b.hard)}><Glyph game={game} of={b.pays[0]?.id} size={44} /><b>{b.since}</b><span>of {b.hard}</span></Dial>
+          <Counter key={b.id} game={game} b={b} />
+        </div>
+        <ChangeArt game={game} spot={{ place: "pulls" }} />
+      </header>
+      {offer}
+      <Doors id={`${name}/pulls`} label={p.title ?? p.many} doors={doors} />
     </>
+  );
+}
+
+function Running({ game }: { game: Game }) {
+  return (
+    <ul class="running">{game.content.pulls!.running!.map((r) => (
+      <li key={r.name + r.prizes.map((x) => x.name).join()}>
+        {r.prizes.some((x) => x.card) ? <span class="cards">{r.prizes.filter((x) => x.card).slice(0, 2).map((x) => <Picture key={x.name} of={x.card} width={250} height={340} />)}</span> : <Picture of={r.prizes.find((x) => x.art)?.art} {...(game.skin.standing ? { width: 300, height: 476, class: "art standing" } : { width: 420, height: 190, class: "art" })} />}
+        {!r.prizes.some((x) => x.art) && <span class="pair">{r.prizes.map((x) => <Picture key={x.name} of={x.pic} width={84} />)}</span>}
+        <p><strong>{r.prizes.map((x) => x.name).join(", ") || r.name}</strong><small>{r.name}, {r.ends}</small></p>
+      </li>
+    ))}</ul>
   );
 }
 
@@ -88,7 +83,7 @@ function History({ game, b }: { game: Game; b: Banner }) {
       </Panel>
       <Panel title={`Every ${b.prize}`} wide>
         <ul class="last two">
-          {last.slice(0, all ? last.length : 12).map((x, i) => (
+          {last.slice(0, all ? last.length : FEW).map((x, i) => (
             <li key={i}>
               <Picture of={x.face} width={52} class="round" />
               <span>{x.name}{x.won === false && <small>not the featured one</small>}</span>
@@ -96,7 +91,7 @@ function History({ game, b }: { game: Game; b: Banner }) {
             </li>
           ))}
         </ul>
-        {last.length > 12 && <button type="button" class="quiet drop" onClick={() => open(!all)}>{all ? "Show fewer" : `Show all ${last.length}`}</button>}
+        {last.length > FEW && <button type="button" class="quiet drop" onClick={() => open(!all)}>{all ? "Show fewer" : `Show all ${last.length}`}</button>}
       </Panel>
     </div>
   );
@@ -249,9 +244,8 @@ function Counter({ game, b }: { game: Game; b: Banner }) {
   const add = (n: number) => (act.pulled ? act.pulled(b.id, n) : act.setPity(b.id, b.since + n));
   const got = (featured: boolean) => { ask(""); act.gotOne(b.id, featured); };
   return (
-    <div class="stage-text">
+    <div class="hall-text">
       <div>
-        <p class="amount"><b>{b.since}</b><span>/{b.hard}</span></p>
         <h2>{word(content.pulls!, b.since)} since the last {b.prize}</h2>
         <p class="scale">{b.soft !== undefined && `Better odds from about ${b.soft}, `}certain at {b.hard}</p>
       </div>
@@ -289,7 +283,7 @@ function Along({ game, b }: { game: Game; b: Banner }) {
   const [asking, ask] = useState(false);
   if (!b.also && !b.gifts && !b.note && !b.run) return null;
   return (
-    <section class="panel wide along">
+    <section class="along">
       {b.also && <div class="counts">{b.also.map((c) => (
         <div key={c.id}>
           <p class="huge small">{c.at}<span>{c.name}</span></p>

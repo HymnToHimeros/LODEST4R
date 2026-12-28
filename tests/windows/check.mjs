@@ -41,12 +41,15 @@ async function typedAndPictured(main) {
   await wait(1200);
   shot("1-characters");
   check("a character's picture loads", there);
-  check("only a small copy of it is kept", there && readdirSync(join(home, "kept")).some((f) => f.startsWith("picture-uigacha") && f.endsWith(".png") && statSync(join(home, "kept", f)).size < 1_500_000));
+  const copies = () => readdirSync(join(home, "kept")).filter((f) => f.startsWith("picture-uigacha") && f.endsWith(".png"));
+  // The large artwork beside the list comes a moment after the small face.
+  for (let i = 0; i < 60 && !copies().length; i++) await wait(500);
+  check("only a small copy of it is kept", copies().some((f) => statSync(join(home, "kept", f)).size < 1_500_000), copies().join(" "));
   await main.click(".person");
   await main.waitForSelector(".cover .picture.ready", { timeout: 60000 }).catch(() => {});
   await wait(1200);
   shot("1-character");
-  for (const page of ["Wishes", "Planner", "Explore", "Bag"]) {
+  for (const page of ["Wishes", "Planner", "World", "Bag"]) {
     await main.click(`.pages button:has-text('${page}')`);
     await wait(1500);
     shot(`1-${page.toLowerCase()}`);
@@ -64,7 +67,7 @@ try {
   await main.click(".pick:has-text('Genshin')");
   shot("1-first-start");
   await main.click(".first footer button");
-  await main.waitForSelector(".stage .limb");
+  await main.waitForSelector(".stage .dial");
   await wait(1500);
   shot("1-app");
   await typedAndPictured(main);
@@ -95,7 +98,7 @@ try {
   await wait(1500);
 
   await main.click(".rail .low");
-  await main.click(".tabs button:has-text('Over the game')");
+  await main.click(".parts button:has-text('Over the game')");
   await main.click("#desktop-on");
   await main.evaluate(() => 0);
   await wait(2500);
@@ -103,7 +106,7 @@ try {
   check("the overlay shows on the desktop when asked", windows().find((w) => w.title === "LODEST4R overlay")?.visible);
   await main.click("#desktop-on");
 
-  await main.click(".tabs button:has-text('Reminders')");
+  await main.click(".parts button:has-text('Reminders')");
   await main.click("#remind-on");
   await main.click("text=Show me one");
   await wait(1500);
@@ -113,6 +116,7 @@ try {
   check("Windows received the reminder", held.includes("This is what a reminder looks like."), held.slice(0, 300));
   await main.click("#remind-on");
 
+  await main.click(".switcher button[title*='Genshin']");
   await main.click(".more button:has-text('Connections')");
   await main.click("#wire-hoyolab-notes");
   await main.click("text=I understand, turn it on");
@@ -174,7 +178,7 @@ try {
   });
   check("no other app can connect before the switch is on", (await read())[0] === 0);
   await main.click(".rail .low");
-  await main.click(".tabs button:has-text('Other apps')");
+  await main.click(".parts button:has-text('Other apps')");
   await main.click("#link-on");
   await main.click("text=Connect an app");
   await main.fill("#app-name", "Windows check");

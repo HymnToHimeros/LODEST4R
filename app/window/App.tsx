@@ -68,8 +68,8 @@ export function App({ store, host }: { store: Store; host: Host }) {
   const shown = Object.keys(state.packs).filter((id) => state.packs[id]!.enabled);
   // Before there is a game, and where games are added, every game shows its icon.
   const pictures = usePictures(shown.length && spot?.page !== "settings" ? shown : available.map((p) => p.id), state.settings.pictures);
-  const icons = (id: string) => pictures(id)?.signs?.game;
   const games = openGames(store, state, now, pictures).map((g) => ({ ...g, map: Boolean(mapFor(g.pack.id)) }));
+  const icons = (id: string) => games.find((g) => g.pack.id === id)?.content.signs?.game ?? pictures(id)?.signs?.game;
   // With one game there is nothing to choose, so the app opens right on it.
   const start: Spot = games.length === 1 ? { game: games[0]!.pack.id, page: "today" } : { page: "home" };
   const wanted = spot ?? start;
@@ -98,7 +98,7 @@ export function App({ store, host }: { store: Store; host: Host }) {
         ) : (
           <Start store={store} state={state} icons={icons} own={() => { keep("settings", "games"); go({ page: "settings" }); }} />
         ))}
-        {at.page === "settings" && <SettingsPage host={host} store={store} state={state} connector={connector} icons={icons} />}
+        {at.page === "settings" && <SettingsPage host={host} store={store} state={state} connector={connector} icons={icons} games={games} />}
       </Frame>
     </ToolsHere.Provider></PictureLoader.Provider>
   );

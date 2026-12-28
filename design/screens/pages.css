@@ -19,22 +19,12 @@
 .effort > .glyph { position: absolute; z-index: -1; right: 38px; top: 50%; translate: 0 -50%; scale: 1.7; opacity: .85; }
 
 /* ---- The draws ---- */
-.stage.draw { --tall: 650px; padding-top: 118px; padding-bottom: 20px; grid-template-rows: auto 1fr; }
-.stage-top { position: relative; z-index: 1; }
-.draw .page-head { justify-content: space-between; margin-bottom: 14px; }
-.app .draw .tabs button { background: color-mix(in srgb, var(--bg) 82%, transparent); } .app .draw .tabs button[aria-pressed="true"] { background: color-mix(in oklab, var(--bg) 78%, var(--metal)); }
 .kinds { display: flex; flex-wrap: wrap; gap: 0 24px; }
-.app .kinds { margin-bottom: 18px; } .draw .kinds { max-width: min(760px, 70%); margin: 0; }
+.app .kinds { margin-bottom: 18px; }
 .app .kinds button { min-height: 40px; padding: 6px 0; border: 0; border-bottom: 1px solid transparent; border-radius: 0; background: none; color: var(--soft); }
 .app .kinds button[aria-pressed="true"] { color: var(--ink); border-color: var(--metal); }
 @media (hover: hover) { .app .kinds button:hover { color: var(--ink); } }
-.app .draw .page-head h1 { flex: none; }
-.draw > .limb { top: 200px; height: 420px; left: calc(var(--side) + 92px); }
 .limb .soft { stroke: color-mix(in srgb, var(--metal) 40%, transparent); stroke-width: 13; }
-.draw .stage-text { width: min(400px, 100%); gap: 18px; padding-top: 24px; }
-.draw .amount { font-size: 116px; margin-bottom: 20px !important; }
-.app .draw .stage-text h2 { max-width: 13em; margin-bottom: 6px; font-size: 24px; }
-.app .draw .toggle { justify-content: flex-end; gap: 14px; flex-direction: row-reverse; } .draw .toggle label { max-width: 18em; color: var(--soft); }
 .counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px 50px; }
 .along .line { margin: 20px 10px 14px 0; } .along > * + * { margin-top: 22px !important; }
 .gifts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 22px 0; overflow: hidden; margin-inline: -24px !important; }
@@ -155,12 +145,12 @@
 .app .owned { margin-top: 16px; } .owned .not-yet > :is(span, strong) { opacity: .7; }
 
 /* ---- Challenges that pay once, and a team ---- */
-.record-line { display: flex; justify-content: space-between; gap: 14px; color: var(--soft); margin-bottom: 8px !important; }
+
 .squad { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 26px 44px; align-items: center; } .squad ul:not(.slots) { margin-top: 14px; display: grid; gap: 6px; } .squad .good { color: var(--ink); } .squad .weak { color: var(--soft); }
 .slots { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; } .slots li { display: grid; gap: 2px; } .plate { height: 130px; margin-bottom: 8px; border-radius: 12px; background: linear-gradient(160deg, var(--raise), var(--tone, var(--light))); } .plate svg { width: 40px; height: 40px; fill: currentColor; opacity: .6; }
 
 /* ---- The rule book ---- */
-.app .guide-find { max-width: 420px; margin-inline-start: auto; } .page-head > .chips { flex: 1 1 100%; margin: 0; }
+ .page-head > .chips { flex: 1 1 100%; margin: 0; }
 .notes { border: 1px solid var(--hair); border-radius: 14px; background: var(--raise); padding: 6px 28px !important; margin-bottom: 18px !important; } .notes:empty { display: none; } .notes li + li { border-top: 1px solid var(--hair); }
 .notes summary { display: flex; justify-content: space-between; gap: 16px; padding: 15px 0; cursor: pointer; font: 400 20px/1.25 var(--display); list-style: none; } .notes summary::-webkit-details-marker { display: none; }
 .notes summary::after { content: ""; flex: none; align-self: center; width: 9px; height: 9px; margin-inline-end: 4px; border: solid var(--metal); border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); transition: transform .2s; } .notes [open] summary::after { transform: translateY(2px) rotate(225deg); }
@@ -171,7 +161,6 @@
 @container app (max-width: 760px) {
   .app .huge { font-size: 72px; } .app .huge.small { font-size: 52px; } .effort > .glyph { right: 24px; top: 48px; scale: 1; }
   .pairs:is(.three, .four), .luck, .odds, .tree, .squad { grid-template-columns: minmax(0, 1fr); } .pairs:is(.three, .four) { grid-template-columns: 1fr 1fr; } :is(.pairs.three, .pairs.four) > div:nth-child(n) { padding: 0; border: 0; }
-  .stage.draw { padding-top: 108px; } .app .draw .art { top: 236px; height: 380px; mask: linear-gradient(transparent, #000 22% 62%, transparent); } .draw.stage::after { background: linear-gradient(transparent 46%, color-mix(in srgb, var(--bg) 82%, transparent) 62%, var(--bg) 76%); } .draw .stage-text { padding-top: 270px; } .draw .kinds { max-width: none; } .draw .page-head { gap: 12px; } .app .page-head .tabs { flex: 1 1 100%; margin-inline: calc(-1 * var(--side)); padding-inline: var(--side); }
   .kinds { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .app .kinds button { flex: none; }
   .months { gap: 4px; height: 180px; } .app .months b { font-size: 15px !important; } .months small { font-size: 13px; } .months li:nth-child(even) small { visibility: hidden; }
   .last.two, .income { grid-template-columns: minmax(0, 1fr); } .last.two li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 6px 14px; } .last.two li > :is(.round, strong) { grid-row: 1 / 3; } .last.two li > strong { grid-column: 3; } .last.two li > span:not(.track, .picture) { align-self: end; } .last.two .track { grid-area: 2 / 2; align-self: start; margin-top: 4px; } .ahead-list li { grid-template-columns: 26px 96px minmax(0, 1fr); } .app .have { grid-column: 3; text-align: start; }

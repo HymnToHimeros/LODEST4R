@@ -2,47 +2,59 @@
 
 Decided on 28 December 2026, and redrawn the same day for version 1.0 after Himeros asked for a complete overhaul. Every game uses the same layout. A game's own thread fills it and does not change it.
 
-## The idea: a stage and an orbit
+## The idea: one thing, a few doors
 
-- **The stage.** The top of a page belongs to a character, large, with the one number that matters beside them. Everything else stands below it on quiet plates.
-- **The orbit.** Whatever fills up (stamina, a pull counter, a day) runs along one large arc, and the star of LODEST4R travels on it. It is the only ornament. The app's icon and the installer show the same arc and star.
+Himeros turned down the first 1.0 pages the same day: everything was squeezed together, and the Bag was one heap. What replaced them was learned from how others do it. The PlayStation 5's opening page gives the whole window to one game. The games' own bags have folders. Their character pages show one person and open one side of them at a time.
+
+- **One thing fills the window.** A character and a clock, a map, one weapon. Air around it is part of the page, not room left to fill.
+- **A few doors lead on.** Whatever else belongs to the page is behind a short list of named doors, each with its one line of news ("3 open", "in 4 days"). Only one room is open at a time.
+- **The clock.** Whatever fills up (stamina, a pull counter) is drawn as the game's own clock, with the star of LODEST4R travelling on it. Every game has its own (`skin.Dial`). Himeros likes these best, so nothing may crowd them.
 - **The games' own icons.** Elements, paths, stamina, currencies, items and the games themselves show the icon players know. They are fetched to the person's own computer (`signs` in `connections/<name>/pictures.ts`, `Glyph` in `design/screens/parts.tsx`). Until one is there, or without a connection to the internet, our own drawing stands in.
-- **One house, six lights.** Lettering, spacing and shapes are the same everywhere. A game brings only its light (`--light`), its metal and where its artwork stands.
+- **One house, six lights.** Lettering, spacing and shapes are the same everywhere. A game brings only its light (`--light`), its metal, its clock and where its artwork stands.
 - **Rarity is a colour, not a word.** Gold, violet and blue tiles, as in the games.
+
+## Whose picture it is
+
+Every character, portrait and game icon can be changed ("Change picture", `design/screens/ArtPicker.tsx`). The person picks a character of that game or a picture of their own, pulls it into place, sizes it, and can always go back to the original.
+
+- A choice for the opening page, Today or the pull page counts there. `all` counts everywhere that has no choice of its own.
+- An own picture stays on the person's computer, in the program's folder. It is never sent anywhere, and no import replaces it.
+- `dressed()` in `design/screens/art.ts` puts the choices onto a game's content. A page only draws what it is given and never asks where a picture came from.
+
+## Movement
+
+- Going from page to page, what both pages show travels (the clock, the character, the folder that was opened), and the rest cross-fades. `move()` in `design/screens/move.ts` does it for any change.
+- Inside a page the mark beside a door, the star on a clock and what was pressed answer with a small movement.
+- Nothing moves by itself for decoration, nothing moves in the overlay's bar and cards while the game runs, and with reduced motion switched on in Windows everything just changes.
 
 ## The menu
 
-The rail on the left holds All games, one icon per game, and Settings. In a narrow window it moves to the bottom. The pages of the open game stand in a line on top, with Connections at the end. With one game the app opens straight on its Today page. The first start asks which games you play and nothing else.
+The rail on the left holds the opening page, one icon per game, and Settings. In a narrow window it moves to the bottom. The pages of the open game stand in a line on top, with Connections at the end. What a game has more of (its map, guide, factory, city, trials, gear or echoes) stands behind one page, World. If there is only one such page, it stands in the line itself. The first start asks which games you play and nothing else.
 
-| Page | What is on it | Shows when |
-| --- | --- | --- |
-| All games | A poster for each game, what is still to do today in all of them (it can be ticked off there), and the next day in order | more than one game is on |
-| Today | A character on the cover, stamina, what to do today and this week, challenges, what to farm, events ending soon, other accounts | always |
-| Characters | A picture for each, sorted by rarity. They can also be sorted by level, by name, or with the weakest gear first, and a sign marks who has a goal. Tapping one opens its own page with gear, skills, pieces and goal | the game file has `collection` |
-| Team | The team builder | it has something to show |
-| Wishes (the game's own word) | Tabs: Counter, History (luck, months, every prize), Saving (what you want and the chance of it), Coming up (next versions, then leaks) | the game has a pull counter |
-| Planner | Goals with how far each part is, a week to tap through if some things open only on certain days, how many days of stamina they take, what they still need, what is open today | the game file has `collection` |
-| Explore | Tabs: Map (if the game has one) and Areas | the game file has `collection`, unless its `areas` is false |
-| Bag (the game's own word) | Tabs: gear pieces, weapons, materials | the game file has `collection` |
-| Echoes, or another collection (the game's own word) | What is found, what is missing and where, what is left this week | the content has `album` |
-| Gear | Tabs: to make, to raise, essences | the content has `workshop` |
-| Factory | Tabs: lines running now, plan a line, blueprints | the content has `works` |
-| Guide (the game's own word) | Short notes by topic with a search, notes of your own, links to longer guides | the game file has `guide` |
-| Trials | Only the stages not cleared yet | the content has `records` |
-| City | What the second stamina buys, property income, popularity | the content has `town` |
-| Connections | Every way this account can fill itself, each with a switch | the game file has `connections` |
-| Settings | Tabs: Look, Over the game, Reminders, Games, Other apps, Backup | always |
+| Page | What fills it | Doors or folders | Shows when |
+| --- | --- | --- | --- |
+| Opening page | The chosen game: its character, clock and Enter, with the other games in a row below | What is still to do in all games, what is gone soon, before a break | always |
+| Today | The character and the clock | Today, this week, challenges, resets, what to farm, events, gift codes, other accounts | always |
+| Characters | A gallery of upright pictures. One opens as a full page with weapon, gear, talents and goal as its parts | | the game file has `collection` |
+| Team | The team builder | | it has something to show |
+| Wishes (the game's own word) | The pull clock and the counter | Running now, Saving, History, On this banner, Coming up | the game has a pull counter |
+| Planner | Goals as large cards with the character | Certain days, what is still needed, your own list | the game file has `collection` |
+| World | Tall gates, one per page behind it, each with its one number | Map and Areas, Guide, Factory, City, Trials, Gear, Echoes | the game has more than one of them |
+| Bag (the game's own word) | Folders: weapons by kind, gear by set, materials by what they are for. A folder opens as a tray with the picked thing beside it | | the game file has `collection` |
+| Connections | A list of sources, one open beside it | | the game file has `connections` |
+| Settings | A list of subjects, one open beside it | Look, Over the game, Reminders, Games, Other apps, Backup | always |
 
 ## Rules for a page
 
-1. One title, tabs beside it, search and filters below. No second row of tabs.
-2. The most important thing stands on the stage without a frame. What belongs together below it shares one plate. No plate inside a plate.
-3. If a connection could fill the page and is off, one line on top says so and turns it on right there, with the same warning as always.
-4. Typing something in sits at the bottom, folded away unless the page is empty.
-5. Every page must work without pictures.
-6. Many alike things stand as pictures in a tray, with only the one that was picked spelled out beside them. No long list of rows where every row says everything.
+1. One thing first, and room around it. If a page needs a second look to find what matters, something has to move behind a door.
+2. No boxes to hold things together. Space and one thin line do that. A plate is for something that lies on top: a picker, a card over the game.
+3. A folder for every kind. No heap: more than a screenful of alike things gets folders first, then a tray, with only the picked one spelled out.
+4. If a connection could fill the page and is off, one line on top says so and turns it on right there, with the same warning as always.
+5. Typing something in sits at the bottom, folded away unless the page is empty.
+6. Every page must work without pictures.
 7. Text never stands on bare artwork. The shade behind it is part of the page, so a bright picture can't swallow it.
 8. Everything that can be pressed answers twice: it lights up under the pointer and gives way when pressed. `design/look/style.css` does this for every button, so a new one needs nothing of its own.
+9. A list of subjects with one open beside it is `Book`, a list of doors is `Doors`, both in `design/screens/parts.tsx`. A new page uses them instead of tabs.
 
 ## What a game has to bring
 

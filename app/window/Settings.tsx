@@ -6,7 +6,8 @@ import { version } from "../../package.json";
 import { plain, skinFor } from "../../design/skins";
 import { Limb } from "../../design/screens/Orbit";
 import { Picture } from "../../design/screens/Picture";
-import { Head, useKept } from "../../design/screens/parts";
+import { Book, Head } from "../../design/screens/parts";
+import type { Game } from "../../design/screens/types";
 import type { Connector } from "../ui/connections";
 import { Dialog, Switch } from "../ui/parts";
 import { Games } from "./Games";
@@ -15,62 +16,62 @@ export const STYLES: [StyleId, string][] = [["own", "Game colours"], ["midnight"
 export const CARD_NAMES: Record<CardId, string> = { stamina: "Stamina", resets: "Resets", checklist: "Checklist", pulls: "Pulls", print: "Blueprint" };
 const KEYS = [["deck", "Full-screen view"], ["overlay", "Show or hide the overlay"], ["move", "Move the cards"], ["map", "Exploration map"], ["desk", "Blueprints and guide"]] as const;
 
-const TABS: [string, string][] = [["look", "Look"], ["over", "Over the game"], ["remind", "Reminders"], ["games", "Games"], ["apps", "Other apps"], ["backup", "Backup"]];
-
-export function SettingsPage({ host, store, state, connector, icons }: { host: Host; store: Store; state: AppState; connector: Connector; icons: (id: string) => string | undefined }) {
-  const [tab, open] = useKept("settings", "look");
+export function SettingsPage({ host, store, state, connector, icons, games }: { host: Host; store: Store; state: AppState; connector: Connector; icons: (id: string) => string | undefined; games: Game[] }) {
   const [backup, setBackup] = useState(false);
   const s = state.settings;
   return (
     <>
-      <Head title="Settings" tabs={TABS} at={tab} go={open} />
-      {tab === "look" && <>
-      <section>
-        <h2>Look</h2>
-        <div class="styles" role="radiogroup" aria-label="Look">
-          {STYLES.map(([id, name]) => <button type="button" role="radio" aria-checked={s.style === id} key={id} class="look" data-style={id === "own" ? "midnight" : id} onClick={() => store.do({ do: "settings", change: { style: id } })}>{id === "own" ? <span class="marks" aria-hidden="true">{Object.values(state.packs).filter((p) => p.enabled).map(({ pack }) => ({ id: pack.id, skin: skinFor(pack.id) })).sort((a, b) => a.skin.order - b.skin.order).slice(0, 6).map(({ id: game, skin: { id: skin, Mark } }) => (icons(game) ? <Picture key={game} of={icons(game)} width={40} /> : <span key={game} class={`own skin-${skin}`}><i class="pin"><Mark /></i></span>))}</span> : <Limb share={0.62} />}<span>{name}</span></button>)}
-        </div>
-      </section>
-      <section>
-        <h2>What it shows</h2>
-        <ul class="rows">
-          <li><span>Pictures of characters and items<small>Fetched from sites made by players, such as Enka.Network, and kept on this computer</small></span><Switch id="pictures-on" on={s.pictures} label="Pictures" onChange={(pictures) => store.do({ do: "settings", change: { pictures } })} /></li>
-          <li><span>Leaks<small>Always marked as leaked and unconfirmed</small></span><Switch id="leaks-on" on={s.showLeaks} label="Show leaks" onChange={(showLeaks) => store.do({ do: "settings", change: { showLeaks } })} /></li>
-        </ul>
-      </section>
-      </>}
-      {tab === "over" && <>
-      <Glance state={state} />
-      <section>
-        <h2>What floats there</h2>
-        <ul class="rows">
-          <li><span>Thin bar</span><Switch id="bar-on" on={s.bar} label="Thin bar" onChange={(bar) => store.do({ do: "settings", change: { bar } })} /></li>
-          <li><span>Show it on the desktop too, without a game</span><Switch id="desktop-on" on={s.onDesktop} label="Show it on the desktop too" onChange={(onDesktop) => store.do({ do: "settings", change: { onDesktop } })} /></li>
-          {CARDS.map((c) => <li key={c}><span>{CARD_NAMES[c]} card</span><Switch id={`card-${c}`} on={s.cards[c].on} label={`${CARD_NAMES[c]} card`} onChange={(on) => store.do({ do: "card", card: c, change: { on } })} /></li>)}
-        </ul>
-      </section>
-      <section>
-        <h2>Shortcuts</h2>
-        <form class="keys" onSubmit={(e) => {
-          e.preventDefault();
-          const f = new FormData(e.currentTarget);
-          store.say("");
-          void store.do({ do: "settings", change: { hotkeys: { deck: String(f.get("deck")), overlay: String(f.get("overlay")), move: String(f.get("move")), map: String(f.get("map")), desk: String(f.get("desk")) } } });
-        }}>
-          {KEYS.map(([id, name]) => <div key={id}><label for={`key-${id}`}>{name}</label><input id={`key-${id}`} name={id} defaultValue={s.hotkeys[id]} required autocomplete="off" /></div>)}
-          <button type="submit">Save shortcuts</button>
-        </form>
-      </section>
-      </>}
-      {tab === "remind" && <Reminders host={host} store={store} state={state} />}
-      {tab === "games" && <Games store={store} state={state} connector={connector} icons={icons} />}
-      {tab === "apps" && <OtherApps store={store} state={state} />}
-      {tab === "backup" && (
-      <section>
-        <p class="note">Your games, accounts and numbers as one piece of text. Never a login.</p>
-        <button type="button" onClick={() => setBackup(true)}>Back up or restore</button>
-      </section>
-      )}
+      <Head title="Settings" />
+      <Book id="settings" label="Settings" pages={[
+        { id: "look", name: "Look", leaf: () => <>
+          <section>
+            <h2>Look</h2>
+            <div class="styles" role="radiogroup" aria-label="Look">
+              {STYLES.map(([id, name]) => <button type="button" role="radio" aria-checked={s.style === id} key={id} class="look" data-style={id === "own" ? "midnight" : id} onClick={() => store.do({ do: "settings", change: { style: id } })}>{id === "own" ? <span class="marks" aria-hidden="true">{Object.values(state.packs).filter((p) => p.enabled).map(({ pack }) => ({ id: pack.id, skin: skinFor(pack.id) })).sort((a, b) => a.skin.order - b.skin.order).slice(0, 6).map(({ id: game, skin: { id: skin, Mark } }) => (icons(game) ? <Picture key={game} of={icons(game)} width={40} /> : <span key={game} class={`own skin-${skin}`}><i class="pin"><Mark /></i></span>))}</span> : <Limb share={0.62} />}<span>{name}</span></button>)}
+            </div>
+          </section>
+          <section>
+            <h2>What it shows</h2>
+            <ul class="rows">
+              <li><span>Pictures of characters and items<small>Fetched from sites made by players, such as Enka.Network, and kept on this computer</small></span><Switch id="pictures-on" on={s.pictures} label="Pictures" onChange={(pictures) => store.do({ do: "settings", change: { pictures } })} /></li>
+              <li><span>Leaks<small>Always marked as leaked and unconfirmed</small></span><Switch id="leaks-on" on={s.showLeaks} label="Show leaks" onChange={(showLeaks) => store.do({ do: "settings", change: { showLeaks } })} /></li>
+            </ul>
+          </section>
+        </> },
+        { id: "over", name: "Over the game", leaf: () => <>
+          <Glance state={state} />
+          <section>
+            <h2>What floats there</h2>
+            <ul class="rows">
+              <li><span>Thin bar</span><Switch id="bar-on" on={s.bar} label="Thin bar" onChange={(bar) => store.do({ do: "settings", change: { bar } })} /></li>
+              <li><span>Show it on the desktop too, without a game</span><Switch id="desktop-on" on={s.onDesktop} label="Show it on the desktop too" onChange={(onDesktop) => store.do({ do: "settings", change: { onDesktop } })} /></li>
+              {CARDS.map((c) => <li key={c}><span>{CARD_NAMES[c]} card</span><Switch id={`card-${c}`} on={s.cards[c].on} label={`${CARD_NAMES[c]} card`} onChange={(on) => store.do({ do: "card", card: c, change: { on } })} /></li>)}
+            </ul>
+          </section>
+          <section>
+            <h2>Shortcuts</h2>
+            <form class="keys" onSubmit={(e) => {
+              e.preventDefault();
+              const f = new FormData(e.currentTarget);
+              store.say("");
+              void store.do({ do: "settings", change: { hotkeys: { deck: String(f.get("deck")), overlay: String(f.get("overlay")), move: String(f.get("move")), map: String(f.get("map")), desk: String(f.get("desk")) } } });
+            }}>
+              {KEYS.map(([id, name]) => <div key={id}><label for={`key-${id}`}>{name}</label><input id={`key-${id}`} name={id} defaultValue={s.hotkeys[id]} required autocomplete="off" /></div>)}
+              <button type="submit">Save shortcuts</button>
+            </form>
+          </section>
+        </> },
+        { id: "remind", name: "Reminders", leaf: () => <Reminders host={host} store={store} state={state} /> },
+        { id: "games", name: "Games", leaf: () => <Games store={store} state={state} connector={connector} icons={icons} games={games} /> },
+        { id: "apps", name: "Other apps", leaf: () => <OtherApps store={store} state={state} /> },
+        { id: "backup", name: "Backup", leaf: () => (
+          <section>
+            <h2>Backup</h2>
+            <p class="lede">Your games, accounts and numbers as one piece of text. Never a login.</p>
+            <button type="button" onClick={() => setBackup(true)}>Back up or restore</button>
+          </section>
+        ) },
+      ]} />
       <p class="source">LODEST4R {version}</p>
       {backup && <Backup store={store} state={state} close={() => setBackup(false)} />}
     </>
@@ -98,7 +99,8 @@ function Reminders({ host, store, state }: { host: Host; store: Store; state: Ap
   const change = (x: Partial<typeof r>) => void store.do({ do: "settings", change: { reminders: { ...r, ...x } } });
   return (
     <section>
-      <p>A small message from Windows when something is worth coming back for. It works while LODEST4R sits in the tray, and never takes the mouse or the keyboard from a game.</p>
+      <h2>Reminders</h2>
+      <p class="lede">A small message from Windows when something is worth coming back for. It works while LODEST4R sits in the tray, and never takes the mouse or the keyboard from a game.</p>
       <ul class="rows">
         <li><span>Remind me<small>Off until you want it</small></span><Switch id="remind-on" on={r.on} label="Remind me" onChange={(on) => change({ on })} /></li>
         {r.on && <>
@@ -126,7 +128,8 @@ function OtherApps({ store, state }: { store: Store; state: AppState }) {
   const packs = Object.values(state.packs).filter((p) => p.enabled).map((p) => p.pack);
   return (
     <section>
-      <p>Other programs on this computer can read the numbers you choose. They can't change anything, and they never see a login. Nothing is reachable from outside this computer.</p>
+      <h2>Other apps</h2>
+      <p class="lede">Other programs on this computer can read the numbers you choose. They can't change anything, and they never see a login. Nothing is reachable from outside this computer.</p>
       <ul class="rows">
         <li><span>Let other apps connect</span><Switch id="link-on" on={state.settings.link} label="Let other apps connect" onChange={(link) => store.do({ do: "settings", change: { link } })} /></li>
         {state.grants.map((g) => <li key={g.id}><span>{g.appName}<small>{g.scopes.map((s) => SCOPE_NAMES[s]).join(", ")}</small></span><button type="button" class="quiet" onClick={() => store.do({ do: "revoke", grantId: g.id })}>Remove</button></li>)}

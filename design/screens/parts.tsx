@@ -33,7 +33,7 @@ export const Crumbs = ({ of, here }: { of: [name: string, go: () => void][]; her
   <nav class="crumbs" aria-label="Back">{of.map(([name, go]) => <button key={name} type="button" onClick={go}><Icon of="back" />{name}</button>)}{here && <span>{here}</span>}</nav>
 );
 
-export interface Door { id: string; name: string; note?: string; room: () => ComponentChildren }
+export interface Door { id: string; name: string; note?: string; /** `open` leads on to another room of the same page. */ room: (open: (id: string) => void) => ComponentChildren }
 
 /** A few large doors side by side, and only one room open behind them. So a page never shows everything at once. */
 export function Doors({ id, label, doors }: { id: string; label: string; doors: Door[] }) {
@@ -41,17 +41,31 @@ export function Doors({ id, label, doors }: { id: string; label: string; doors: 
   const line = useRef<HTMLDivElement>(null);
   const here = doors.find((d) => d.id === at) ?? doors[0];
   if (!here) return null;
+  const enter = (to: string) => { move(() => open(to)); line.current?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
   return (
     <>
       <div class="doors" role="group" aria-label={label} ref={line}>
         {doors.map((d) => (
-          <button key={d.id} type="button" aria-pressed={d === here} onClick={() => { move(() => open(d.id)); line.current?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }}>
+          <button key={d.id} type="button" aria-pressed={d === here} onClick={() => enter(d.id)}>
             <strong>{d.name}</strong>{d.note && <small>{d.note}</small>}
           </button>
         ))}
       </div>
-      <div class="room-of" key={here.id}>{here.room()}</div>
+      <div class="room-of" key={here.id}>{here.room(enter)}</div>
     </>
+  );
+}
+
+/** A list of names on the left, and the one that is open on the right. */
+export function Book({ id, label, pages }: { id: string; label: string; pages: { id: string; name: string; leaf: () => ComponentChildren }[] }) {
+  const [at, open] = useKept(id, "");
+  const here = pages.find((p) => p.id === at) ?? pages[0];
+  if (!here) return null;
+  return (
+    <div class="book">
+      <nav class="parts" aria-label={label}>{pages.map((p) => <button key={p.id} type="button" aria-current={p === here ? "true" : undefined} onClick={() => move(() => open(p.id))}>{p.name}</button>)}</nav>
+      <div class="leaf" key={here.id}>{here.leaf()}</div>
+    </div>
   );
 }
 
@@ -144,7 +158,7 @@ export function Form({ id, fields, button, send }: { id: string; fields: { name:
       form.reset();
     }}>
       {fields.map((f) => (
-        <div key={f.name} class={f.of ? "pick" : f.max === undefined ? "long" : ""}>
+        <div key={f.name} class={f.of ? "one-of" : f.max === undefined ? "long" : ""}>
           <label for={`${id}-${f.name}`}>{f.label}</label>
           {f.of ? <select id={`${id}-${f.name}`} name={f.name}>{f.of.map(([v, name]) => <option key={v} value={v}>{name}</option>)}</select> : f.max === undefined
             ? <><input id={`${id}-${f.name}`} name={f.name} required={!f.free} maxLength={60} list={f.hints?.length ? `${id}-${f.name}-hints` : undefined} autocomplete="off" />{f.hints && f.hints.length > 0 && <datalist id={`${id}-${f.name}-hints`}>{f.hints.map((h) => <option key={h} value={h} />)}</datalist>}</>

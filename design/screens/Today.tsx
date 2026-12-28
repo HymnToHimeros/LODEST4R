@@ -2,41 +2,41 @@ import { useContext, useState } from "preact/hooks";
 import { ChangeArt } from "./ArtPicker";
 import { Dial } from "./Orbit";
 import { ToolsHere } from "./Prints";
-import { Clock, Cover, Doors, Form, Glyph, Line, Panel, Scene, Sure, Ticks, TypeIn, type Door, type PageProps } from "./parts";
+import { Clock, Cover, Doors, Form, Panel, Scene, Sure, Ticks, TypeIn, type Door, type PageProps } from "./parts";
 import { Needs } from "./Planner";
 import type { Challenge, Energy as EnergyData, Game } from "./types";
 
-export function Energy({ game, energy: e, small }: { game: Game; energy: EnergyData; small?: boolean }) {
+function Energy({ game, energy: e }: { game: Game; energy: EnergyData }) {
   const { act } = game;
   const [typing, type] = useState(false);
   const [topping, most] = useState(false);
   const { now } = e;
   return (
     <div class="energy">
-      {small ? <Dial share={(now ?? 0) / e.cap}><Glyph game={game} of={e.id} size={26} /></Dial> : <Clock game={game} energy={e} />}
+      <Clock game={game} energy={e} />
       <div class="energy-text">
-        <h2>{small ? <>{e.short} <b>{now ?? "–"}<i>/{e.cap}</i></b></> : e.name}</h2>
-        {now === null ? <p>Not known yet</p> : e.full ? <p>Full in <strong>{e.full}</strong>{!small && <>, {e.at}</>}</p> : now < e.cap ? <p>Not filling yet</p> : <p><strong>Full</strong></p>}
-        {!small && now !== null && <Sure>{e.sure}</Sure>}
-        {!small && game.content.energies[0] === e && game.content.playing && <p class="playing">{game.content.playing}<small>A guess from what changed in the account</small></p>}
-        {!small && e.warn && <p class="warn">{e.warn}</p>}
-        {!small && e.other !== undefined && (
+        <h2>{e.name}</h2>
+        {now === null ? <p>Not known yet</p> : e.full ? <p>Full in <strong>{e.full}</strong>, {e.at}</p> : now < e.cap ? <p>Not filling yet</p> : <p><strong>Full</strong></p>}
+        {now !== null && <Sure>{e.sure}</Sure>}
+        {game.content.energies[0] === e && game.content.playing && <p class="playing">{game.content.playing}<small>A guess from what changed in the account</small></p>}
+        {e.warn && <p class="warn">{e.warn}</p>}
+        {e.other !== undefined && (
           <div class="ask">
             <p>The connection says <strong>{e.other}</strong>. You typed something else, so nothing was replaced.</p>
             <button type="button" onClick={() => act.settle(e.id, "import")}>Use {e.other}</button>
             <button type="button" class="quiet" onClick={() => act.settle(e.id, "mine")}>Keep mine</button>
           </div>
         )}
-        {!small && !typing && !topping && (
+        {!typing && !topping && (
           <div class="buttons">
             {now !== null && e.spends.map((n) => <button key={n} type="button" class="quiet" disabled={now < n} aria-label={`Spend ${n}`} onClick={() => act.spend(e.id, n)}>−{n}</button>)}
             <button type="button" class="quiet" onClick={() => type(true)}>{now === null ? "Type it in" : "Change"}</button>
             {e.grows && act.setMost && <button type="button" class="quiet" onClick={() => most(true)}>My maximum</button>}
           </div>
         )}
-        {!small && typing && <TypeIn label="What you have now" max={9999} set={(n) => act.setEnergy(e.id, n)} close={() => type(false)} />}
-        {!small && topping && <TypeIn label={`The most ${e.short} your account can hold`} max={9999} set={(n) => act.setMost?.(e.id, n)} close={() => most(false)} />}
-        {!small && e.extra && (
+        {typing && <TypeIn label="What you have now" max={9999} set={(n) => act.setEnergy(e.id, n)} close={() => type(false)} />}
+        {topping && <TypeIn label={`The most ${e.short} your account can hold`} max={9999} set={(n) => act.setMost?.(e.id, n)} close={() => most(false)} />}
+        {e.extra && (
           <div class="extra">
             <p>{e.extra.name} <strong>{e.extra.now.toLocaleString("en-GB")}</strong> of {e.extra.cap.toLocaleString("en-GB")}</p>
             <div class="track" style={{ "--at": e.extra.now / e.extra.cap }} />
@@ -46,10 +46,6 @@ export function Energy({ game, energy: e, small }: { game: Game; energy: EnergyD
       </div>
     </div>
   );
-}
-
-export function Timers({ game }: { game: Game }) {
-  return <ul class="rows across">{game.content.timers.map((t) => <li key={t.name}><span>{t.name}</span><strong>{t.left}</strong><Line game={game} at={t.share} /></li>)}</ul>;
 }
 
 /** The big challenges that come round every few weeks. Without a connection each one is simply something to tick. */

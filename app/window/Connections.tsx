@@ -3,7 +3,7 @@ import { useState } from "preact/hooks";
 import type { Host, Store } from "../core/host";
 import { isOn } from "../core/state";
 import type { Account, AppState, ConnectionDef, GamePack } from "../core/types";
-import { Head } from "../../design/screens/parts";
+import { Book, Head } from "../../design/screens/parts";
 import type { Connector } from "../ui/connections";
 import { Dialog, Switch } from "../ui/parts";
 
@@ -159,7 +159,14 @@ export function Connections(props: Props) {
     <>
       <Head title="Connections" side={`for ${account.name}`} />
       <p class="lede">These fill LODEST4R in by themselves. Each one stays off until you turn it on, and typing things in always works.</p>
-      {groups.map((g) => <section class="part" key={g.name}><h2>{g.name}</h2>{g.note && <p class="note">{g.note}</p>}{g.name === ALONE && w.easy.length > 1 && <p class="together"><button type="button" onClick={w.together}>Turn on {w.easy.length} at once…</button></p>}<ul class="wires">{g.of.map(row)}</ul></section>)}
+      <Book id={`${pack.id}/connections`} label="Where it comes from" pages={groups.map((g) => ({ id: g.name, name: g.name, leaf: () => (
+        <section>
+          <h2>{g.name}</h2>
+          {g.note && <p class="lede">{g.note}</p>}
+          {g.name === ALONE && w.easy.length > 1 && <p class="together"><button type="button" onClick={w.together}>Turn on {w.easy.length} at once…</button></p>}
+          <ul class="wires">{g.of.map(row)}</ul>
+        </section>
+      ) }))} />
       {!groups.length && <p class="note">This game has none yet.</p>}
       {w.dialog}
     </>

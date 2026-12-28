@@ -35,9 +35,9 @@
 .doors button::after { content: ""; position: absolute; left: 0; bottom: 0; width: 0; height: 3px; background: var(--metal); transition: width .35s cubic-bezier(.2, .7, .2, 1); } .doors button[aria-pressed="true"]::after { width: 100%; }
 .room-of { min-height: calc(var(--high) * .5); padding-top: 54px; }
 /* A room has space instead of boxes. */
-.room-of .panels { gap: 40px clamp(50px, 7cqw, 120px); } .room-of .panels > :only-child { grid-column: 1 / -1; }
-.app .room-of .panel { padding: 0; border: 0; border-radius: 0; background: none; }
-.app .room-of .panel-head { margin-bottom: 20px; } .app .room-of .panel-head h2 { font-size: 30px; }
+.panels { gap: 56px clamp(50px, 7cqw, 120px); } .room-of .panels > :only-child { grid-column: 1 / -1; }
+.app :is(.panel, .part, .record, .effort, .start, .shelf, .glance, section:not([class])) { padding: 0; border: 0; border-radius: 0; background: none; }
+.app .panel-head { margin-bottom: 20px; } .app .panel-head h2 { font-size: 30px; }
 .app .room-of button.tick { min-height: 64px; font-size: 18px; } .room-of .needs { grid-template-columns: minmax(0, 1fr); } .room-of .needs li { padding: 16px 0; } .room-of .needs .tile { width: 68px; }
 .room-of .challenges { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 54px 0; } .room-of .challenges li { padding-inline: 34px; } .room-of .challenges { margin-inline: -34px !important; } .app .room-of .big:not(.long) { font-size: 68px; }
 .room-of .ending { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 0 90px; } .room-of .ending li { padding: 22px 0; font-size: 18px; } .app .room-of .ending b { font: 400 24px/1.1 var(--display); }
@@ -60,7 +60,7 @@
 .app .crumbs button { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 0; border: 0; background: none; color: var(--soft); } .crumbs .icon { width: 16px; height: 16px; } @media (hover: hover) { .app .crumbs button:hover { color: var(--ink); filter: none; } }
 
 /* ---- Folders ---- */
-.app .page-head .find { width: 300px; margin-inline-start: auto; }
+.app .page-head > .find { width: 300px; margin-inline-start: auto; }
 .app .page-head h1 { font-size: 54px; } .page-head { margin-bottom: 40px; }
 .folders { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 24px; } .folders.first { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); margin-bottom: 24px; }
 .app button.folder { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-rows: 1fr auto; min-height: 236px; padding: 0; border: 1px solid var(--hair); border-radius: 18px; background: linear-gradient(200deg, color-mix(in oklab, var(--raise), var(--light) 62%), var(--raise) 62%); color: var(--ink); text-align: start; white-space: normal; }
@@ -114,7 +114,7 @@
 :is(.art-at.placed, .view) img { object-fit: contain !important; object-position: var(--x) var(--y) !important; transform-origin: var(--x) var(--y); scale: var(--zoom) !important; }
 .app button.change-art { position: absolute; z-index: 3; right: var(--side); bottom: 26px; display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 8px 18px 8px 14px; border: 1px solid var(--hair-2); border-radius: 12px; background: color-mix(in srgb, var(--bg) 66%, transparent); color: var(--soft); } @media (hover: hover) { .app button.change-art:hover { color: var(--ink); border-color: var(--metal); filter: none; } }
 .foot .arts { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; } .app .foot .change-art { position: static; } .foot { display: grid; justify-items: end; gap: 6px; }
-:is(.app, .overlay) dialog.art-picker { width: min(1320px, calc(100% - 64px)); height: min(820px, calc(100% - 64px)); max-height: none; padding: 0; overflow: hidden; border-radius: 22px; }
+:is(.app, .overlay) dialog.art-picker { text-align: start; width: min(1320px, calc(100% - 64px)); height: min(820px, calc(100% - 64px)); max-height: none; padding: 0; overflow: hidden; border-radius: 22px; }
 .art-picker[open] { display: grid; grid-template-columns: minmax(0, 1fr) 430px; gap: 0; }
 .easel { display: grid; align-content: center; gap: 18px; padding: 34px; background: var(--field); } .easel.over { box-shadow: inset 0 0 0 3px var(--metal); }
 .view { position: relative; overflow: hidden; width: 100%; max-height: 100%; border-radius: 14px; background: linear-gradient(110deg, var(--bg) 20%, color-mix(in oklab, var(--bg), var(--light) 40%)); cursor: grab; touch-action: none; user-select: none; } .view:active { cursor: grabbing; }
@@ -124,7 +124,7 @@
 .choice { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 20px; padding: 32px 34px 30px; min-height: 0; } .choice > ul { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--hair-2) transparent; align-content: start; } .choice > footer { grid-row: -2; }
 .choice header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; } .app .choice h2 { font-size: 28px; }
 .choice:has(> .find) { grid-template-rows: auto auto auto minmax(0, 1fr) auto; }
-.who { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 12px; padding: 4px !important; } .app .who button { display: grid; justify-items: center; gap: 8px; width: 100%; padding: 0; border: 0; background: none; color: var(--soft); font-size: 14px; line-height: 1.15; white-space: normal; } .who .round { width: 76px; } .app .who button[aria-pressed="true"] { color: var(--ink); } .who button[aria-pressed="true"] .round { box-shadow: 0 0 0 2px var(--pop), 0 0 0 4px var(--metal); }
+.who { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 18px 12px; padding: 4px !important; } .app .who button { display: grid; justify-items: center; gap: 8px; width: 100%; padding: 0; border: 0; background: none; color: var(--soft); font-size: 14px; line-height: 1.15; white-space: normal; } .who .round { width: 76px; } .app .who button[aria-pressed="true"] { color: var(--ink); } .who button[aria-pressed="true"] .round { box-shadow: 0 0 0 2px var(--pop), 0 0 0 4px var(--metal); }
 .app .bring { text-align: start; } .bring > * { justify-self: start; } .bring { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 2px 14px; padding: 18px 20px; border: 1.5px dashed var(--hair-2); border-radius: 14px; cursor: pointer; } .bring:is(:hover, :focus-within) { border-color: var(--metal); } .bring .icon { grid-row: 1 / 3; width: 30px; height: 30px; justify-self: center; color: var(--metal); } .bring input { position: absolute; inset: 0; opacity: 0; cursor: pointer; } .app .bring strong { font: 400 20px/1.2 var(--display); }
 .choice:has(> .bring) { grid-template-rows: auto auto auto minmax(0, 1fr) auto; } .choice:not(:has(> .tabs)):has(> .bring) { grid-template-rows: auto auto minmax(0, 1fr) auto; }
 .mine { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 14px; padding: 4px !important; text-align: center; } .app .mine button:not(.link) { width: 100%; padding: 0; border: 0; background: none; } .mine .tile { width: 100%; } .mine button[aria-pressed="true"] .tile { box-shadow: 0 0 0 2px var(--pop), 0 0 0 4px var(--metal); }
@@ -151,3 +151,82 @@
 /* The pages of all games together. On the opening page their line stands in the middle, between the day and the settings. */
 .at-home .top.whole { position: absolute; z-index: 4; inset: 20px 0 auto; justify-content: center; background: none; pointer-events: none; } .at-home .top.whole::before { display: none; } .at-home .top.whole .pages { justify-content: center; pointer-events: auto; }
 @container app (max-width: 760px) { .at-home .top.whole { inset: 64px 0 auto; } }
+
+/* ---- Every other page keeps the same air ---- */
+.app main > .panels, .game-page > .panels { margin-top: 10px; } .app :is(.part, .record, .shelf, .start, section:not([class])) { margin-bottom: 64px !important; }
+.app .game-page > .doors { margin-top: 30px; }
+.app .effort { position: static; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 60px; margin: 44px 0 30px !important; } .effort > p:last-child { flex: 1 1 320px; max-width: 60ch; color: var(--soft); } .effort strong { color: var(--ink); }
+.room-of > .boxes, .leaf > .boxes { max-width: 860px; margin: 0; }
+.start { max-width: 640px; padding-block: 5vh !important; } .app .start h2 { font-size: 38px; }
+
+/* The counter: one banner on the clock */
+.stage.counter { grid-template-rows: auto minmax(0, 1fr); padding-top: 148px; } .counter .hall { align-self: center; } .counter-top { position: relative; z-index: 1; display: grid; gap: 10px; justify-items: start; } .app .counter-top h1 { font-size: 46px; }
+.stage.counter { --clock: clamp(220px, calc(var(--high) * .42), 440px); } .app .counter .kinds { margin: 0; } .app .counter .kinds button { font-size: 18px; }
+.app .counter .hall-text h2 { max-width: 13em; font-size: 32px; line-height: 1.12; color: var(--ink); margin-bottom: 10px; } .counter .hall-text { gap: 20px; } .app .counter .toggle { flex-direction: row-reverse; justify-content: flex-end; gap: 14px; } .counter .toggle label { max-width: 18em; }
+.running { gap: 28px; } .app .running li { min-height: clamp(300px, calc(var(--high) * .46), 460px); border-radius: 18px; } .app .running strong { font-size: 32px; }
+.along { display: grid; gap: 34px; max-width: 900px; } .app .along .note { margin: 0; font-size: 18px; }
+.app .months { height: 260px; } .app .huge { font-size: 92px; } .app .huge.small { font-size: 72px; }
+.app .ahead-list li { padding: 24px 0; } .app .ahead-list time { font-size: 24px; } .ahead-list p:not(.have) { font-size: 18px; } .app .have strong { font-size: 34px; }
+.app .last li { padding: 14px 0; } .curve > div { height: 300px; }
+.app .coming .panel { padding: 22px 24px; border-radius: 14px; background: var(--raise); }
+
+/* The planner */
+.app .goals { grid-template-columns: repeat(auto-fill, minmax(min(100%, 370px), 1fr)); gap: 24px; margin-bottom: 0 !important; } .app .goals > li { grid-template-columns: 150px minmax(0, 1fr); min-height: 250px; border-radius: 18px; } .app .goals li > div { padding: 28px 30px 28px 10px; } .app .goals strong { font-size: 30px; } .goals dl { gap: 14px; }
+.app .week { gap: 12px; margin-bottom: 34px; } .app .week button { min-height: 128px; border-radius: 14px; } .app .week b { font-size: 42px; }
+.app .room-of .needs { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 0 90px; } .app .room-of .panel .needs { grid-template-columns: minmax(0, 1fr); }
+
+/* Exploring, collections, trials */
+.app .areas { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 54px 40px; margin-top: 50px !important; } .app .areas li { padding: 0; border: 0; background: none; gap: 24px; } .app .areas .dial { width: 150px; } .app .areas .dial-text > b { font-size: 42px !important; } .app .areas h2 { font-size: 26px; }
+.tally { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 40px 100px; margin-bottom: 20px; } .app .tally section { margin: 0 !important; } .app .tally .line { margin: 30px 12px 24px 0; }
+.record-top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 10px 40px; } .record-top > p:last-child { text-align: end; color: var(--soft); } .app .record .pips { margin: 30px 0 34px; } .record .pips i { height: 6px; } .app .record { margin: 0 !important; }
+
+/* The factory */
+.app .sums { margin-bottom: 44px !important; } .app .sums .big { font-size: 60px; } .app .lines { gap: 64px; margin-top: 60px !important; } .app .lines > li { padding: 0; border: 0; background: none; } .app .lines header { margin-bottom: 28px; } .app .lines h2 { font-size: 30px; } .app .flow .tile { width: 84px; } .flow li:not(:last-child)::after { top: 38px; left: 100px; }
+.app :is(.raising, .matching) { padding: 0; border: 0; background: none; } .app :is(.making, .raising) > li { padding: 24px 0; } .app :is(.making, .raising) p strong { font: 400 21px/1.2 var(--display); }
+
+/* The rule book: topics on the left, one of them open on the right */
+.book { display: grid; grid-template-columns: 260px minmax(0, 820px); gap: clamp(40px, 7cqw, 120px); align-items: start; } .app .book > .parts { position: sticky; top: 20px; margin-top: 0 !important; } .app .book .parts button { text-align: start; white-space: normal; }
+.app .notes { padding: 0 !important; border: 0; background: none; } .app .notes summary { padding: 24px 0; font-size: 25px; } .notes details > p { font-size: 18px; } .leaf .rows li { padding: 20px 0; } .leaf > .note { margin-top: 0; }
+
+/* The doors of the world */
+.gates .now { display: flex; align-items: baseline; gap: 12px; color: var(--soft); font-size: 18px; } .app .gates .now b { font: 400 64px/1 var(--display); color: var(--ink); font-variant-numeric: lining-nums; } .app .gates button { grid-template-rows: 1fr auto auto auto; } .app .gates strong { padding-top: 18px; margin-top: 12px; border-top: 1px solid var(--hair-2); width: 100%; } .gates small { min-height: 0; }
+@container app (max-width: 900px) { .book { grid-template-columns: minmax(0, 1fr); } .app .book > .parts { position: static; } }
+
+/* Settings and connections */
+.app .leaf h2 { font-size: 30px; margin-bottom: 18px; } .leaf .lede { margin: -4px 0 26px !important; font-size: 18px; } .leaf .rows li { min-height: 76px; } .leaf .rows li > span { font-size: 18px; } .leaf .rows li + li { border-top-color: var(--hair); }
+.app .leaf .connection { padding: 24px 0; } .app .leaf .connection strong { font: 400 21px/1.25 var(--display); } .leaf .connection p { margin-top: 4px; color: var(--soft); }
+.app .leaf .styles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; } .app .leaf .styles .look { min-height: 230px; border-radius: 18px; font-size: 26px; }
+.app .leaf .slots-in { grid-template-columns: minmax(0, 1fr); gap: 0; margin-bottom: 60px; } .app .leaf .slot { padding: 24px 0; margin: 0 !important; border: 0; border-radius: 0; background: none; } .app .leaf .slot + .slot { border-top: 1px solid var(--hair); } .app .leaf .slot h2 { margin: 0; } .leaf .badge { width: 72px; height: 72px; } .app .slot .change-art { position: static; background: none; } .leaf .slot .buttons { margin-inline-start: 90px; } .app .leaf .can { margin: 6px 0 14px 90px; color: var(--soft); }
+.app .leaf .glance { margin-bottom: 60px !important; grid-template-columns: minmax(0, 1fr); gap: 16px; } .leaf .glance > div { border-radius: 18px; }
+
+/* The map takes the whole window, and the way back lies on it */
+.game-page:has(> .map-frame) { display: grid; grid-template-rows: auto auto minmax(0, 1fr); } .game-page > .map-frame { grid-area: 1 / 1 / 4 / 2; height: var(--high); margin: -124px calc(-1 * var(--side)) 0 !important; border: 0; border-radius: 0; }
+.game-page:has(> .map-frame) > :is(.crumbs, .page-head) { position: relative; z-index: 6; pointer-events: none; } .game-page:has(> .map-frame) > :is(.crumbs, .page-head) > * { pointer-events: auto; } .game-page:has(> .map-frame) > .crumbs { grid-area: 1 / 1; } .game-page:has(> .map-frame) > .page-head { grid-area: 2 / 1; margin: 0; align-self: start; } .game-page:has(> .map-frame) > .page-head h1 { pointer-events: none; } .app .game-page:has(> .map-frame) .tabs button { background: color-mix(in srgb, var(--bg) 82%, transparent); }
+.game-page > .map-frame::after { content: ""; position: absolute; z-index: 4; inset: 0 0 auto; height: 260px; background: linear-gradient(var(--bg) 20%, transparent); pointer-events: none; }
+.game-page:has(> .map-frame) { isolation: isolate; } .map-frame .map-panel { top: 236px; max-height: calc(100% - 330px); } .map-frame :is(.map-size, .map-floors) { top: 236px; }
+
+/* ---- Low and narrow windows ---- */
+@media (max-height: 760px) { .stage:is(.daily, .counter, .lobby) .hall-text { gap: 6px; } .app .pick-game button { width: 72px; min-height: 72px; } .pick-game .glyph { --size: 54px !important; } .pick-game { padding-bottom: 22px; } .app .parts button { min-height: 40px; font-size: 19px; } .faces { padding-block: 12px; } .app .gates button { min-height: 260px; } }
+@container app (max-width: 1000px) {
+  .hall, .halls > .energy { gap: 26px; } .stage:is(.daily, .lobby, .counter) { --clock: clamp(190px, 27cqw, 300px); }
+  .app .shelf-and-one { grid-template-columns: minmax(0, 1fr); } .reader { width: min(360px, 50%); } .app .book { grid-template-columns: 210px minmax(0, 1fr); gap: 36px; }
+}
+@container app (max-width: 760px) {
+  .stage:is(.lobby, .daily, .counter) { height: auto; min-height: var(--high); grid-template-rows: minmax(0, 1fr) auto; } .stage:is(.daily, .counter) { min-height: calc(var(--high) - 40px); padding-bottom: 90px; }
+  .hall, .halls > .energy { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 18px; text-align: center; } .stage:is(.lobby, .daily, .counter) { --clock: min(64cqw, 270px); } .hall-text { justify-items: center; } .lobby .hall { padding-top: 90px; } .app .hall-text h1 { font-size: 40px; } .hall-text .buttons, .energy-text .buttons { justify-content: center; }
+  .app .stage:is(.lobby, .daily, .counter) .art-at > .art { inset: 0; width: 100%; opacity: .5; } .stage:is(.lobby, .daily, .counter)::after { background: linear-gradient(color-mix(in srgb, var(--bg) 40%, transparent), color-mix(in srgb, var(--bg) 70%, transparent) 60%, var(--bg)); }
+  .pick-game { flex-wrap: wrap; gap: 8px; padding-bottom: 84px; } .app .pick-game button { width: 72px; min-height: 72px; } .pick-game .glyph { --size: 54px !important; }
+  .stage.cover { height: auto; min-height: var(--high); grid-template-rows: auto auto auto auto; padding-bottom: 20px; } .cover .stage-text { margin-top: 44cqw; } .app .stage.cover .art { inset: 60px 0 auto; height: 78cqw; translate: none !important; mask: linear-gradient(#000 60%, transparent); } .stage.cover:is(.reading, :not(.reading))::after { background: none; } .app .parts { grid-auto-flow: column; justify-content: start; gap: 20px; max-width: 100%; overflow-x: auto; scrollbar-width: none; } .app .parts button { padding-inline-start: 0; white-space: nowrap; } .app .parts button::before { content: none; }
+  .reader, .foot { grid-area: 3 / 1; justify-self: stretch; width: 100%; margin-top: 24px; } .faces { grid-area: 4 / 1; justify-self: start; } .stage.cover .ranks { display: none; }
+  .app .book { grid-template-columns: minmax(0, 1fr); gap: 20px; } .app .book .parts button { white-space: nowrap; } .gates { max-height: none; } .app .gates button { min-height: 230px; } .folders { grid-template-columns: 1fr 1fr; gap: 12px; } .folders.first { grid-template-columns: minmax(0, 1fr); } .app button.folder { min-height: 180px; } .app button.folder.large { min-height: 250px; } .fan .picture { width: 84px; } .folder-text { padding: 6px 14px 16px; }
+  .art-picker[open] { grid-template-columns: minmax(0, 1fr); overflow-y: auto; } :is(.app, .overlay) dialog.art-picker { height: calc(100% - 24px); width: calc(100% - 24px); } .app .page-head > .find { width: 100%; } .app .goals > li { grid-template-columns: 110px minmax(0, 1fr); } .app .week { gap: 4px; } .app .week button { min-height: 92px; } .app .week b { font-size: 26px; } .app .leaf .styles { gap: 12px; } .app .leaf .styles .look { min-height: 150px; font-size: 20px; } .app .leaf .can, .leaf .slot .buttons { margin-inline-start: 0; }
+}
+@container app (max-width: 1000px) { .stage:is(.daily, .counter, .lobby)::after { background: linear-gradient(90deg, var(--bg) 30%, color-mix(in srgb, var(--bg) 78%, transparent) 54%, transparent 76%), linear-gradient(transparent 78%, var(--bg)); } }
+@container app (max-width: 760px) {
+  .app .parts { grid-auto-columns: max-content; } .stage.cover { background: var(--bg); } .app .sums .big { font-size: 34px; } .easel { padding: 18px; } .easel .view { justify-self: center; width: auto; height: calc(var(--high) * .4); }
+  .stage:is(.lobby, .daily, .counter)::after { background: linear-gradient(color-mix(in srgb, var(--bg) 40%, transparent), color-mix(in srgb, var(--bg) 70%, transparent) 60%, var(--bg)); }
+}
+@container app (max-width: 760px) { .art-picker[open] { grid-template-rows: auto auto; align-content: start; } .art-picker .choice { display: flex; flex-direction: column; min-height: auto; } .choice > ul { max-height: 260px; } }
+/* A tap in the middle of a movement still counts. */
+::view-transition { pointer-events: none; }
+@container app (max-width: 760px) { .game-page > .map-frame { height: calc(var(--high) - 80px); } .art-picker .choice { padding: 26px 22px; } }

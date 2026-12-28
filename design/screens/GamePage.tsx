@@ -43,13 +43,23 @@ export function pagesOf({ content: c, map }: Pick<Game, "content" | "map">): Pag
   ];
 }
 
+/** The one number that says how a place is doing. */
+function standing(c: Game["content"], id: string): [now: ComponentChildren, what: string] | undefined {
+  if (id === "explore" && c.backlog?.areas.length) return [`${Math.floor((c.backlog.areas.reduce((n, a) => n + a.share, 0) / c.backlog.areas.length) * 100)}%`, "explored"];
+  if (id === "works" && c.works?.lines.length) return [`${c.works.lines.filter((l) => !l.wrong).length} of ${c.works.lines.length}`, "lines run well"];
+  if (id === "guide" && c.guide) return [c.guide.topics.reduce((n, t) => n + t.notes.length, 0), "answers"];
+  if (id === "town" && c.town) return [c.town.waiting.value, c.town.waiting.what];
+  if (id === "records" && c.records) return [c.records.groups.reduce((n, g) => n + g.of - g.cleared, 0), "not cleared"];
+  return undefined;
+}
+
 /** Everything outside the characters: one tall door for each place to go. */
 function World({ game, go, rooms }: { game: Game; go: (page: string) => void; rooms: { id: string; name: string }[] }) {
   return (
     <div class="gate">
       <Scene game={game} />
       <h1>World</h1>
-      <div class="gates">{rooms.map((r) => <button key={r.id} type="button" onClick={() => move(() => go(r.id))}><Icon of={r.id} /><strong>{r.name}</strong><small>{WHAT[r.id]}</small></button>)}</div>
+      <div class="gates">{rooms.map((r) => { const s = standing(game.content, r.id); return <button key={r.id} type="button" onClick={(e) => { const from = e.currentTarget; move(() => go(r.id), from); }}><Icon of={r.id} />{s && <span class="now"><b>{s[0]}</b>{s[1]}</span>}<strong>{r.name}</strong><small>{WHAT[r.id]}</small></button>; })}</div>
     </div>
   );
 }

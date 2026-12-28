@@ -4,6 +4,8 @@ import { checkPack } from "../core/pack";
 import type { AppState, FeatureId, GamePack } from "../core/types";
 import { available, homeServer } from "../ui/catalog";
 import type { Connector } from "../ui/connections";
+import { ChangeArt } from "../../design/screens/ArtPicker";
+import type { Game } from "../../design/screens/types";
 import { Picture } from "../../design/screens/Picture";
 import { skinFor } from "../../design/skins";
 import { Dialog, Switch } from "../ui/parts";
@@ -14,7 +16,7 @@ const NAMES: Record<FeatureId, string> = { stamina: "Stamina", checklist: "Check
 const Badge = ({ pack, icon }: { pack: GamePack; icon?: string }) => <span class="badge">{icon ? <Picture of={icon} width={60} /> : pack.badge}</span>;
 
 /** Which games are slotted in. */
-export function Games({ store, state, connector, icons }: { store: Store; state: AppState; connector: Connector; icons: (id: string) => string | undefined }) {
+export function Games({ store, state, connector, icons, games }: { store: Store; state: AppState; connector: Connector; icons: (id: string) => string | undefined; games: Game[] }) {
   const [removing, setRemoving] = useState<GamePack | null>(null);
   const slots = Object.values(state.packs);
   // The made-up games are for trying things out while building, and never reach the finished program.
@@ -30,6 +32,7 @@ export function Games({ store, state, connector, icons }: { store: Store; state:
   return (
     <>
       <div class="slots-in">{slots.map(({ pack, enabled }) => {
+        const game = games.find((g) => g.content.id === pack.id);
         return (
           <section class={`slot ${enabled ? "" : "off"}`} key={pack.id} aria-label={pack.name}>
             <header>
@@ -41,6 +44,7 @@ export function Games({ store, state, connector, icons }: { store: Store; state:
               {(Object.keys(NAMES) as FeatureId[]).filter((f) => pack.features[f] !== "absent").map((f) => NAMES[f] + (pack.features[f] === "manual" ? " (you type it in)" : "")).join(", ")}
             </p>
             <div class="buttons">
+              {game && <ChangeArt game={game} spot={{ icon: true }} label="Change icon" />}
               <button type="button" class="quiet" onClick={() => setRemoving(pack)}>Remove</button>
             </div>
           </section>
