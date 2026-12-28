@@ -1,0 +1,36 @@
+import { Form, Head, Sure, useKept, type PageProps } from "./parts";
+
+export function Explore({ game, map, offer }: PageProps) {
+  const { name, backlog: b } = game.content;
+  const [view, show] = useKept(`${name}/explore`, map ? "map" : "areas");
+  // A game whose areas have no percentages has the map alone.
+  if (!b || b.noAreas) return map ? <><Head title="Explore" />{map()}</> : null;
+  const { act } = game;
+  return (
+    <>
+      <Head title="Explore" tabs={map && [["map", "Map"], ["areas", "Areas"]]} at={view} go={show} />
+      {view === "map" && map ? map() : (
+        <>
+          {offer}
+          {b.areas.length === 0 && <p class="note">No areas yet. Type one in below.</p>}
+          {b.chests && <section class="effort"><p class="huge">{b.chests.pulls}<span>{game.content.pulls?.many.toLowerCase()} at least still lie in chests</span></p><p>About <strong>{b.chests.worth}</strong>, counting the least each kind of chest gives, in the areas you have marked on the map. Quests and shrines come on top. <Sure>Estimated</Sure></p></section>}
+          <ul class="areas">
+            {b.areas.map((a) => (
+              <li key={a.id ?? a.name} class={a.share >= 1 ? "whole" : ""}>
+                <p class="big">{Math.floor(a.share * 100)}<span>%</span></p>
+                <h2>{a.name}</h2>
+                <span class="track" style={{ "--at": a.share }} />
+                <small>{a.note ?? "Explored"}</small>
+                {a.typed && <button type="button" class="quiet small" aria-label={`Remove ${a.name}`} onClick={() => act.dropArea(a.id!)}>×</button>}
+              </li>
+            ))}
+          </ul>
+          <details class="by-hand"><summary>Type an area in</summary>
+            <Form id="area" button="Set" fields={[{ name: "name", label: "Area" }, { name: "share", label: "Percent", max: 100 }]} send={(v) => act.setArea(v.name!, Number(v.share))} />
+          </details>
+          {b.read && <p class="note">{b.read}</p>}
+        </>
+      )}
+    </>
+  );
+}

@@ -1,0 +1,162 @@
+import type { ComponentChildren } from "preact";
+import { useState } from "preact/hooks";
+import type { Host, Store } from "../core/host";
+import { isOn } from "../core/state";
+import type { Account, AppState, ConnectionDef, GamePack } from "../core/types";
+import { Head } from "../../design/screens/parts";
+import type { Connector } from "../ui/connections";
+import { Dialog, Switch } from "../ui/parts";
+
+interface Props { store: Store; state: AppState; connector: Connector; host: Host; pack: GamePack; account: Account }
+
+/** What can be done with a connection, and the warning that comes before switching one on. */
+function useWires({ store, state, connector, host, pack, account }: Props) {
+  const [warning, warn] = useState<ConnectionDef | null>(null);
+  const [heard, hear] = useState("");
+  const [typing, type] = useState<ConnectionDef | null>(null);
+  const start = (def: ConnectionDef, values?: Record<string, string>) =>
+    trying(`${def.name} stayed off.`, connector.turnOn(pack, account, def.id, values).then(() => (connector.kind(def.id).asks ? read(def) : undefined)));
+  const trying = (what: string, job: Promise<unknown>) => job.catch((e: Error) => store.say(`${what} ${e.message}`));
+  const read = (def: ConnectionDef) => trying(`${def.name} couldn't update.`, connector.run(pack, account, def.id).then(() => store.say(`${def.name} is up to date.`)));
+  return {
+    warn, heard, read, type,
+    turnOff: (def: ConnectionDef) => trying(`${def.name} is still on.`, connector.turnOff(pack, account, def.id)),
+    openSite: (def: ConnectionDef, site: string) => trying(`${site} didn't open.`, connector.openSite(pack, account, def.id)),
+    readFile: (def: ConnectionDef, text: string) => trying("Nothing was read.", connector.readFile(pack, account, def.id, text).then(() => store.say("The file was read."))),
+    stop: () => void host.stopHelper(),
+    listen(def: ConnectionDef) {
+      hear("Getting ready.");
+      void trying(`${def.name} couldn't listen.`, connector.listen(pack, account, def.id, hear).then((got) => { if (got) store.say(`${def.name} is up to date.`); })).finally(() => hear(""));
+    },
+    dialog: warning && (
+      <Dialog title={`Before you turn on ${warning.name}`} onClose={() => warn(null)}>
+        <p class={`risk ${warning.risk}`}>{{ low: "Low risk", medium: "Some risk", high: "High risk" }[warning.risk]}</p>
+        <dl>
+          <dt>What it uses</dt><dd>{warning.uses}</dd>
+          <dt>Where it goes</dt><dd>{warning.sentTo}</dd>
+          <dt>What could go wrong</dt><dd>{warning.couldGoWrong}</dd>
+          <dt>What you get</dt><dd>{warning.gives}</dd>
+          <dt>Without it</dt><dd>{warning.instead}</dd>
+        </dl>
+        <p>{connector.kind(warning.id).site ? `${connector.kind(warning.id).typed ? "Your password is never stored. The key you get for it is, encrypted on this computer." : "Your login is stored encrypted on this computer."} You can turn this off and erase it any time.` : "You can turn this off any time."}</p>
+        <div class="buttons">
+          <button type="button" class="quiet" autofocus onClick={() => warn(null)}>Leave it off</button>
+          <button type="button" onClick={() => {
+            const def = warning;
+            warn(null);
+            if (connector.toType(pack, account, def.id)) type(def);
+            else void start(def);
+          }}>I understand, turn it on</button>
+        </div>
+      </Dialog>
+    ) || typing && (
+      <Dialog title={`Sign in to ${connector.kind(typing.id).site}`} onClose={() => type(null)}>
+        <p>There is no page of theirs to do this on, so you type it in here. It goes to {connector.kind(typing.id).site} once, over an encrypted connection. It is never saved or written down anywhere.</p>
+        <form onSubmit={(e) => {
+          e.preventDefault();
+          const box = e.currentTarget;
+          const values = Object.fromEntries([...new FormData(box)].map(([k, v]) => [k, String(v)]));
+          box.reset();
+          type(null);
+          void (isOn(state, account.id, typing.id) ? trying("You are still signed out.", connector.signInAgain(pack, account, typing.id, values).then(() => store.say(`${typing.name} is up to date.`))) : start(typing, values));
+        }}>
+          {connector.toType(pack, account, typing.id)?.map((f) => (
+            <label key={f.name}>{f.label}{f.secret ? <input name={f.name} type="password" required autocomplete="off" /> : <input name={f.name} type="text" required autocomplete="off" spellcheck={false} />}</label>
+          ))}
+          <div class="buttons"><button type="button" class="quiet" onClick={() => type(null)}>Cancel</button><button type="submit">Sign in</button></div>
+        </form>
+      </Dialog>
+    ),
+  };
+}
+
+/** Everything that can fill this account by itself, grouped by where it comes from. */
+export function Connections(props: Props) {
+  const { state, connector, pack, account } = props;
+  const w = useWires(props);
+  const kinds = pack.connections.map((def) => ({ def, kind: connector.kind(def.id) }));
+  const sites = [...new Set(kinds.flatMap((k) => k.kind.site ?? []))];
+  const groups = [
+    ...sites.map((site) => ({ name: `With your ${site} account`, note: kinds.some((k) => k.kind.site === site && k.kind.typed) ? "You type your login in once. Only what comes back for it is kept, encrypted on this computer." : "You sign in once, on their own page. After that each of these has its own switch.", of: kinds.filter((k) => k.kind.site === site) })),
+    { name: "Without signing in", note: "", of: kinds.filter((k) => !k.kind.site && !k.kind.helper) },
+    { name: "From the running game", note: "", of: kinds.filter((k) => k.kind.helper) },
+    // Typing a password in is the last resort, so it stands last.
+  ].filter((g) => g.of.length).sort((a, b) => Number(a.of.some((k) => k.kind.typed)) - Number(b.of.some((k) => k.kind.typed)));
+
+  const row = ({ def, kind }: (typeof kinds)[number]) => {
+    const on = isOn(state, account.id, def.id);
+    const wrong = on ? connector.trouble.get(`${account.id}/${def.id}`) : undefined;
+    const listening = connector.listening === `${account.id}/${def.id}`;
+    return (
+      <li class="connection" key={def.id} data-on={on}>
+        <div>
+          <strong>{def.name}</strong><p>{def.short ?? def.gives}</p>
+          {listening && <p role="status">{w.heard}</p>}
+          {wrong && <p class="wrong" role="alert">{wrong.text}</p>}
+        </div>
+        <Switch id={`wire-${def.id}`} on={on} label={def.name} onChange={(yes) => (yes ? w.warn(def) : void w.turnOff(def))} />
+        {on && (
+          <div class="buttons">
+            {!wrong?.signIn && kind.asks && <button type="button" class="quiet" onClick={() => w.read(def)}>Update now</button>}
+            {kind.helper && (listening
+              ? <button type="button" class="quiet" onClick={w.stop}>Stop listening</button>
+              : <button type="button" disabled={connector.listening !== ""} onClick={() => w.listen(def)}>Listen</button>)}
+            {kind.file && (
+              <label class="file">Choose a file
+                <input type="file" accept={kind.files} onChange={async (e) => {
+                  const box = e.currentTarget;
+                  const f = box.files?.[0];
+                  if (!f) return;
+                  const text = kind.bytes ? new TextDecoder("x-user-defined").decode(await f.arrayBuffer()) : await f.text();
+                  box.value = "";
+                  void w.readFile(def, text);
+                }} />
+              </label>
+            )}
+            {kind.paste && (
+              <form class="inline" onSubmit={(e) => {
+                e.preventDefault();
+                const box = e.currentTarget.elements.namedItem("text") as HTMLInputElement;
+                if (box.value.trim()) void w.readFile(def, box.value.trim());
+                box.value = "";
+              }}>
+                <label for={`paste-${def.id}`}>{kind.paste}</label>
+                <input id={`paste-${def.id}`} name="text" type="text" autocomplete="off" />
+                <button type="submit" class="quiet">Read it</button>
+              </form>
+            )}
+            {kind.typed && <button type="button" class={wrong?.signIn ? "" : "quiet"} onClick={() => w.type(def)}>Sign in again</button>}
+            {kind.site && !kind.typed && <button type="button" class={wrong?.signIn ? "" : "quiet"} onClick={() => w.openSite(def, kind.site!)}>{wrong?.signIn ? "Sign in again" : `Open ${kind.site}`}</button>}
+          </div>
+        )}
+      </li>
+    );
+  };
+  return (
+    <>
+      <Head title="Connections" side={`for ${account.name}`} />
+      <p class="lede">These fill LODEST4R in by themselves. Each one stays off until you turn it on, and typing things in always works.</p>
+      {groups.map((g) => <section class="part" key={g.name}><h2>{g.name}</h2>{g.note && <p class="note">{g.note}</p>}<ul class="wires">{g.of.map(row)}</ul></section>)}
+      {!groups.length && <p class="note">This game has none yet.</p>}
+      {w.dialog}
+    </>
+  );
+}
+
+/** On a page that could fill itself: one line that says so and does it right there. */
+export function Offer({ page, all, ...props }: Props & { page: string; all: () => void }): ComponentChildren {
+  const w = useWires(props);
+  const [gone, hide] = useState(false);
+  const fits = props.pack.connections.filter((c) => c.pages?.includes(page));
+  const busy = fits.find((c) => props.connector.trouble.has(`${props.account.id}/${c.id}`) && isOn(props.state, props.account.id, c.id));
+  const none = !fits.some((c) => isOn(props.state, props.account.id, c.id));
+  if (busy) return <aside class="offer"><p><strong>{busy.name} stopped.</strong> {props.connector.trouble.get(`${props.account.id}/${busy.id}`)!.text}</p><button type="button" onClick={all}>See Connections</button></aside>;
+  if (!fits[0] || !none || gone) return w.dialog || null;
+  return (
+    <aside class="offer">
+      <p><strong>{fits[0].name} can fill this page for you.</strong> {fits[0].short ?? fits[0].gives}</p>
+      <div class="buttons"><button type="button" onClick={() => w.warn(fits[0]!)}>Turn on…</button><button type="button" class="quiet" onClick={() => hide(true)}>Not now</button></div>
+      {w.dialog}
+    </aside>
+  );
+}

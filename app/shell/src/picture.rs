@@ -1,0 +1,93 @@
+//! Pictures from the web, cut to the size they are shown at. Only the small copy is kept, on this PC.
+//! The originals are big, and a page full of them would take a lot of memory while a game runs.
+
+use std::{fs, path::Path};
+
+use image::{imageops::FilterType, ImageFormat};
+use tokio::sync::Semaphore;
+
+use crate::kept;
+
+const DAYS: u64 = 180;
+
+fn name(url: &str, w: u32, h: u32) -> String {
+    let file: String = url.rsplit('/').next().unwrap_or_default().to_lowercase().chars().filter(|c| c.is_ascii_alphanumeric()).collect();
+    // The address as a whole decides, so two websites can't mix up their pictures.
+    let sum = url.bytes().fold(0xcbf2_9ce4_8422_2325u64, |n, b| (n ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3));
+    format!("picture-{}-{sum:x}-{w}x{h}.png", &file[..file.len().min(60)])
+}
+
+/// The whole picture, no side longer than `most`.
+fn whole(bytes: &[u8], most: u32) -> Option<Vec<u8>> {
+    let p = image::load_from_memory(bytes).ok()?;
+    let small = if p.width().max(p.height()) > most { p.resize(most, most, FilterType::CatmullRom) } else { p };
+    let mut out = std::io::Cursor::new(Vec::new());
+    small.write_to(&mut out, ImageFormat::Png).ok()?;
+    Some(out.into_inner())
+}
+
+/// Fills the whole size and cuts off what sticks out, evenly on both sides. Never makes a picture bigger.
+fn cut(bytes: &[u8], w: u32, h: u32) -> Option<Vec<u8>> {
+    let p = image::load_from_memory(bytes).ok()?;
+    let k = (f64::from(w) / f64::from(p.width())).max(f64::from(h) / f64::from(p.height()));
+    let (cw, ch) = ((f64::from(w) / k).round() as u32, (f64::from(h) / k).round() as u32);
+    let part = p.crop_imm((p.width().saturating_sub(cw)) / 2, (p.height().saturating_sub(ch)) / 2, cw.max(1), ch.max(1));
+    let small = if k < 1.0 { part.resize_exact(w, h, FilterType::CatmullRom) } else { part };
+    let mut out = std::io::Cursor::new(Vec::new());
+    small.write_to(&mut out, ImageFormat::Png).ok()?;
+    Some(out.into_inner())
+}
+
+/// A height of 0 asks for the whole picture, with `w` as its longest side.
+pub async fn get(dir: &Path, url: &str, w: u32, h: u32) -> Result<Vec<u8>, String> {
+    if !(16..=2048).contains(&w) || !(h == 0 || (16..=2048).contains(&h)) {
+        return Err("That size can't be used.".into());
+    }
+    let name = name(url, w, h);
+    kept::check(&name)?;
+    let file = dir.join("kept").join(name);
+    if kept::young(&file, DAYS) {
+        if let Ok(b) = fs::read(&file) {
+            return Ok(b);
+        }
+    }
+    // Two at a time, so a page full of new pictures never holds up the PC.
+    static TURNS: Semaphore = Semaphore::const_new(2);
+    static FETCHES: Semaphore = Semaphore::const_new(4);
+    let fetch = FETCHES.acquire().await.map_err(|e| e.to_string())?;
+    let bytes = match kept::ask(url, false).await {
+        Ok(b) => b,
+        Err(e) => return fs::read(&file).map_err(|_| e),
+    };
+    drop(fetch);
+    let _turn = TURNS.acquire().await.map_err(|e| e.to_string())?;
+    let small = tauri::async_runtime::spawn_blocking(move || if h == 0 { whole(&bytes, w) } else { cut(&bytes, w, h) }).await.map_err(|e| e.to_string())?.ok_or("That picture is damaged.")?;
+    kept::keep(&file, &small);
+    Ok(small)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cuts_to_size_and_never_blows_up() {
+        let mut png = std::io::Cursor::new(Vec::new());
+        image::DynamicImage::new_rgba8(200, 100).write_to(&mut png, ImageFormat::Png).unwrap();
+        let size = |w, h| { let p = image::load_from_memory(&cut(png.get_ref(), w, h).unwrap()).unwrap(); (p.width(), p.height()) };
+        assert_eq!(size(30, 50), (30, 50));
+        assert_eq!(size(100, 50), (100, 50));
+        assert_eq!(size(400, 400), (100, 100));
+        let all = image::load_from_memory(&whole(png.get_ref(), 60).unwrap()).unwrap();
+        assert_eq!((all.width(), all.height()), (60, 30));
+        assert!(cut(b"no picture", 30, 30).is_none());
+    }
+
+    #[test]
+    fn every_picture_has_its_own_name() {
+        let a = name("https://a.example/ui/Some_Name.png", 10, 20);
+        assert!(kept::check(&a).is_ok(), "{a}");
+        assert_ne!(a, name("https://b.example/ui/Some_Name.png", 10, 20));
+        assert_ne!(a, name("https://a.example/ui/Some_Name.png", 20, 20));
+    }
+}

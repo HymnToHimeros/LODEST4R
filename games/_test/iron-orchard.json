@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "id": "iron-orchard",
+  "version": "1.0.0",
+  "name": "Iron Orchard",
+  "badge": "IO",
+  "glow": "#3f7a5c",
+  "madeUp": true,
+  "windowTitles": [
+    "Iron Orchard (test game)"
+  ],
+  "servers": [
+    {
+      "id": "world",
+      "name": "World",
+      "utcOffset": 0
+    }
+  ],
+  "features": {
+    "stamina": "manual",
+    "checklist": "absent",
+    "resets": "supported",
+    "pulls": "manual"
+  },
+  "stamina": [
+    {
+      "id": "steam",
+      "name": "Steam",
+      "cap": 240,
+      "secondsPerPoint": 360
+    },
+    {
+      "id": "sap",
+      "name": "Sap",
+      "cap": 6,
+      "secondsPerPoint": 14400
+    }
+  ],
+  "resets": [
+    {
+      "id": "daily",
+      "name": "Shift change",
+      "every": "day",
+      "hour": 9
+    }
+  ],
+  "checklist": [],
+  "currencies": [
+    {
+      "id": "cogs",
+      "name": "Cogs"
+    }
+  ],
+  "pullWords": [
+    "pull",
+    "pulls"
+  ],
+  "banners": [
+    {
+      "id": "graft",
+      "name": "Rare Graft",
+      "pays": [
+        {
+          "currency": "cogs",
+          "perPull": 120
+        }
+      ],
+      "counters": [
+        {
+          "id": "any",
+          "name": "Any top rarity",
+          "base": 0.01,
+          "softFrom": 60,
+          "softStep": 0.05,
+          "hard": 75,
+          "certainty": "exact"
+        },
+        {
+          "id": "featured",
+          "name": "The featured one",
+          "base": 0.005,
+          "hard": 120,
+          "certainty": "estimated"
+        }
+      ]
+    }
+  ],
+  "connections": []
+}

@@ -1,0 +1,54 @@
+import type { Look, PictureSource } from "../../app/core/pictures";
+import { ELEMENTS, SPECIALTIES } from "../names/zenless";
+
+// Nanoka offers Zenless' pictures by the name of their file, and its lists say which file belongs to what.
+// Only the version that is live is read. Nothing about the person goes along.
+
+const DATA = "https://static.nanoka.cc";
+const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+/** The lists write "IconRole01" or a long path ending in "IconCoin.png". */
+const file = (s?: string) => { const m = s?.match(/(?:^|\/)([\w&' -]+)(?:\.png)?$/); return m ? `${DATA}/assets/zzz/${encodeURIComponent(m[1]!)}.webp` : undefined; };
+
+interface Lists {
+  agents: Record<string, { en?: string; icon?: string; rank?: number; element?: number; type?: number }>;
+  engines: Record<string, { en?: string; icon?: string }>;
+  sets: Record<string, { en?: { name?: string }; icon?: string }>;
+  items: Record<string, { name?: string; icon?: string }>;
+}
+
+export function find({ agents, engines, sets, items }: Lists) {
+  const people = new Map<string, Look>();
+  for (const [id, a] of Object.entries(agents)) {
+    const art = file(a.icon), face = file(a.icon?.replace("IconRole", "IconRoleCircle"));
+    if (!a.en || !art || !face) continue;
+    // Its rank 4 is an S, which the app counts as 5. Mindscapes and skills have no small pictures of their own.
+    const look: Look = { art, face, skills: [], ranks: [], rarity: (a.rank ?? 3) + 1, element: ELEMENTS[a.element ?? 0], kind: SPECIALTIES[a.type ?? 0] };
+    people.set(id, look);
+    people.set(plain(a.en), look);
+  }
+  const byName = (list: { name?: string; icon?: string }[]) => {
+    const all = new Map<string, string>();
+    for (const x of list) { const f = file(x.icon); if (x.name && f && !all.has(plain(x.name))) all.set(plain(x.name), f); }
+    return (name: string) => all.get(plain(name));
+  };
+  const set = byName(Object.values(sets).map((s) => ({ name: s.en?.name, icon: s.icon })));
+  return {
+    person: (name: string, id = "") => people.get(id.match(/^(?:name-)?(\d{4})$/)?.[1] ?? "") ?? people.get(plain(name)),
+    gear: byName(Object.values(engines).map((e) => ({ name: e.en, icon: e.icon }))),
+    // All six discs of a set share one picture.
+    piece: (name: string) => set(name),
+    thing: byName(Object.values(items)),
+  };
+}
+
+const source: PictureSource = {
+  packId: "zenless",
+  async load(get) {
+    const live = JSON.parse(await get("nanoka-manifest.json", `${DATA}/manifest.json`, 1)).zzz?.live;
+    if (!/^[\w.]+$/.test(live)) throw new Error("Nanoka doesn't say which version of the game is live.");
+    const list = async (name: string) => JSON.parse(await get(`nanoka-zenless-${live}-${name.replace("/", "-")}.json`.toLowerCase(), `${DATA}/zzz/${live}/${name}.json`, 30));
+    const [agents, engines, sets, items] = await Promise.all([list("character"), list("weapon"), list("equipment"), list("en/item").catch(() => ({}))]);
+    return find({ agents, engines, sets, items });
+  },
+};
+export default source;

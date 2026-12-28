@@ -1,0 +1,470 @@
+// The shapes every game piece and every saved file must follow.
+// Nothing in app/ may name a real game or assume how one works.
+
+import type { MapMarks } from "./map";
+
+export type Support = "supported" | "manual" | "absent";
+export type FeatureId = "stamina" | "checklist" | "resets" | "pulls";
+export const FEATURES: FeatureId[] = ["stamina", "checklist", "resets", "pulls"];
+
+/** How far a number can be trusted. Shown wherever the number is shown. */
+export type Certainty = "exact" | "estimated" | "rule of thumb";
+
+export interface StaminaDef {
+  id: string;
+  name: string;
+  /** For places with little room. */
+  shortName?: string;
+  cap: number;
+  secondsPerPoint: number;
+  /** Common amounts to spend, offered as quick buttons. */
+  spends?: number[];
+  /** Fills only while this other one is full. */
+  after?: string;
+  /** The maximum grows with the account, so each account may have its own. `cap` is the highest there is. */
+  grows?: true;
+  /** Say so when points are about to be lost because it runs full. */
+  warns?: true;
+}
+
+export interface ResetDef {
+  id: string;
+  name: string;
+  /** "days" is a cycle of its own length, such as every two weeks. */
+  every: "day" | "week" | "month" | "days";
+  /** Hour on the game server's own clock. */
+  hour: number;
+  /** 0 is Sunday. Only for weekly resets. */
+  weekday?: number;
+  /** 1 to 28. Only for monthly resets. */
+  day?: number;
+  /** How many days a cycle lasts, and any day it began on, like 2026-12-25. Only for "days". */
+  days?: number;
+  from?: string;
+  /** For things that run on a clock of their own, whatever the server. */
+  utcOffset?: number;
+  /** False keeps it out of the reset panel. */
+  listed?: boolean;
+}
+
+/** Something to tick off. It comes back at a reset, or some hours after it was done. */
+export interface ChecklistDef {
+  id: string;
+  name: string;
+  reset?: string;
+  cooldownHours?: number;
+  /** How often it can be done each time. One if missing. */
+  times?: number;
+}
+
+export interface CounterDef {
+  id: string;
+  name: string;
+  /** How rare the counted prize is, as the game numbers it. Five if missing. */
+  rarity?: number;
+  /** Chance per pull, 0 to 1. */
+  base: number;
+  /** First pull on which the chance starts to rise. */
+  softFrom?: number;
+  softStep?: number;
+  /** Later pulls from which it rises by another step than before, in order. */
+  softThen?: { from: number; step: number }[];
+  /** Pull on which it is guaranteed. */
+  hard: number;
+  certainty: Certainty;
+  /** The one people are after. `standard` lists the prizes that count as a lost chance. If another one drops instead, the next is guaranteed to be it. */
+  featured?: { name: string; share: number; standard?: string[]; /** Prizes that can be either, so the name alone doesn't tell. */ either?: string[]; /** Losing the chance doesn't make the next one certain. Instead it is certain by this many pulls on one banner, once. Needs the banner's `run`. */ within?: number };
+  /** The count starts again with each new banner of this kind. Needs the banner's `run`. */
+  fresh?: true;
+  /** Only the featured prize starts the count again. Another one just as rare, known as a lost chance, leaves it as it is. */
+  onlyFeatured?: true;
+  /** Prizes this rare that don't start the count again. */
+  ignores?: string[];
+  /** Anything the numbers leave out, in plain words. */
+  note?: string;
+}
+
+export interface BannerDef {
+  id: string;
+  name: string;
+  /** What pays for a pull, main one first, naming entries in the game's currencies. */
+  pays: { currency: string; perPull: number }[];
+  /** A game may count several things at once, each with its own guarantee. */
+  counters: CounterDef[];
+  /** All pulls made on one banner, for what comes after so many of them. Unlike a counter, a prize doesn't set it back. */
+  run?: RunDef;
+}
+
+export interface MarkDef {
+  id: string;
+  name: string;
+  at: number;
+  /** After the first, it comes again every so many pulls. */
+  every?: number;
+  note: string;
+  /** Shown beside the main count instead of among the presents. */
+  count?: true;
+}
+export interface RunDef {
+  marks: MarkDef[];
+  /** The count goes on when the banner changes. */
+  carries?: true;
+}
+
+export interface CollectionDef {
+  one: string;
+  many: string;
+  /** A short sign put before the number of copies, such as the C in C6. */
+  rank: string;
+  maxRank: number;
+  maxLevel: number;
+  gear: string;
+  gearRank: string;
+  pieces: string;
+  skills: string;
+  /** The name of the page with everything in the bag. Missing if nothing can fill one. */
+  bag?: string;
+  /** The extra stats a piece can have, with the most one roll can add on a piece of the highest rarity. A name ends in % if the stat does. */
+  stats: Record<string, number>;
+  /** The highest level a skill can be raised to. 10 if missing. */
+  maxSkill?: number;
+  /** What the game calls each rarity, if it doesn't count stars. */
+  rarities?: Record<number, string>;
+  /** The highest level of a piece, and how many levels lie between two upgrades. 20 and 4 if missing. */
+  pieceLevels?: { max: number; step: number };
+  /** How many different extra stats a full piece has, and how many more rolls land on them. 4 and 5 if missing. */
+  rolls?: { open: number; more: number };
+  /** Pieces are always the same, so there is nothing to score. The places a piece can go. */
+  fixed?: string[];
+  /** The slots a typed piece can have, so pieces can be typed in by hand. */
+  slots?: string[];
+  /** The ones that count until the person picks others. */
+  firstStats: string[];
+  /** What somebody who wears a main stat probably wants as extra stats. The first one whose `has` is in the name counts. */
+  leads?: { has: string; wants: string[] }[];
+  /** What still lies around in an area, by how its kind begins on the map, in the first banner's main currency. The least that is known. */
+  finds?: Record<string, number>;
+  /** The same for areas where the kinds give something else, by the area's name. */
+  findsIn?: Record<string, Record<string, number>>;
+  /** False if nobody can say how far an area is explored, so there is no page for it. */
+  areas?: false;
+  /** The groups of weekdays some places are open on, 0 is Sunday. */
+  openDays: number[][];
+  /** A colour for each element. */
+  tones: Record<string, string>;
+}
+
+export type Risk = "low" | "medium" | "high";
+
+export interface ConnectionDef {
+  id: string;
+  name: string;
+  risk: Risk;
+  uses: string;
+  sentTo: string;
+  couldGoWrong: string;
+  gives: string;
+  instead: string;
+  /** The same as `gives` in a line, for lists. */
+  short?: string;
+  /** The pages it can fill. The first connection for a page is offered there. */
+  pages?: string[];
+}
+
+export interface GamePack {
+  schema: 1;
+  id: string;
+  version: string;
+  name: string;
+  /** For places with little room. */
+  shortName?: string;
+  /** One or two letters for the game's badge. */
+  badge: string;
+  /** The game's own colour, used only as a soft light behind its panels. */
+  glow?: string;
+  /** True for the made-up games used in testing. */
+  madeUp?: boolean;
+  /** Window titles that mean this game is in front. */
+  windowTitles: string[];
+  servers: { id: string; name: string; utcOffset: number }[];
+  features: Record<FeatureId, Support>;
+  stamina: StaminaDef[];
+  resets: ResetDef[];
+  checklist: ChecklistDef[];
+  currencies: { id: string; name: string }[];
+  /** What comes in every day by itself, offered when working out savings. Counted in the first banner's main currency. */
+  income?: { id: string; name: string; perDay: number }[];
+  /** When versions begin. Days written like 2026-12-16, on the server's clock. One without `from` follows the usual rhythm, or comes on the `expected` day: it follows from what the game said, but wasn't announced. */
+  versions?: { days: number; /** Days until the second half, and days before a version it is shown off. */ half: number; stream: number; list: { name: string; from?: string; expected?: string; half?: string; stream?: string }[] };
+  /** What the game calls a pull, for one and for many. */
+  pullWords: [string, string];
+  banners: BannerDef[];
+  /** What the game calls the characters people collect, and what belongs to them. Missing if there is nothing to collect. */
+  collection?: CollectionDef;
+  connections: ConnectionDef[];
+  /** Names the page with the banners, where the game's word for it isn't a word for one pull. */
+  pullsTitle?: string;
+  /** A line the game's owner wants to be shown. */
+  notice?: string;
+  /** Pages only some games have. */
+  pages?: PagesDef;
+}
+
+export interface PagesDef {
+  /** A collection to complete. `luck` names a checklist item that counts better odds. */
+  album?: { name: string; one: string; many: string; kinds: string[]; luck?: { item: string; name: string; note: string } };
+  /** Things that are made. `steps` says how a piece is raised: tries after which each step is certain, by kind. */
+  workshop?: { name: string; steps: Record<string, number[]>; stepsSure: Certainty; matches?: { name: string; note: string; sure: string } };
+  works?: { name: string; sure: string; prints?: PrintsDef };
+  /** The game's rules in short, to look up here or over the game. */
+  guide?: GuideDef;
+  /** Challenges that stay until they are cleared, with the groups they can be typed into. */
+  records?: { name: string; groups: { id: string; name: string; note: string }[] };
+  /** What a second stamina is worth, what earns by itself, and a rank. */
+  town?: {
+    name: string; stamina: string; perPoint: number; unit: string; note: string; certainty: Certainty; from: string;
+    ways: { name: string; note: string; cost: number }[];
+    owned: { id: string; name: string; perMinute: number; note: string }[];
+    standing: { name: string; /** What each level takes in all, the first one included. */ levels: number[] };
+  };
+}
+
+/** What a code for sharing a layout looks like. */
+export interface CodeRule { starts: string; others?: { starts: string; note: string }[] }
+/** Layouts players share by code. */
+export interface PrintsDef {
+  code?: CodeRule;
+  /** Where a code is typed in, in the game. */
+  how: string;
+  /** A code made on one server is refused on another. */
+  perServer?: true;
+}
+export interface GuideNote { title: string; text: string; sure: Certainty; /** Where it was found. */ from: string }
+export interface GuideDef {
+  name: string;
+  /** `also` are words in the titles of a connection's texts that belong here. The first topic that fits takes one, and the last takes the rest. */
+  topics: { id: string; name: string; also?: string[]; notes: GuideNote[] }[];
+  /** Good reading by others. */
+  links: { name: string; by: string; url: string; note: string }[];
+}
+
+/** Leaks live beside a game piece, never inside it. */
+export interface Leak {
+  id: string;
+  packId: string;
+  kind: string;
+  name: string;
+  note: string;
+  source: string;
+  url?: string;
+  fetched: string;
+  version: string;
+}
+
+export interface Account {
+  id: string;
+  packId: string;
+  name: string;
+  server: string;
+  /** The number the game gives the account, for places that ask by it. */
+  uid?: string;
+}
+
+export interface StaminaEntry {
+  value: number;
+  /** When the value was true, in milliseconds. */
+  at: number;
+  source: "typed" | "imported";
+}
+
+/** One pull: its number, when it was, what came out and how rare that is. Kept short because there are thousands. */
+export type PullRecord = [id: string, at: number, name: string, rarity: number, /** Which banner of its kind, where that matters. */ run?: string, /** What is known beyond the name. A free pull counts toward nothing. */ sign?: "free" | "won" | "lost" | ""];
+
+export interface Piece { slot: string; name: string; set: string; rarity: number; level: number; main: [string, string]; subs: [name: string, value: string, rolls: number][] }
+
+export interface Owned {
+  id: string;
+  name: string;
+  rarity: number;
+  level: number;
+  /** How many copies on top of the first. */
+  rank: number;
+  element?: string;
+  kind?: string;
+  skills?: { name: string; level: number }[];
+  gear?: { name: string; rarity: number; level: number; rank: number };
+  pieces?: Piece[];
+  /** Typed in by hand, so no import touches it. */
+  typed?: true;
+}
+
+export interface Area { id: string; name: string; /** 0 to 1. */ share: number; /** The bigger area it belongs to. */ parent?: string; typed?: true }
+
+/** A piece with who wears it, if anyone. */
+export type BagPiece = Piece & { who?: string; locked?: boolean };
+export interface Bag { pieces: BagPiece[]; gear: { name: string; level: number; rank: number; who?: string }[]; things: Record<string, number> }
+
+export interface Need {
+  id: string;
+  name: string;
+  amount: number;
+  /** Still missing. The full amount if nobody knows what is in the bag. */
+  left: number;
+  /** Where it comes from. */
+  from?: string;
+  /** Weekdays it can be farmed on, 0 is Sunday. Any day if missing. */
+  days?: number[];
+  /** Who it is for. */
+  who?: string[];
+  /** About how much stamina one of them costs, on average. Missing if nobody knows. */
+  each?: number;
+  typed?: true;
+}
+
+/** How far a character should be raised. */
+export interface Goal { id: string; name: string; level: number; gear: number; skills: number }
+
+/** What a connection found out about an account. Each part stands alone and may be missing. */
+export interface About {
+  owned?: Owned[];
+  areas?: Area[];
+  /** Things to do that end. `pays` is what is left to earn, in one of the game's currencies. */
+  events?: { name: string; ends: number; done: boolean; pays?: { currency: string; amount: number } }[];
+  trials?: { name: string; ends: number; done: number; of: number; unit: string }[];
+  /** Everything in the bag, worn or not. */
+  bag?: Bag;
+  /** What the goals still need. */
+  needs?: Need[];
+  /** What can be pulled for right now. */
+  running?: { name: string; ends: number; prizes: string[] }[];
+  /** Everything there is to find, for a collection to complete. */
+  album?: { name: string; kind: string; where?: string }[];
+  /** What can be made, and what one of each takes. */
+  makes?: { name: string; slot: string; set?: string; needs: [name: string, amount: number][] }[];
+  /** What a factory can turn into what. Amounts are for one round of `seconds`. */
+  recipes?: Recipe[];
+  /** Every machine there is, with the ground it covers. */
+  machines?: Machine[];
+  /** The game's own explanations. */
+  texts?: { title: string; text: string }[];
+  /** What each weapon wants from the thing put into it, and the places that give all or most of it. */
+  matches?: { name: string; wants: string[]; where: string[] }[];
+  /** Traits already on a weapon, by its name. */
+  traits?: Record<string, string[]>;
+  records?: { group: string; note: string; ends?: number; items: { id: string; name: string; note?: string; done: boolean }[] }[];
+}
+
+export interface Machine { name: string; power: number; width: number; depth: number }
+export interface Recipe { machine: string; power: number; seconds: number; out: [name: string, amount: number]; more?: [name: string, amount: number][]; in: [name: string, amount: number][] }
+
+/** Something typed in on a page of its own: what it holds depends on the page. */
+export type Kept = { id: string; name: string } & Record<string, string | number>;
+
+export interface AccountData {
+  /** Pulls by banner, oldest first. */
+  pulls: Record<string, PullRecord[]>;
+  about: About;
+  goals: Goal[];
+  /** The stats that matter, by character. An empty name is for the bag as a whole. */
+  wants: Record<string, string[]>;
+  /** Whose picture is on the cover, by their id. */
+  cover?: string;
+  /** How many of each prize the savings are for, by "banner/counter". */
+  wish?: Record<string, number>;
+  /** Saving up until a day, written like 2027-01-31. `from` names entries in the game's income. */
+  plan: { until: string; from: string[]; extra: number };
+  /** When the stamina last dropped between two readings, so somebody was probably playing. */
+  playedAt?: number;
+  /** When each part of `about` was last read. */
+  aboutAt: Partial<Record<keyof About, number>>;
+  /** Counters that came from the pull history, not from the person. */
+  counted: Record<string, true>;
+  /** What the history says, where the person typed something else. */
+  countPending: Record<string, { since: number; sure?: boolean }>;
+  stamina: Record<string, StaminaEntry>;
+  /** This account's own maximum, for a stamina that grows. */
+  caps: Record<string, number>;
+  /** Maximums a connection read, so the next reading may change them. */
+  capsRead: Record<string, true>;
+  /** Numbers typed in or ticked off on pages of their own, by "page/id". */
+  own: Record<string, number>;
+  /** Things typed in on pages of their own, by page. */
+  lists: Record<string, Kept[]>;
+  /** Pieces typed in by hand. */
+  typedPieces: (BagPiece & { id: string })[];
+  /** Checklist item to the moment it was ticked. */
+  checks: Record<string, number>;
+  /** Items whose moment came from a connection, not from a tick. */
+  backRead?: Record<string, true>;
+  /** How many times, for items done more than once. */
+  counts: Record<string, number>;
+  /** "banner/counter" to pulls since the last hit. */
+  counters: Record<string, number>;
+  /** "banner/counter" when the next hit must be the featured one. */
+  guaranteed: Record<string, boolean>;
+  /** What has been saved up for pulls. */
+  wallet: Record<string, number>;
+  /** Savings that came from a connection, so the next import may change them. */
+  walletRead: Record<string, true>;
+  /** Savings a connection found, waiting because the person typed something else. */
+  walletPending: Record<string, number>;
+  /** Marks on the exploration map. Missing until it was used. */
+  map?: MapMarks;
+  /** Imports waiting for the person to choose, because they typed something else. */
+  pending: Record<string, StaminaEntry>;
+}
+
+export interface ConnectionState {
+  on: boolean;
+  warningAcceptedAt?: number;
+}
+
+export type LinkScope = "stamina" | "resets" | "checklist" | "pulls" | "collection" | "plans" | "leaks";
+export const SCOPES: LinkScope[] = ["stamina", "resets", "checklist", "pulls", "collection", "plans", "leaks"];
+export interface LinkGrant {
+  id: string;
+  appName: string;
+  packIds: string[];
+  scopes: LinkScope[];
+  /** A fingerprint of the key the app shows. The key itself is never kept. */
+  keyHash: string;
+}
+
+export const STYLE_IDS = ["own", "midnight", "porcelain", "emerald"] as const;
+export type StyleId = (typeof STYLE_IDS)[number];
+export type CardId = "stamina" | "resets" | "checklist" | "pulls" | "print";
+export const CARDS: CardId[] = ["stamina", "resets", "checklist", "pulls", "print"];
+
+export interface Settings {
+  style: StyleId;
+  showLeaks: boolean;
+  /** Fetches pictures of characters and items from the web. */
+  pictures: boolean;
+  /** Lets approved apps on this computer read what they were granted. */
+  link: boolean;
+  bar: boolean;
+  /** Messages from Windows. `hours` is how long before the stamina is full. */
+  reminders: { on: boolean; stamina: boolean; hours: number; daily: boolean; ending: boolean };
+  /** Position as a share of the game window, 0 to 1. */
+  cards: Record<CardId, { on: boolean; x: number; y: number }>;
+  /** Show the overlay on the desktop too, when no game is in front. */
+  onDesktop: boolean;
+  hotkeys: { deck: string; overlay: string; move: string; map: string; desk: string };
+}
+
+export interface AppState {
+  schema: 1;
+  rev: number;
+  packs: Record<string, { pack: GamePack; enabled: boolean }>;
+  accounts: Account[];
+  /** Which account is showing for each game. */
+  active: Record<string, string>;
+  data: Record<string, AccountData>;
+  /** "account/connection" to its switch. Missing means off. */
+  connections: Record<string, ConnectionState>;
+  leaks: Leak[];
+  grants: LinkGrant[];
+  settings: Settings;
+  /** Reminders already given for what is true right now. */
+  told?: string[];
+}

@@ -1,0 +1,31 @@
+/** What a public list knows about one character: addresses of pictures, and what it is. */
+export interface Look {
+  /** Wide artwork with the character in the middle. */
+  art: string;
+  /** An upright picture for the gallery. Without one, the artwork is cut to fit. */
+  card?: string;
+  face: string;
+  skills: string[];
+  /** Skill pictures by the skill's name, for games whose skills don't come in a fixed order. */
+  named?: Record<string, string>;
+  /** One for each extra copy. */
+  ranks: string[];
+  rarity: number;
+  element?: string;
+  kind?: string;
+}
+
+/** Looks things up by the name the game gives them. Spaces, signs and capitals don't matter. */
+export interface Pictures {
+  /** `id` is the number the account knows them by, if any. */
+  person(name: string, id?: string): Look | undefined;
+  gear(name: string): string | undefined;
+  piece(set: string, slot: string): string | undefined;
+  thing(name: string): string | undefined;
+}
+
+export interface PictureSource {
+  packId: string;
+  /** Gets a text from the web, or the copy on this PC if it is younger than `days`. */
+  load(get: (name: string, url: string, days: number) => Promise<string>): Promise<Pictures>;
+}

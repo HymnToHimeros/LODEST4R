@@ -1,0 +1,648 @@
+import { comesBack, countOf, mergePulls, runKey, runOf, staminaNow, staminaOf, withCaps } from "./calc";
+import { changeMap, withFreshCounts, withoutAuto, type MapChange } from "./map";
+import { checkPack, isNewer } from "./pack";
+import { STYLE_IDS } from "./types";
+import type {
+  About, Account, AccountData, AppState, BagPiece, CardId, GamePack, Goal, Kept, Leak, LinkGrant, Need, Owned, PullRecord, Settings, StaminaEntry,
+} from "./types";
+
+export const emptyData = (): AccountData => ({ stamina: {}, caps: {}, capsRead: {}, own: {}, lists: {}, typedPieces: [], checks: {}, counts: {}, counters: {}, guaranteed: {}, wallet: {}, walletRead: {}, walletPending: {}, pending: {}, pulls: {}, about: {}, aboutAt: {}, counted: {}, countPending: {}, goals: [], wants: {}, plan: { until: "", from: [], extra: 0 } });
+
+export function newState(): AppState {
+  return {
+    schema: 1,
+    rev: 0,
+    packs: {},
+    accounts: [],
+    active: {},
+    data: {},
+    connections: {},
+    leaks: [],
+    grants: [],
+    settings: {
+      style: "own",
+      link: false, showLeaks: false,
+      bar: true,
+      cards: {
+        stamina: { on: true, x: 0.02, y: 0.14 },
+        checklist: { on: true, x: 0.02, y: 0.48 },
+        resets: { on: true, x: 0.98, y: 0.14 },
+        pulls: { on: false, x: 0.98, y: 0.55 },
+        print: { on: true, x: 0.98, y: 0.94 },
+      },
+      onDesktop: false,
+      reminders: { on: false, stamina: true, hours: 1, daily: true, ending: true },
+      pictures: true,
+      hotkeys: { deck: "Alt+1", overlay: "Alt+2", move: "Alt+3", map: "Alt+4", desk: "Alt+5" },
+    },
+  };
+}
+
+export type Action =
+  | { do: "addPack"; pack: GamePack; server?: string }
+  | { do: "updatePack"; pack: GamePack }
+  | { do: "togglePack"; packId: string; on: boolean }
+  | { do: "removePack"; packId: string; data: "keep" | "delete" }
+  | { do: "addAccount"; account: Account }
+  | { do: "useAccount"; packId: string; accountId: string }
+  | { do: "editAccount"; accountId: string; name: string; server: string; uid?: string }
+  | { do: "removeAccount"; accountId: string }
+  | { do: "typeStamina"; accountId: string; staminaId: string; value: number }
+  | { do: "spendStamina"; accountId: string; staminaId: string; amount: number }
+  | { do: "importStamina"; accountId: string; staminaId: string; value: number; at: number }
+  | { do: "setCap"; accountId: string; staminaId: string; cap: number }
+  | { do: "importCap"; accountId: string; staminaId: string; cap: number }
+  | { do: "importDone"; accountId: string; itemId: string; count: number }
+  | { do: "importPulls"; accountId: string; banner: string; records: PullRecord[] }
+  | { do: "importCount"; accountId: string; key: string; found: { since: number; sure?: boolean } }
+  | { do: "importWallet"; accountId: string; currency: string; amount: number }
+  | { do: "settleWallet"; accountId: string; currency: string; take: "mine" | "import" }
+  | { do: "settleCounter"; accountId: string; key: string; take: "mine" | "import" }
+  | { do: "importAbout"; accountId: string; about: About; /** Only some of what the account owns, so nothing missing is taken away. */ some?: boolean }
+  | { do: "want"; accountId: string; who: string; stats: string[] }
+  | { do: "addOwned"; accountId: string; owned: Omit<Owned, "typed"> }
+  | { do: "removeOwned"; accountId: string; id: string }
+  | { do: "setArea"; accountId: string; name: string; share: number }
+  | { do: "removeArea"; accountId: string; id: string }
+  | { do: "setGoal"; accountId: string; goal: Goal }
+  | { do: "removeGoal"; accountId: string; id: string }
+  | { do: "addNeed"; accountId: string; need: Omit<Need, "typed" | "id"> }
+  | { do: "gotNeed"; accountId: string; id: string; count: number }
+  | { do: "setPlan"; accountId: string; change: Partial<AccountData["plan"]> }
+  | { do: "setCover"; accountId: string; id: string }
+  | { do: "setWish"; accountId: string; key: string; copies: number }
+  | { do: "importBack"; accountId: string; itemId: string; at: number }
+  | { do: "told"; keys: string[] }
+  | { do: "settlePending"; accountId: string; staminaId: string; take: "mine" | "import" }
+  | { do: "check"; accountId: string; itemId: string; count: number }
+  | { do: "setCounter"; accountId: string; key: string; pulls: number }
+  | { do: "setGuarantee"; accountId: string; key: string; on: boolean }
+  | { do: "hit"; accountId: string; key: string; featured: boolean }
+  /** Pulls made on a banner. They count for everything that is counted there. */
+  | { do: "pull"; accountId: string; banner: string; count: number }
+  | { do: "newBanner"; accountId: string; banner: string }
+  | { do: "own"; accountId: string; key: string; value: number }
+  | { do: "keep"; accountId: string; list: string; item: Kept }
+  | { do: "drop"; accountId: string; list: string; id: string }
+  | { do: "typePiece"; accountId: string; piece: BagPiece & { id: string } }
+  | { do: "dropPiece"; accountId: string; id: string }
+  | { do: "setWallet"; accountId: string; currency: string; amount: number }
+  | { do: "connect"; accountId: string; connectionId: string; warningAccepted: boolean }
+  | { do: "disconnect"; accountId: string; connectionId: string }
+  | { do: "map"; accountId: string; change: MapChange }
+  | { do: "setLeaks"; leaks: Leak[] }
+  | { do: "settings"; change: Partial<Settings> }
+  | { do: "card"; card: CardId; change: Partial<Settings["cards"][CardId]> }
+  | { do: "grant"; grant: LinkGrant }
+  | { do: "revoke"; grantId: string };
+
+/** Every change to saved data goes through here. The old state is never altered. */
+export function act(old: AppState, a: Action, now: number): AppState {
+  const s = structuredClone(old);
+  const data = (id: string): AccountData => (s.data[id] ??= emptyData());
+  const packOf = (accountId: string) => {
+    const acc = s.accounts.find((x) => x.id === accountId);
+    return acc && s.packs[acc.packId]?.pack;
+  };
+  const staminasOf = (accountId: string) => withCaps(packOf(accountId)?.stamina ?? [], s.data[accountId]?.caps);
+  /** Holds on to what has filled so far behind a stamina that is about to change. */
+  const settleAfter = (accountId: string, staminaId: string) => {
+    const d = data(accountId);
+    const defs = staminasOf(accountId);
+    for (const def of defs.filter((x) => x.after === staminaId)) {
+      const e = d.stamina[def.id];
+      const live = staminaOf(defs, d.stamina, def.id, now);
+      if (e && live) d.stamina[def.id] = { ...e, value: live.value, at: now };
+    }
+  };
+  const dropAccount = (id: string) => {
+    s.accounts = s.accounts.filter((x) => x.id !== id);
+    delete s.data[id];
+    for (const k of Object.keys(s.connections)) if (k.startsWith(`${id}/`)) delete s.connections[k];
+    for (const [p, active] of Object.entries(s.active)) {
+      if (active !== id) continue;
+      const next = s.accounts.find((x) => x.packId === p);
+      if (next) s.active[p] = next.id;
+      else delete s.active[p];
+    }
+  };
+
+  switch (a.do) {
+    case "addPack": {
+      if (s.packs[a.pack.id]) return old;
+      s.packs[a.pack.id] = { pack: a.pack, enabled: true };
+      // Data kept from an earlier removal comes straight back.
+      if (!s.accounts.some((x) => x.packId === a.pack.id)) {
+        const id = `${a.pack.id}-main`;
+        s.accounts.push({ id, packId: a.pack.id, name: "Main", server: a.server ?? a.pack.servers[0]!.id });
+        s.active[a.pack.id] = id;
+      }
+      break;
+    }
+    case "updatePack": {
+      const slot = s.packs[a.pack.id];
+      if (!slot || !isNewer(a.pack.version, slot.pack.version)) return old;
+      slot.pack = a.pack;
+      break;
+    }
+    case "togglePack": {
+      const slot = s.packs[a.packId];
+      if (!slot) return old;
+      slot.enabled = a.on;
+      break;
+    }
+    case "removePack": {
+      delete s.packs[a.packId];
+      for (const acc of s.accounts.filter((x) => x.packId === a.packId)) {
+        if (a.data === "delete") dropAccount(acc.id);
+        // Kept data stays, but no connection survives its game being removed.
+        else for (const k of Object.keys(s.connections)) if (k.startsWith(`${acc.id}/`)) delete s.connections[k];
+      }
+      for (const g of s.grants) g.packIds = g.packIds.filter((p) => p !== a.packId);
+      break;
+    }
+    case "addAccount":
+      if (s.accounts.some((x) => x.id === a.account.id)) return old;
+      s.accounts.push(a.account);
+      s.active[a.account.packId] = a.account.id;
+      break;
+    case "useAccount":
+      if (!s.accounts.some((x) => x.id === a.accountId && x.packId === a.packId)) return old;
+      s.active[a.packId] = a.accountId;
+      break;
+    case "editAccount": {
+      const acc = s.accounts.find((x) => x.id === a.accountId);
+      if (!acc) return old;
+      acc.name = a.name;
+      acc.server = a.server;
+      if (a.uid !== undefined) acc.uid = a.uid;
+      break;
+    }
+    case "removeAccount":
+      dropAccount(a.accountId);
+      break;
+    case "typeStamina": {
+      const d = data(a.accountId);
+      settleAfter(a.accountId, a.staminaId);
+      d.stamina[a.staminaId] = { value: Math.max(0, Math.round(a.value)), at: now, source: "typed" };
+      delete d.pending[a.staminaId];
+      break;
+    }
+    case "spendStamina": {
+      const d = data(a.accountId);
+      const defs = staminasOf(a.accountId);
+      const def = defs.find((x) => x.id === a.staminaId);
+      const e = d.stamina[a.staminaId];
+      const live = staminaOf(defs, d.stamina, a.staminaId, now);
+      if (!def || !e || !live || live.value < a.amount) return old;
+      settleAfter(a.accountId, a.staminaId);
+      // Keeps the part of the next point that has already ticked by.
+      const step = def.secondsPerPoint * 1000;
+      const at = live.full || def.after ? now : now - ((now - e.at) % step);
+      d.stamina[a.staminaId] = { value: live.value - a.amount, at, source: "typed" };
+      delete d.pending[a.staminaId];
+      break;
+    }
+    case "importStamina": {
+      const d = data(a.accountId);
+      const entry: StaminaEntry = { value: a.value, at: a.at, source: "imported" };
+      // Something typed by hand is never replaced without asking, unless both say the same.
+      const defs = staminasOf(a.accountId);
+      const def = defs.find((x) => x.id === a.staminaId);
+      if (!def) return old;
+      const mine = d.stamina[a.staminaId];
+      const at = (e: StaminaEntry | undefined, t: number) => e && staminaOf(defs, { ...d.stamina, [a.staminaId]: e }, a.staminaId, t)?.value;
+      const same = at(mine, now) === at(entry, now);
+      // Less than it should have grown to: some was spent since the last reading. One point can be a matter of rounding.
+      const expected = mine?.source === "imported" && !def.after && staminaNow(def, mine, a.at)?.value;
+      if (expected && expected - a.value > 1) d.playedAt = a.at;
+      if (same) delete d.pending[a.staminaId];
+      // Still full: what fills behind it keeps going.
+      if (mine && same && at(mine, now)! >= def.cap) {
+        d.stamina[a.staminaId] = { ...mine, source: "imported" };
+        break;
+      }
+      if (mine?.source === "typed" && !same) d.pending[a.staminaId] = entry;
+      else {
+        settleAfter(a.accountId, a.staminaId);
+        d.stamina[a.staminaId] = entry;
+      }
+      break;
+    }
+    case "setCap":
+    case "importCap": {
+      const d = data(a.accountId);
+      const def = packOf(a.accountId)?.stamina.find((x) => x.id === a.staminaId);
+      if (!def?.grows || a.cap < 1) return old;
+      const typed = d.caps[def.id] !== undefined && !d.capsRead[def.id];
+      // One typed by hand stays, unless it is less than what the account is known to have: a maximum only ever grows.
+      if (a.do === "importCap" && typed && d.caps[def.id]! >= a.cap) return old;
+      // What has filled so far was counted with the old maximum.
+      const live = staminaNow(withCaps([def], d.caps)[0]!, d.stamina[def.id], now);
+      if (live?.full) d.stamina[def.id] = { ...d.stamina[def.id]!, value: live.value, at: now };
+      d.caps[def.id] = Math.min(def.cap, Math.round(a.cap));
+      if (a.do === "importCap") d.capsRead[def.id] = true;
+      else delete d.capsRead[def.id];
+      break;
+    }
+    case "importDone": {
+      const d = data(a.accountId);
+      const pack = packOf(a.accountId);
+      const item = pack?.checklist.find((x) => x.id === a.itemId);
+      const server = pack?.servers.find((x) => x.id === s.accounts.find((y) => y.id === a.accountId)!.server) ?? pack?.servers[0];
+      if (!pack || !item || !server) return old;
+      const at = d.checks[item.id];
+      const had = at !== undefined && comesBack(item, pack.resets, server.utcOffset, at) > now ? (d.counts[item.id] ?? item.times ?? 1) : 0;
+      // It only ever adds ticks. One made by hand stays.
+      if (a.count <= had) return old;
+      d.checks[item.id] = now;
+      d.counts[item.id] = Math.min(item.times ?? 1, a.count);
+      break;
+    }
+    case "settlePending": {
+      const d = data(a.accountId);
+      const entry = d.pending[a.staminaId];
+      if (entry && a.take === "import") {
+        settleAfter(a.accountId, a.staminaId);
+        d.stamina[a.staminaId] = entry;
+      }
+      delete d.pending[a.staminaId];
+      break;
+    }
+    case "check": {
+      const d = data(a.accountId);
+      delete d.backRead?.[a.itemId];
+      if (a.count > 0) {
+        d.checks[a.itemId] = now;
+        d.counts[a.itemId] = a.count;
+      } else {
+        delete d.checks[a.itemId];
+        delete d.counts[a.itemId];
+      }
+      break;
+    }
+    case "importPulls": {
+      const d = data(a.accountId);
+      const banner = packOf(a.accountId)?.banners.find((b) => b.id === a.banner);
+      if (!banner) return old;
+      const all = (d.pulls[a.banner] = mergePulls(d.pulls[a.banner] ?? [], a.records));
+      if (!all.length) break;
+      for (const c of banner.counters) {
+        const key = `${banner.id}/${c.id}`;
+        offerCount(d, key, countOf(c, all));
+      }
+      if (banner.run) offerCount(d, runKey(banner), runOf(banner, all));
+      break;
+    }
+    case "importCount": {
+      const known = packOf(a.accountId)?.banners.some((b) => b.counters.some((c) => `${b.id}/${c.id}` === a.key));
+      if (!known) return old;
+      offerCount(data(a.accountId), a.key, a.found);
+      break;
+    }
+    case "importWallet": {
+      if (!packOf(a.accountId)?.currencies.some((c) => c.id === a.currency)) return old;
+      const d = data(a.accountId);
+      const mine = d.wallet[a.currency];
+      if (mine !== undefined && mine !== a.amount && !d.walletRead[a.currency]) d.walletPending[a.currency] = a.amount;
+      else useWallet(d, a.currency, a.amount);
+      break;
+    }
+    case "settleWallet": {
+      const d = data(a.accountId);
+      const found = d.walletPending[a.currency];
+      if (found !== undefined && a.take === "import") useWallet(d, a.currency, found);
+      delete d.walletPending[a.currency];
+      break;
+    }
+    case "settleCounter": {
+      const d = data(a.accountId);
+      const found = d.countPending[a.key];
+      if (found && a.take === "import") useCount(d, a.key, found);
+      delete d.countPending[a.key];
+      break;
+    }
+    case "importAbout": {
+      const d = data(a.accountId);
+      for (const k of Object.keys(a.about) as (keyof About)[]) d.aboutAt[k] = now;
+      // Whatever was typed in by hand stays, and wins over the same one from outside.
+      const { owned, areas, needs } = d.about;
+      d.about = { ...d.about, ...a.about };
+      if (a.about.owned) d.about.owned = joinOwned(owned, a.about.owned, a.some);
+      if (a.about.needs) d.about.needs = keepTyped(needs, a.about.needs);
+      if (a.about.areas) d.about.areas = keepTyped(areas, a.about.areas);
+      break;
+    }
+    case "addOwned": {
+      const d = data(a.accountId);
+      d.about.owned = keepTyped([...(d.about.owned ?? []).filter((o) => o.typed && !sameName(o, a.owned)), { ...a.owned, typed: true }], (d.about.owned ?? []).filter((o) => !o.typed));
+      break;
+    }
+    case "want":
+      data(a.accountId).wants[a.who] = a.stats;
+      break;
+    case "setGoal": {
+      const d = data(a.accountId);
+      d.goals = [...d.goals.filter((g) => g.id !== a.goal.id), a.goal];
+      break;
+    }
+    case "removeGoal": {
+      const d = data(a.accountId);
+      d.goals = d.goals.filter((g) => g.id !== a.id);
+      break;
+    }
+    case "addNeed": {
+      const d = data(a.accountId);
+      d.about.needs = keepTyped([...(d.about.needs ?? []).filter((n) => n.typed && !sameName(n, a.need)), { ...a.need, id: `typed-${a.need.name.toLowerCase()}`, typed: true }], (d.about.needs ?? []).filter((n) => !n.typed));
+      break;
+    }
+    case "gotNeed": {
+      const d = data(a.accountId);
+      // Only ones typed by hand can be counted by hand. The others are counted by their connection.
+      d.about.needs = (d.about.needs ?? []).flatMap((n) => (n.id !== a.id || !n.typed ? [n] : n.left > a.count ? [{ ...n, left: n.left - a.count }] : []));
+      break;
+    }
+    case "setPlan": {
+      const d = data(a.accountId);
+      d.plan = { ...d.plan, ...a.change };
+      break;
+    }
+    case "setCover": {
+      const d = data(a.accountId);
+      if (a.id) d.cover = a.id;
+      else delete d.cover;
+      break;
+    }
+    case "setWish":
+      data(a.accountId).wish = { ...data(a.accountId).wish, [a.key]: Math.max(0, Math.round(a.copies)) };
+      break;
+    case "importBack": {
+      const item = packOf(a.accountId)?.checklist.find((x) => x.id === a.itemId);
+      if (!item?.cooldownHours) return old;
+      const d = data(a.accountId);
+      const at = d.checks[item.id];
+      // One ticked by hand stays until it has run out. Only a moment read earlier may change or go away.
+      if (at !== undefined && !d.backRead?.[item.id] && at + item.cooldownHours * 3_600_000 > now) return old;
+      if (a.at > now) {
+        d.checks[item.id] = a.at - item.cooldownHours * 3_600_000;
+        d.counts[item.id] = item.times ?? 1;
+        d.backRead = { ...d.backRead, [item.id]: true };
+      } else if (d.backRead?.[item.id]) {
+        delete d.checks[item.id];
+        delete d.counts[item.id];
+        delete d.backRead[item.id];
+      } else return old;
+      break;
+    }
+    case "told":
+      if (JSON.stringify(s.told ?? []) === JSON.stringify(a.keys)) return old;
+      s.told = a.keys;
+      break;
+    case "setArea": {
+      const d = data(a.accountId);
+      const old = d.about.areas?.find((x) => sameName(x, a));
+      d.about.areas = keepTyped([{ id: `typed-${a.name.toLowerCase()}`, ...old, name: a.name, share: Math.min(1, Math.max(0, a.share)), typed: true }, ...(d.about.areas ?? []).filter((x) => x.typed && !sameName(x, a))], (d.about.areas ?? []).filter((x) => !x.typed));
+      break;
+    }
+    case "removeArea": {
+      const d = data(a.accountId);
+      d.about.areas = (d.about.areas ?? []).filter((o) => o.id !== a.id || !o.typed);
+      break;
+    }
+    case "removeOwned": {
+      const d = data(a.accountId);
+      d.about.owned = (d.about.owned ?? []).filter((o) => o.id !== a.id || !o.typed);
+      break;
+    }
+    case "setCounter": {
+      const d = data(a.accountId);
+      d.counters[a.key] = Math.max(0, Math.round(a.pulls));
+      typedCount(d, a.key);
+      break;
+    }
+    case "setGuarantee": {
+      const d = data(a.accountId);
+      d.guaranteed[a.key] = a.on;
+      d.counters[a.key] ??= 0;
+      typedCount(d, a.key);
+      break;
+    }
+    case "hit": {
+      const d = data(a.accountId);
+      const banner = packOf(a.accountId)?.banners.find((b) => a.key.startsWith(`${b.id}/`));
+      const c = banner?.counters.find((x) => `${banner.id}/${x.id}` === a.key);
+      d.counters[a.key] = 0;
+      d.guaranteed[a.key] = !a.featured && !c?.featured?.within;
+      typedCount(d, a.key);
+      if (banner && c?.featured?.within && a.featured) {
+        d.guaranteed[runKey(banner)] = true;
+        typedCount(d, runKey(banner));
+      }
+      break;
+    }
+    case "pull": {
+      const d = data(a.accountId);
+      const banner = packOf(a.accountId)?.banners.find((b) => b.id === a.banner);
+      if (!banner) return old;
+      for (const c of banner.counters) {
+        const key = `${banner.id}/${c.id}`;
+        d.counters[key] = Math.min(c.hard - 1, (d.counters[key] ?? 0) + a.count);
+        typedCount(d, key);
+      }
+      if (banner.run) {
+        d.counters[runKey(banner)] = (d.counters[runKey(banner)] ?? 0) + a.count;
+        typedCount(d, runKey(banner));
+      }
+      break;
+    }
+    case "newBanner": {
+      const d = data(a.accountId);
+      d.counters[`${a.banner}/run`] = 0;
+      d.guaranteed[`${a.banner}/run`] = false;
+      typedCount(d, `${a.banner}/run`);
+      for (const c of packOf(a.accountId)?.banners.find((b) => b.id === a.banner)?.counters ?? []) {
+        if (!c.fresh) continue;
+        d.counters[`${a.banner}/${c.id}`] = 0;
+        typedCount(d, `${a.banner}/${c.id}`);
+      }
+      break;
+    }
+    case "own": {
+      const d = data(a.accountId);
+      if (a.value) d.own[a.key] = a.value;
+      else delete d.own[a.key];
+      break;
+    }
+    case "keep": {
+      const d = data(a.accountId);
+      d.lists[a.list] = [...(d.lists[a.list] ?? []).filter((x) => x.id !== a.item.id), a.item];
+      break;
+    }
+    case "drop": {
+      const d = data(a.accountId);
+      d.lists[a.list] = (d.lists[a.list] ?? []).filter((x) => x.id !== a.id);
+      break;
+    }
+    case "typePiece": {
+      const d = data(a.accountId);
+      d.typedPieces = [...d.typedPieces.filter((p) => p.id !== a.piece.id), a.piece];
+      break;
+    }
+    case "dropPiece": {
+      const d = data(a.accountId);
+      d.typedPieces = d.typedPieces.filter((p) => p.id !== a.id);
+      break;
+    }
+    case "setWallet": {
+      const d = data(a.accountId);
+      d.wallet[a.currency] = Math.max(0, Math.round(a.amount));
+      delete d.walletRead[a.currency];
+      delete d.walletPending[a.currency];
+      break;
+    }
+    case "connect": {
+      const known = packOf(a.accountId)?.connections.some((c) => c.id === a.connectionId);
+      // Off by default, and only ever on after its own warning was accepted.
+      if (!known || !a.warningAccepted) return old;
+      s.connections[`${a.accountId}/${a.connectionId}`] = { on: true, warningAcceptedAt: now };
+      break;
+    }
+    case "disconnect":
+      delete s.connections[`${a.accountId}/${a.connectionId}`];
+      break;
+    case "map": {
+      const d = data(a.accountId);
+      d.map = changeMap(d.map, a.change);
+      break;
+    }
+    case "setLeaks":
+      s.leaks = a.leaks;
+      break;
+    case "settings":
+      s.settings = { ...s.settings, ...a.change };
+      break;
+    case "card":
+      s.settings.cards[a.card] = { ...s.settings.cards[a.card], ...a.change };
+      break;
+    case "grant":
+      s.grants = [...s.grants.filter((g) => g.id !== a.grant.id), a.grant];
+      break;
+    case "revoke":
+      s.grants = s.grants.filter((g) => g.id !== a.grantId);
+      break;
+  }
+  s.rev = old.rev + 1;
+  return s;
+}
+
+/** Places spell names differently: with spaces, without, or with a dash. */
+export const plainName = (n: string) => n.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+
+/** New facts about characters, on top of what an earlier place knew and this one leaves out. */
+function joinOwned(old: Owned[] = [], fresh: Owned[], some = false): Owned[] {
+  const before = new Map(old.map((o) => [plainName(o.name), o]));
+  const now = new Map(fresh.map((f) => [plainName(f.name), f]));
+  const joined = fresh.map((f) => {
+    const o = before.get(plainName(f.name));
+    if (!o || o.typed) return o ?? f;
+    return { ...o, ...f, ...(!f.rarity && { rarity: o.rarity }), ...(f.id.startsWith("name-") && { id: o.id, name: o.name }) };
+  });
+  return [...joined, ...old.filter((o) => (o.typed || some) && !now.has(plainName(o.name)))];
+}
+
+const sameName = (a: { name: string }, b: { name: string }) => a.name.toLowerCase() === b.name.toLowerCase();
+
+/** The typed ones from `old`, then everything from `fresh` that wasn't typed. */
+function keepTyped<T extends { name: string; typed?: true }>(old: T[] = [], fresh: T[]): T[] {
+  const mine = old.filter((o) => o.typed);
+  return [...mine, ...fresh.filter((f) => !mine.some((m) => sameName(m, f)))];
+}
+
+/** Takes over a counter from outside, or asks first if the person typed another one. */
+function offerCount(d: AccountData, key: string, found: { since: number; sure?: boolean }) {
+  const typed = d.counters[key] !== undefined && !d.counted[key];
+  const same = d.counters[key] === found.since && (found.sure === undefined || found.sure === (d.guaranteed[key] ?? false));
+  if (typed && !same) d.countPending[key] = found;
+  else useCount(d, key, found);
+}
+
+function useWallet(d: AccountData, currency: string, amount: number) {
+  d.wallet[currency] = amount;
+  d.walletRead[currency] = true;
+  delete d.walletPending[currency];
+}
+
+function useCount(d: AccountData, key: string, found: { since: number; sure?: boolean }) {
+  d.counters[key] = found.since;
+  if (found.sure !== undefined) d.guaranteed[key] = found.sure;
+  d.counted[key] = true;
+  delete d.countPending[key];
+}
+
+/** From here on this counter is the person's own. */
+function typedCount(d: AccountData, key: string) {
+  delete d.counted[key];
+  delete d.countPending[key];
+}
+
+export const isOn = (s: AppState, accountId: string, connectionId: string) =>
+  s.connections[`${accountId}/${connectionId}`]?.on === true;
+
+/** Leaks that may be shown. Empty when the switch is off, everywhere in the app. */
+export function visibleLeaks(s: AppState): Leak[] {
+  if (!s.settings.showLeaks) return [];
+  return s.leaks.filter((l) => s.packs[l.packId]?.enabled);
+}
+
+export function activeAccount(s: AppState, packId: string): Account | undefined {
+  return s.accounts.find((a) => a.id === s.active[packId]) ?? s.accounts.find((a) => a.packId === packId);
+}
+
+/**
+ * What a connected app may read. Built from nothing, adding only what was granted,
+ * so logins and switches can never slip through.
+ */
+export function viewForApp(s: AppState, grantId: string) {
+  const g = s.grants.find((x) => x.id === grantId);
+  if (!g) return null;
+  const games = g.packIds
+    .filter((id) => s.packs[id]?.enabled)
+    .map((id) => {
+      const { pack } = s.packs[id]!;
+      const accounts = s.accounts.filter((a) => a.packId === id).map((a) => {
+        const d = s.data[a.id] ?? emptyData();
+        return {
+          name: a.name,
+          server: a.server,
+          ...(g.scopes.includes("stamina") && { stamina: d.stamina }),
+          ...(g.scopes.includes("checklist") && { checklist: d.checks, counts: d.counts }),
+          ...(g.scopes.includes("pulls") && { counters: d.counters, guaranteed: d.guaranteed, savings: d.wallet, history: d.pulls }),
+          ...(g.scopes.includes("collection") && { characters: d.about.owned ?? [], bag: d.about.bag, areas: d.about.areas ?? [], events: d.about.events ?? [], challenges: d.about.trials ?? [] }),
+          ...(g.scopes.includes("plans") && { goals: d.goals, needs: d.about.needs ?? [], saving: d.plan }),
+        };
+      });
+      return { id, name: pack.name, ...(g.scopes.includes("resets") && { resets: pack.resets }), accounts };
+    });
+  const leaks = g.scopes.includes("leaks") ? visibleLeaks(s).filter((l) => g.packIds.includes(l.packId)) : [];
+  return { games, leaks: leaks.map((l) => ({ ...l, status: "leaked, unconfirmed" })) };
+}
+
+/** Reads a saved file or backup. Refuses anything it doesn't understand. */
+export function readState(text: string): AppState | null {
+  try {
+    const v = JSON.parse(text) as AppState;
+    if (v?.schema !== 1 || !Array.isArray(v.accounts) || typeof v.packs !== "object" || !v.settings?.cards) return null;
+    const fresh = newState();
+    // A game piece from an older version that no longer fits is taken out. What was typed for it stays.
+    const packs = Object.fromEntries(Object.entries(v.packs).filter(([, p]) => "pack" in checkPack(p?.pack)));
+    const data = Object.fromEntries(Object.entries(v.data ?? {}).map(([id, d]) => [id, withFreshCounts({ ...emptyData(), ...d })]));
+    // A look that no longer exists falls back to the standard one.
+    const style = STYLE_IDS.includes(v.settings.style) ? v.settings.style : fresh.settings.style;
+    return { ...fresh, ...v, packs, data, settings: { ...fresh.settings, ...v.settings, style, reminders: { ...fresh.settings.reminders, ...v.settings.reminders }, hotkeys: { ...fresh.settings.hotkeys, ...v.settings.hotkeys }, cards: { ...fresh.settings.cards, ...v.settings.cards } } };
+  } catch {
+    return null;
+  }
+}
+
+/** A backup never carries connection switches, so restoring one can't turn anything on. */
+export const backupText = (s: AppState) => JSON.stringify({ ...s, data: Object.fromEntries(Object.entries(s.data).map(([id, d]) => [id, withoutAuto(d)])), connections: {}, grants: [] }, null, 2);

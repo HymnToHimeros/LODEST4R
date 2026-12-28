@@ -1,0 +1,34 @@
+{
+  "name": "lodest4r",
+  "private": true,
+  "version": "0.7.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview-page": "vite build --config vite.preview.config.ts",
+    "design-page": "vite build --config design/vite.config.ts",
+    "map-page": "vite build --config design/map/vite.config.ts",
+    "test": "vitest run --root . --testTimeout 30000",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@fontsource-variable/archivo": "^6.0.1",
+    "@fontsource-variable/bodoni-moda": "^6.0.0",
+    "@fontsource-variable/cormorant": "^6.0.1",
+    "@fontsource-variable/hanken-grotesk": "^6.0.1",
+    "@fontsource-variable/josefin-sans": "^6.0.1",
+    "@fontsource-variable/saira": "^6.0.1",
+    "@fontsource/tenor-sans": "^6.0.0",
+    "@tauri-apps/cli": "^2.13.1",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,93 @@
+import "../../design/look/style.css";
+import "../../design/screens/screens.css";
+import { render } from "preact";
+import { useState } from "preact/hooks";
+import { Store, type Host, type OverlayMode } from "../core/host";
+import { Overlay } from "../overlay/Overlay";
+import { available, homeServer } from "../ui/catalog";
+import { useStore } from "../ui/hooks";
+import { skinFor } from "../../design/skins";
+import { App } from "../window/App";
+import { STYLES } from "../window/Settings";
+import "./preview.css";
+
+// The same screens as the Windows app. Only saving is different: it stays in this browser.
+const KEY = "lodest4r-app";
+let memory: string | null = null;
+try { memory = localStorage.getItem(KEY); } catch { /* The page still works, it just forgets. */ }
+const host: Host = {
+  load: async () => ({ text: memory, previous: null }),
+  save: async (text) => {
+    memory = text;
+    try { localStorage.setItem(KEY, text); } catch { /* as above */ }
+    return true;
+  },
+  onOtherSave: () => {},
+  setTitles: async () => {},
+  setHotkeys: async () => {},
+  lookLogin: async () => "closed" as const,
+  closeLogin: async () => {},
+  openLogin: async () => { throw new Error("Signing in only works in the Windows app."); },
+  signIn: async () => { throw new Error("Signing in only works in the Windows app."); },
+  ask: async () => { throw new Error("This only works in the Windows app."); },
+  forgetLogin: async () => {},
+  forgetBrowser: async () => {},
+  kept: async () => { throw new Error("This only works in the Windows app."); },
+  askOpen: async () => { throw new Error("This only works in the Windows app."); },
+  // Here it is put into the saved text itself, because there is no folder to keep it in.
+  savePicture: (picture) => new Promise((done, failed) => { const r = new FileReader(); r.onload = () => done(String(r.result)); r.onerror = () => failed(new Error("That picture couldn't be read.")); r.readAsDataURL(picture); }),
+  dropPicture: async () => {},
+  copy: (text) => navigator.clipboard.writeText(text),
+  openPage: async (url) => void open(url, "_blank", "noopener"),
+  startHelper: async () => { throw new Error("This only works in the Windows app."); },
+  lookHelper: async () => ({ state: "off", text: "", data: null }),
+  stopHelper: async () => {},
+  remind: async (title, text) => { console.log(`${title}: ${text}`); },
+  setLink: async () => {},
+};
+
+const store = new Store(host);
+await store.start();
+
+// Every real game is slotted in at the start, with nothing typed in yet.
+if (memory === null) for (const pack of available.filter((p) => !p.madeUp)) await store.do({ do: "addPack", pack, server: homeServer(pack) });
+
+function Preview() {
+  const state = useStore(store);
+  const [side, setSide] = useState<"app" | "game">("app");
+  const [game, setGame] = useState("");
+  const [mode, setMode] = useState<"play" | "deck" | "move" | "desk">("play");
+  const on = Object.values(state.packs).filter((p) => p.enabled).map((p) => p.pack);
+  const current = on.find((p) => p.id === game) ?? on[0];
+  const overlay: OverlayMode = { game: current?.windowTitles[0] ?? null, deck: mode === "deck", moving: mode === "move", map: false, desk: mode === "desk" };
+  return (
+    <div class="preview">
+      <header>
+        <div class="seg" role="group" aria-label="Which side">
+          <button type="button" aria-pressed={side === "app"} onClick={() => setSide("app")}>The app</button>
+          <button type="button" aria-pressed={side === "game"} onClick={() => setSide("game")}>Over the game</button>
+        </div>
+        <label for="look">Look
+          <select id="look" value={state.settings.style} onChange={(e) => store.do({ do: "settings", change: { style: e.currentTarget.value as (typeof STYLES)[number][0] } })}>
+            {STYLES.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        </label>
+      </header>
+      {side === "app" ? <App store={store} host={host} /> : (
+        <div class="play">
+          <div class="stage">
+            <img src={skinFor(current?.id ?? "").scene} alt="A drawn scene, standing in for the running game" />
+            {current ? <Overlay store={store} mode={overlay} done={() => setMode("play")} copy={host.copy} /> : <p class="none">No game is switched on, so the overlay draws nothing. Add one in Settings, Games.</p>}
+          </div>
+          <footer>
+            <button type="button" disabled={!current} onClick={() => setMode(mode === "deck" ? "play" : "deck")}>Full-screen view</button>
+            <button type="button" disabled={!current} onClick={() => setMode(mode === "move" ? "play" : "move")}>Move the cards</button>
+            {current?.pages?.guide && <button type="button" onClick={() => setMode(mode === "desk" ? "play" : "desk")}>Blueprints and guide</button>}
+            {on.length > 1 && <button type="button" onClick={() => setGame(on[(on.indexOf(current!) + 1) % on.length]!.id)}>Switch game</button>}
+          </footer>
+        </div>
+      )}
+    </div>
+  );
+}
+render(<Preview />, document.getElementById("root")!);

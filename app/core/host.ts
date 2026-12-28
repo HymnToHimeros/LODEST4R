@@ -1,0 +1,138 @@
+import { act, newState, readState, type Action } from "./state";
+import { withoutAuto } from "./map";
+import type { Ask, LoginPlan } from "./connection";
+import type { AppState, Settings } from "./types";
+
+export interface OverlayMode {
+  /** The title of the game in front, empty for the desktop, null when nothing may be drawn. */
+  game: string | null;
+  deck: boolean;
+  moving: boolean;
+  /** The exploration map is open. */
+  map: boolean;
+  /** The blueprints and the guide are open beside the game. */
+  desk: boolean;
+}
+
+/** What the screens need from whatever they run in: the Windows shell or a plain web page. */
+export interface Host {
+  load(): Promise<{ text: string | null; previous: string | null }>;
+  /** False means something else saved first and the caller must reload. */
+  save(text: string, baseRev: number): Promise<boolean>;
+  onOtherSave(cb: () => void): void;
+  /** The window titles to lie over, and whether to show on the empty desktop too. */
+  setTitles(titles: string[], onDesktop: boolean): Promise<void>;
+  setHotkeys(keys: Settings["hotkeys"]): Promise<void>;
+  /** Opens the website in this login's own browser window. */
+  openLogin(browser: string, plan: LoginPlan): Promise<void>;
+  /** Is someone signed in there by now? Locks a new login away. */
+  lookLogin(browser: string, key: string, plan: LoginPlan): Promise<"closed" | "waiting" | "same" | "new">;
+  closeLogin(): Promise<void>;
+  /** Asks a website with what the person just typed, and locks the login it gives back away. Gives back the answer without that login. */
+  signIn(key: string, plan: LoginPlan, typed: Record<string, string>): Promise<string>;
+  /** Asks a website with the stored login. Gives back only the answer. */
+  ask(key: string, a: Ask): Promise<string>;
+  forgetLogin(key: string): Promise<void>;
+  /** Erases everything the login's own browser remembers. */
+  forgetBrowser(browser: string): Promise<void>;
+  /** Asks one of these websites without any login. */
+  askOpen(hosts: string[], a: Ask): Promise<string>;
+  /** A public list from the web, or the copy on this PC if it is younger than `days`. */
+  kept(name: string, url: string, days: number): Promise<string>;
+  /** Keeps a picture of the person's own on this PC, made smaller, and gives the name to ask for it by. */
+  savePicture(picture: Blob): Promise<string>;
+  dropPicture(name: string): Promise<void>;
+  copy(text: string): Promise<void>;
+  /** Shows a website in the person's own browser. */
+  openPage(url: string): Promise<void>;
+  /** Starts a small program beside the app. Windows asks the person first if it needs more rights. */
+  startHelper(name: string): Promise<void>;
+  lookHelper(): Promise<{ state: string; text: string; data: unknown }>;
+  stopHelper(): Promise<void>;
+  /** Shows a message in the corner of the screen, the way Windows does for every program. */
+  remind(title: string, text: string): Promise<void>;
+  /** What approved apps may read, by the fingerprint of their key. */
+  setLink(on: boolean, views: Record<string, string>): Promise<void>;
+}
+
+/** Holds the current state, saves every change, and copes with two windows changing it at once. */
+export class Store {
+  state: AppState = newState();
+  notice = "";
+  private listeners = new Set<() => void>();
+  private queue: Promise<unknown> = Promise.resolve();
+  private host: Host;
+
+  constructor(host: Host) {
+    this.host = host;
+  }
+
+  async start() {
+    await this.reload();
+    this.host.onOtherSave(() => {
+      this.queue = this.queue.then(() => this.reload());
+    });
+  }
+
+  subscribe(cb: () => void) {
+    this.listeners.add(cb);
+    return () => void this.listeners.delete(cb);
+  }
+
+  say(text: string) {
+    this.notice = text;
+    this.tell();
+  }
+
+  /** Something outside the saved state changed, so draw again. */
+  refresh() {
+    this.tell();
+  }
+
+  do(...actions: Action[]) {
+    return this.change((s) => actions.reduce((x, a) => act(x, a, Date.now()), s));
+  }
+
+  restore(text: string): boolean {
+    const next = readState(text);
+    if (!next) return false;
+    void this.change((s) => ({ ...next, data: Object.fromEntries(Object.entries(next.data).map(([id, d]) => [id, withoutAuto(d)])), connections: {}, grants: [], rev: s.rev + 1 }));
+    return true;
+  }
+
+  private change(fn: (s: AppState) => AppState): Promise<void> {
+    const job = this.queue.then(async () => {
+      for (let tries = 0; tries < 5; tries++) {
+        const base = this.state;
+        const next = fn(base);
+        if (next === base) return;
+        if (await this.host.save(JSON.stringify(next), base.rev)) {
+          this.state = next;
+          this.tell();
+          return;
+        }
+        await this.reload();
+      }
+      throw new Error("Another window kept changing things.");
+    }).catch((e) => this.say(`That wasn't saved. ${e instanceof Error ? e.message : String(e)}`));
+    this.queue = job;
+    return job;
+  }
+
+  private async reload() {
+    const { text, previous } = await this.host.load();
+    const main = text === null ? null : readState(text);
+    if (main) this.state = main;
+    else if (text !== null) {
+      const old = previous === null ? null : readState(previous);
+      // Keep the damaged file's number so the next save can replace it.
+      this.state = old ?? newState();
+      this.notice = old ? "Your saved file was damaged, so the copy before it was opened." : "Your saved file was damaged and couldn't be opened.";
+    }
+    this.tell();
+  }
+
+  private tell() {
+    for (const l of this.listeners) l();
+  }
+}

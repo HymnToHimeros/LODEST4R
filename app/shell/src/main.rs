@@ -1,0 +1,458 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod front;
+mod hand;
+mod helper;
+mod kept;
+mod link;
+mod login;
+mod look;
+mod overlay;
+mod own;
+mod picture;
+mod remind;
+mod secrets;
+mod store;
+
+use std::{collections::HashMap, str::FromStr, sync::Mutex, time::Duration};
+
+use serde::{Deserialize, Serialize};
+use tauri::{
+    menu::{Menu, MenuItem},
+    tray::TrayIconBuilder,
+    AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
+};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
+
+#[derive(Default)]
+struct Shell {
+    /// Window titles that count as a game, sent by the app from the enabled pieces.
+    titles: Vec<String>,
+    hidden_by_person: bool,
+    deck_open: bool,
+    moving: bool,
+    map_open: bool,
+    /// The blueprints and the guide are open beside the game.
+    desk_open: bool,
+    /// The mouse is on a pin or a button of the map layer, or on the open desk. Everywhere else it belongs to the game.
+    map_holds: bool,
+    /// Show the overlay on the empty desktop too, when no game is in front.
+    on_desktop: bool,
+    /// What the overlay lies over: a game's title, or no title for the desktop.
+    front: Option<(String, front::Rect)>,
+}
+
+#[derive(Clone, Serialize)]
+struct OverlayMode {
+    /// Title of the game in front, empty for the desktop, or nothing when the overlay must not draw.
+    game: Option<String>,
+    deck: bool,
+    moving: bool,
+    map: bool,
+    desk: bool,
+}
+
+#[derive(Deserialize)]
+struct Hotkeys {
+    deck: String,
+    overlay: String,
+    #[serde(rename = "move")]
+    move_cards: String,
+    map: String,
+    desk: String,
+}
+
+type Shared<'a> = State<'a, Mutex<Shell>>;
+
+fn from_main(w: &WebviewWindow) -> Result<(), String> {
+    if w.label() == "main" { Ok(()) } else { Err("Only the app window can do this.".into()) }
+}
+
+fn overlay_mode(s: &Shell) -> OverlayMode {
+    let game = if s.hidden_by_person && !s.deck_open && !s.map_open && !s.desk_open { None } else { s.front.as_ref().map(|(t, _)| t.clone()) };
+    OverlayMode { deck: s.deck_open && game.is_some(), moving: s.moving && game.is_some(), map: s.map_open && game.is_some(), desk: s.desk_open && game.is_some(), game }
+}
+
+/// Shows or hides the overlay and decides whether clicks pass through to the game.
+fn refresh_overlay(app: &AppHandle) {
+    let (mode, at, map_holds) = {
+        let shell = app.state::<Mutex<Shell>>();
+        let s = shell.lock().unwrap();
+        (overlay_mode(&s), s.front.as_ref().map(|(_, r)| *r), s.map_holds)
+    };
+    overlay::place(app, at.filter(|_| mode.game.is_some()), mode.deck || mode.moving || ((mode.map || mode.desk) && map_holds));
+    let _ = app.emit_to(overlay::LABEL, "overlay-mode", mode);
+}
+
+#[tauri::command]
+fn overlay_mode_now(shell: Shared) -> OverlayMode {
+    overlay_mode(&shell.lock().unwrap())
+}
+
+#[tauri::command]
+fn overlay_done(app: AppHandle, shell: Shared) {
+    {
+        let mut s = shell.lock().unwrap();
+        s.deck_open = false;
+        s.moving = false;
+        s.map_open = false;
+        s.desk_open = false;
+        s.map_holds = false;
+    }
+    refresh_overlay(&app);
+}
+
+/// A picture from the web, cut to the size it is shown at.
+#[tauri::command]
+async fn picture(app: AppHandle, url: String, width: u32, height: u32) -> Result<tauri::ipc::Response, String> {
+    let dir = store::dir(&app)?;
+    match url.strip_prefix("own:") {
+        Some(name) => own::read(&dir, name).map(tauri::ipc::Response::new),
+        None => picture::get(&dir, &url, width, height).await.map(tauri::ipc::Response::new),
+    }
+}
+
+/// Keeps a picture the person chose, and gives the name to ask for it by.
+#[tauri::command]
+async fn own_picture(app: AppHandle, window: WebviewWindow, request: tauri::ipc::Request<'_>) -> Result<String, String> {
+    from_main(&window)?;
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else { return Err("That isn't a picture.".into()) };
+    let (dir, bytes) = (store::dir(&app)?, bytes.clone());
+    tauri::async_runtime::spawn_blocking(move || own::keep(&dir, &bytes)).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn own_picture_drop(app: AppHandle, window: WebviewWindow, name: String) -> Result<(), String> {
+    from_main(&window)?;
+    own::forget(&store::dir(&app)?, &name)
+}
+
+/// Only ever puts something on the clipboard. Nothing in LODEST4R reads it.
+#[tauri::command]
+async fn copy_text(text: String) -> Result<(), String> {
+    hand::copy(&text)
+}
+
+#[tauri::command]
+fn open_page(window: WebviewWindow, url: String) -> Result<(), String> {
+    from_main(&window)?;
+    hand::open(&url)
+}
+
+/// Takes the mouse from the game while it is on something of ours, or gives it back.
+#[tauri::command]
+fn overlay_hold(app: AppHandle, shell: Shared, on: bool) {
+    let mode = {
+        let mut s = shell.lock().unwrap();
+        s.map_holds = on;
+        overlay_mode(&s)
+    };
+    overlay::hold(&app, mode.deck || mode.moving || ((mode.map || mode.desk) && on));
+}
+
+/// While the map layer or the desk is open, tells it where the mouse is, because it doesn't notice by itself while the game has the mouse.
+fn watch_mouse(app: AppHandle) {
+    let mut last = (i32::MIN, 0);
+    loop {
+        let over = {
+            let shell = app.state::<Mutex<Shell>>();
+            let s = shell.lock().unwrap();
+            s.front.as_ref().filter(|_| s.map_open || s.desk_open).map(|(_, r)| *r)
+        };
+        let Some(r) = over else {
+            last.0 = i32::MIN;
+            std::thread::sleep(Duration::from_millis(150));
+            continue;
+        };
+        if let Some(at) = overlay::mouse().filter(|at| *at != last) {
+            last = at;
+            let _ = app.emit_to(overlay::LABEL, "map-mouse", serde_json::json!({ "x": at.0 - r.x, "y": at.1 - r.y }));
+        }
+        std::thread::sleep(Duration::from_millis(15));
+    }
+}
+
+#[tauri::command]
+async fn kept(app: AppHandle, name: String, url: String, days: u64, form: Option<bool>) -> Result<tauri::ipc::Response, String> {
+    kept::get(&store::dir(&app)?, &name, &url, days, form.unwrap_or(false)).await.map(tauri::ipc::Response::new)
+}
+
+#[tauri::command]
+fn load_state(app: AppHandle) -> Result<store::Loaded, String> {
+    store::load(&store::dir(&app)?)
+}
+
+#[tauri::command]
+fn save_state(app: AppHandle, window: WebviewWindow, text: String, base_rev: u64) -> Result<bool, String> {
+    let saved = store::save(&store::dir(&app)?, &text, base_rev)?;
+    if saved {
+        for label in ["main", "overlay"] {
+            if label != window.label() {
+                let _ = app.emit_to(label, "state-changed", ());
+            }
+        }
+    }
+    Ok(saved)
+}
+
+#[tauri::command]
+fn set_titles(window: WebviewWindow, shell: Shared, titles: Vec<String>, on_desktop: bool) -> Result<(), String> {
+    from_main(&window)?;
+    let mut s = shell.lock().unwrap();
+    s.titles = titles;
+    s.on_desktop = on_desktop;
+    Ok(())
+}
+
+/// Sets all five shortcuts, and says which one another program already uses.
+#[tauri::command]
+fn set_hotkeys(app: AppHandle, window: WebviewWindow, keys: Hotkeys) -> Result<(), String> {
+    from_main(&window)?;
+    let g = app.global_shortcut();
+    g.unregister_all().map_err(|e| e.to_string())?;
+    let mut failed = Vec::new();
+    for (text, what) in [(keys.deck, 0u8), (keys.overlay, 1), (keys.move_cards, 2), (keys.map, 3), (keys.desk, 4)] {
+        let set = Shortcut::from_str(&text).map_err(|e| e.to_string()).and_then(|k| {
+            g.on_shortcut(k, move |app, _, e| {
+                if e.state != ShortcutState::Pressed {
+                    return;
+                }
+                {
+                    let shell = app.state::<Mutex<Shell>>();
+                    let mut s = shell.lock().unwrap();
+                    if s.front.is_none() {
+                        return;
+                    }
+                    match what {
+                        0 => {
+                            s.deck_open = !s.deck_open;
+                            s.moving = false;
+                            s.map_open = false;
+                            s.desk_open = false;
+                        }
+                        1 => s.hidden_by_person = !s.hidden_by_person,
+                        3 => {
+                            s.map_open = !s.map_open;
+                            s.map_holds = false;
+                            s.moving = false;
+                            s.deck_open = false;
+                            s.desk_open = false;
+                        }
+                        4 => {
+                            s.desk_open = !s.desk_open;
+                            s.map_holds = false;
+                            s.moving = false;
+                            s.deck_open = false;
+                            s.map_open = false;
+                        }
+                        _ => {
+                            s.moving = !s.moving;
+                            s.map_open = false;
+                            s.desk_open = false;
+                            s.deck_open = false;
+                            s.hidden_by_person = false;
+                        }
+                    }
+                }
+                refresh_overlay(app);
+            })
+            .map_err(|e| e.to_string())
+        });
+        if set.is_err() {
+            failed.push(text);
+        }
+    }
+    if failed.is_empty() { Ok(()) } else { Err(format!("Couldn't set {}. Another program may be using it.", failed.join(", "))) }
+}
+
+// Logins can be made, used and forgotten. There is deliberately no command that gives one back.
+#[tauri::command]
+async fn login_open(app: AppHandle, window: WebviewWindow, browser: String, page: String) -> Result<(), String> {
+    from_main(&window)?;
+    let dir = store::dir(&app)?;
+    login::open(&app, &dir, &browser, &page)
+}
+
+#[allow(clippy::too_many_arguments)]
+#[tauri::command]
+async fn login_look(
+    app: AppHandle, window: WebviewWindow, browser: String, key: String, page: String, hosts: Vec<String>, open: Vec<String>, cookies: Vec<Vec<String>>,
+) -> Result<login::Look, String> {
+    from_main(&window)?;
+    let dir = store::dir(&app)?;
+    login::look(&app, &dir, (&browser, &key), &page, (hosts, open), cookies).await
+}
+
+#[tauri::command]
+async fn login_close(app: AppHandle, window: WebviewWindow) -> Result<(), String> {
+    from_main(&window)?;
+    login::close(&app);
+    Ok(())
+}
+
+#[tauri::command]
+async fn login_ask(app: AppHandle, window: WebviewWindow, key: String, ask: login::Ask) -> Result<String, String> {
+    from_main(&window)?;
+    login::ask(&store::dir(&app)?, &key, ask).await
+}
+
+/// Signs in with what the person typed into a form of the app.
+#[allow(clippy::too_many_arguments)]
+#[tauri::command]
+async fn login_typed(
+    app: AppHandle, window: WebviewWindow, key: String, hosts: Vec<String>, open: Vec<String>, start: std::collections::HashMap<String, String>, typed: std::collections::HashMap<String, String>, ask: login::Ask,
+) -> Result<String, String> {
+    from_main(&window)?;
+    login::sign_in(&store::dir(&app)?, &key, (hosts, open), start, typed, ask).await
+}
+
+#[tauri::command]
+fn login_forget(app: AppHandle, window: WebviewWindow, key: String) -> Result<(), String> {
+    from_main(&window)?;
+    secrets::forget(&store::dir(&app)?, &key)
+}
+
+#[tauri::command]
+async fn browser_forget(app: AppHandle, window: WebviewWindow, browser: String) -> Result<(), String> {
+    from_main(&window)?;
+    login::forget(&app, &store::dir(&app)?, &browser).await
+}
+
+/// Asks a website that needs no login. No saved login is ever read for this.
+#[tauri::command]
+async fn open_ask(window: WebviewWindow, hosts: Vec<String>, ask: login::Ask) -> Result<String, String> {
+    from_main(&window)?;
+    login::ask_open(&hosts, ask).await
+}
+
+#[tauri::command]
+fn helper_start(app: AppHandle, window: WebviewWindow, helper: State<helper::Shared>, name: String) -> Result<(), String> {
+    from_main(&window)?;
+    helper::start(&helper, &store::dir(&app)?, &name)
+}
+
+#[tauri::command]
+fn helper_look(window: WebviewWindow, helper: State<helper::Shared>) -> Result<helper::Said, String> {
+    from_main(&window)?;
+    Ok(helper::look(&helper))
+}
+
+#[tauri::command]
+fn helper_stop(window: WebviewWindow, helper: State<helper::Shared>) -> Result<(), String> {
+    from_main(&window)?;
+    helper::stop(&helper);
+    Ok(())
+}
+
+#[tauri::command]
+fn link_set(window: WebviewWindow, link: State<Mutex<link::Link>>, on: bool, views: HashMap<String, String>) -> Result<(), String> {
+    from_main(&window)?;
+    link.lock().unwrap().set(on, views)
+}
+
+fn show_main(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+    }
+}
+
+/// Looks at which window is in front twice a second. Reads its title and position, nothing else.
+fn watch_front(app: AppHandle) {
+    let mut last = None;
+    loop {
+        std::thread::sleep(Duration::from_millis(500));
+        let (titles, on_desktop) = {
+            let shell = app.state::<Mutex<Shell>>();
+            let s = shell.lock().unwrap();
+            (s.titles.clone(), s.on_desktop)
+        };
+        let now = front::in_front().filter(|(t, _)| titles.contains(t)).or_else(|| if on_desktop { desktop(&app) } else { None });
+        if now == last {
+            continue;
+        }
+        {
+            let shell = app.state::<Mutex<Shell>>();
+            let mut s = shell.lock().unwrap();
+            s.front = now.clone();
+            if s.front.is_none() {
+                s.deck_open = false;
+                s.moving = false;
+                // The map and the desk stay open, so they are still there after a look at another window.
+                s.map_holds = false;
+            }
+        }
+        refresh_overlay(&app);
+        last = now;
+    }
+}
+
+/// The main screen without the taskbar.
+fn desktop(app: &AppHandle) -> Option<(String, front::Rect)> {
+    let m = app.primary_monitor().ok()??;
+    let a = m.work_area();
+    Some((String::new(), front::Rect { x: a.position.x, y: a.position.y, width: a.size.width, height: a.size.height }))
+}
+
+fn main() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| show_main(app)))
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .plugin(tauri_plugin_notification::init())
+        .manage(Mutex::new(Shell::default()))
+        .manage(look::Looking::default())
+        .manage(helper::Shared::default())
+        .manage(Mutex::new(link::Link::default()))
+        .invoke_handler(tauri::generate_handler![
+            load_state, save_state, set_titles, set_hotkeys, overlay_mode_now, overlay_done, overlay_hold, kept, picture, own_picture, own_picture_drop, copy_text, open_page,
+            look::look_map, look::look_follow, look::look_collect,
+            login_open, login_look, login_close, login_ask, login_typed, login_forget, browser_forget,
+            remind::remind, open_ask, helper_start, helper_look, helper_stop, link_set
+        ])
+        .on_window_event(|w, e| {
+            // Closing the app window keeps the overlay and timers going from the tray.
+            if let tauri::WindowEvent::CloseRequested { api, .. } = e {
+                if w.label() == "main" {
+                    api.prevent_close();
+                    let _ = w.hide();
+                }
+            }
+        })
+        .setup(|app| {
+            login::sweep(&store::dir(app.handle())?);
+            let over = WebviewWindowBuilder::new(app, overlay::LABEL, WebviewUrl::App("overlay.html".into()))
+                .title("LODEST4R overlay")
+                .transparent(true)
+                .decorations(false)
+                .shadow(false)
+                .resizable(false)
+                .always_on_top(true)
+                .skip_taskbar(true)
+                .focused(false)
+                .focusable(false)
+                .visible(false)
+                .build()?;
+            overlay::prepare(&over);
+
+            let open = MenuItem::with_id(app, "open", "Open LODEST4R", true, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
+            TrayIconBuilder::new()
+                .icon(app.default_window_icon().expect("the app has an icon").clone())
+                .tooltip("LODEST4R")
+                .menu(&Menu::with_items(app, &[&open, &quit])?)
+                .on_menu_event(|app, e| match e.id().as_ref() {
+                    "open" => show_main(app),
+                    _ => app.exit(0),
+                })
+                .build(app)?;
+
+            let handle = app.handle().clone();
+            let mouse = handle.clone();
+            std::thread::spawn(move || watch_front(handle));
+            std::thread::spawn(move || watch_mouse(mouse));
+            Ok(())
+        })
+        .run(tauri::generate_context!())
+        .expect("LODEST4R could not start");
+}

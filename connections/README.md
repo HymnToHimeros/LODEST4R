@@ -1,0 +1,28 @@
+# Connections
+
+One folder for each place numbers can come from by themselves. Every connection is off until the person switches it on after reading its warning.
+
+- **hoyolab:** live Resin, the daily check-in, wish history, characters, exploration, events and the endgame for the HoYoverse games. `site.ts` knows how HoYoLAB is asked. `genshin.ts`, `star-rail.ts` and `zenless.ts` know what the answers mean.
+- **enka:** the characters on display in the game, by UID, without a login.
+- **good:** a file from another tool.
+- **enka-zenless:** the same for Zenless.
+- **zod:** a file from Zenless Optimizer or a scanner.
+- **nanoka:** works out what a Zenless goal still costs, from tables a fan website publishes. No login, and only the live version of the game. It also says where Zenless' pictures are.
+- **names:** not a connection. The words several of them share for the same game.
+- **star-rail:** Star Rail without HoYoLAB: the characters on display, a file from Reliquary Archiver or HSR Scanner, and what goals still cost. `words.ts` holds the names HoYoLAB's part uses too.
+- **traffic:** listens while the game logs in. `listener` is its own small program, the only part that ever asks for administrator rights.
+- **skport:** Endfield through SKPORT: Sanity, the daily sign-in, operators, areas, trials, the pull history and what was collected on the map. `site.ts` knows how SKPORT is asked, `index.ts` what the answers mean.
+- **akedata:** Endfield's recipes, machines, gear, Essences, what goals need, the game's handbook and pictures, from tables a fan website publishes. No login.
+- **talos:** looks for factory blueprints players share on Talos Pioneers, only when asked. No login. Not a switch of its own: the Blueprints tab uses it.
+- **wuthering:** Wuthering Waves. `kuro.ts` and `waveplates.ts` read live Waveplates with a typed-in login, off by default. The rest needs no login: the pull history from the game's own log or a pasted link, Echoes, what goals need, banners, events and pictures.
+- **silver-palace:** Silver Palace's pull history, from a file two other tools write.
+- **practice:** pretend. It contacts nothing and makes up its numbers.
+
+- **hoyolab-map, hoyolab-map-star-rail, skport-map, kurobbs-map:** pins and pictures for the exploration map of one game each, from its official map. No login, nothing to switch on.
+- **zenless-map, silver-palace-map:** the same for games without such a map. They start empty and hold the person's own pins.
+
+Every id must be used once only, across all games: the app finds a connection by its id alone.
+
+A connection never sees the login. It says what to ask, and the Windows side adds the login and refuses any website that isn't on the connection's own short list.
+
+One kind of login has no website to sign in on (`login.typed`, used only by live Waveplates). There the app shows a form. The connection's code sees what is typed for that one moment, to write the question. It is sent once and saved nowhere. The Windows side locks away what comes back (`keep`) and takes it out of the answer before anything else sees it.

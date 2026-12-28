@@ -1,0 +1,120 @@
+# Checks that need a Windows PC
+
+The build on GitHub runs the program on a real Windows desktop and checks numbers 2, 3, 4 and part of 9 by itself (`tests/windows`). The rest needs you.
+
+**27 December 2026, version 0.2.0:** Himeros says what they wanted fixed now works (the overlay and the HoYoLAB sign-in with Resin). They didn't report on each number below. Number 5, 6 and 10 are next, with the real game open.
+
+1. **It installs and opens.** Windows warns that it is unsigned. That is expected.
+2. **The overlay is a real overlay.** In Settings, under "Over the game", switch on "Show it on the desktop too". The bar and cards should float over whatever is open, with no window frame around them and nothing in the taskbar.
+3. **Clicks pass through.** With the overlay showing, clicking a card should click whatever is underneath.
+4. **Shortcuts work.** Alt+1 opens the full-screen view, Alt+2 hides the overlay, Alt+3 lets you drag cards.
+5. **It works over Genshin** and never takes the keyboard away from the game.
+6. **It stays light.** With a real game running, compare the frame rate with LODEST4R open and closed.
+7. **Closing keeps it running.** The window's X hides it to the tray by the clock. Quit from there.
+8. **Your numbers survive.** Type a number, quit, open it again.
+
+## Pictures
+
+- **They appear.** Open Characters. The first time, each picture takes a moment to arrive and then stays on your PC. New ones need internet.
+- **They can be switched off.** Settings, Look, "Pictures of characters and items". Every page must still make sense without them.
+
+## Live Resin and daily check-in
+
+These need a PC and your own HoYoLAB account.
+
+9. **Signing in.** On the Today page, press "Turn on…" (or use the switch on the Connections page), read the warning and accept. A window opens with HoYoLAB's sign-in form already showing. Sign in any way you like. The window closes by itself and Resin appears. There is nothing to copy.
+10. **The number is right.** Compare Resin with the game. Commissions and weekly bosses should be ticked if you did them.
+11. **Your own number wins.** Type a different Resin number and press "Update now" on the Connections page. The app should ask which one to keep.
+12. **HoYoLAB any time.** On the Connections page, "Open HoYoLAB" under Live Resin opens the same window again, on the page with the Real-Time Notes switch.
+13. **Check-in.** Turn on Daily check-in. It should not ask you to sign in again. HoYoLAB's website should then show today as collected.
+14. **Wish history.** Turn it on. The window may open for a moment and close by itself. Wishes, then History, should list your last 5-stars, and the counter should match the game's own history. If the window stays open and nothing happens, sign out of HoYoLAB in it and sign in again.
+15. **Characters, exploration and events.** Turn it on and compare a character, an area's percent and an event with the game.
+16. **Planner.** Turn on What to farm, set a goal on a character's page, and look at the Planner after a minute.
+17. **Public profile.** Open the account menu under the game's name, choose "Name and server", type your UID, then turn on Public profile.
+18. **Whole account from the game.** Close Genshin. Turn it on, press Listen, say yes to Windows, then start Genshin and enter the world. The Bag should fill and the listening should stop by itself. This is the least certain part.
+19. **Other apps.** Checked by the build on GitHub.
+20. **It forgets.** Turn everything off, then turn one on again. It should ask you to sign in.
+
+## Star Rail
+
+Add Star Rail in Settings, Games first. Its login is separate from Genshin's, so it asks once more.
+
+- **Live Power.** Turn it on and compare Power, Reserve, Daily Training and Echo of War with the game.
+- **Check-in.** Turn on Daily check-in. HoYoLAB's Star Rail page should show today as collected.
+- **Warp history.** Turn it on. The last 5-stars and the counter should match the game's own history, for characters and for Light Cones.
+- **Characters, events and endgame.** Turn it on. Compare one character's relics and traces, one event and your stars in Memory of Chaos.
+- **What your goals need.** Set a goal on a character's page and look at the Planner after a minute. Compare one material with the game.
+- **Over the game.** With Star Rail in front, the overlay should show Star Rail's numbers. The window title it looks for hasn't been checked.
+
+## Zenless Zone Zero
+
+These need Zenless and your own HoYoLAB account. Add Zenless in Settings, Games first. Everything below is on its Connections page. It has its own sign-in, apart from Genshin's.
+
+- **Live Battery.** Turn it on, sign in, and compare the number with the game. Good: it is the same, and errands and the scratch card are ticked if you did them.
+- **Daily check-in.** Turn it on. Good: it doesn't ask you to sign in again, and HoYoLAB shows today as collected.
+- **Search history and savings.** Turn it on and wait a few minutes. Good: the counters match the game's own, and so do your Polychromes and tapes.
+- **Agents, areas and events.** Turn it on and wait a minute or two. Good: one Agent's Drive Discs, one event and your Shiyu Defense score match the game. The areas are the least certain part.
+- **What to farm.** Turn it on and set a goal for an Agent. Good: the materials match what the game lists for that Agent.
+- **Public profile.** Type your UID at "Name and server", then turn it on. Good: the Agents on your profile appear.
+
+## Arknights: Endfield
+
+These need your own SKPORT account. Add Endfield in Settings, Games first. Everything is on its Connections page.
+
+- **Live Sanity.** Turn it on, sign in with SKPORT, and compare the number and the maximum with the game. Good: both are the same.
+- **Daily sign-in.** Turn it on. Good: it doesn't ask you to sign in again, and SKPORT shows today as collected.
+- **Operators, areas and trials.** Turn it on. Good: one operator's weapon and gear, one area and one stage match the game.
+- **Headhunting history.** Turn it on and wait a few minutes. Good: both numbers on Chartered match the game's own.
+- **Recipes, gear and goals.** Turn it on. The first time it fetches about 25 MB. Good: Factory, Plan a line shows a list to pick from, and characters have pictures.
+- **A friend's code.** No account needed. Factory, Blueprints, "Add a blueprint". Paste the whole message the code came in and press Add. Good: only the code is left, and Copy puts it on the clipboard so it can be pasted into the game's import box.
+- **Shared ones.** Press "Look for shared ones", type HC Valley Battery and press Look. Good: a list with pictures appears, and choosing one adds it to yours with its maker's name.
+- **Over the game.** On a blueprint press "Show it over the game", then open Endfield in borderless window mode. Good: a see-through card shows the layout. Alt+5 opens the panel on the left. Clicks on it tick machines off, clicks beside it go to the game, and the keyboard keeps moving your operator. Alt+5 closes it.
+- **Guide.** On the same panel tap Guide. Good: the notes open, and those about the blueprint you picked come first.
+
+- **The map.** Open Explore and wait a moment. Good: Valley IV with its pins. In the game open the map, press Alt+4, then "Line up by hand": pull one teleport point onto the same one in the game, then a second one. Good: the other pins fit too.
+- **Mark what I collected.** Only if you use SKPORT. Turn it on in Connections and wait a minute. Good: crates you opened have a dashed ring. If nothing happens at all, tell us: this could not be tried without an account.
+
+## Wuthering Waves
+
+- **The map.** Open Explore. The first time takes up to half a minute. Good: pins on Huanglong, and under "Areas" the other maps. Some names are still Chinese. Over the game: Alt+4, then line up two Resonance Beacons.
+
+- **Convene history.** Open the Convene history in the game. In LODEST4R turn it on, press "Choose a file" and pick `Client\Saved\Logs\Client.log` in the game's folder. Good: the counters match the game's own.
+- **Echoes, goals, banners.** Turn them on. Good: Echoes lists 209, and a goal for a Resonator shows what the game asks for. Banners may stay empty until the list they come from has caught up.
+
+- **Live Waveplates.** Only if you accept the risk in its warning. Turn it on, type in the email and password of the game account and press "Sign in". Good: Today shows the same Waveplates as the game, give or take a few minutes, and the right server is picked. If it says Kuro wants to check that you are human, or refuses with a number, note the number and leave it off. Then close LODEST4R and open it again: it should still update without asking for the password.
+
+## Honkai: Star Rail and Zenless Zone Zero, the map
+
+- **Star Rail.** Open Explore, "Pins", and choose a place under "Map". Good: the picture of that place with its treasures, and buttons for its storeys. The counts under "Areas" fill in over the next minutes.
+- **Zenless.** Open Explore, press "Add a pin" and tap anywhere. Good: your pin stays after closing and opening LODEST4R. This map has no pins of its own.
+
+## Silver Palace
+
+- **The map.** The same as in Zenless: it holds only your own pins.
+
+- **Two staminas.** Type both in and look again an hour later. Good: Vitality is 10 higher and Free Time 2 higher.
+- **File from another tool.** Only if you use silver-palace-exporter or silverpalace-toolkit anyway. Good: the count matches the game's history.
+
+For all three: does the overlay appear over the game? The window titles are from other tools and weren't seen by us.
+
+## Luck, planning and reminders
+
+None of this has met a real account. For each, good means it matches what you know about yours.
+
+- **Reminders.** Settings, Reminders, switch on "Remind me", press "Show me one". Good: a small message appears in the corner of Windows. Nothing appears if Windows itself is set to "Do not disturb".
+- **Over a game.** With a reminder due while you play, good means the game keeps the mouse and the keyboard.
+- **History.** Wishes, History. Good: the average and the won chances match what another tracker says.
+- **Expeditions and the realm.** With live Resin on, "Now and then" on Today should say when both are ready, close to what the game says.
+- **Better ones in your bag.** Needs the bag, through a file or the traffic import. Good: the pieces it offers are in the game, and nobody wears them.
+- **The cover.** Open a character, "Put on the cover". Good: they stand on Today and on All games.
+
+## Exploration map
+
+Have Genshin open in borderless window mode. The build on GitHub tries the shortcut, the mouse, following and marking over a picture that stands in for the game. The real game is up to you.
+
+21. **The first question.** Open the game's map and press Alt+4. Choose "By themselves". Within a few seconds a line at the top should say "Following your map" and the pins should lie on the right places. If not, note what that line says.
+22. **Moving.** Drag and zoom the game's map as always. The pins should stay on it, and the game should stay smooth. Close the game's map: the pins hide. Open it: they come back.
+23. **Marking.** Click a pin: its card opens and the game notices nothing. "Found it" makes it go away. The other mouse button marks a pin found at once. Undo brings it back. Explore, then Map, in the app shows the same marks.
+24. **Areas at 100%.** Mondstadt's pins are gone, but those at Windrest Peak and Dornman Port are still there. Press "Areas", open Mondstadt, then Windrest Peak: Dornman Port has its own count. Typing 60 into one area in the app window changes only that area and the total of its region. Under "Other maps", the Frost Moon opens as its own map.
+25. **By hand.** Under Automatic, switch "Follow my map" off, press "Line up by hand", lay the map over yours and press "It fits".
+26. **Mark what I open** (in Automatic, off at first). Close the map, walk up to a chest you haven't opened, wait two seconds, open it and stand still. A line such as "Common Chest marked at 14:05" should appear. If it says something else, note the words. It needs the game in English and the round map facing north.

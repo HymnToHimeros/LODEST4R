@@ -1,0 +1,141 @@
+import type { ComponentChildren } from "preact";
+import { useState } from "preact/hooks";
+import { Picture } from "./Picture";
+import type { Game, Item } from "./types";
+
+const kept = new Map<string, unknown>();
+/** Remembers which page or tab was open. Never used for anything typed in. */
+export function useKept<T>(key: string, first: T): [T, (v: T) => void] {
+  const [value, set] = useState<T>(() => (kept.has(key) ? (kept.get(key) as T) : first));
+  return [value, (v) => { kept.set(key, v); set(v); }];
+}
+
+export interface PageProps { game: Game; go: (page: string) => void; map?: () => ComponentChildren; offer?: ComponentChildren }
+
+/** The top of a page: its name, the few views it has, and what helps to find things. */
+export function Head({ title, side, tabs, at, go, children }: { title: string; side?: string; tabs?: [id: string, name: string][]; at?: string; go?: (id: string) => void; children?: ComponentChildren }) {
+  return (
+    <header class="page-head">
+      <h1>{title}{side && <small>{side}</small>}</h1>
+      {tabs && <div class="tabs" role="group" aria-label={title}>{tabs.map(([id, name]) => <button key={id} type="button" aria-pressed={id === at} onClick={() => go!(id)}>{name}</button>)}</div>}
+      {children}
+    </header>
+  );
+}
+
+export const Sure = ({ children }: { children: string }) => <small class="certain">{children}</small>;
+
+/** A thin line with the game's own mark standing where things are now. */
+export function Line({ game, at, soft }: { game: Game; at: number; soft?: number }) {
+  const { Mark } = game.skin;
+  return (
+    <div class="line" aria-hidden="true" style={{ "--at": Math.min(1, at) }}>
+      {soft !== undefined && <i class="soft" style={{ left: `${soft * 100}%` }} />}
+      <i class="gone" />
+      <span class="pin"><Mark /></span>
+    </div>
+  );
+}
+
+export function Panel({ title, side, wide, children }: { title: string; side?: string; wide?: boolean; children: ComponentChildren }) {
+  return (
+    <section class={`panel ${wide ? "wide" : ""}`}>
+      <header class="panel-head"><h2>{title}</h2>{side && <p>{side}</p>}</header>
+      {children}
+    </section>
+  );
+}
+
+export function Ticks({ game, items }: { game: Game; items: Item[] }) {
+  return (
+    <ul class="checks">
+      {items.map(({ id, name, times = 1, done = 0, note }) => (
+        <li key={id}>
+          <button type="button" class="tick" aria-pressed={done === times} onClick={() => game.act.tick(id, done === times ? 0 : done + 1)}>
+            <i style={{ "--at": done / times }} />
+            <span>{name}{note && <small>{note}</small>}</span>
+            {times > 1 && <small>{done} of {times}</small>}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const focus = (el: HTMLInputElement | null) => el?.focus();
+
+/** One number typed in by hand. Escape or an empty box changes nothing. */
+export function TypeIn({ label, max, set, close }: { label: string; max: number; set: (n: number) => void; close: () => void }) {
+  return (
+    <form class="inline" onSubmit={(e) => {
+      e.preventDefault();
+      const { value } = e.currentTarget.elements.namedItem("n") as HTMLInputElement;
+      if (value !== "") set(Number(value));
+      close();
+    }}>
+      <label for="type-in">{label}</label>
+      <input id="type-in" name="n" type="number" inputMode="numeric" min="0" max={max} ref={focus} onKeyDown={(e) => e.key === "Escape" && close()} />
+      <button type="submit">Set</button>
+      <button type="button" class="quiet" onClick={close}>Cancel</button>
+    </form>
+  );
+}
+
+/** A few boxes filled in together. */
+export function Form({ id, fields, button, send }: { id: string; fields: { name: string; label: string; max?: number; first?: number; of?: [string, string][]; /** May stay empty. */ free?: true; /** Names to pick from, though anything may be typed. */ hints?: string[] }[]; button: string; send: (v: Record<string, string>) => void }) {
+  return (
+    <form class="boxes" onSubmit={(e) => {
+      e.preventDefault();
+      const form = e.currentTarget;
+      send(Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, String(v).trim()])));
+      form.reset();
+    }}>
+      {fields.map((f) => (
+        <div key={f.name} class={f.of ? "pick" : f.max === undefined ? "long" : ""}>
+          <label for={`${id}-${f.name}`}>{f.label}</label>
+          {f.of ? <select id={`${id}-${f.name}`} name={f.name}>{f.of.map(([v, name]) => <option key={v} value={v}>{name}</option>)}</select> : f.max === undefined
+            ? <><input id={`${id}-${f.name}`} name={f.name} required={!f.free} maxLength={60} list={f.hints?.length ? `${id}-${f.name}-hints` : undefined} autocomplete="off" />{f.hints && f.hints.length > 0 && <datalist id={`${id}-${f.name}-hints`}>{f.hints.map((h) => <option key={h} value={h} />)}</datalist>}</>
+            : <input id={`${id}-${f.name}`} name={f.name} type="number" inputMode="numeric" required={!f.free} min="0" max={f.max} defaultValue={f.first} />}
+        </div>
+      ))}
+      <button type="submit">{button}</button>
+    </form>
+  );
+}
+
+/** A number that is simply changed where it stands. */
+export function Amount({ id, label, value, max = 9999999, set }: { id: string; label: string; value: number; max?: number; set: (n: number) => void }) {
+  return (
+    <div>
+      <label for={id}>{label}</label>
+      <input id={id} key={value} type="number" inputMode="numeric" min="0" max={max} placeholder="0" defaultValue={value || ""} onChange={(e) => set(Math.min(max, Number(e.currentTarget.value) || 0))} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
+    </div>
+  );
+}
+
+export function Toggle({ id, label, on, change }: { id: string; label: string; on: boolean; change: (on: boolean) => void }) {
+  return (
+    <div class="toggle">
+      <label for={id}>{label}</label>
+      <button id={id} type="button" role="switch" aria-checked={on} aria-label={label} class="switch" onClick={() => change(!on)}><i /></button>
+    </div>
+  );
+}
+
+/** Several things to switch on side by side. */
+export function Chips({ label, items, change }: { label: string; items: { id: string; name: string; on: boolean }[]; change: (id: string, on: boolean) => void }) {
+  return <div class="chips many" role="group" aria-label={label}>{items.map((i) => <button key={i.id} type="button" aria-pressed={i.on} onClick={() => change(i.id, !i.on)}>{i.name}</button>)}</div>;
+}
+
+/** Whoever is on the cover, standing in the scene on the right. */
+export function Cover({ game }: { game: Game }) {
+  const { cover: c } = game.content;
+  return c?.art ? <Picture of={c.art} {...(game.skin.standing ? { width: 466, height: 740, class: "art standing" } : { width: 1000, height: 500, class: "art" })} /> : null;
+}
+
+export function Scene({ game }: { game: Game }) {
+  return <img class="scene" src={game.skin.scene} alt="" style={{ objectPosition: `${game.skin.focus}% 40%` }} />;
+}
+
+/** "an operator", "a resonator". */
+export const an = (one: string) => `${/^[aeiou]/i.test(one) ? "an" : "a"} ${one.toLowerCase()}`;

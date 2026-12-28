@@ -1,0 +1,12 @@
+node_modules/
+dist/
+dist-preview/
+app/shell/target/
+app/shell/gen/
+dist-design
+dist-map
+windows-pictures
+tests/windows/node_modules
+tests/windows/package*.json
+connections/*/listener/target/
+app/shell/binaries/

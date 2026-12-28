@@ -1,0 +1,129 @@
+import type { About, Bag, GamePack, Goal, Owned, PullRecord } from "./types";
+
+/**
+ * A question for a website. The shell adds the login itself, so nothing here ever sees it.
+ * Where a website wants part of the login somewhere else than in a cookie, write {{cookie:NAME}} in a header or the body. The shell fills it in.
+ */
+export interface Ask {
+  method: "GET" | "POST";
+  url: string;
+  headers: Record<string, string>;
+  body?: string;
+  /** Sent as a filled-in form instead of a body. */
+  form?: Record<string, string>;
+  /** A sum over the whole form, where a website wants one. The shell works it out after filling the login in. */
+  seal?: { field: string; end: string; swap: [number, number][] };
+  /** Parts of the answer that belong to the login, by the name to save them under, with the names they may have in the answer. The shell locks them away and takes them out of the answer. */
+  keep?: Record<string, string[]>;
+}
+
+/** How a person signs in, and where that login may be sent. Fixed when the login is stored. */
+export interface LoginPlan {
+  /** Connections with the same id share one browser window, so signing in once is enough. */
+  id: string;
+  /** Names what is saved from it. Connections that need more of the login than others save it apart, under a name of their own. */
+  part: string;
+  /** The website's name, for buttons and messages. */
+  name: string;
+  /** The company's own page. It asks people to sign in, and shows the settings that matter once they are. */
+  page: string;
+  /** The only websites this login is ever sent to. */
+  hosts: string[];
+  /** Websites that may be asked without the login. */
+  open?: string[];
+  /** Sets of cookies. Any one complete set proves someone is signed in. */
+  cookies: string[][];
+  /** For a login with no website to sign in on: the person types it into a form of the app. It goes into one question and is then forgotten. */
+  typed?: {
+    fields: { name: string; label: string; secret?: true }[];
+    /** What to ask, writing {{typed:NAME}} where a value goes. `start` is saved with the login. */
+    ask(typed: Record<string, string>): { ask: Ask; typed: Record<string, string>; start: Record<string, string> };
+    /** Explains an answer that is a refusal, by throwing. */
+    read(answer: string): void;
+  };
+  /** Asks the website whether the login really works. */
+  works(ask: (a: Ask) => Promise<string>): Promise<boolean>;
+}
+
+/** What a connection found out. Everything is optional. */
+export interface Reading {
+  stamina?: { staminaId: string; value: number; at: number }[];
+  /** This account's own maximum, for staminas that grow. */
+  caps?: Record<string, number>;
+  /** Things already done, to be ticked. Never unticks anything. */
+  done?: { itemId: string; count: number }[];
+  /** When things that take a while are ready again. */
+  back?: { itemId: string; at: number }[];
+  /** New pulls by banner. */
+  pulls?: Record<string, PullRecord[]>;
+  /** Pulls since the last hit, by "banner/counter". `sure` is left out if nobody knows. */
+  counts?: Record<string, { since: number; sure?: boolean }>;
+  /** Pins on the map that the website knows were collected. Never touches one the person said something about. */
+  found?: string[];
+  /** What is saved up, by currency. */
+  wallet?: Record<string, number>;
+  about?: About;
+  /** `about` holds only some of what the account owns. */
+  some?: true;
+  /** The server the account turned out to be on, if it isn't the one that was picked. */
+  server?: string;
+}
+
+export interface Job {
+  pack: GamePack;
+  server: string;
+  ask: (a: Ask) => Promise<string>;
+  /** A public list from one of the connection's open websites, or the copy on this PC if it is younger than `days`. */
+  list: (name: string, url: string, days: number) => Promise<string>;
+  /** Notes for the next run, such as a website's pass that lasts a while. Kept only while the app runs, one for each saved login. */
+  memo: Map<string, string>;
+  /** Waits a moment, so a website isn't asked too fast. */
+  pause: (ms: number) => Promise<unknown>;
+  goals: Goal[];
+  /** The characters already known. */
+  owned: Owned[];
+  /** What is in the bag, if anything ever read it. */
+  bag?: Bag;
+  uid?: string;
+  /** The newest pull already saved for a banner. */
+  newest: (banner: string) => string | undefined;
+}
+
+export interface Connection {
+  /** Websites it asks without any login. */
+  open?: string[];
+  /** Needs the account's number typed in first. */
+  needsUid?: true;
+  /** The small program that fetches it. What it finds goes through `readFile`. */
+  helper?: string;
+  /** It reads a file the person picks. It may ask its websites about what it found there. */
+  readFile?(text: string, job: Job): Reading | Promise<Reading>;
+  /** The file isn't plain text: each letter of `text` is one byte of it. */
+  bytes?: true;
+  /** The kind of file to offer when choosing, such as ".log". ".json" if missing. */
+  files?: string;
+  /** The person may paste a text instead of picking a file. This is what the box asks for. */
+  paste?: string;
+  /** Matches the connection id a game piece lists. */
+  id: string;
+  /** Missing for a connection that needs no login. */
+  login?: LoginPlan;
+  /** How often it may run by itself. */
+  everyMinutes: number;
+  /** No need to run while this item is ticked. */
+  untilDone?: string;
+  /** Also runs as soon as a goal changes. */
+  forGoals?: true;
+  /** Missing if it never asks a website. */
+  run?(job: Job): Promise<Reading>;
+}
+
+/** Only the person can fix this. Trying again by itself would not help. */
+export class NeedsPerson extends Error {
+  /** "sign in" when the login stopped working, "website" when something has to be done on the website. */
+  readonly where: "sign in" | "website";
+  constructor(message: string, where: "sign in" | "website") {
+    super(message);
+    this.where = where;
+  }
+}

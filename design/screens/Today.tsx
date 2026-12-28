@@ -1,0 +1,109 @@
+import { useState } from "preact/hooks";
+import { Cover, Line, Panel, Scene, Sure, Ticks, TypeIn, type PageProps } from "./parts";
+import "./own.css";
+import { Needs } from "./Planner";
+import type { Challenge, Energy as EnergyData, Game } from "./types";
+
+export function Energy({ game, energy: e, small }: { game: Game; energy: EnergyData; small?: boolean }) {
+  const { skin, act } = game;
+  const [typing, type] = useState(false);
+  const [topping, most] = useState(false);
+  const { now } = e;
+  return (
+    <div class="energy">
+      <skin.Dial share={(now ?? 0) / e.cap}><b>{now ?? "–"}</b><span>of {e.cap}</span></skin.Dial>
+      <div class="energy-text">
+        <h2>{small ? e.short : e.name}</h2>
+        {now === null ? <p>Not known yet</p> : e.full ? <p>Full in <strong>{e.full}</strong>{!small && <>, {e.at}</>}</p> : now < e.cap ? <p>Not filling yet</p> : <p><strong>Full</strong></p>}
+        {!small && now !== null && <Sure>{e.sure}</Sure>}
+        {!small && game.content.energies[0] === e && game.content.playing && <p class="playing">{game.content.playing}<small>A guess from {e.short} being spent</small></p>}
+        {!small && e.warn && <p class="warn">{e.warn}</p>}
+        {!small && e.other !== undefined && (
+          <div class="ask">
+            <p>The connection says <strong>{e.other}</strong>. You typed something else, so nothing was replaced.</p>
+            <button type="button" onClick={() => act.settle(e.id, "import")}>Use {e.other}</button>
+            <button type="button" class="quiet" onClick={() => act.settle(e.id, "mine")}>Keep mine</button>
+          </div>
+        )}
+        {!small && !typing && !topping && (
+          <div class="buttons">
+            {now !== null && e.spends.map((n) => <button key={n} type="button" class="quiet" disabled={now < n} aria-label={`Spend ${n}`} onClick={() => act.spend(e.id, n)}>−{n}</button>)}
+            <button type="button" class="quiet" onClick={() => type(true)}>{now === null ? "Type it in" : "Change"}</button>
+            {e.grows && act.setMost && <button type="button" class="quiet" onClick={() => most(true)}>My maximum</button>}
+          </div>
+        )}
+        {!small && typing && <TypeIn label="What you have now" max={9999} set={(n) => act.setEnergy(e.id, n)} close={() => type(false)} />}
+        {!small && topping && <TypeIn label={`The most ${e.short} your account can hold`} max={9999} set={(n) => act.setMost?.(e.id, n)} close={() => most(false)} />}
+        {!small && e.extra && (
+          <div class="extra">
+            <p>{e.extra.name} <strong>{e.extra.now.toLocaleString("en-GB")}</strong> of {e.extra.cap.toLocaleString("en-GB")}</p>
+            <div class="track" style={{ "--at": e.extra.now / e.extra.cap }} />
+            <small>{e.extra.note}</small>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function Timers({ game }: { game: Game }) {
+  return <ul class="rows across">{game.content.timers.map((t) => <li key={t.name}><span>{t.name}</span><strong>{t.left}</strong><Line game={game} at={t.share} /></li>)}</ul>;
+}
+
+/** The big challenges that come round every few weeks. Without a connection each one is simply something to tick. */
+function Challenges({ game, items }: { game: Game; items: Challenge[] }) {
+  return (
+    <ul class="challenges">
+      {items.map((c) => {
+        const whole = c.ticked || (c.of !== undefined && c.done! >= c.of);
+        return (
+          <li key={c.name} class={whole ? "whole" : ""}>
+            <p class={`big ${(c.of ?? 0) > 999 ? "long" : ""}`}>{c.of === undefined ? (whole ? "Done" : "Open") : <>{c.done!.toLocaleString("en-GB")}<span>/{c.of.toLocaleString("en-GB")}</span></>}</p>
+            <span class="track" style={{ "--at": c.of ? c.done! / c.of : whole ? 1 : 0 }} />
+            <h3>{c.name}</h3>
+            <small>{[c.unit, `ends in ${c.left}`].filter(Boolean).join(", ")}</small>
+            {c.id && c.of === undefined && <button type="button" class="link" aria-pressed={whole} onClick={() => game.act.tick(c.id!, whole ? 0 : 1)}>{whole ? "Not done after all" : "Mark as done"}</button>}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+export function Today({ game, go, offer }: PageProps) {
+  const { content: c } = game;
+  const [first, second, ...rest] = c.lists;
+  const list = (l: (typeof c.lists)[number], wide?: boolean) => <Panel key={l.name} title={l.name} side={l.ends} wide={wide}><Ticks game={game} items={l.items} /></Panel>;
+  const farm = c.planner?.groups.find((g) => g.today && g.items.length > 0);
+  const events = c.backlog?.events ?? [];
+  // Two short lists stand side by side. A long one gets the whole width.
+  const pair = farm !== undefined && farm.items.length <= 4 && events.length > 0 && events.length <= 4;
+  return (
+    <>
+      <header class="lead-scene" style={{ "--tone": c.cover?.tone }}>
+        <Scene game={game} />
+        <Cover game={game} />
+        <h1 class="unseen">Today</h1>
+        {c.energies.map((e) => <Energy key={e.id} game={game} energy={e} />)}
+      </header>
+      {offer}
+      <div class="panels">
+        {first && list(first)}
+        {second && list(second)}
+        {c.challenges && <Panel title="Challenges" wide><Challenges game={game} items={c.challenges} /></Panel>}
+        {farm && <Panel title="Farm today" side={`${farm.items.length === 1 ? "One thing" : `${farm.items.length} things`} you need`} wide={!pair}><Needs game={game} items={farm.items.slice(0, 6)} />{farm.items.length > 6 && <button type="button" class="link" onClick={() => go("planner")}>All {farm.items.length} on your Planner</button>}</Panel>}
+        {events.length > 0 && (
+          <Panel title="Before it's gone" side={c.backlog!.pulls ? `About ${c.backlog!.pulls} ${c.pulls?.many.toLowerCase() ?? "pulls"} still in it` : undefined} wide={!pair}>
+            <ul class="ending">{events.map((e) => <li key={e.name}><strong>{e.name}</strong><small>{e.ends}</small><b>{e.worth ?? e.pulls}</b></li>)}</ul>
+          </Panel>
+        )}
+        {rest.map((l) => list(l, true))}
+        {c.others && (
+          <Panel title="Your other accounts" wide>
+            <ul class="rows">{c.others.map((o) => <li key={o.id}><span>{o.name}<small>{[o.energy, o.playing].filter(Boolean).join(". ")}</small></span><button type="button" class="quiet small" onClick={() => game.act.useAccount(o.id)}>Open</button></li>)}</ul>
+          </Panel>
+        )}
+      </div>
+    </>
+  );
+}

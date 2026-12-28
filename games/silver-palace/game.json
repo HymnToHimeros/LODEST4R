@@ -1,0 +1,427 @@
+{
+  "schema": 1,
+  "id": "silver-palace",
+  "version": "1.1.0",
+  "name": "Silver Palace",
+  "badge": "SP",
+  "windowTitles": [
+    "Silver Palace",
+    "SilverPalace",
+    "银与绯",
+    "銀與緋"
+  ],
+  "notice": "Unofficial Works. Silver Palace belongs to Elementa.",
+  "servers": [
+    {
+      "id": "europe",
+      "name": "Europe",
+      "utcOffset": 1
+    },
+    {
+      "id": "americas",
+      "name": "Americas",
+      "utcOffset": -5
+    },
+    {
+      "id": "asia",
+      "name": "Asia",
+      "utcOffset": 8
+    },
+    {
+      "id": "hk-mo-tw",
+      "name": "HK, MO, TW",
+      "utcOffset": 8
+    }
+  ],
+  "features": {
+    "stamina": "supported",
+    "checklist": "supported",
+    "resets": "supported",
+    "pulls": "supported"
+  },
+  "stamina": [
+    {
+      "id": "vitality",
+      "name": "Vitality",
+      "cap": 240,
+      "secondsPerPoint": 360,
+      "spends": [
+        30,
+        60
+      ]
+    },
+    {
+      "id": "free-time",
+      "name": "Free Time",
+      "cap": 300,
+      "secondsPerPoint": 1440,
+      "spends": [
+        20,
+        25
+      ]
+    }
+  ],
+  "resets": [
+    {
+      "id": "daily",
+      "name": "Daily reset",
+      "every": "day",
+      "hour": 4
+    },
+    {
+      "id": "weekly",
+      "name": "Weekly reset",
+      "every": "week",
+      "hour": 4,
+      "weekday": 1
+    }
+  ],
+  "checklist": [
+    {
+      "id": "roaming",
+      "name": "City Roaming, 100 steps",
+      "reset": "daily"
+    },
+    {
+      "id": "property",
+      "name": "Claim City Property income",
+      "reset": "daily"
+    },
+    {
+      "id": "records",
+      "name": "Daily Records",
+      "reset": "daily",
+      "times": 4
+    },
+    {
+      "id": "reviews",
+      "name": "Case Review",
+      "reset": "weekly",
+      "times": 3
+    },
+    {
+      "id": "hotel",
+      "name": "Hilbert's Hotel, 3,000 Merits",
+      "reset": "weekly"
+    },
+    {
+      "id": "weekly-records",
+      "name": "Weekly Records",
+      "reset": "weekly",
+      "times": 8
+    }
+  ],
+  "currencies": [
+    {
+      "id": "crystals",
+      "name": "Reactor Crystals"
+    },
+    {
+      "id": "judgement",
+      "name": "Judgement Shots"
+    },
+    {
+      "id": "deduction",
+      "name": "Deduction Shots"
+    },
+    {
+      "id": "simulation",
+      "name": "Simulation Shots"
+    }
+  ],
+  "versions": {
+    "days": 42,
+    "half": 21,
+    "stream": 10,
+    "list": [
+      {
+        "name": "1.0",
+        "from": "2026-12-14",
+        "half": "2027-01-04"
+      },
+      {
+        "name": "1.1",
+        "from": "2027-01-25"
+      },
+      {
+        "name": "1.2",
+        "from": "2027-02-18"
+      }
+    ]
+  },
+  "pullWords": [
+    "Revelation",
+    "Revelations"
+  ],
+  "banners": [
+    {
+      "id": "character",
+      "name": "Limited character",
+      "pays": [
+        {
+          "currency": "crystals",
+          "perPull": 160
+        },
+        {
+          "currency": "judgement",
+          "perPull": 1
+        }
+      ],
+      "counters": [
+        {
+          "id": "five",
+          "name": "featured character",
+          "rarity": 5,
+          "base": 0.004,
+          "softFrom": 66,
+          "softStep": 0.004,
+          "softThen": [
+            {
+              "from": 90,
+              "step": 0.02
+            }
+          ],
+          "hard": 100,
+          "certainty": "estimated",
+          "onlyFeatured": true,
+          "note": "There is no 50/50 here. Another 5-star can turn up on the way, and it doesn't set this count back. The count goes with you to the next limited character. The game publishes 0.4% a pull, better odds from pull 66, 30% on pull 99 and 1.4% on average. The steps between 66 and 99 are worked out to fit all of that."
+        }
+      ]
+    },
+    {
+      "id": "motive",
+      "name": "Limited Motive",
+      "pays": [
+        {
+          "currency": "crystals",
+          "perPull": 160
+        },
+        {
+          "currency": "deduction",
+          "perPull": 1
+        }
+      ],
+      "counters": [
+        {
+          "id": "five",
+          "name": "featured Motive",
+          "rarity": 5,
+          "base": 0.004,
+          "softFrom": 66,
+          "softStep": 0.01,
+          "hard": 80,
+          "certainty": "estimated",
+          "onlyFeatured": true,
+          "note": "There is no 50/50 here. Another 5-star can turn up on the way, and it doesn't set this count back. The count goes with you to the next limited Motive. The game publishes 0.4% a pull, better odds from pull 66, 14.4% on pull 79 and 1.5% on average. That they grow in even steps in between is worked out from that."
+        }
+      ]
+    },
+    {
+      "id": "standard",
+      "name": "Standard",
+      "pays": [
+        {
+          "currency": "simulation",
+          "perPull": 1
+        }
+      ],
+      "counters": [
+        {
+          "id": "five",
+          "name": "5-star character",
+          "rarity": 5,
+          "base": 0.008,
+          "softFrom": 66,
+          "softStep": 0.025,
+          "hard": 80,
+          "certainty": "estimated",
+          "note": "The game publishes 0.8% a pull, better odds from pull 66, 35.8% on pull 79 and 1.8% on average. That they grow in even steps in between is worked out from that."
+        }
+      ],
+      "run": {
+        "carries": true,
+        "marks": [
+          {
+            "id": "pick",
+            "name": "toward one you pick yourself",
+            "at": 200,
+            "note": "Free pick at 200, once",
+            "count": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "standard-motive",
+      "name": "Standard Motive",
+      "pays": [
+        {
+          "currency": "simulation",
+          "perPull": 1
+        }
+      ],
+      "counters": [
+        {
+          "id": "five",
+          "name": "5-star Motive",
+          "rarity": 5,
+          "base": 0.008,
+          "softFrom": 66,
+          "softStep": 0.025,
+          "hard": 80,
+          "certainty": "estimated",
+          "note": "The game publishes 0.8% a pull, better odds from pull 66, 35.8% on pull 79 and 1.8% on average. That they grow in even steps in between is worked out from that."
+        }
+      ]
+    },
+    {
+      "id": "beginner",
+      "name": "Beginner",
+      "pays": [
+        {
+          "currency": "simulation",
+          "perPull": 0.8
+        }
+      ],
+      "counters": [
+        {
+          "id": "five",
+          "name": "5-star character",
+          "rarity": 5,
+          "base": 0.008,
+          "hard": 50,
+          "certainty": "exact",
+          "note": "50 pulls in all, ten at a time for 8 Shots, and one 5-star is certain among them. The game forgets these pulls once the banner is finished, so import them before that."
+        }
+      ]
+    }
+  ],
+  "collection": {
+    "one": "Character",
+    "many": "Characters",
+    "rank": "P",
+    "maxRank": 6,
+    "maxLevel": 80,
+    "maxSkill": 10,
+    "gear": "Motive",
+    "gearRank": "R",
+    "pieces": "Implements",
+    "skills": "Methods",
+    "fixed": [
+      "Head",
+      "Neck",
+      "Secondary Weapon",
+      "Accessory",
+      "Epiphany"
+    ],
+    "tones": {},
+    "openDays": [],
+    "stats": {},
+    "firstStats": []
+  },
+  "pages": {
+    "records": {
+      "name": "Challenges",
+      "groups": [
+        {
+          "id": "thought",
+          "name": "Thought Experiment",
+          "note": "Ten stages that pay once and stay for good"
+        },
+        {
+          "id": "brainstorm",
+          "name": "Brainstorm",
+          "note": "Changes now and then"
+        }
+      ]
+    },
+    "town": {
+      "name": "City",
+      "stamina": "free-time",
+      "perPoint": 1000,
+      "unit": "Antique Coins in your Free Time",
+      "note": "Almost everything pays 1,000 coins for each Free Time, so the big ones simply save you clicks. Only the easy Coffeehouse shifts may pay less.",
+      "certainty": "estimated",
+      "from": "read in the game by players",
+      "ways": [
+        {
+          "name": "Royal Equestrian Tournament",
+          "note": "The quickest way to spend it",
+          "cost": 25
+        },
+        {
+          "name": "Uncover the Perilous Personage",
+          "note": "Also for 10",
+          "cost": 20
+        },
+        {
+          "name": "Coffeehouse shift, Theory & Practice",
+          "note": "Any length from 4 to 20. Easier shifts pay less, says one guide. Another says they don't",
+          "cost": 20
+        },
+        {
+          "name": "Scarlet Gambit",
+          "note": "A card game",
+          "cost": 5
+        }
+      ],
+      "owned": [
+        {
+          "id": "old-tower",
+          "name": "Old Tower",
+          "perMinute": 2,
+          "note": "15,000 Stock to buy"
+        },
+        {
+          "id": "skea",
+          "name": "Skea Private Hospital",
+          "perMinute": 4,
+          "note": "50,000 Stock to buy, uses 6 Stock a minute"
+        },
+        {
+          "id": "viola",
+          "name": "Viola Tricolor Hotel",
+          "perMinute": 6,
+          "note": "300,000 Stock to buy, uses 80 Stock a minute"
+        },
+        {
+          "id": "freemen",
+          "name": "Freemen Square",
+          "perMinute": 8,
+          "note": "1,500,000 Stock to buy, uses 400 Stock a minute"
+        }
+      ],
+      "standing": {
+        "name": "Popularity",
+        "levels": [
+          0,
+          20000,
+          100000,
+          200000,
+          350000,
+          550000,
+          800000,
+          1200000,
+          1600000,
+          2000000
+        ]
+      }
+    }
+  },
+  "connections": [
+    {
+      "id": "silver-palace-file",
+      "name": "File from another tool",
+      "short": "Your Revelations from a file that silver-palace-exporter or silverpalace-toolkit wrote.",
+      "pages": [
+        "pulls"
+      ],
+      "risk": "low",
+      "uses": "A file you pick, written by silver-palace-exporter or silverpalace-toolkit.",
+      "sentTo": "Nowhere. It is read on this computer.",
+      "couldGoWrong": "Nothing by reading the file. The tools that make such files carry a risk of their own: they step between the game's history page and its server for a moment, and Elementa's terms forbid tools it hasn't allowed.",
+      "gives": "Your Revelations of the last six months, and counters set from them. LODEST4R keeps them after that.",
+      "instead": "Type in how many Revelations it has been since your last 5-star."
+    }
+  ]
+}

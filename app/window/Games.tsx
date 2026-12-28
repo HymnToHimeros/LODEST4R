@@ -1,0 +1,81 @@
+import { useState } from "preact/hooks";
+import type { Store } from "../core/host";
+import { checkPack } from "../core/pack";
+import type { AppState, FeatureId, GamePack } from "../core/types";
+import { available, homeServer } from "../ui/catalog";
+import type { Connector } from "../ui/connections";
+import { Dialog, Switch } from "../ui/parts";
+
+const NAMES: Record<FeatureId, string> = { stamina: "Stamina", checklist: "Checklist", resets: "Reset timers", pulls: "Pull counter" };
+
+/** Which games are slotted in. */
+export function Games({ store, state, connector }: { store: Store; state: AppState; connector: Connector }) {
+  const [removing, setRemoving] = useState<GamePack | null>(null);
+  const slots = Object.values(state.packs);
+  const rest = available.filter((p) => !state.packs[p.id]);
+  const trying = (what: string, job: Promise<unknown>) => job.catch((e: Error) => store.say(`${what} ${e.message}`));
+
+  async function remove(pack: GamePack, data: "keep" | "delete") {
+    setRemoving(null);
+    await trying("A login couldn't be erased.", connector.forgetAll(pack, state.accounts.filter((a) => a.packId === pack.id)));
+    await store.do({ do: "removePack", packId: pack.id, data });
+  }
+
+  return (
+    <>
+      {slots.map(({ pack, enabled }) => {
+        return (
+          <section class={`slot ${enabled ? "" : "off"}`} key={pack.id} aria-label={pack.name}>
+            <header>
+              <span class="badge">{pack.badge}</span>
+              <div><h2>{pack.name}</h2><p>Version {pack.version}{enabled ? "" : ", switched off"}</p></div>
+              <Switch id={`on-${pack.id}`} on={enabled} label={`${pack.name} on`} onChange={(on) => store.do({ do: "togglePack", packId: pack.id, on })} />
+            </header>
+            <p class="can">
+              {(Object.keys(NAMES) as FeatureId[]).filter((f) => pack.features[f] !== "absent").map((f) => NAMES[f] + (pack.features[f] === "manual" ? " (you type it in)" : "")).join(", ")}
+            </p>
+            <div class="buttons">
+              <button type="button" class="quiet" onClick={() => setRemoving(pack)}>Remove</button>
+            </div>
+          </section>
+        );
+      })}
+
+      <section class="shelf">
+        <h2>{rest.length ? "Ready to slot in" : "Everything is slotted in"}</h2>
+        {[...rest].sort((a, b) => Number(a.madeUp ?? false) - Number(b.madeUp ?? false)).map((p) => (
+          <div class="connection" key={p.id}>
+            <span class="badge">{p.badge}</span>
+            <div><strong>{p.name}</strong><p>{p.madeUp ? "A made-up game for testing." : `Version ${p.version}`}</p></div>
+            <button type="button" onClick={() => store.do({ do: "addPack", pack: p, server: homeServer(p) })}>Add</button>
+          </div>
+        ))}
+        <label class="file" for="pack-file">Add a game from a file
+          <input id="pack-file" type="file" accept=".json,application/json" onChange={async (e) => {
+            const box = e.currentTarget;
+            const f = box.files?.[0];
+            if (!f) return;
+            let raw: unknown = null;
+            try { raw = JSON.parse(await f.text()); } catch { /* checkPack explains it */ }
+            const r = checkPack(raw);
+            box.value = "";
+            if ("problems" in r) store.say(`That game wasn't added. ${r.problems.join(" ")}`);
+            else if (store.state.packs[r.pack.id]) await store.do({ do: "updatePack", pack: r.pack });
+            else await store.do({ do: "addPack", pack: r.pack, server: homeServer(r.pack) });
+          }} />
+        </label>
+      </section>
+
+      {removing && (
+        <Dialog title={`Remove ${removing.name}?`} onClose={() => setRemoving(null)}>
+          <p>Your other games stay as they are. Any saved login for this game is erased.</p>
+          <div class="buttons column">
+            <button type="button" onClick={() => remove(removing, "keep")}>Remove, but keep what I saved</button>
+            <button type="button" class="danger" onClick={() => remove(removing, "delete")}>Remove and delete everything</button>
+            <button type="button" class="quiet" onClick={() => setRemoving(null)}>Cancel</button>
+          </div>
+        </Dialog>
+      )}
+    </>
+  );
+}

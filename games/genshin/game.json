@@ -1,0 +1,514 @@
+{
+  "schema": 1,
+  "id": "genshin",
+  "version": "1.7.0",
+  "name": "Genshin Impact",
+  "shortName": "Genshin",
+  "badge": "GI",
+  "windowTitles": [
+    "Genshin Impact",
+    "原神"
+  ],
+  "servers": [
+    {
+      "id": "europe",
+      "name": "Europe",
+      "utcOffset": 1
+    },
+    {
+      "id": "america",
+      "name": "America",
+      "utcOffset": -5
+    },
+    {
+      "id": "asia",
+      "name": "Asia",
+      "utcOffset": 8
+    },
+    {
+      "id": "tw-hk-mo",
+      "name": "TW, HK, MO",
+      "utcOffset": 8
+    }
+  ],
+  "features": {
+    "stamina": "supported",
+    "checklist": "manual",
+    "resets": "supported",
+    "pulls": "supported"
+  },
+  "stamina": [
+    {
+      "id": "resin",
+      "name": "Original Resin",
+      "shortName": "Resin",
+      "cap": 200,
+      "secondsPerPoint": 480,
+      "spends": [
+        20,
+        40,
+        60
+      ]
+    }
+  ],
+  "resets": [
+    {
+      "id": "daily",
+      "name": "Daily reset",
+      "every": "day",
+      "hour": 4
+    },
+    {
+      "id": "weekly",
+      "name": "Weekly reset",
+      "every": "week",
+      "hour": 4,
+      "weekday": 1
+    },
+    {
+      "id": "abyss",
+      "name": "Spiral Abyss",
+      "every": "month",
+      "hour": 4,
+      "day": 16
+    },
+    {
+      "id": "theater",
+      "name": "Imaginarium Theater",
+      "every": "month",
+      "hour": 4,
+      "day": 1
+    },
+    {
+      "id": "hoyolab",
+      "name": "HoYoLAB",
+      "every": "day",
+      "hour": 0,
+      "utcOffset": 8,
+      "listed": false
+    }
+  ],
+  "checklist": [
+    {
+      "id": "commissions",
+      "name": "Commissions and Katheryne's reward",
+      "reset": "daily"
+    },
+    {
+      "id": "bosses",
+      "name": "Weekly bosses at half Resin",
+      "reset": "weekly",
+      "times": 3
+    },
+    {
+      "id": "reputation",
+      "name": "Reputation bounties and requests",
+      "reset": "weekly"
+    },
+    {
+      "id": "battle-pass",
+      "name": "Battle Pass weekly missions",
+      "reset": "weekly"
+    },
+    {
+      "id": "abyss",
+      "name": "Clear the Spiral Abyss",
+      "reset": "abyss"
+    },
+    {
+      "id": "theater",
+      "name": "Clear the Imaginarium Theater",
+      "reset": "theater"
+    },
+    {
+      "id": "starglitter",
+      "name": "Buy the fates in Paimon's Bargains",
+      "reset": "theater"
+    },
+    {
+      "id": "check-in",
+      "name": "HoYoLAB check-in",
+      "reset": "hoyolab"
+    },
+    {
+      "id": "expeditions",
+      "name": "Expeditions",
+      "cooldownHours": 20
+    },
+    {
+      "id": "realm",
+      "name": "Collect the Realm Currency before it's full",
+      "cooldownHours": 80
+    },
+    {
+      "id": "transformer",
+      "name": "Parametric Transformer",
+      "cooldownHours": 166
+    }
+  ],
+  "currencies": [
+    {
+      "id": "primogems",
+      "name": "Primogems"
+    },
+    {
+      "id": "intertwined",
+      "name": "Intertwined Fates"
+    },
+    {
+      "id": "acquaint",
+      "name": "Acquaint Fates"
+    }
+  ],
+  "income": [
+    {
+      "id": "commissions",
+      "name": "Daily commissions",
+      "perDay": 60
+    },
+    {
+      "id": "welkin",
+      "name": "Blessing of the Welkin Moon",
+      "perDay": 90
+    }
+  ],
+  "versions": {
+    "days": 42,
+    "half": 21,
+    "stream": 12,
+    "list": [
+      {
+        "name": "7.3",
+        "from": "2026-12-16",
+        "half": "2027-01-05"
+      },
+      {
+        "name": "7.4"
+      },
+      {
+        "name": "7.5"
+      }
+    ]
+  },
+  "pullWords": [
+    "wish",
+    "wishes"
+  ],
+  "banners": [
+    {
+      "id": "character",
+      "name": "Character",
+      "pays": [
+        {
+          "currency": "primogems",
+          "perPull": 160
+        },
+        {
+          "currency": "intertwined",
+          "perPull": 1
+        }
+      ],
+      "counters": [
+        {
+          "id": "five",
+          "name": "5-star character",
+          "base": 0.006,
+          "softFrom": 74,
+          "softStep": 0.06,
+          "hard": 90,
+          "certainty": "estimated",
+          "featured": {
+            "name": "the featured one",
+            "share": 0.55,
+            "standard": [
+              "Dehya",
+              "Diluc",
+              "Jean",
+              "Keqing",
+              "Mona",
+              "Qiqi",
+              "Tighnari",
+              "Yumemizuki Mizuki"
+            ]
+          },
+          "note": "Capturing Radiance is counted as its average, 55%. If you've lost three times in a row, the next one is guaranteed too, so switch that on."
+        }
+      ]
+    },
+    {
+      "id": "weapon",
+      "name": "Weapon",
+      "pays": [
+        {
+          "currency": "primogems",
+          "perPull": 160
+        },
+        {
+          "currency": "intertwined",
+          "perPull": 1
+        }
+      ],
+      "counters": [
+        {
+          "id": "five",
+          "name": "5-star weapon",
+          "base": 0.007,
+          "softFrom": 63,
+          "softStep": 0.07,
+          "hard": 80,
+          "certainty": "estimated",
+          "featured": {
+            "name": "your charted weapon",
+            "share": 0.375
+          },
+          "note": "The guarantee from Epitomized Path is lost when the banner ends or you chart a different weapon."
+        }
+      ]
+    },
+    {
+      "id": "standard",
+      "name": "Standard",
+      "pays": [
+        {
+          "currency": "primogems",
+          "perPull": 160
+        },
+        {
+          "currency": "acquaint",
+          "perPull": 1
+        }
+      ],
+      "counters": [
+        {
+          "id": "five",
+          "name": "5-star",
+          "base": 0.006,
+          "softFrom": 74,
+          "softStep": 0.06,
+          "hard": 90,
+          "certainty": "estimated"
+        }
+      ]
+    }
+  ],
+  "collection": {
+    "one": "Character",
+    "many": "Characters",
+    "rank": "C",
+    "maxRank": 6,
+    "maxLevel": 100,
+    "gear": "Weapon",
+    "gearRank": "R",
+    "pieces": "Artifacts",
+    "skills": "Talents",
+    "tones": {
+      "Pyro": "#e0714f",
+      "Hydro": "#4aa6dc",
+      "Anemo": "#5fc9ab",
+      "Electro": "#a884dc",
+      "Dendro": "#8dbb4c",
+      "Cryo": "#8fd0e2",
+      "Geo": "#d9ae4f"
+    },
+    "openDays": [
+      [
+        1,
+        4,
+        0
+      ],
+      [
+        2,
+        5,
+        0
+      ],
+      [
+        3,
+        6,
+        0
+      ]
+    ],
+    "bag": "Bag",
+    "stats": {
+      "CRIT Rate%": 3.89,
+      "CRIT DMG%": 7.77,
+      "ATK%": 5.83,
+      "HP%": 5.83,
+      "DEF%": 7.29,
+      "Elemental Mastery": 23.31,
+      "Energy Recharge%": 6.48,
+      "ATK": 19.45,
+      "HP": 298.75,
+      "DEF": 23.15
+    },
+    "firstStats": [
+      "CRIT Rate%",
+      "CRIT DMG%"
+    ],
+    "leads": [
+      {
+        "has": "CRIT",
+        "wants": [
+          "CRIT Rate%",
+          "CRIT DMG%"
+        ]
+      },
+      {
+        "has": "Healing",
+        "wants": [
+          "HP%",
+          "Energy Recharge%"
+        ]
+      },
+      {
+        "has": "DMG",
+        "wants": [
+          "CRIT Rate%",
+          "CRIT DMG%"
+        ]
+      },
+      {
+        "has": "Elemental Mastery",
+        "wants": [
+          "Elemental Mastery",
+          "Energy Recharge%"
+        ]
+      },
+      {
+        "has": "HP%",
+        "wants": [
+          "HP%"
+        ]
+      },
+      {
+        "has": "DEF%",
+        "wants": [
+          "DEF%"
+        ]
+      }
+    ],
+    "finds": {
+      "Common Chest": 2,
+      "Exquisite Chest": 5,
+      "Precious Chest": 10,
+      "Luxurious Chest": 10
+    },
+    "findsIn": {
+      "Mondstadt": {
+        "Exquisite Chest": 2,
+        "Precious Chest": 5,
+        "Luxurious Chest": 10
+      },
+      "Liyue": {
+        "Exquisite Chest": 2,
+        "Precious Chest": 5,
+        "Luxurious Chest": 10
+      }
+    }
+  },
+  "connections": [
+    {
+      "id": "hoyolab-notes",
+      "name": "Live Resin",
+      "short": "Resin that is right with the game closed, updated every 10 minutes. Ticks off commissions and weekly bosses too.",
+      "pages": [
+        "today"
+      ],
+      "risk": "medium",
+      "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password.",
+      "sentTo": "Only HoYoLAB and HoYoverse's own servers (hoyolab.com and mihoyo.com).",
+      "couldGoWrong": "This isn't an official way in, so it can break or ask you to prove you're human. HoYoverse could object to it. Anyone who stole the cookie could use your HoYoLAB account.",
+      "gives": "Resin that is right even with the game closed, updated every 10 minutes while LODEST4R runs. It also ticks off commissions and weekly bosses. If Real-Time Notes is off in HoYoLAB, this switches it on for you.",
+      "instead": "Type your Resin in. It counts up by itself from there."
+    },
+    {
+      "id": "hoyolab-check-in",
+      "name": "Daily check-in",
+      "short": "Collects the daily HoYoLAB reward once a day.",
+      "risk": "medium",
+      "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password. If Live Resin is on, the same sign-in is used.",
+      "sentTo": "Only HoYoLAB's own servers (hoyolab.com).",
+      "couldGoWrong": "This isn't an official way in, so it can break or ask you to prove you're human. HoYoverse could object to it. Anyone who stole the cookie could use your HoYoLAB account. This one also does something in your name: it presses the check-in button.",
+      "gives": "The daily HoYoLAB reward for Genshin, collected once a day while LODEST4R runs.",
+      "instead": "Check in on HoYoLAB yourself and tick it off here."
+    },
+    {
+      "id": "hoyolab-account",
+      "name": "Characters, exploration and events",
+      "short": "Characters with their gear, exploration, events and challenges, updated every hour.",
+      "pages": [
+        "people",
+        "explore"
+      ],
+      "risk": "medium",
+      "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password. The same sign-in as Live Resin.",
+      "sentTo": "Only HoYoLAB and HoYoverse's own servers (hoyolab.com and mihoyo.com).",
+      "couldGoWrong": "This isn't an official way in, so it can break or ask you to prove you're human. HoYoverse could object to it. Anyone who stole the cookie could use your HoYoLAB account.",
+      "gives": "Your characters with their weapons, talents and artifacts, how far each area is explored, running events, and how far you are in the Abyss, the Theater and Stygian Onslaught. Updated every hour while LODEST4R runs.",
+      "instead": "Add your characters on the Characters page and your areas on the Explore page by hand. Tick off the Abyss and the Theater yourself."
+    },
+    {
+      "id": "hoyolab-plan",
+      "name": "What to farm",
+      "short": "What your goals still need, counted against your bag, and what is open today.",
+      "pages": [
+        "planner"
+      ],
+      "risk": "medium",
+      "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password. The same sign-in as Live Resin.",
+      "sentTo": "Only HoYoLAB and HoYoverse's own servers (hoyolab.com and mihoyo.com).",
+      "couldGoWrong": "This isn't an official way in, so it can break or ask you to prove you're human. HoYoverse could object to it. Anyone who stole the cookie could use your HoYoLAB account. It also switches on HoYoLAB's own setting that lets its calculator read your characters and bag.",
+      "gives": "What your goals on the Planner page still need, counted against what is in your bag, and what you can farm today. Updated every hour and whenever you change a goal.",
+      "instead": "Type the materials you need into the Planner by hand."
+    },
+    {
+      "id": "hoyolab-wishes",
+      "name": "Wish history",
+      "short": "Every wish of about the last year. Sets your counters and guarantee, and keeps the wishes from then on.",
+      "pages": [
+        "pulls"
+      ],
+      "risk": "high",
+      "uses": "The same HoYoLAB sign-in, but with one more cookie, your account cookie. HoYoverse needs it to hand out a key to your wish history that works for about a day. LODEST4R never sees your password.",
+      "sentTo": "Only HoYoverse's own servers (hoyoverse.com and mihoyo.com).",
+      "couldGoWrong": "This isn't an official way in, so it can break, and HoYoverse could object to it. The account cookie can do more than the one for Resin, so anyone who stole it could do more harm. It is stored encrypted, apart from the other one.",
+      "gives": "Every wish HoYoverse still remembers, about the last year. LODEST4R keeps them after that, so nothing gets lost. Your counters and guarantee are then set from it.",
+      "instead": "Type in how many wishes it has been since your last 5-star."
+    },
+    {
+      "id": "enka-profile",
+      "name": "Public profile",
+      "short": "The characters you put on display in the game. Needs your UID, no login.",
+      "risk": "low",
+      "uses": "Your UID, the number the game shows in the corner. No login.",
+      "sentTo": "Enka.Network, a fan website that anyone can look players up on. The names come from its public list on GitHub.",
+      "couldGoWrong": "Enka.Network keeps the UIDs people look up. It is run by fans, so it can be down after a game update.",
+      "gives": "The characters you put on display in the game, with their weapons, talents and artifacts. Useful if you don't want to use HoYoLAB.",
+      "instead": "Add your characters on the Characters page by hand."
+    },
+    {
+      "id": "good-file",
+      "name": "File from another tool",
+      "short": "Characters, artifacts, weapons and materials from a file that Genshin Optimizer or a scanner wrote.",
+      "pages": [
+        "bag"
+      ],
+      "risk": "low",
+      "uses": "A file you pick, in the format called GOOD. Genshin Optimizer and most scanners can write one.",
+      "sentTo": "Nowhere. It is read on this computer.",
+      "couldGoWrong": "Nothing on the side of the game. If the file is old, so are the numbers.",
+      "gives": "Your characters and everything in your bag: artifacts, weapons and materials.",
+      "instead": "Add your characters on the Characters page by hand."
+    },
+    {
+      "id": "traffic",
+      "name": "Whole account from the game",
+      "short": "Every artifact, weapon and material, read once while the game logs in. Windows asks for administrator rights.",
+      "risk": "high",
+      "uses": "What your own game and its server say to each other while you log in. A small extra program copies it with Windows' own network monitor. For that, Windows asks you for administrator rights each time. LODEST4R itself never gets them. It only listens: it never touches the game, never changes anything and sends nothing to the game or its servers.",
+      "sentTo": "Nowhere. It is read on this computer. The list of names and the keys to read the traffic are downloaded from GitLab and GitHub.",
+      "couldGoWrong": "HoYoverse doesn't approve of tools like this, so your account is at your own risk. The makers of similar tools say they know of no ban for it, but nobody can promise that. It can stop working after a game update until it is fixed. Antivirus programs may complain about it.",
+      "gives": "Your characters and everything in your bag at once: every artifact, weapon and material. Press \"Listen\" before you start the game. It stops by itself when it has everything.",
+      "instead": "The HoYoLAB connections and the file from another tool give you most of it. You can also add characters by hand."
+    }
+  ]
+}

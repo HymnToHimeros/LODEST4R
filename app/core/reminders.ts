@@ -1,0 +1,53 @@
+import { comesBack, duration, nextReset, staminaOf } from "./calc";
+import { activeAccount, emptyData } from "./state";
+import type { AppState } from "./types";
+
+const HOUR = 3_600_000;
+
+export interface Reminder { key: string; game: string; text: string }
+
+/** Everything worth a reminder at this moment. The same thing keeps the same key for as long as it is true. */
+export function worthSaying(s: AppState, now: number): Reminder[] {
+  const r = s.settings.reminders;
+  if (!r.on) return [];
+  return Object.values(s.packs).filter((p) => p.enabled).flatMap(({ pack }) => {
+    const account = activeAccount(s, pack.id);
+    if (!account) return [];
+    const d = s.data[account.id] ?? emptyData();
+    const offset = (pack.servers.find((x) => x.id === account.server) ?? pack.servers[0]!).utcOffset;
+    const out: Reminder[] = [];
+    const say = (key: string, text: string) => out.push({ key: `${account.id}/${key}`, game: pack.name, text });
+    const left = (t: number) => duration(t - now);
+
+    if (r.stamina) for (const def of pack.stamina.filter((x) => !x.after)) {
+      const live = staminaOf(pack.stamina, d.stamina, def.id, now);
+      if (!live || !(live.full || live.fullAt - now <= r.hours * HOUR)) continue;
+      say(`stamina/${def.id}`, live.full ? `${def.shortName ?? def.name} is full.` : `${def.shortName ?? def.name} is full in ${left(live.fullAt)}.`);
+    }
+    const daily = pack.resets.find((x) => x.every === "day");
+    if (r.daily && daily) {
+      const ends = nextReset(daily, offset, now);
+      const open = pack.checklist.filter((c) => {
+        if (c.reset !== daily.id) return false;
+        const at = d.checks[c.id];
+        return !(at !== undefined && comesBack(c, pack.resets, offset, at) > now && (d.counts[c.id] ?? c.times ?? 1) >= (c.times ?? 1));
+      });
+      if (open.length && ends - now <= 3 * HOUR) say(`daily/${ends}`, `${open.length === 1 ? open[0]!.name : `${open.length} daily things`} still open, ${left(ends)} left.`);
+    }
+    const last = (t: number) => t > now && t - now <= 24 * HOUR;
+    if (r.ending) {
+      for (const e of d.about.events ?? []) if (!e.done && last(e.ends)) say(`event/${e.name}`, `${e.name} ends in ${left(e.ends)}.`);
+      for (const t of d.about.trials ?? []) if (t.done < t.of && last(t.ends)) say(`trial/${t.name}`, `${t.name} ends in ${left(t.ends)}, ${t.done} of ${t.of} ${t.unit}.`);
+    }
+    return out;
+  });
+}
+
+/** What hasn't been said yet, one message for each game, and what to remember as said. */
+export function toSay(s: AppState, now: number): { messages: { title: string; text: string }[]; said: string[] } {
+  const all = worthSaying(s, now);
+  const old = new Set(s.told ?? []);
+  const fresh = new Map<string, string[]>();
+  for (const r of all) if (!old.has(r.key)) fresh.set(r.game, [...(fresh.get(r.game) ?? []), r.text]);
+  return { messages: [...fresh].map(([title, text]) => ({ title, text: text.join("\n") })), said: all.map((r) => r.key) };
+}
