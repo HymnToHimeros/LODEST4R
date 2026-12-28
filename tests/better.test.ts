@@ -189,7 +189,7 @@ describe("what the pages get", () => {
     s.data[id]!.map = { left: { "First, 1": { "Exquisite Chest": [10, 40] }, Second: { "Common Chest": [200, 200] }, Far: { "Common Chest": [9, 9] } }, within: { "First, 1": "World", Second: "World" } } as never;
     const got = show(s).backlog!;
     expect(got.areas).toEqual([{ name: "World", share: 1 - 210 / 240, note: "30 of 240 marked on your map" }]);
-    expect(got.chests).toEqual({ pulls: 2, worth: "450 Primogems", best: [{ name: "Second", worth: "400 Primogems" }, { name: "First, 1", worth: "50 Primogems" }] });
+    expect(got.chests).toEqual({ pulls: 2, amount: 450, worth: "450 Primogems", best: [{ name: "Second", worth: "400 Primogems" }, { name: "First, 1", worth: "50 Primogems" }] });
     // A number typed in for the same region wins.
     expect(show(run(s, { do: "setArea", accountId: id, name: "World", share: 0.4 })).backlog!.areas).toMatchObject([{ name: "World", share: 0.4, typed: true }]);
   });

@@ -8,6 +8,7 @@ import { checkPack, isNewer } from "./pack";
 import { addKnown, addPlay, movesIn, type Watch } from "./plays";
 import { learn, startsGame } from "./route";
 import { STYLE_IDS } from "./types";
+import { addWaste } from "./waste";
 import type {
   About, Account, ArtChoice, AccountData, AppState, BagPiece, CardId, Earned, GamePack, Goal, Kept, Leak, LinkGrant, Need, Owned, PullRecord, Route, Session, Settings, StaminaEntry, CameIn, Help, Redeemed } from "./types";
 
@@ -452,12 +453,9 @@ export function act(old: AppState, a: Action, now: number): AppState {
     case "setAim": {
       const d = data(a.accountId);
       if (!a.aim) { delete d.aim; break; }
+      // Somebody else begins anew. More copies, or something from another banner as well, are chosen afterwards.
+      if (a.key && a.aim.name !== d.aim?.name) d.wish = { [a.key]: 1 };
       d.aim = a.aim;
-      if (a.key) {
-        // Whoever is after somebody on one banner isn't saving for another one at the same time, unless they said so.
-        const mine = d.wish?.[a.key] ?? 0;
-        d.wish = { ...d.wish, [a.key]: Math.max(1, mine) };
-      }
       break;
     }
     case "visit": {
@@ -752,6 +750,11 @@ export function act(old: AppState, a: Action, now: number): AppState {
     case "revoke":
       s.grants = s.grants.filter((g) => g.id !== a.grantId);
       break;
+  }
+  if ("accountId" in a && old.data[a.accountId] && s.data[a.accountId]) {
+    const pack = packOf(a.accountId), acc = s.accounts.find((x) => x.id === a.accountId);
+    const wasted = pack && acc && addWaste(pack, acc, old.data[a.accountId]!, s.data[a.accountId]!, now);
+    if (wasted) s.data[a.accountId]!.wasted = wasted;
   }
   // The savings of each day, so the months can be compared later.
   if ("accountId" in a && s.data[a.accountId]) {

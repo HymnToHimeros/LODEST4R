@@ -15,7 +15,12 @@ export interface First extends Omit<Chore, "what"> {
   what: Chore["what"] | "banner";
   /** How soon it has to be done. */
   when: "day" | "week" | "later";
+  /** Put aside by the person until this round is over. */
+  aside?: true;
 }
+
+/** Until when something is put aside, kept with the other numbers of the account. */
+export const asideKey = (id: string) => `aside/${id}`;
 
 const whenOf = (left: number): First["when"] => (left <= DAY ? "day" : left <= 7 * DAY ? "week" : "later");
 
@@ -39,7 +44,7 @@ export function firstOf(pack: GamePack, account: Account, d: AccountData, now: n
     const had = out.get(c.id);
     out.set(c.id, had ? { ...had, count: had.count + 1, minutes: had.minutes + c.minutes, worth: had.worth + c.worth } : { ...c, when: whenOf(c.ends - now) });
   }
-  return order([...out.values(), ...leaving(pack, account, d, now)]);
+  return order([...out.values(), ...leaving(pack, account, d, now)].map((x) => ((d.own[asideKey(x.id)] ?? 0) > now ? { ...x, aside: true as const } : x)));
 }
 
 export const order = (all: First[]) => [...all].sort((a, b) => b.worth - a.worth || a.ends - b.ends || a.name.localeCompare(b.name));

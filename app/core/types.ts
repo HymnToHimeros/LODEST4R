@@ -436,6 +436,8 @@ export interface AccountData {
   plan: { until: string; from: string[]; extra: number; /** What the way to somebody shall not count on. */ without?: string[] };
   /** Who the savings are for. How many copies stands in `wish`, the day in `plan`. `odds` is how sure it shall be, 0 to 1. */
   aim?: { name: string; odds?: number };
+  /** Stamina lost because it stood full, by stamina and day in the game. */
+  wasted?: Record<string, Record<string, number>>;
   /** When somebody was probably playing, newest first, and what gave it away. */
   plays?: Play[];
   /** When each part of `about` was last read. */

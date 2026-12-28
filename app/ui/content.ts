@@ -11,6 +11,7 @@ import { settledCode } from "../core/codes";
 import { flowOf, givesOf, helpEnds, helpLines, helpNow, offsetOf, resetOf, type Line } from "../core/flow";
 import { emptyData, isOn, plainName, visibleLeaks } from "../core/state";
 import { choicesOf, needsOf, ownPages, printOfLine } from "./own";
+import { firstViews, plusActions, wayView } from "./plus";
 import { comingUp } from "../core/versions";
 import type { About, Account, AccountData, AppState, BagPiece, BannerDef, Certainty, CounterDef, GamePack, Goal, MarkDef, Need, Owned, Piece, Play, ResetDef, StaminaDef } from "../core/types";
 
@@ -385,7 +386,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     if (!price || worth < price.perPull) return {};
     const best = tops.flatMap((r) => (regions.get(r) ?? []).map((name) => ({ name, worth: worthOf(name, r) }))).filter((a) => a.worth > 0).sort((a, b) => b.worth - a.worth).slice(0, 3);
     const coins = pack.currencies.find((c) => c.id === price.currency)!.name;
-    return { chests: { pulls: Math.floor(worth / price.perPull), worth: `${amount(worth)} ${coins}`, best: best.map((a) => ({ name: a.name, worth: `${amount(a.worth)} ${coins}` })) } };
+    return { chests: { pulls: Math.floor(worth / price.perPull), amount: worth, worth: `${amount(worth)} ${coins}`, best: best.map((a) => ({ name: a.name, worth: `${amount(a.worth)} ${coins}` })) } };
   };
   const backlog = (): GameContent["backlog"] => ({
     ...chests(),
@@ -515,13 +516,15 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     versions.set(l.version, v);
   }
 
+  const undone = col && backlog();
   const [one, many] = pack.pullWords.map((w) => w.charAt(0).toUpperCase() + w.slice(1)) as [string, string];
   return dressed({
     id: pack.id, name: pack.name, short: pack.shortName ?? pack.name, account: account.name, server: server.name,
     signs: pics?.signs ?? {}, energies, timers, next: next.sort((a, b) => a.hours - b.hours), soon: week.sort((a, b) => a.hours - b.hours),
     lists: Object.values(lists).filter((l) => l.items.length > 0),
+    first: firstViews(pack, account, d, now),
     headline: has("checklist") ? (toDo ? `${toDo} still to do today` : "Nothing left to do today") : "",
-    ...(has("pulls") && pack.banners.length > 0 && { pulls: { ...(pack.pullsTitle && { title: pack.pullsTitle }), one, many, moves: moves(), ...wishlist(), banners: pack.banners.flatMap((b) => b.counters.map((c) => banner(b, c))), running: still(d.about.running).map((r) => ({ ...r, prizes: r.prizes.map((name) => ({ name, art: pics?.person(name)?.art, card: pics?.person(name)?.card, pic: pics?.gear(name) })), ends: `${duration(r.ends - now)} left` })), ...(income.length > 0 && coin && { saving: { until: d.plan.until, days, extra: d.plan.extra, unit: pack.currencies.find((c) => c.id === coin)!.name, income: income.map((i) => ({ id: i.id, name: i.name, note: `${i.perDay} a day`, on: d.plan.from.includes(i.id) })) } }) } }),
+    ...(has("pulls") && pack.banners.length > 0 && { pulls: { ...(pack.pullsTitle && { title: pack.pullsTitle }), one, many, ...wayView(pack, account, d, now, wallet, undone?.chests?.amount ?? 0, pics), moves: moves(), ...wishlist(), banners: pack.banners.flatMap((b) => b.counters.map((c) => banner(b, c))), running: still(d.about.running).map((r) => ({ ...r, prizes: r.prizes.map((name) => ({ name, art: pics?.person(name)?.art, card: pics?.person(name)?.card, pic: pics?.gear(name) })), ends: `${duration(r.ends - now)} left` })), ...(income.length > 0 && coin && { saving: { until: d.plan.until, days, extra: d.plan.extra, unit: pack.currencies.find((c) => c.id === coin)!.name, income: income.map((i) => ({ id: i.id, name: i.name, note: `${i.perDay} a day`, on: d.plan.from.includes(i.id), ...(pack.rewards?.some((r) => r.income === i.id && pack.checklist.some((c) => c.id === r.id)) && { listed: true }) })) } }) } }),
     playing: playing(d, now),
     ...(pack.rewards && { helper: manager() }),
     ...(pack.codes && { codes: codes(pack.codes) }),
@@ -530,7 +533,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     ...(challenges.length > 0 && { challenges }),
     ...(front && { cover: { name: front.name, art: front.art, card: front.card, tone: front.tone } }),
     ...(col && {
-      backlog: backlog(),
+      backlog: undone,
       planner: planner(),
       ...(col.bag && { bag: { ...bags([d.about, d.wants, d.typedPieces, pics], bag)!, ...read(d.about.bag ? "bag" : "owned") } }),
       roster: { one: col.one, many: col.many, gear: col.gear, pieces: col.pieces, skills: col.skills, maxLevel: col.maxLevel, maxRank: col.maxRank, maxSkill: col.maxSkill ?? 10, rarities: col.rarities, people: all, ...form(), ...read("owned") },
@@ -676,6 +679,7 @@ export function actionsFor(store: Store, pack: GamePack, accountId: string, pics
     useAccount: (other) => void store.do({ do: "useAccount", packId: pack.id, accountId: other }),
     setArea: (name, percent) => void store.do({ do: "setArea", accountId, name, share: percent / 100 }),
     dropArea: (areaId) => void store.do({ do: "removeArea", accountId, id: areaId }),
+    ...plusActions(store, pack, accountId),
     showLeaks: (showLeaks) => void store.do({ do: "settings", change: { showLeaks } }),
   };
 }
