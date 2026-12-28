@@ -7,7 +7,7 @@ One folder for each place numbers can come from by themselves. Every connection 
 - **good:** a file from another tool.
 - **enka-zenless:** the same for Zenless.
 - **zod:** a file from Zenless Optimizer or a scanner.
-- **nanoka:** works out what a Zenless goal still costs, from tables a fan website publishes. No login, and only the live version of the game.
+- **nanoka:** works out what a Zenless goal still costs, from tables a fan website publishes. No login, and only the live version of the game. It also says where Zenless' pictures are.
 - **names:** not a connection. The words several of them share for the same game.
 - **traffic:** listens while the game logs in. `listener` is its own small program, the only part that ever asks for administrator rights.
 - **practice:** pretend. It contacts nothing and makes up its numbers.

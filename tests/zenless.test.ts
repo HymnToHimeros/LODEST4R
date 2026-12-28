@@ -12,6 +12,7 @@ import enka, { readShown } from "../connections/enka-zenless";
 import modules from "../connections/hoyolab";
 import { lastWon, readNotes } from "../connections/hoyolab/zenless";
 import nanoka, { agentNeeds, engineNeeds } from "../connections/nanoka";
+import source, { find } from "../connections/nanoka/pictures";
 import zod from "../connections/zod";
 import { readZod } from "../connections/zod/read";
 
@@ -167,7 +168,7 @@ describe("HoYoLAB for Zenless", () => {
     expect(c.backlog).toMatchObject({ pulls: 2, events: [{ name: "Fair", worth: "320 Polychromes" }] });
     expect(c.backlog!.areas).toMatchObject([{ name: "Big Street", share: 0.45 }, { name: "Old Hollow", share: 1 }]);
     expect(c.trials).toMatchObject([{ name: "Lost Void", done: 3000, of: 8000 }, { name: "Shiyu Defense", done: 90_000 }, { name: "Deadly Assault", done: 7, of: 9 }]);
-    expect(c.pulls!.running).toMatchObject([{ name: "Exclusive", prizes: ["New Agent"] }]);
+    expect(c.pulls!.running).toMatchObject([{ name: "Exclusive", prizes: [{ name: "New Agent" }] }]);
   });
   it("still brings the Agents when a smaller part is missing, but says when the login died", async () => {
     const broken = await setup({ hadal_info_v2: { retcode: -1 }, activity_calendar: { retcode: -500 } });
@@ -266,5 +267,23 @@ describe("Zenless without a login", () => {
     const [group] = content().planner!.groups;
     expect(group!.items.map((i) => [i.name, i.left])).toEqual(expect.arrayContaining([["Odd Data", 6], ["Big Module", 4], ["Denny", 11 * 4 + 2 + 5]]));
     expect(group!.items.find((i) => i.name === "Odd Data")!.note).toBe("Expert Challenge, for New Agent");
+  });
+});
+
+describe("Zenless pictures", () => {
+  const pics = find({
+    agents: { 1901: { en: "New Agent - Two", icon: "IconRole71", rank: 4, element: 202, type: 3 } }, engines: { 14001: { en: "Long Engine", icon: "Weapon_S_1" } },
+    sets: { 31000: { en: { name: "Fine Set" }, icon: "UI/Some/Where/SuitFine.png" } }, items: { 10: { name: "Denny", icon: "Assets/Some/IconCoin.png" }, 11: { name: "Broken", icon: "https://elsewhere.example/a?b" } },
+  });
+  it("finds Agents by number or name, and everything else by name", () => {
+    const look = { art: "https://static.nanoka.cc/assets/zzz/IconRole71.webp", face: "https://static.nanoka.cc/assets/zzz/IconRoleCircle71.webp", rarity: 5, element: "Ice", kind: "Anomaly" };
+    for (const [name, number] of [["?", "1901"], ["?", "name-1901"], ["NewAgentTwo", "typed-x"]]) expect(pics.person(name!, number)).toMatchObject(look);
+    expect(pics.person("Nobody")).toBeUndefined();
+    expect([pics.gear("LongEngine"), pics.piece("fine set"), pics.thing("Denny"), pics.thing("Broken")]).toEqual(["Weapon_S_1", "SuitFine", "IconCoin", undefined].map((f) => f && `https://static.nanoka.cc/assets/zzz/${f}.webp`));
+  });
+  it("reads only the live version", async () => {
+    const urls: string[] = [];
+    await source.load(async (name, url) => { expect(name).toMatch(/^[a-z0-9.-]+$/); urls.push(url); return url.endsWith("manifest.json") ? "{\"zzz\":{\"latest\":\"9.9\",\"live\":\"9.8\"}}" : "{}"; });
+    expect(urls.slice(1).every((u) => u.includes("/zzz/9.8/"))).toBe(true);
   });
 });

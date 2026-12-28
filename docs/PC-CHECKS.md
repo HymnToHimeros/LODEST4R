@@ -37,7 +37,7 @@ These need a PC and your own HoYoLAB account.
 
 ## Zenless Zone Zero
 
-These need Zenless and your own HoYoLAB account. Add Zenless in My games first. It has its own sign-in, apart from Genshin's.
+These need Zenless and your own HoYoLAB account. Add Zenless in Settings, Games first. Everything below is on its Connections page. It has its own sign-in, apart from Genshin's.
 
 - **Live Battery.** Turn it on, sign in, and compare the number with the game. Good: it is the same, and errands and the scratch card are ticked if you did them.
 - **Daily check-in.** Turn it on. Good: it doesn't ask you to sign in again, and HoYoLAB shows today as collected.

@@ -395,6 +395,7 @@
     "rank": "M",
     "maxRank": 6,
     "maxLevel": 60,
+    "maxSkill": 12,
     "gear": "W-Engine",
     "gearRank": "P",
     "pieces": "Drive Discs",
@@ -440,6 +441,10 @@
     {
       "id": "zenless-notes",
       "name": "Live Battery",
+      "short": "Battery that is right with the game closed, updated every 10 minutes. Ticks off errands and more too.",
+      "pages": [
+        "today"
+      ],
       "risk": "medium",
       "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password.",
       "sentTo": "Only HoYoLAB and HoYoverse's own servers (hoyolab.com and mihoyo.com).",
@@ -450,6 +455,7 @@
     {
       "id": "zenless-check-in",
       "name": "Daily check-in",
+      "short": "Collects the daily HoYoLAB reward once a day.",
       "risk": "medium",
       "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password. The same sign-in as Live Battery.",
       "sentTo": "Only HoYoLAB's own servers (hoyolab.com and mihoyo.com).",
@@ -460,16 +466,25 @@
     {
       "id": "zenless-account",
       "name": "Agents, areas and events",
+      "short": "Agents with their gear, areas, events and challenges, updated every three hours.",
+      "pages": [
+        "people",
+        "explore"
+      ],
       "risk": "medium",
       "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password. The same sign-in as Live Battery.",
       "sentTo": "Only HoYoLAB and HoYoverse's own servers (hoyolab.com and mihoyo.com).",
       "couldGoWrong": "This isn't an official way in, so it can break or ask you to prove you're human. HoYoverse could object to it. Anyone who stole the cookie could use your HoYoLAB account. HoYoLAB is asked about each Agent one by one, so this one asks more often than the others.",
       "gives": "Your Agents with their W-Engines, skills and Drive Discs, how far each area is explored, running events and channels, and how far you are in Shiyu Defense, Deadly Assault and the Lost Void. Updated every three hours while LODEST4R runs.",
-      "instead": "Add your Agents on the Agents page and your areas by hand. Tick off Shiyu Defense and Deadly Assault yourself."
+      "instead": "Add your Agents on the Agents page and your areas on the Explore page by hand. Tick off Shiyu Defense and Deadly Assault yourself."
     },
     {
       "id": "zenless-searches",
       "name": "Search history and savings",
+      "short": "Every search HoYoLAB remembers. Sets your counters, guarantee and savings.",
+      "pages": [
+        "pulls"
+      ],
       "risk": "medium",
       "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password. The same sign-in as Live Battery. It needs no stronger sign-in than that.",
       "sentTo": "Only HoYoLAB and HoYoverse's own servers (hoyolab.com and mihoyo.com).",
@@ -480,6 +495,10 @@
     {
       "id": "zenless-costs",
       "name": "What to farm",
+      "short": "What your goals still take. No login.",
+      "pages": [
+        "planner"
+      ],
       "risk": "low",
       "uses": "Your goals and the levels of the Agents they are for. No login.",
       "sentTo": "Nanoka (static.nanoka.cc), a fan website with the game's own numbers. It only sees which Agents and W-Engines are looked up.",
@@ -490,6 +509,7 @@
     {
       "id": "zenless-profile",
       "name": "Public profile",
+      "short": "The Agents you put on display in the game. Needs your UID, no login.",
       "risk": "low",
       "uses": "Your UID, the number the game shows in the corner. No login.",
       "sentTo": "Enka.Network, a fan website that anyone can look players up on. The names come from its public list on GitHub.",
@@ -500,6 +520,10 @@
     {
       "id": "zod-file",
       "name": "File from another tool",
+      "short": "Agents, Drive Discs and W-Engines from a file that Zenless Optimizer or a scanner wrote.",
+      "pages": [
+        "bag"
+      ],
       "risk": "low",
       "uses": "A file you pick, in the format called ZOD. Zenless Optimizer and some scanners can write one.",
       "sentTo": "Nowhere. It is read on this computer.",
