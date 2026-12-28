@@ -13,7 +13,7 @@ export function Needs({ game, group }: { game: Game; group: Group }) {
       {group.items.map((n) => (
         <li key={n.id}>
           <Picture of={n.pic} width={52} class="tile" />
-          <p><strong>{n.name}</strong><small>{[n.note, n.cost].filter(Boolean).join(". ")}</small></p>
+          <p><strong>{n.name}</strong><small>{[n.note, n.cost].filter(Boolean).join(", ")}</small></p>
           {n.typed ? <button type="button" class="quiet small" aria-label={`Got some ${n.name}, ${n.left} left`} onClick={() => count(counting === n.id ? "" : n.id)}>{n.left}</button> : <b>{n.left.toLocaleString("en-GB")}</b>}
           {counting === n.id && <TypeIn label="How many did you get?" max={99999} set={(x) => game.act.gotNeed(n.id, x)} close={() => count("")} />}
         </li>

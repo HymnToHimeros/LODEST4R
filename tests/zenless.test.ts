@@ -273,13 +273,13 @@ describe("Zenless without a login", () => {
 describe("Zenless pictures", () => {
   const pics = find({
     agents: { 1901: { en: "New Agent - Two", icon: "IconRole71", rank: 4, element: 202, type: 3 } }, engines: { 14001: { en: "Long Engine", icon: "Weapon_S_1" } },
-    sets: { 31000: { en: { name: "Fine Set" }, icon: "UI/Some/Where/SuitFine.png" } }, items: { 10: { name: "Denny", icon: "Assets/Some/IconCoin.png" }, 11: { name: "Broken", icon: "https://elsewhere.example/a?b" } },
+    sets: { 31000: { en: { name: "Fine Set" }, icon: "UI/Some/Where/SuitFine.png" }, 32700: { en: { name: "Fine & Good" }, icon: "UI/Some/Where/SuitFine&Good.png" } }, items: { 10: { name: "Denny", icon: "Assets/Some/IconCoin.png" }, 11: { name: "Broken", icon: "https://elsewhere.example/a?b" } },
   });
   it("finds Agents by number or name, and everything else by name", () => {
     const look = { art: "https://static.nanoka.cc/assets/zzz/IconRole71.webp", face: "https://static.nanoka.cc/assets/zzz/IconRoleCircle71.webp", rarity: 5, element: "Ice", kind: "Anomaly" };
     for (const [name, number] of [["?", "1901"], ["?", "name-1901"], ["NewAgentTwo", "typed-x"]]) expect(pics.person(name!, number)).toMatchObject(look);
     expect(pics.person("Nobody")).toBeUndefined();
-    expect([pics.gear("LongEngine"), pics.piece("fine set"), pics.thing("Denny"), pics.thing("Broken")]).toEqual(["Weapon_S_1", "SuitFine", "IconCoin", undefined].map((f) => f && `https://static.nanoka.cc/assets/zzz/${f}.webp`));
+    expect([pics.gear("LongEngine"), pics.piece("fine set"), pics.piece("Fine & Good"), pics.thing("Denny"), pics.thing("Broken")]).toEqual(["Weapon_S_1", "SuitFine", "SuitFine%26Good", "IconCoin", undefined].map((f) => f && `https://static.nanoka.cc/assets/zzz/${f}.webp`));
   });
   it("reads only the live version", async () => {
     const urls: string[] = [];
