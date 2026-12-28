@@ -185,7 +185,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
       })),
     });
     return {
-      goals: d.goals.map((g) => ({ id: g.id, name: g.name, face: pics?.person(g.name, g.id)?.face, text: `Level ${g.level}, ${col!.gear.toLowerCase()} ${g.gear}, ${col!.skills.toLowerCase()} ${g.skills}`, tone: col!.tones[(d.about.owned ?? []).find((o) => o.id === g.id)?.element ?? ""] })),
+      goals: d.goals.map((g) => ({ id: g.id, name: g.name, face: pics?.person(g.name, g.id)?.face, text: `Level ${g.level}, ${/^.+[A-Z]/.test(col!.gear) ? col!.gear : col!.gear.toLowerCase()} ${g.gear}, ${col!.skills.toLowerCase()} ${g.skills}`, tone: col!.tones[(d.about.owned ?? []).find((o) => o.id === g.id)?.element ?? ""] })),
       groups: [group(`Open today, ${DAYS[today]}`, all.filter(open), true), group("On other days", all.filter((n) => n.days && !open(n))), group("Any day", all.filter((n) => !n.days))].filter((g) => g.items.length > 0),
       days: [{ id: "", name: "Any day" }, ...col!.openDays.map((x) => ({ id: x.join(), name: dayNames(x) }))],
       ...read("needs"),

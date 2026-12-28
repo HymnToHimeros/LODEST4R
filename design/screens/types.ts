@@ -12,6 +12,8 @@ export interface Skin {
   Mark: ComponentType;
   /** A small sign for a group of characters, such as an element. */
   Sign?: ComponentType<{ of: string }>;
+  /** The game's artwork shows people standing, head to foot, so the face is near the top. */
+  standing?: true;
 }
 
 export interface Energy {

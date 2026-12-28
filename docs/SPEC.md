@@ -60,6 +60,8 @@ The app link opens for use after 2a.
 ### Step 4: Star Rail, then Zenless
 Reuse the HoYoLAB connection. Own rules, team logic and gear logic.
 
+Zenless (built 28 December 2026, not tried with a real account): facts, sources and decisions are in `games/zenless/README.md`.
+
 ### Step 5: Wuthering Waves, Endfield, Silver Palace
 Order among the three not decided. **Suggested by Claude, not chosen by Himeros:** Endfield, then Wuthering Waves, then Silver Palace, because Endfield connects best and Silver Palace is newest. Each needs its own connections.
 
@@ -72,8 +74,8 @@ Order among the three not decided. **Suggested by Claude, not chosen by Himeros:
 |---|---|
 | Notes and stamina: Genshin, Star Rail, Zenless | Present in genshin.py source |
 | Daily reward and pull history: same three | Present in genshin.py source |
-| Exploration | Genshin: percent per area. Star Rail: total chest count seen. Zenless: none seen in the parts read |
-| Traffic import | Genshin: Irminsul. Star Rail: Astral Relay, using Reliquary Archiver. Others not checked |
+| Exploration | Genshin: percent per area. Star Rail: total chest count seen. Zenless: a percent per area (`area_collections`), described only by projects for the Chinese site |
+| Traffic import | Genshin: Irminsul. Star Rail: Astral Relay, using Reliquary Archiver. Zenless: one open tool, whose author says it breaks with every version, so not built |
 | Wuthering Waves pulls | Several open trackers use the in-game history link; one reports six months of history |
 | Wuthering Waves stamina | One project (Valdi1111/WebsiteValdi) reads it through the launcher login. Its documentation says the email and password are used once and only a login token is kept; Google, Apple, Steam and PlayStation-only logins are not covered. Data comes from the last server save, so it can lag. Optional risky connection under section 6; manual entry stays |
 | Endfield sign-in | Several open tools through SKPORT, its companion site |

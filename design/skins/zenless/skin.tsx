@@ -1,6 +1,7 @@
 import type { ComponentChildren } from "preact";
 import type { Skin } from "../../screens/types";
 import scene from "./scene.svg?url&inline";
+import { Sign } from "./Sign";
 import "./skin.css";
 
 /** A tape reel. */
@@ -22,4 +23,4 @@ function Dial({ share, children }: { share: number; children?: ComponentChildren
   );
 }
 
-export const skin: Skin = { id: "zenless", order: 3, scene, focus: 88, Dial, Mark };
+export const skin: Skin = { id: "zenless", order: 3, scene, focus: 88, Dial, Mark, Sign, standing: true };
