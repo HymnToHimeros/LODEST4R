@@ -275,6 +275,23 @@ describe("what the games themselves announce", () => {
     expect(got).toEqual({ running: [{ name: "The Fine Case", ends: Date.UTC(2027, 0, 4, 4), prizes: ["New Star"] }], events: [{ name: "Warrant", ends: Date.UTC(2027, 1, 17, 2, 59, 59), done: false }] });
     expect(readSafes([{ code: "0009", region_group: "x", district: { en: "First · North" }, title: { en: "Fine Safe" } }, { code: "?", region_group: "x", title: { en: "Bad" } }])).toEqual([{ name: "Fine Safe", kind: "City", where: "Code 0009. First, North" }]);
   });
+  it("offers what only looks things up in one go, never a login or a file", async () => {
+    const t = await setup(waves, "asia", () => "{}");
+    const easy = () => t.connector.easy(waves, t.account).map((c) => c.id);
+    expect(easy()).toEqual(expect.arrayContaining(["wuthering-codes", "wuthering-calendar"]));
+    expect(easy()).not.toContain("wuthering-file");
+    expect(waves.connections.filter((c) => easy().includes(c.id)).every((c) => c.risk === "low")).toBe(true);
+    // Someone's number has to be there before anything can ask with it.
+    const e = await setup(endfield, "asia", () => "{}");
+    expect(e.connector.easy(endfield, e.account).map((c) => c.id)).not.toContain("endfield-profile");
+  });
+  it("says one thing when the internet is gone, and tries again soon", async () => {
+    const t = await setup(waves, "asia", () => { throw new Error("The website couldn't be reached. Are you online?"); });
+    for (const c of ["wuthering-codes", "wuthering-calendar"]) await t.connector.turnOn(waves, t.account, c).catch(() => {});
+    const now = Date.now() + 100 * HOUR;
+    await t.connector.tick(now);
+    expect(t.store.notice).toContain("Nothing could be reached");
+  });
   it("keeps track of gift codes, typed ones too", async () => {
     expect(readReported([{ code: "OLDCODE", status: "expired" }, { code: "NEWCODE", status: "reported", rewards_en: "Coins ×20" }])).toEqual([{ code: "NEWCODE", gives: ["Coins, 20"], note: "Reported by players, may be over" }]);
     const t = await setup(waves, "asia", () => JSON.stringify([{ code: "FINEGIFT", rewards: ["Astrite x50", "Shell Credit x10000", "Unknown reward (1_2) x5"] }, { code: "<b>" }]));

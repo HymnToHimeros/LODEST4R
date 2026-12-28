@@ -28,7 +28,7 @@ describe("what the screens are given", () => {
   it("counts resin up and puts the moment it is full on the list", () => {
     const s = run(fresh, { do: "typeStamina", accountId: id, staminaId: "resin", value: 124 });
     expect(show(s).energies[0]).toMatchObject({ now: 124, full: "10h 8m", sure: "Estimated" });
-    expect(show(s).next).toMatchObject([{ what: "Resin is full" }]);
+    expect(show(s).next).toMatchObject([{ what: "Resin full" }]);
     expect(show(s, T + 16 * 60_000).energies[0]!.now).toBe(126);
     expect(show(s, T + 11 * HOUR).energies[0]).toMatchObject({ now: 200, full: "" });
   });

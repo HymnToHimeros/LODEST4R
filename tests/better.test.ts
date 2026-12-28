@@ -10,6 +10,7 @@ import { act, newState, readState, type Action } from "../app/core/state";
 import type { AppState, GamePack, Owned, Piece, PullRecord } from "../app/core/types";
 import { comingUp } from "../app/core/versions";
 import { contentOf } from "../app/ui/content";
+import { spendFirst } from "../design/screens/Home";
 import { resinFor } from "../connections/hoyolab/plan";
 import { read } from "../connections/hoyolab/genshin";
 import { batteryFor } from "../connections/nanoka";
@@ -172,6 +173,16 @@ describe("what the pages get", () => {
     const there = structuredClone(old);
     there.data[id]!.map = { left: { Mondstadt: { "Exquisite Chest": [100, 200], "Common Chest": [50, 60] } } } as never;
     expect(show(there).backlog!.chests).toMatchObject({ pulls: 1, worth: "200 Primogems" });
+  });
+  it("says what to spend before a break, and what ends within a week", () => {
+    const resin = (value: number) => show(run(fresh, { do: "typeStamina", accountId: id, staminaId: "resin", value })).energies[0]!;
+    // 8 minutes a point: 60 come back in 8 hours.
+    expect(spendFirst(resin(150), 8)).toBe(10);
+    expect(spendFirst(resin(140), 8)).toBe(0);
+    expect(spendFirst(resin(200), 8)).toBe(60);
+    expect(spendFirst(show(fresh).energies[0]!, 8)).toBe(0);
+    const s = run(fresh, { do: "importAbout", accountId: id, about: { events: [{ name: "Fine Event", ends: T + 3 * DAY, done: false }, { name: "Done Event", ends: T + 3 * DAY, done: true }, { name: "Far Event", ends: T + 9 * DAY, done: false }] } });
+    expect(show(s).soon!.filter((x) => x.what.endsWith("Event"))).toMatchObject([{ what: "Fine Event", left: "3d 0h" }]);
   });
   it("says how far a region is by the marks alone, and where most is left", () => {
     const s = structuredClone(run(fresh, { do: "map", accountId: id, change: { map: "forgetSeen" } }));

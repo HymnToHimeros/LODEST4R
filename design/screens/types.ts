@@ -33,6 +33,8 @@ export interface Energy {
   extra?: { name: string; now: number; cap: number; note: string };
   /** Something about to be lost, in one sentence. */
   warn?: string;
+  /** While it is filling: hours until it is full, and how much comes in an hour. */
+  fills?: { hours: number; perHour: number };
   /** The maximum differs between accounts, so it can be typed in. */
   grows?: boolean;
 }
@@ -354,6 +356,8 @@ export interface GameContent {
   leaksOn: boolean;
   leaks: { version: string; when?: string; items: { name: string; kind: string; note: string; source?: string }[] }[];
   next: { hours: number; time: string; what: string }[];
+  /** What ends or begins in the days after that, and isn't done yet. */
+  soon?: { hours: number; left: string; what: string }[];
 }
 
 /** Everything a person can do on the screens. Whoever shows a screen decides what happens. */

@@ -12,7 +12,7 @@ export function Explore({ game, map, offer }: PageProps) {
         <>
           {offer}
           {b.areas.length === 0 && <p class="note">No areas yet. {map ? "Mark something on the map, or type an area in below." : "Type one in below."}</p>}
-          {b.chests && <section class="effort"><p class="huge">{b.chests.pulls}<span>{game.content.pulls?.many.toLowerCase()} at least still lie in chests</span></p><p>About <strong>{b.chests.worth}</strong>, counting the least each kind of chest gives, in the areas you have marked on the map. What quests give comes on top. <Sure>Estimated</Sure></p>{b.chests.best.length > 0 && <p>Most is left in {b.chests.best.map((a, i) => <>{i > 0 && ", "}<strong>{a.name}</strong> ({a.worth})</>)}.</p>}</section>}
+          {b.chests && <section class="effort"><p class="huge">{b.chests.pulls}<span>{game.content.pulls?.many.toLowerCase()} at least still lie in chests</span></p><p>About <strong>{b.chests.worth}</strong>, counting the least each kind of chest gives, in the areas you have marked on the map. What quests give comes on top.{b.chests.best.length > 0 && <> Most is left in {b.chests.best.map((a, i) => <>{i > 0 && ", "}<strong>{a.name}</strong> ({a.worth})</>)}.</>} <Sure>Estimated</Sure></p></section>}
           <ul class="areas">
             {b.areas.map((a) => (
               <li key={a.id ?? a.name} class={a.share >= 1 ? "whole" : ""}>

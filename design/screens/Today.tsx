@@ -79,7 +79,7 @@ function Codes({ game, codes }: { game: PageProps["game"]; codes: NonNullable<Pa
   return (
     <Panel title="Gift codes" side={open.length ? `${open.length} to use` : used.length ? "All used" : undefined} wide>
       {open.length > 0 ? (
-        <ul class="rows codes">{open.map((c) => (
+        <ul class="rows vouchers">{open.map((c) => (
           <li key={c.code}>
             <span><b>{c.code}</b><small>{[c.gives, c.note].filter(Boolean).join(". ")}</small></span>
             {copy && <button type="button" class="quiet small" onClick={() => void copy(c.code).then(() => say(c.code), () => say(""))}>{copied === c.code ? "Copied" : "Copy"}</button>}

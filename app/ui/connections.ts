@@ -8,6 +8,8 @@ import { connectionModule } from "./catalog";
 
 type Find = (id: string) => Connection | undefined;
 const loginKey = (account: Account, loginId: string) => `${account.id}_${loginId}`;
+/** The Windows side ends its message like this when nothing answered at all. */
+const offline = (e: Error) => e.message.endsWith("Are you online?");
 const wait = (ms: number) => new Promise<unknown>((r) => setTimeout(r, ms));
 
 /** Runs the connections a person switched on. It knows no game and no website by name. */
@@ -195,6 +197,14 @@ export class Connector {
     );
   }
 
+  /** What only looks things up: no login, low risk, and nothing for the person to do. Several of these can be switched on in one go. */
+  easy(pack: GamePack, account: Account) {
+    return pack.connections.filter((def) => {
+      const c = this.find(def.id);
+      return c?.run && !c.login && !c.helper && def.risk === "low" && (!c.needsUid || account.uid) && !isOn(this.store.state, account.id, def.id);
+    });
+  }
+
   /** What the app needs to know to draw a connection's buttons. */
   kind(id: string) {
     const c = this.find(id);
@@ -269,8 +279,8 @@ export class Connector {
       this.wrong(account, id, null);
     } catch (e) {
       this.wrong(account, id, { text: (e as Error).message, signIn: e instanceof NeedsPerson && e.where === "sign in" });
-      // Wait an hour after a hiccup. If only the person can fix it, stop asking until they do.
-      this.next.set(key, e instanceof NeedsPerson ? Infinity : Date.now() + 3_600_000);
+      // Wait an hour after a hiccup, but only a little while offline. If only the person can fix it, stop asking until they do.
+      this.next.set(key, e instanceof NeedsPerson ? Infinity : Date.now() + (offline(e as Error) ? 300_000 : 3_600_000));
       throw e;
     } finally {
       this.busy.delete(key);
@@ -280,6 +290,7 @@ export class Connector {
   /** Runs whatever is due. Called again and again while the app is open. */
   async tick(now = Date.now()) {
     const { state } = this.store;
+    const missed: { text: string; off: boolean }[] = [];
     for (const { pack, enabled } of Object.values(state.packs)) {
       if (!enabled) continue;
       for (const account of state.accounts.filter((a) => a.packId === pack.id)) {
@@ -295,9 +306,14 @@ export class Connector {
           const at = item && state.data[account.id]?.checks[item.id];
           const offset = (pack.servers.find((s) => s.id === account.server) ?? pack.servers[0]!).utcOffset;
           if (item && at !== undefined && comesBack(item, pack.resets, offset, at) > now) continue;
-          await this.run(pack, account, def.id).catch((e: Error) => this.store.say(`${def.name} for ${account.name}: ${e.message}`));
+          await this.run(pack, account, def.id).catch((e: Error) => missed.push({ text: `${def.name} for ${account.name}: ${e.message}`, off: offline(e) }));
         }
       }
     }
+    // Without internet everything fails at once, and that is one thing to say.
+    const other = missed.filter((m) => !m.off);
+    if (other.length) this.store.say(other.length === 1 ? other[0]!.text : `${other.length} connections couldn't update. The Connections page says why.`);
+    else if (missed.length === 1) this.store.say(missed[0]!.text);
+    else if (missed.length) this.store.say("Nothing could be reached. If you are offline, everything you typed still counts on, and LODEST4R tries again in a few minutes.");
   }
 }

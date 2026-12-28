@@ -88,12 +88,13 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     // One that waits for another to fill first has no sensible time of its own yet.
     const first = def.after && staminaOf(staminas, d.stamina, def.after, now);
     const filling = live && !live.full && live.fullAt < Infinity && (!def.after || (first && first.full));
-    if (filling) soon(live.fullAt, `${short} is full`);
+    if (filling) soon(live.fullAt, `${short} full`);
     return {
       id: def.id, name: def.name, short, cap: def.cap, spends: def.spends ?? [], sure: SURE.estimated,
       now: live ? live.value : null,
       full: filling ? duration(live.fullAt - now) : "",
       at: filling ? when(live.fullAt, now) : "",
+      ...(live && !def.after && (filling || live.full) && { fills: { hours: Math.max(0, (live.fullAt - now) / HOUR), perHour: 3600 / def.secondsPerPoint } }),
       other: d.pending[def.id]?.value,
       ...(def.grows && { grows: true }),
       ...(def.warns && live && { warn: waste(def, live, now) }),
@@ -140,6 +141,16 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     const into = reset?.every === "day" || reset?.every === "week" ? reset.every : "later";
     lists[into].items.push({ id: c.id, name: c.name, times, done, note: c.cooldownHours && done ? `ready in ${d.backRead?.[c.id] ? "" : "about "}${duration(back - now)}` : reset && reset !== main[into as "day" | "week"] ? `ends in ${duration(left)}` : undefined });
   }
+  const week: GameContent["soon"] = [];
+  const ends = (t: number, what: string, about = false) => t - now > 0 && t - now < 7 * DAY && week.push({ hours: (t - now) / HOUR, left: `${about ? "about " : ""}${duration(t - now)}`, what });
+  for (const r of pack.resets) {
+    const c = challenges.find((x) => x.id === r.id);
+    const whole = c && (c.ticked || (c.of !== undefined && c.done! >= c.of));
+    if (c && !whole) ends(trialOf(r)?.ends ?? nextReset(r, offset, now), `${r.name} ends`, !trialOf(r) && r.every === "days");
+  }
+  for (const t of trials) if (!challenges.some((x) => same(t.name, x.name)) && t.done < t.of) ends(t.ends, `${t.name} ends`);
+  for (const e of still(d.about.events)) if (!e.done) ends(e.ends, e.name, e.guess);
+  for (const r of still(d.about.running)) ends(r.ends, `${r.name} leaves${r.prizes[0] ? `, with ${r.prizes[0]}` : ""}`);
   for (const t of trials) if (!challenges.some((x) => same(t.name, x.name))) challenges.push({ name: t.name, left: duration(t.ends - now), done: t.done, of: t.of, unit: t.unit });
 
   const days = daysUntil(d.plan.until, now);
@@ -442,7 +453,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
   const [one, many] = pack.pullWords.map((w) => w.charAt(0).toUpperCase() + w.slice(1)) as [string, string];
   return {
     id: pack.id, name: pack.name, short: pack.shortName ?? pack.name, account: account.name, server: server.name,
-    energies, timers, next: next.sort((a, b) => a.hours - b.hours),
+    energies, timers, next: next.sort((a, b) => a.hours - b.hours), soon: week.sort((a, b) => a.hours - b.hours),
     lists: Object.values(lists).filter((l) => l.items.length > 0),
     headline: has("checklist") ? (toDo ? `${toDo} still to do today` : "Nothing left to do today") : "",
     ...(has("pulls") && pack.banners.length > 0 && { pulls: { ...(pack.pullsTitle && { title: pack.pullsTitle }), one, many, ...wishlist(), banners: pack.banners.flatMap((b) => b.counters.map((c) => banner(b, c))), running: still(d.about.running).map((r) => ({ ...r, prizes: r.prizes.map((name) => ({ name, art: pics?.person(name)?.art, card: pics?.person(name)?.card, pic: pics?.gear(name) })), ends: `${duration(r.ends - now)} left` })), ...(income.length > 0 && coin && { saving: { until: d.plan.until, days, extra: d.plan.extra, unit: pack.currencies.find((c) => c.id === coin)!.name, income: income.map((i) => ({ id: i.id, name: i.name, note: `${i.perDay} a day`, on: d.plan.from.includes(i.id) })) } }) } }),
