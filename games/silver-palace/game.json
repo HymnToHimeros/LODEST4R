@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "silver-palace",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": "Silver Palace",
   "badge": "SP",
   "windowTitles": [
@@ -175,10 +175,16 @@
           "base": 0.004,
           "softFrom": 66,
           "softStep": 0.004,
+          "softThen": [
+            {
+              "from": 90,
+              "step": 0.02
+            }
+          ],
           "hard": 100,
           "certainty": "estimated",
           "onlyFeatured": true,
-          "note": "There is no 50/50 here. Another 5-star can turn up on the way, and it doesn't set this count back. The count goes with you to the next limited character. The game publishes 0.4% a pull, better odds from pull 66 and 1.4% on average. How fast they grow in between is worked out to fit that."
+          "note": "There is no 50/50 here. Another 5-star can turn up on the way, and it doesn't set this count back. The count goes with you to the next limited character. The game publishes 0.4% a pull, better odds from pull 66, 30% on pull 99 and 1.4% on average. The steps between 66 and 99 are worked out to fit all of that."
         }
       ]
     },
@@ -202,11 +208,11 @@
           "rarity": 5,
           "base": 0.004,
           "softFrom": 66,
-          "softStep": 0.0054,
+          "softStep": 0.01,
           "hard": 80,
           "certainty": "estimated",
           "onlyFeatured": true,
-          "note": "There is no 50/50 here. Another 5-star can turn up on the way, and it doesn't set this count back. The count goes with you to the next limited Motive. The game publishes 0.4% a pull, better odds from pull 66 and 1.5% on average. How fast they grow in between is worked out to fit that."
+          "note": "There is no 50/50 here. Another 5-star can turn up on the way, and it doesn't set this count back. The count goes with you to the next limited Motive. The game publishes 0.4% a pull, better odds from pull 66, 14.4% on pull 79 and 1.5% on average. That they grow in even steps in between is worked out from that."
         }
       ]
     },
@@ -226,10 +232,10 @@
           "rarity": 5,
           "base": 0.008,
           "softFrom": 66,
-          "softStep": 0.0205,
+          "softStep": 0.025,
           "hard": 80,
           "certainty": "estimated",
-          "note": "The game publishes 0.8% a pull, better odds from pull 66 and 1.8% on average. How fast they grow in between is worked out to fit that."
+          "note": "The game publishes 0.8% a pull, better odds from pull 66, 35.8% on pull 79 and 1.8% on average. That they grow in even steps in between is worked out from that."
         }
       ],
       "run": {
@@ -261,10 +267,10 @@
           "rarity": 5,
           "base": 0.008,
           "softFrom": 66,
-          "softStep": 0.0205,
+          "softStep": 0.025,
           "hard": 80,
           "certainty": "estimated",
-          "note": "The game publishes 0.8% a pull, better odds from pull 66 and 1.8% on average. How fast they grow in between is worked out to fit that."
+          "note": "The game publishes 0.8% a pull, better odds from pull 66, 35.8% on pull 79 and 1.8% on average. That they grow in even steps in between is worked out from that."
         }
       ]
     },
@@ -274,7 +280,7 @@
       "pays": [
         {
           "currency": "simulation",
-          "perPull": 1
+          "perPull": 0.8
         }
       ],
       "counters": [
@@ -284,8 +290,8 @@
           "rarity": 5,
           "base": 0.008,
           "hard": 50,
-          "certainty": "estimated",
-          "note": "Certain within 50, from guides. The game forgets these pulls once the banner is finished, so import them before that."
+          "certainty": "exact",
+          "note": "50 pulls in all, ten at a time for 8 Shots, and one 5-star is certain among them. The game forgets these pulls once the banner is finished, so import them before that."
         }
       ]
     }
@@ -293,14 +299,14 @@
   "collection": {
     "one": "Character",
     "many": "Characters",
-    "rank": "C",
+    "rank": "P",
     "maxRank": 6,
     "maxLevel": 80,
     "maxSkill": 10,
     "gear": "Motive",
     "gearRank": "R",
     "pieces": "Implements",
-    "skills": "Skills",
+    "skills": "Methods",
     "fixed": [
       "Head",
       "Neck",
@@ -334,9 +340,9 @@
       "stamina": "free-time",
       "perPoint": 1000,
       "unit": "Antique Coins in your Free Time",
-      "note": "Everything pays the same, 1,000 coins for each Free Time. So the big ones simply save you clicks.",
+      "note": "Almost everything pays 1,000 coins for each Free Time, so the big ones simply save you clicks. Only the easy Coffeehouse shifts may pay less.",
       "certainty": "estimated",
-      "from": "taken from guides",
+      "from": "read in the game by players",
       "ways": [
         {
           "name": "Royal Equestrian Tournament",
@@ -349,8 +355,8 @@
           "cost": 20
         },
         {
-          "name": "Coffeehouse shift",
-          "note": "Any length from 4 to 20",
+          "name": "Coffeehouse shift, Theory & Practice",
+          "note": "Any length from 4 to 20. Easier shifts pay less, says one guide. Another says they don't",
           "cost": 20
         },
         {
@@ -382,7 +388,7 @@
           "id": "freemen",
           "name": "Freemen Square",
           "perMinute": 8,
-          "note": "Uses 400 Stock a minute"
+          "note": "1,500,000 Stock to buy, uses 400 Stock a minute"
         }
       ],
       "standing": {

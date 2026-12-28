@@ -21,12 +21,13 @@ export function comingUp(v: NonNullable<GamePack["versions"]>, now: number, ahea
   for (let i = 0, more = 0; more <= ahead; i++) {
     const x = v.list[i];
     const known = x?.from !== undefined;
-    from = known ? day(x.from!) : from + v.days * DAY;
+    const told = x?.from ?? x?.expected;
+    from = told ? day(told) : from + v.days * DAY;
     // Names of versions nobody has announced yet aren't made up.
     const version = x?.name ?? "";
     if (from > now) more++;
     if (more > ahead) break;
-    if (i > 0) out.push({ version, turn: more, what: "stream", at: from - v.stream * DAY, known: false });
+    if (i > 0) out.push({ version, turn: more, what: "stream", at: x?.stream ? day(x.stream) : from - v.stream * DAY, known: x?.stream !== undefined });
     out.push({ version, turn: more, what: "version", at: from, known });
     out.push({ version, turn: more, what: "half", at: x?.half ? day(x.half) : from + v.half * DAY, known: x?.half !== undefined });
     if (i > 200) break;

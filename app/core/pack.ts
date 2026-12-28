@@ -58,6 +58,7 @@ export function checkPack(raw: unknown): { pack: GamePack } | { problems: string
     b.counters.every((c) => isBag(c) && isId(c.id) && isText(c.name) && isNum(c.base) && c.base >= 0 && c.base <= 1 &&
       isNum(c.hard) && Number.isInteger(c.hard) && c.hard >= 1 && c.hard <= 1000 &&
       (c.softFrom === undefined || (isNum(c.softFrom) && isNum(c.softStep))) &&
+      (c.softThen === undefined || (isNum(c.softFrom) && Array.isArray(c.softThen) && c.softThen.every((r, i, all) => isBag(r) && isNum(r.step) && isNum(r.from) && r.from > (i ? all[i - 1].from : c.softFrom)))) &&
       (c.featured === undefined || (isBag(c.featured) && isText(c.featured.name) && isNum(c.featured.share) && c.featured.share > 0 && c.featured.share <= 1 && [c.featured.standard, c.featured.either].every((l) => l === undefined || (Array.isArray(l) && l.every(isText))) &&
         (c.featured.within === undefined || (isNum(c.featured.within) && isBag(b.run))))) &&
       (c.ignores === undefined || (Array.isArray(c.ignores) && c.ignores.every(isText))) &&
@@ -78,6 +79,7 @@ export function checkPack(raw: unknown): { pack: GamePack } | { problems: string
     (col.rolls === undefined || (isBag(col.rolls) && isNum(col.rolls.open) && col.rolls.open > 0 && isNum(col.rolls.more))) &&
     (col.leads === undefined || (Array.isArray(col.leads) && col.leads.every((l) => isBag(l) && isText(l.has) && Array.isArray(l.wants) && l.wants.every((n) => isText(n) && n in (col.stats as Bag))))) &&
     (col.finds === undefined || (isBag(col.finds) && Object.values(col.finds).every((n) => isNum(n) && n >= 0))) &&
+    (col.findsIn === undefined || (isBag(col.finds) && isBag(col.findsIn) && Object.values(col.findsIn).every((f) => isBag(f) && Object.values(f).every((n) => isNum(n) && n >= 0)))) &&
     (col.areas === undefined || col.areas === false) &&
     (col.maxSkill === undefined || (isNum(col.maxSkill) && col.maxSkill > 0)) &&
     (col.rarities === undefined || (isBag(col.rarities) && Object.values(col.rarities).every(isText))) &&
@@ -109,7 +111,7 @@ export function checkPack(raw: unknown): { pack: GamePack } | { problems: string
   const v = raw.versions;
   const isDay = (x: unknown) => isText(x) && /^\d{4}-\d{2}-\d{2}$/.test(x) && !Number.isNaN(Date.parse(x));
   if (v !== undefined && !(isBag(v) && isNum(v.days) && v.days >= 1 && isNum(v.half) && v.half > 0 && isNum(v.stream) && v.stream > 0 && Array.isArray(v.list) && v.list.length > 0 &&
-    v.list.every((x, i) => isBag(x) && isText(x.name) && (isDay(x.from) || (i > 0 && x.from === undefined)) && (x.half === undefined || isDay(x.half))))) bad.push("The list of versions is incomplete.");
+    v.list.every((x, i) => isBag(x) && isText(x.name) && (isDay(x.from) ? x.expected === undefined : i > 0 && x.from === undefined) && [x.half, x.expected, x.stream].every((day) => day === undefined || isDay(day))))) bad.push("The list of versions is incomplete.");
 
   const f = raw.features;
   if (!isBag(f) || !FEATURES.every((k) => ["supported", "manual", "absent"].includes(f[k] as string))) {

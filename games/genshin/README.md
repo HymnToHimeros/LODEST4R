@@ -10,15 +10,15 @@ The numbers and names the app needs, as plain data. No code and no images. Looke
 | Spiral Abyss, Imaginarium Theater | New on the 16th, new on the 1st | Guides agree |
 | Character wish | 0.6%, certain at 90, featured 55% including Capturing Radiance | Guides quoting the publisher |
 | Weapon wish | 0.7%, certain at 80, charted weapon 37.5% | Guides agree |
-| Better odds from wish 74 (character) and 63 (weapon) | Estimated | Tracked by players. A test checks that they add up to the published averages of 1.6% and 1.85% |
+| Better odds from wish 74 (character) and 63 (weapon) | Estimated | Tracked by players. A study of 27 million logged 5-stars fits to within a quarter of a point. A test checks that they add up to the published averages of 1.6% and 1.85% |
 | Three weekly bosses at half Resin | | Guides agree |
-| HoYoLAB check-in at midnight UTC+8 | | **Not confirmed**, from memory |
-| Fates in the shop come back on the 1st | | **Not confirmed**, from memory |
-| Parametric Transformer, 166 hours | Rule of thumb | Sources say 6 days 22 hours or 7 days |
+| HoYoLAB check-in at midnight UTC+8 | | Confirmed by HoYoLAB's own rules, as two sites quote them |
+| Fates in the shop come back on the 1st at 04:00 | | A guide and the wiki agree |
+| Parametric Transformer, 166 hours | Exact | 6 days 22 hours, on HoYoverse's own HoYoWiki |
 | Realm Currency, 80 hours | Rule of thumb | 2,400 at most at 30 an hour, the best a realm can do. HoYoLAB gives the real time |
 | Version 7.3 from 16 December 2026, second half from 5 January 2027 | | Announced. Everything after it follows the usual 42 days, 21 to the second half and about 12 from the preview, a **rule of thumb** |
 | Resin for one material | Rule of thumb | Averages players collected at the highest difficulty, Genshin Impact Wiki, 28 December 2026. For 20 Resin: talent books worth 10.1 of the lowest kind, weapon materials worth 16.7, 122,500 EXP or 60,000 Mora. For 40: 2.56 from an ordinary boss. For 30: 2.4 from a weekly boss. Gemstones aren't counted |
-| Primogems in chests | Estimated | The least each kind gives: Exquisite 2, Precious 5, Luxurious 10. Same wiki |
+| Primogems in chests | Estimated | Common 2, Exquisite 5, Precious 10, Luxurious 10. In Mondstadt and Liyue only 0, 2, 5 and 10. Same wiki (CC BY-SA). Some spots in those two give more, and Remarkable and shrine chests aren't counted, so it is still the least |
 | Extra stats guessed from the main stats worn | Rule of thumb | Our own list, `leads` |
 | Expeditions, 20 hours | | The longest kind only |
 

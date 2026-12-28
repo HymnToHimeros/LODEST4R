@@ -9,12 +9,12 @@ The numbers and names the app needs, as plain data. No code and no images. Looke
 | Server clocks | Americas / Europe UTC-5, Asia UTC+8 | Several guides agree |
 | 6-star operator | 0.8%, certain at 80, better odds from pull 66 by 5 points each | From the game's own files |
 | Featured operator | Certain at 120, once on each banner | From the game's own files and official notes |
-| Featured half of the time (50%), featured weapon a quarter of the time (25%) | Estimated | Several guides |
+| Featured operator half of the time (50%), featured weapon a quarter of the time (25%) | Exact | Shown in the game's own rules, read through guides and a wiki that quote them. For RE-Factor banners only guides say it, so that one stays estimated |
 | What carries over | Chartered: the 80 does, the 120 doesn't. RE-Factor: both wait for the same banner to return. Special and weapons: neither | Official notes and the game's files |
 | Free ten-pulls | Count toward nothing | Official |
-| Raising gear: certain after 6, 12 and 20 tries, or 12, 24 and 40 | Estimated | The numbers are in the game's files. That they mean this is our reading |
+| Raising gear: certain on try 7, 13 and 21, or 13, 25 and 41 | Estimated | The limits 6, 12 and 20, or 12, 24 and 40, are in the game's files. The game says that reaching the limit makes the **next** try certain, so it is one more. **Sources disagree:** one guide says the 6th is already certain |
 | Daily activity 200 Oroberyl, Monthly Pass 200 a day | | Guides agree |
-| Coming versions | 1.7 from 25 November 2026. After that every 42 days | **Rule of thumb.** No date for the next version was found |
+| Coming versions | 1.7 from 25 November 2026, second half from 16 December. The programme about 2.0 on 29 December | Announced. 2.0 itself is only announced for "early 2027". The app expects it on 7 January, because 1.7 runs until then. After that every 42 days, a **rule of thumb** |
 
 ## What is asked, and of whom
 

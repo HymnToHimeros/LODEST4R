@@ -327,7 +327,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
   /** Only areas the person has worked on with the map, and never an area twice. */
   const chests = () => {
     const tops = areas.filter((a) => !areas.some((p) => p.id === a.parent) && unmarked(a.name));
-    const worth = tops.reduce((sum, a) => sum + Object.entries(d.map?.left[a.name] ?? {}).reduce((n, [kind, [left]]) => n + left * (Object.entries(col!.finds ?? {}).find(([k]) => kind.startsWith(k))?.[1] ?? 0), 0), 0);
+    const worth = tops.reduce((sum, a) => sum + Object.entries(d.map?.left[a.name] ?? {}).reduce((n, [kind, [left]]) => n + left * (Object.entries(col!.findsIn?.[a.name] ?? col!.finds ?? {}).find(([k]) => kind.startsWith(k))?.[1] ?? 0), 0), 0);
     return price && worth >= price.perPull ? { chests: { pulls: Math.floor(worth / price.perPull), worth: `${amount(worth)} ${pack.currencies.find((c) => c.id === price.currency)!.name}` } } : {};
   };
   const backlog = (): GameContent["backlog"] => ({

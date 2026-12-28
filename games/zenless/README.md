@@ -7,20 +7,20 @@ The numbers and names the app needs, as plain data. No code and no images. Looke
 | Battery Charge | 240 at most, 1 every 6 minutes | Several current guides agree |
 | Daily and weekly reset | 04:00 on the server's clock, weekly on Monday | Several guides agree. A few give other hours |
 | Server clocks | America UTC-5, Europe UTC+1, Asia and TW/HK/MO UTC+8 | Matches HoYoverse's other games and open projects |
-| Shiyu Defense | New every 14 days, counted from 25 December 2026 | From HoYoLAB answers other projects published. HoYoverse has moved single phases before |
+| Shiyu Defense | New every 14 days, counted from 25 December 2026 | From HoYoLAB answers other projects published. The rule is every second Friday, but new versions bend it: the phase before took 16 days |
 | Deadly Assault | New every 14 days, counted from 18 December 2026 | Same |
 | Exclusive | 0.6%, certain at 90, featured 50% | Guides quoting the publisher |
 | W-Engine | 1%, certain at 80, featured 75% | Same |
 | Stable, Bangboo | 0.6% and certain at 90; 1% and certain at 80 | Same |
-| Better odds from search 74 (Agents) and 65 (W-Engines, Bangboo) | Estimated | Tracked by players. A test checks that they add up to the published averages of 1.6% and 2% |
-| Exclusive Rescreening | Own counter, first S-rank of a period is the chosen one | Most guides agree |
-| W-Engine Reverberation | Treated like the W-Engine channel | **Special rules not confirmed** |
+| Better odds from search 74 (Agents) and 65 (W-Engines, Bangboo) | Estimated | Tracked by players. For W-Engines sources disagree whether each step is 6 or 7 points. A test checks that ours add up to the published averages of 1.6% and 2% |
+| Exclusive Rescreening, W-Engine Reverberation | Counters of their own. The first S-rank of each period is the chosen one, and that doesn't carry over. The first ten searches of a period cost 8 tapes, once | Official, zenless.hoyoverse.com news 162207 and 165737. After the first S-rank the usual 50% and 75% apply, says every guide |
+| W-Engine Reverberation is certain at 80 | | Most guides. **One says 90** |
 | A lost chance on Exclusive | Grace, Koleda, Lycaon, Nekomata, Rina, Soldier 11 | Guides agree. Since 3.1 Caesar, Yanagi and Zhu Yuan can be one too, but they have also been featured, so the name alone doesn't tell. They are listed under `either` |
 | Signal Shop restocks on the 1st | | Guides agree |
 | Daily errands 60 Polychromes, Inter-Knot Membership 90 | | Guides agree |
 | Size of one Drive Disc roll | | From Zenless Optimizer (MIT) |
 | Where materials drop | Told from the game's own item numbers | Fits every material of the Agents looked at |
-| HoYoLAB check-in at midnight UTC+8 | | **Not confirmed** |
+| HoYoLAB check-in at midnight UTC+8 | | Confirmed by HoYoLAB's own rules, as two sites quote them |
 
 The app counts S, A and B as 5, 4 and 3, so that they stand where other games have stars. `rarities` holds the letters to show.
 

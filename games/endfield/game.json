@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "endfield",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": "Arknights: Endfield",
   "shortName": "Endfield",
   "badge": "EF",
@@ -129,7 +129,13 @@
     "list": [
       {
         "name": "1.7",
-        "from": "2026-11-25"
+        "from": "2026-11-25",
+        "half": "2026-12-16"
+      },
+      {
+        "name": "2.0",
+        "expected": "2027-01-07",
+        "stream": "2026-12-29"
       }
     ]
   },
@@ -161,13 +167,13 @@
           "softFrom": 66,
           "softStep": 0.05,
           "hard": 80,
-          "certainty": "estimated",
+          "certainty": "exact",
           "featured": {
             "name": "the featured one",
             "share": 0.5,
             "within": 120
           },
-          "note": "The 80 goes with you to the next Chartered banner. The 120 starts again. Pulls from a free ten-pull count toward nothing, so leave them out. That a 6-star is the featured one half of the time comes from several guides. The rest is from the game's own files."
+          "note": "The 80 goes with you to the next Chartered banner. The 120 starts again. Pulls from a free ten-pull count toward nothing, so leave them out."
         }
       ],
       "run": {
@@ -230,7 +236,7 @@
             "within": 120
           },
           "fresh": true,
-          "note": "Both counts wait for you until the same banner returns. Pulls from a free ten-pull count toward nothing. That a 6-star is the featured one half of the time comes from several guides. The rest is from the game's own files."
+          "note": "Both counts wait for you until the same banner returns. Pulls from a free ten-pull count toward nothing. The game publishes 50% for the featured one on Chartered banners. That it is the same here comes from guides."
         }
       ],
       "run": {
@@ -404,13 +410,13 @@
           "base": 0.04,
           "hard": 40,
           "fresh": true,
-          "certainty": "estimated",
+          "certainty": "exact",
           "featured": {
             "name": "the featured weapon",
             "share": 0.25,
             "within": 80
           },
-          "note": "Weapons come ten at a time, for 1,980 tickets. The 40 starts again with each banner. That a 6-star is the featured one a quarter of the time comes from guides. The rest is from the game's own files."
+          "note": "Weapons come ten at a time, for 1,980 tickets. The 40 starts again with each banner."
         }
       ],
       "run": {
@@ -471,14 +477,14 @@
       "name": "Gear",
       "steps": {
         "Two stats at once": [
-          6,
-          12,
-          20
+          7,
+          13,
+          21
         ],
         "One stat": [
-          12,
-          24,
-          40
+          13,
+          25,
+          41
         ]
       },
       "stepsSure": "estimated",
