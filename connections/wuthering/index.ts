@@ -3,6 +3,7 @@ import { plainName } from "../../app/core/state";
 import type { About, Goal, Need, Owned } from "../../app/core/types";
 import { history } from "./history";
 import { HOST as GITHUB, readSchedule, SCHEDULE, type Schedule } from "./schedule";
+import { waveplates } from "./waveplates";
 import { HOST, open, type Entry, type List } from "./tables";
 
 interface Amount { key: number; value: number }
@@ -110,4 +111,4 @@ const calendar: Connection = {
   },
 };
 
-export default [history, costs, echoes, calendar];
+export default [history, costs, echoes, calendar, waveplates];

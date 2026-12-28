@@ -72,6 +72,8 @@ These need your own SKPORT account. Add Endfield in Settings, Games first. Every
 - **Convene history.** Open the Convene history in the game. In LODEST4R turn it on, press "Choose a file" and pick `Client\Saved\Logs\Client.log` in the game's folder. Good: the counters match the game's own.
 - **Echoes, goals, banners.** Turn them on. Good: Echoes lists 209, and a goal for a Resonator shows what the game asks for. Banners may stay empty until the list they come from has caught up.
 
+- **Live Waveplates.** Only if you accept the risk in its warning. Turn it on, type in the email and password of the game account and press "Sign in". Good: Today shows the same Waveplates as the game, give or take a few minutes, and the right server is picked. If it says Kuro wants to check that you are human, or refuses with a number, note the number and leave it off. Then close LODEST4R and open it again: it should still update without asking for the password.
+
 ## Silver Palace
 
 - **Two staminas.** Type both in and look again an hour later. Good: Vitality is 10 higher and Free Time 2 higher.

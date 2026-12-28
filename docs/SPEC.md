@@ -99,7 +99,7 @@ What the core learned, without knowing any of these games:
 - **Part of a login inside a question:** a connection writes `{{cookie:NAME}}` and the Windows side fills it in, only for websites the login may go to. No connection ever sees it.
 - **A line the game's owner asks for** (`notice`) stands at the foot of each of its pages.
 
-**Not built, on purpose:** live Waveplates, because they need the game's email and password.
+- **A login that is typed in** (`login.typed`), for a company with no sign-in page of its own. What is typed goes into one question and is then forgotten. `keep` names the parts of an answer that belong to the login: the Windows side locks them away and takes them out before any window sees the answer. `form` and `seal` send a filled-in form with the sum some servers want. Only Wuthering Waves' live Waveplates use it. They are off by default with the highest risk shown, and typing the number in stays the normal way.
 
 ### 3.6 Feature declarations
 - A pack lists each feature as supported, manual only, or absent. The app shows only supported and manual ones.

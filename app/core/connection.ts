@@ -9,6 +9,12 @@ export interface Ask {
   url: string;
   headers: Record<string, string>;
   body?: string;
+  /** Sent as a filled-in form instead of a body. */
+  form?: Record<string, string>;
+  /** A sum over the whole form, where a website wants one. The shell works it out after filling the login in. */
+  seal?: { field: string; end: string; swap: [number, number][] };
+  /** Parts of the answer that belong to the login, by the name to save them under, with the names they may have in the answer. The shell locks them away and takes them out of the answer. */
+  keep?: Record<string, string[]>;
 }
 
 /** How a person signs in, and where that login may be sent. Fixed when the login is stored. */
@@ -27,6 +33,14 @@ export interface LoginPlan {
   open?: string[];
   /** Sets of cookies. Any one complete set proves someone is signed in. */
   cookies: string[][];
+  /** For a login with no website to sign in on: the person types it into a form of the app. It goes into one question and is then forgotten. */
+  typed?: {
+    fields: { name: string; label: string; secret?: true }[];
+    /** What to ask, writing {{typed:NAME}} where a value goes. `start` is saved with the login. */
+    ask(typed: Record<string, string>): { ask: Ask; typed: Record<string, string>; start: Record<string, string> };
+    /** Explains an answer that is a refusal, by throwing. */
+    read(answer: string): void;
+  };
   /** Asks the website whether the login really works. */
   works(ask: (a: Ask) => Promise<string>): Promise<boolean>;
 }

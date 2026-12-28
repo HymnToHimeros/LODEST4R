@@ -48,6 +48,7 @@ async function setup(answers: Record<string, unknown | unknown[]> = {}, looks: (
     load: async () => ({ text, previous: null }),
     save: async (t) => { text = t; return true; },
     onOtherSave: () => {}, setTitles: async () => {}, setHotkeys: async () => {},
+    signIn: async () => "",
     openLogin: async (key) => void log.push(`open ${key}`),
     lookLogin: async () => looks.shift() ?? "new",
     closeLogin: async () => void log.push("close"),

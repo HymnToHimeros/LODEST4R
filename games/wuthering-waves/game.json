@@ -489,6 +489,20 @@
       "couldGoWrong": "The list is filled by fans, so it can be late or wrong. Only confirmed entries are shown.",
       "gives": "The banners running now and the events that are ending, with their dates.",
       "instead": "Look them up in the game."
+    },
+    {
+      "id": "wuthering-waveplates",
+      "name": "Live Waveplates",
+      "short": "Waveplates and Crystals that are right with the game closed, updated every 15 minutes. Needs your game email and password once.",
+      "pages": [
+        "today"
+      ],
+      "risk": "high",
+      "uses": "The email and password of your Wuthering Waves account. An account that only uses Google, Apple, Steam or PlayStation doesn't work. You type them in once. They are used for that one sign-in and never saved. What Kuro gives back for them is kept encrypted on this computer.",
+      "sentTo": "Only Kuro Games, to the same servers the game's own launcher signs in to. Never to anyone else.",
+      "couldGoWrong": "This is the riskiest connection in LODEST4R. It signs in the way the launcher does, which Kuro never allowed, and Kuro's terms forbid programs it hasn't approved. In the worst case your account could be banned. Whoever gets hold of a password has the whole account, so only type it in on a computer you trust. It can also stop working with any update.",
+      "gives": "Your Waveplates and Waveplate Crystals, right even with the game closed, updated every 15 minutes while LODEST4R runs. While you play they can be some minutes behind.",
+      "instead": "Type your Waveplates in once. They count up by themselves from there, and one tap takes off what you spend."
     }
   ]
 }

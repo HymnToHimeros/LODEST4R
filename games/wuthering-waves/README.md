@@ -20,16 +20,27 @@ The numbers and names the app needs, as plain data. No code and no images. Looke
 
 ## What is asked, and of whom
 
-All in `connections/wuthering`. None of it needs a login.
+All in `connections/wuthering`. Only live Waveplates needs a login.
 
 - **Convene history.** The game writes a link to it into its own log file, `Client\Saved\Logs\Client.log` in the game's folder, once the history was opened. The person picks that file or pastes the link. LODEST4R looks for no file and opens none by itself. Newer versions of the game write the log scrambled, so it is unscrambled first. The game's history server was asked with a made-up link and answered in the expected shape. **No real link or log was tried.**
 - The history has no numbers for its pulls. One is known by its second and its place in that second, so reading it twice adds nothing twice.
 - **What goals need, Echoes and pictures** come from [Nanoka](https://nanoka.cc), a fan website, only from the version it marks as live. Read for real: 209 Echoes, and the materials of one Resonator and one weapon.
 - **Banners and events** come from [tide-tracker-data](https://github.com/ethanxiang6/tide-tracker-data) by ethanxiang6 (CC BY-SA 3.0). It also holds leaks and guesses. Only what it marks as confirmed is shown. On 28 December that was nothing for version 4.0 yet.
 
+## Live Waveplates
+
+Kuro publishes no way to read them. This does what the game's own launcher does: it signs in with email and password, gets a login key back and asks for the numbers of the last save. How that works was learned from [WebsiteValdi](https://github.com/Valdi1111/WebsiteValdi) on 28 December 2026. Its code isn't free to use, so none of it is here.
+
+- The password goes into one question, to Kuro's own sign-in server (`sdkapi.kurogame-service.com`), and is then forgotten. It is never saved and never written to a log. The login key is kept encrypted by Windows on the PC and only goes to that server and the launcher's (`pc-launcher-sdk-api.kurogame.net`).
+- **Risk:** Kuro's terms forbid programs it hasn't approved. An account could be banned for it.
+- It doesn't work for accounts that only use Google, Apple, Steam or PlayStation. If Kuro asks for a human check, it stops and says so. It never tries to get around one.
+- While playing, the numbers can be some minutes behind.
+- **Checked:** both servers answer this app, and refuse nonsense in the expected way. **Not checked:** a real sign-in, and the shape of real numbers. That project's author only saw it work for Europe.
+
 ## Decided here
 
-- **No live Waveplates.** The only way found needs the email and password of the game, and copies the game's own launcher to sign in. That is a much bigger risk than everything else here, so it isn't built. Typing the number in once is enough, and it counts up from there.
+- **Live Waveplates are off by default, marked as the highest risk and never the first thing offered.** Typing the number in once is still the normal way, and it counts up from there.
+- **Nothing is ticked off from Kuro's numbers.** They are from the last save, so an old one could tick off a new day or week wrongly.
 - **No reading of owned Resonators.** The one tool for it listens to the network with an extra Windows part. They are typed in.
 - Not counted in goals: experience items, the Shell Credits for levels and the small bonuses beside the skills.
 - Where a material comes from is told from the game's own item numbers.

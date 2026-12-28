@@ -20,7 +20,9 @@ import { stamp } from "../connections/skport/site";
 import silverFiles from "../connections/silver-palace";
 import wuthering, { readEchoes, resonatorNeeds, weaponNeeds } from "../connections/wuthering";
 import { findLink, readable, readRows } from "../connections/wuthering/history";
+import { login as kuro, rewrite } from "../connections/wuthering/kuro";
 import { find } from "../connections/wuthering/pictures";
+import { readBase } from "../connections/wuthering/waveplates";
 import { featuredOn, readSchedule, type Schedule } from "../connections/wuthering/schedule";
 
 const packs = [endfieldRaw, wutheringRaw, silverRaw] as unknown as GamePack[];
@@ -30,15 +32,15 @@ const banner = (p: GamePack, id: string) => p.banners.find((b) => b.id === id)!;
 const HOUR = 3_600_000;
 
 /** A pretend Windows side. Every answer in this file is made up. */
-async function setup(pack: GamePack, server: string, answer: (a: Ask, key?: string) => string | Promise<string> = () => "{}") {
+async function setup(pack: GamePack, server: string, answer: (a: Ask, key?: string) => string | Promise<string> = () => "{}", more: Partial<Host> = {}) {
   let text: string | null = null;
   const asked: Ask[] = [];
   const ask = async (a: Ask, key?: string) => { asked.push(a); return answer(a, key); };
   const host: Host = {
     load: async () => ({ text, previous: null }), save: async (t) => { text = t; return true; }, onOtherSave: () => {}, setTitles: async () => {}, setHotkeys: async () => {},
-    openLogin: async () => {}, lookLogin: async () => "new", closeLogin: async () => {}, forgetLogin: async () => {}, forgetBrowser: async () => {},
+    signIn: async () => "", openLogin: async () => {}, lookLogin: async () => "new", closeLogin: async () => {}, forgetLogin: async () => {}, forgetBrowser: async () => {},
     startHelper: async () => {}, stopHelper: async () => {}, remind: async () => {}, setLink: async () => {}, lookHelper: async () => ({ state: "off", text: "", data: null }),
-    kept: (_name, url) => ask({ method: "GET", url, headers: {} }), askOpen: (_hosts, a) => ask(a), ask: (key, a) => ask(a, key),
+    kept: (_name, url) => ask({ method: "GET", url, headers: {} }), askOpen: (_hosts, a) => ask(a), ask: (key, a) => ask(a, key), ...more,
   };
   const store = new Store(host);
   await store.start();
@@ -275,6 +277,87 @@ describe("Wuthering Waves", () => {
     const p = find({ people: { 1: { en: "New Resonator", icon: "/Game/Aki/UI/A/T_Head.T_Head", background: "/Game/Aki/UI/A/T_Art.T_Art", element: 2, weapon: 3, rank: 5 } }, weapons: {}, echoes: {}, items: {}, sets });
     expect(p.person("new resonator")).toMatchObject({ element: "Fusion", kind: "Pistols", art: "https://static.nanoka.cc/assets/ww/A/T_Art.webp" });
     expect(p.piece("Fine Set")).toBe("https://static.nanoka.cc/assets/ww/A/T_Set.webp");
+  });
+});
+
+describe("Live Waveplates", () => {
+  const values = { email: "me@example.com", password: "Pa55 wörd" };
+  const now = Date.now();
+  const role = { Base: { Energy: 100, MaxEnergy: 240, EnergyRecoverTime: now + 140 * 360_000, StoreEnergy: 12, MaxStoreEnergy: 480, StoreEnergyRecoverTime: 0 } };
+  /** Kuro's side, made up. `codes` says what each question gets, in order. */
+  async function kuroSide({ first = 0, codes = {} as Record<string, number[]>, regions = { Europe: JSON.stringify({ roleId: "600000001" }) } as Record<string, unknown> } = {}) {
+    const forgotten: string[] = [], typed: unknown[] = [];
+    const t = await setup(waves, "asia", (a) => {
+      const what = new URL(a.url).pathname.split("/").at(-1)!;
+      const n = codes[what]?.shift() ?? 0;
+      if (what === "queryPlayerInfo") return JSON.stringify({ code: n, data: regions });
+      if (what === "queryRole") return JSON.stringify({ code: n, data: { Europe: JSON.stringify(role) } });
+      return JSON.stringify({ codes: n });
+    }, {
+      signIn: async (_key, plan, v) => { typed.push(plan.typed!.ask(v)); return JSON.stringify({ codes: first }); },
+      forgetLogin: async (key) => void forgotten.push(key),
+    });
+    const on = () => t.connector.turnOn(waves, t.account, "wuthering-waveplates", values);
+    return { ...t, forgotten, typed, on, go: () => t.connector.run(waves, t.account, "wuthering-waveplates"), names: () => t.asked.map((a) => new URL(a.url).pathname.split("/").at(-1)) };
+  }
+
+  it("writes a password the way the launcher does", () => {
+    expect(rewrite("abc")).toBe("JjYW");
+    const back = rewrite("Pa55 wörd").replace(/(..)(..)/g, "$2$1");
+    expect(Buffer.from(back, "base64").toString("utf8")).toBe("Pa55 wörd");
+  });
+  it("sends what was typed in one question only, and never with the ones after it", async () => {
+    const t = await kuroSide();
+    await t.on();
+    await t.go();
+    expect(t.typed).toHaveLength(1);
+    const all = JSON.stringify([t.asked, t.store.state]);
+    for (const secret of [values.password, rewrite(values.password), values.email]) expect(all).not.toContain(secret);
+    // The question itself only says where the values belong. The shell puts them in.
+    expect(JSON.stringify((t.typed[0] as { ask: Ask }).ask)).toContain("{{typed:password}}");
+    for (const a of t.asked) expect(kuro.hosts).toContain(new URL(a.url).host);
+  });
+  it("reads both numbers and finds the right server", async () => {
+    const t = await kuroSide();
+    await t.on();
+    await t.go();
+    expect(t.data().stamina.waveplates).toMatchObject({ value: 100, source: "imported" });
+    expect(t.data().stamina.crystals).toMatchObject({ value: 12 });
+    expect(t.store.state.accounts[0]!.server).toBe("europe");
+  });
+  it("renews a pass that ran out once, and asks for a new sign-in only when that is refused", async () => {
+    const over = await kuroSide({ codes: { "generate.lg": [0, -3] } });
+    await over.on();
+    await over.go();
+    expect(over.names()).toEqual(expect.arrayContaining(["auto.lg", "getToken.lg", "queryRole"]));
+    const dead = await kuroSide({ codes: { "generate.lg": [0, -3], "auto.lg": [20000] } });
+    await dead.on();
+    await expect(dead.go()).rejects.toThrow("Sign in again");
+    expect([...dead.connector.trouble.values()][0]!.signIn).toBe(true);
+    await dead.connector.signInAgain(waves, dead.account, "wuthering-waveplates", values);
+    expect(dead.connector.trouble.size).toBe(0);
+  });
+  it("waits while Kuro gets the numbers ready", async () => {
+    const t = await kuroSide({ codes: { queryRole: [1005, 1005] } });
+    await t.on();
+    await t.go();
+    expect(t.data().stamina.waveplates?.value).toBe(100);
+  });
+  it("stays off after a refusal, and stops where Kuro wants a human check", async () => {
+    const wrong = await kuroSide({ first: 1 });
+    await expect(wrong.on()).rejects.toThrow("refused the login (1)");
+    const check = await kuroSide({ first: 41000 });
+    await expect(check.on()).rejects.toThrow("human");
+    expect(check.asked).toHaveLength(0);
+    const half = await kuroSide({ codes: { "getToken.lg": [7] } });
+    await expect(half.on()).rejects.toThrow("no way in");
+    expect(half.forgotten).toHaveLength(1);
+  });
+  it("keeps the minutes until the next point", () => {
+    const at = 1_800_000_000_000;
+    const got = readBase({ Energy: 100, MaxEnergy: 240, EnergyRecoverTime: at + 140 * 360_000 - 60_000 }, { waveplates: 360, crystals: 720 }, at);
+    expect(got.stamina).toEqual([{ staminaId: "waveplates", value: 100, at: at - 60_000 }]);
+    expect(() => readBase({}, { waveplates: 360, crystals: 720 }, at)).toThrow("no Waveplates");
   });
 });
 

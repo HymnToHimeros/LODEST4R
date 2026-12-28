@@ -28,6 +28,7 @@ const host: Host = {
   lookLogin: async () => "closed" as const,
   closeLogin: async () => {},
   openLogin: async () => { throw new Error("Signing in only works in the Windows app."); },
+  signIn: async () => { throw new Error("Signing in only works in the Windows app."); },
   ask: async () => { throw new Error("This only works in the Windows app."); },
   forgetLogin: async () => {},
   forgetBrowser: async () => {},
