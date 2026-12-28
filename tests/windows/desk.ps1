@@ -39,6 +39,8 @@ switch ($Do) {
   }
   "windows" { [Desk]::List([uint32]$One) }
   "click" { [void][Desk]::SetCursorPos([int]$One, [int]$Two); Start-Sleep -Milliseconds 200; [Desk]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [Desk]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero) }
+  "move" { [void][Desk]::SetCursorPos([int]$One, [int]$Two) }
+  "right" { [void][Desk]::SetCursorPos([int]$One, [int]$Two); Start-Sleep -Milliseconds 200; [Desk]::mouse_event(8, 0, 0, 0, [UIntPtr]::Zero); [Desk]::mouse_event(16, 0, 0, 0, [UIntPtr]::Zero) }
   "alt" { $k = [byte][char]$One; [Desk]::keybd_event(18, 0, 0, [UIntPtr]::Zero); [Desk]::keybd_event($k, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60; [Desk]::keybd_event($k, 0, 2, [UIntPtr]::Zero); [Desk]::keybd_event(18, 0, 2, [UIntPtr]::Zero) }
   "game" {
     # A stand-in for a running game: one flat colour, or the picture named third, over the whole screen. It writes down every click it gets.

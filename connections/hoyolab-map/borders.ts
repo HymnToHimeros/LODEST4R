@@ -56,9 +56,6 @@ const CLOSE = 45;
 
 export function areaAt(nation: string, x: number, y: number): { area: string; near?: string } {
   const home = nations[nation]?.id ?? "";
-  const k = known[nation];
-  // Nobody has said yet which percentage it belongs to, so it never counts as found by itself.
-  if (k && (x < k[0] || y < k[1] || x > k[2] || y > k[3])) return { area: home, near: NEW_LAND };
   for (const b of borders) {
     if (b.inside !== nation) continue;
     let inside = false;
@@ -73,5 +70,8 @@ export function areaAt(nation: string, x: number, y: number): { area: string; ne
     if (inside) return gap < CLOSE ? { area: b.area, near: home } : { area: b.area };
     if (gap < CLOSE) return { area: home, near: b.area };
   }
+  const k = known[nation];
+  // Nobody has said yet which percentage it belongs to, so it never counts as found by itself.
+  if (k && (x < k[0] || y < k[1] || x > k[2] || y > k[3])) return { area: home, near: NEW_LAND };
   return { area: home };
 }

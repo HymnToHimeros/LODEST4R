@@ -82,7 +82,7 @@ export function MapView({ content: c, act, live, over, close, shortcut, sheets, 
   const wanted = useMemo(() => c.places.filter((p) => !c.hidden.has(p.kind) || c.said[p.id] === "want"), [c.places, c.hidden, c.said]);
   const lining = phase === "lining";
   // Without the game's map underneath, pins would lie on nothing.
-  const blind = over && phase === "ready" && following !== undefined && following !== "on";
+  const blind = over && phase === "ready" && (Boolean(ask) || (following !== undefined && following !== "on"));
   const shown = useMemo(() => (lining ? c.places.filter((p) => kinds.get(p.kind)?.landmark) : wanted.filter((p) => c.showDone || !isDone(mark(p)) || picked.includes(p.id))), [lining, wanted, kinds, c.showDone, lining ? null : mark, lining ? null : picked]);
   const grid = useMemo(() => new Grid(blind ? [] : shown), [shown, blind]);
   const { left, want } = useMemo(() => {
@@ -112,6 +112,8 @@ export function MapView({ content: c, act, live, over, close, shortcut, sheets, 
       const l = live.now();
       if (!over || now.current.lining) land?.(g, l, w, h, dots);
       pins.draw(g, l, w, h, dots, now.current);
+      // Read by the checks, which can't see into a drawing.
+      el.dataset.lay = `${l.s} ${l.x} ${l.y}`;
     };
     const soon = () => { due ||= requestAnimationFrame(paint); };
     const pins = new Painter(root.current!, picture, soon);
