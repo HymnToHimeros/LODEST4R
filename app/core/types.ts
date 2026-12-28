@@ -156,6 +156,9 @@ export interface CollectionDef {
 
 export type Risk = "low" | "medium" | "high";
 
+/** done: redeemed just now. had: it was redeemed before. over: run out. never: not for this account. later: it may still work another day. */
+export interface Redeemed { at: number; how: "done" | "had" | "over" | "never" | "later"; text: string }
+
 export interface ConnectionDef {
   id: string;
   name: string;
@@ -207,7 +210,7 @@ export interface GamePack {
   /** A line the game's owner wants to be shown. */
   notice?: string;
   /** Where gift codes go. `page` is the maker's own website for it, with {code} where the code belongs. */
-  codes?: { how: string; page?: string };
+  codes?: { how: string; page?: string; /** The connection that can redeem them by itself. */ auto?: string };
   /** Pages only some games have. */
   pages?: PagesDef;
   /** About how long things take. */
@@ -444,6 +447,8 @@ export interface AccountData {
   walletPending: Record<string, number>;
   /** What came in and went out, by month, written like 2026-12. */
   log?: Record<string, LogMonth>;
+  /** What became of each gift code LODEST4R redeemed or tried to. */
+  redeemed?: Record<string, Redeemed>;
   /** What was saved at the end of each day anything changed, by day. */
   purse?: Record<string, Record<string, number>>;
   /** Marks on the exploration map. Missing until it was used. */

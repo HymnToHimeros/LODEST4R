@@ -521,6 +521,17 @@
       "instead": "Add your Agents on the Agents page and your areas on the Explore page by hand. Tick off Shiyu Defense and Deadly Assault yourself."
     },
     {
+      "id": "zenless-redeem",
+      "name": "Redeem gift codes by itself",
+      "short": "Every new gift code gets redeemed as soon as it is known. The rewards arrive in the game's mail.",
+      "risk": "medium",
+      "uses": "Your HoYoLAB sign-in cookies, a saved proof that you're signed in, including the one HoYoverse's gift website asks for. You sign in on HoYoLAB's own page inside LODEST4R, which never sees your password. It also turns on the list of gift codes.",
+      "sentTo": "Only HoYoverse's own servers (hoyoverse.com and mihoyo.com). The codes come from Open Gacha Codes (api.ennead.cc), which never sees your login.",
+      "couldGoWrong": "This isn't an official way in, so it can break or ask you to prove you're human, and HoYoverse could object to it. A redeemed code can't be given back. Anyone who stole the cookies could use your HoYoverse account.",
+      "gives": "New codes are redeemed for this account while LODEST4R is open, one every few seconds. Today shows what became of each: redeemed, already used, or over.",
+      "instead": "Copy a code on Today and enter it in the game or on the gift website."
+    },
+    {
       "id": "zenless-diary",
       "name": "Monthly savings record",
       "short": "Polychromes and Master Tapes earned each month and what they came from. Fills in the last months too.",
@@ -737,7 +748,8 @@
   },
   "codes": {
     "how": "In the game: the menu, More, Redemption Code.",
-    "page": "https://zenless.hoyoverse.com/redemption?code={code}"
+    "page": "https://zenless.hoyoverse.com/redemption?code={code}",
+    "auto": "zenless-redeem"
   },
   "time": {"start": 2, "runs": {"battery": 1.5}, "items": {"engagement": 6, "scratch-card": 0.5, "video-store": 1, "coffee": 0.5, "check-in": 0.5, "notorious-hunt": 3, "bounty": 10, "ridu-weekly": 0, "city-fund": 0, "shiyu": 20, "deadly-assault": 15, "tapes": 1}, "outside": ["check-in"]}
 }

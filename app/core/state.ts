@@ -8,8 +8,7 @@ import { addKnown, addPlay, movesIn, type Watch } from "./plays";
 import { learn, startsGame } from "./route";
 import { STYLE_IDS } from "./types";
 import type {
-  About, Account, ArtChoice, AccountData, AppState, BagPiece, CardId, Earned, GamePack, Goal, Kept, Leak, LinkGrant, Need, Owned, PullRecord, Route, Session, Settings, StaminaEntry,
-} from "./types";
+  About, Account, ArtChoice, AccountData, AppState, BagPiece, CardId, Earned, GamePack, Goal, Kept, Leak, LinkGrant, Need, Owned, PullRecord, Route, Session, Settings, StaminaEntry, Redeemed } from "./types";
 
 export const emptyData = (): AccountData => ({ stamina: {}, caps: {}, capsRead: {}, own: {}, lists: {}, typedPieces: [], checks: {}, counts: {}, counters: {}, guaranteed: {}, wallet: {}, walletRead: {}, walletPending: {}, pending: {}, pulls: {}, about: {}, aboutAt: {}, counted: {}, countPending: {}, goals: [], wants: {}, plan: { until: "", from: [], extra: 0 } });
 
@@ -100,6 +99,7 @@ export type Action =
   | { do: "connect"; accountId: string; connectionId: string; warningAccepted: boolean }
   | { do: "disconnect"; accountId: string; connectionId: string }
   | { do: "map"; accountId: string; change: MapChange }
+  | { do: "redeemed"; accountId: string; code: string; what: Omit<Redeemed, "at"> }
   | { do: "importEarned"; accountId: string; months: Record<string, Earned[]> }
   /** Pulls that came in or went out in a month, typed by hand. Null takes it back. */
   | { do: "typeLog"; accountId: string; month: string; what: "earned" | "spent"; pulls: number | null }
@@ -516,7 +516,11 @@ export function act(old: AppState, a: Action, now: number): AppState {
     case "own": {
       const d = data(a.accountId);
       if (a.value) d.own[a.key] = a.value;
-      else delete d.own[a.key];
+      else {
+        delete d.own[a.key];
+        // Not used after all: then it may be tried again.
+        if (a.key.startsWith("codes/") && d.redeemed) delete d.redeemed[a.key.slice(6)];
+      }
       break;
     }
     case "keep": {
@@ -559,6 +563,12 @@ export function act(old: AppState, a: Action, now: number): AppState {
     case "map": {
       const d = data(a.accountId);
       d.map = changeMap(d.map, a.change);
+      break;
+    }
+    case "redeemed": {
+      const d = data(a.accountId);
+      d.redeemed = { ...d.redeemed, [a.code]: { ...a.what, at: now } };
+      if (a.what.how === "done" || a.what.how === "had") d.own[`codes/${a.code}`] = 1;
       break;
     }
     case "importEarned": {

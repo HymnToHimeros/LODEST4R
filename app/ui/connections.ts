@@ -1,8 +1,9 @@
 import type { Host, Store } from "../core/host";
 import { comesBack } from "../core/calc";
+import { codesToTry } from "../core/codes";
 import { NeedsPerson, type Connection, type Job, type LoginPlan, type Reading } from "../core/connection";
 import type { Watch } from "../core/plays";
-import { isOn } from "../core/state";
+import { emptyData, isOn } from "../core/state";
 import type { Account, AppState, GamePack } from "../core/types";
 import { connectionModule } from "./catalog";
 
@@ -95,6 +96,9 @@ export class Connector {
     await this.store.do({ do: "connect", accountId: account.id, connectionId: id, warningAccepted: true });
     this.wrong(account, id, null);
     this.next.delete(`${account.id}/${id}`);
+    if (c.needs && !isOn(this.store.state, account.id, c.needs)) await this.turnOn(pack, account, c.needs);
+    // What it lives from comes first.
+    if (c.needs) await this.run(pack, account, c.needs).catch(() => {});
   }
 
   /** Opens the website again, to sign in anew or to change something there. Then everything that uses the login runs again. */
@@ -243,6 +247,8 @@ export class Connector {
     }
   }
 
+  private dataOf = (account: Account) => this.store.state.data[account.id] ?? emptyData();
+
   /** What a connection gets to work with. */
   private job(pack: GamePack, account: Account, c: Connection): Job {
     const { pulls, goals = [], about } = this.store.state.data[account.id] ?? {};
@@ -251,6 +257,13 @@ export class Connector {
     if (!this.memos.has(slip)) this.memos.set(slip, new Map());
     return {
       memo: this.memos.get(slip)!,
+      codes: () => codesToTry(this.dataOf(account), Date.now()),
+      redeemed: async (code, what) => {
+        const on = () => isOn(this.store.state, account.id, c.id);
+        // It happened, so it is written down even if the switch was turned meanwhile.
+        await this.store.do({ do: "redeemed", accountId: account.id, code, what });
+        return on();
+      },
       pack, server: account.server, pause: this.pause, goals, owned: about?.owned ?? [], bag: about?.bag, uid: account.uid,
       newest: (b) => pulls?.[b]?.at(-1)?.[0],
       list: async (name, url, days) => {
@@ -274,6 +287,7 @@ export class Connector {
     if (this.busy.has(key)) return;
     this.busy.add(key);
     this.next.set(key, Date.now() + c.everyMinutes * 60_000);
+    const before = Date.now();
     try {
       const got = await c.run(this.job(pack, account, c));
       await this.keep(pack, account, id, got, true);
@@ -285,6 +299,8 @@ export class Connector {
       throw e;
     } finally {
       this.busy.delete(key);
+      const fresh = Object.entries(this.dataOf(account).redeemed ?? {}).filter(([, r]) => c.forCodes && r.how === "done" && r.at >= before).map(([code]) => code);
+      if (fresh.length) this.store.say(`${fresh.length === 1 ? `The code ${fresh[0]} was` : `${fresh.length} codes were`} redeemed for ${account.name} in ${pack.shortName ?? pack.name}. Look in the game's mail.`);
     }
   }
 
@@ -309,7 +325,7 @@ export class Connector {
           const c = this.find(def.id);
           const key = `${account.id}/${def.id}`;
           if (!c?.run || !isOn(state, account.id, def.id)) continue;
-          const goals = c.forGoals && JSON.stringify(state.data[account.id]?.goals ?? []);
+          const goals = c.forGoals ? JSON.stringify(state.data[account.id]?.goals ?? []) : c.forCodes ? codesToTry(this.dataOf(account), now).join() : "";
           const changed = goals && this.goals.get(key) !== goals && !this.trouble.get(key)?.signIn;
           if (goals) this.goals.set(key, goals);
           if (!changed && (this.next.get(key) ?? 0) > now) continue;

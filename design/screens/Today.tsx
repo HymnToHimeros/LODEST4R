@@ -68,7 +68,7 @@ function Challenges({ game, items }: { game: Game; items: Challenge[] }) {
   );
 }
 
-function Codes({ game, codes }: { game: PageProps["game"]; codes: NonNullable<PageProps["game"]["content"]["codes"]> }) {
+function Codes({ game, codes, go }: { game: PageProps["game"]; go: PageProps["go"]; codes: NonNullable<PageProps["game"]["content"]["codes"]> }) {
   const { copy, openPage } = useContext(ToolsHere);
   const [copied, say] = useState("");
   const { open, used } = codes;
@@ -85,9 +85,10 @@ function Codes({ game, codes }: { game: PageProps["game"]; codes: NonNullable<Pa
             {c.id && <button type="button" class="link" onClick={() => game.act.drop?.("codes", c.id!)}>Remove</button>}
           </li>
         ))}</ul>
-      ) : <p class="note">{used.length ? "You have used every code known right now." : "No codes yet. Turn on the list of codes under Connections, or add one below."}</p>}
-      <p class="note">{codes.how}</p>
-      {used.length > 0 && <details class="by-hand"><summary>Used, {used.length}</summary><ul class="rows">{used.map((c) => <li key={c.code}><span>{c.code}</span><button type="button" class="link" onClick={() => use(c.code, false)}>Not used after all</button></li>)}</ul></details>}
+      ) : <p class="note">{used.length ? "Nothing is left to use right now." : "No codes yet. Turn on the list of codes under Connections, or add one below."}</p>}
+      {codes.auto === false && <aside class="offer"><p><strong>LODEST4R can redeem these for you.</strong> Every new code, as soon as it is known, on the publisher's own gift website. It uses your sign-in there, and stays off until you turn it on.</p><button type="button" onClick={() => go("connections")}>See how</button></aside>}
+      <p class="note">{codes.auto && "New codes get redeemed by themselves. "}{codes.how}</p>
+      {used.length > 0 && <details class="by-hand"><summary>Used or over, {used.length}</summary><ul class="rows">{used.map((c) => <li key={c.code}><span>{c.code}{c.note && <small>{c.note}</small>}</span><button type="button" class="link" onClick={() => use(c.code, false)}>Not used after all</button></li>)}</ul></details>}
       <details class="by-hand"><summary>Add a code by hand</summary><Form id="codes" button="Add" fields={[{ name: "name", label: "Code" }]} send={(v) => game.act.keep?.("codes", { name: v.name!.trim() })} /></details>
     </Panel>
   );
@@ -115,7 +116,7 @@ export function Today({ game, go, offer }: PageProps) {
     ...(events.length ? [{ id: "events", name: "Before it's gone", note: c.backlog!.pulls ? `About ${c.backlog!.pulls} ${c.pulls?.many.toLowerCase() ?? "pulls"} still in it` : `${events.length} running`, room: () => (
       <ul class="ending">{events.map((e) => <li key={e.name}><strong>{e.name}</strong><small>{e.ends}</small><b>{e.worth ?? e.pulls}</b></li>)}</ul>
     ) }] : []),
-    ...(c.codes ? [{ id: "codes", name: "Gift codes", note: c.codes.open.length ? `${c.codes.open.length} to use` : c.codes.used.length ? "All used" : "None yet", room: () => <Codes game={game} codes={c.codes!} /> }] : []),
+    ...(c.codes ? [{ id: "codes", name: "Gift codes", note: c.codes.open.length ? `${c.codes.open.length} to use` : c.codes.used.length ? "All used" : "None yet", room: () => <Codes game={game} codes={c.codes!} go={go} /> }] : []),
     ...(c.played || c.others ? [{ id: "accounts", name: c.others ? "Accounts" : "Visits", note: c.others ? `${c.others.length + 1} in this game` : "When somebody played", room: () => (
       <div class="panels">
         {c.others && (

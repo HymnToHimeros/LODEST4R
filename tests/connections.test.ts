@@ -245,7 +245,8 @@ describe("HoYoLAB", () => {
       await connector.turnOn(pack, account, c.id);
       await connector.run(pack, account, c.id);
     }
-    const allowed = modules.flatMap((m) => [...m.login!.hosts, ...(m.login!.open ?? [])]);
+    // Redeeming brings the list of codes along, which has a website of its own.
+    const allowed = [...modules, ...codes].flatMap((m) => [...(m.login?.hosts ?? []), ...(m.login?.open ?? []), ...(m.open ?? [])]);
     for (const a of asked) expect(allowed).toContain(new URL(a.url).host);
     // The pull history needs no login, so it must never be sent one.
     for (const m of modules) for (const h of m.login!.open ?? []) expect(m.login!.hosts).not.toContain(h);

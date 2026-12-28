@@ -65,7 +65,7 @@ export interface Answer<T> { retcode: number; message?: string; data?: T | null 
 const SIGN_IN = [-100, 10001, 10103];
 export const NOTES_OFF = 10102;
 const TOO_FAST = -110;
-const PROVE_HUMAN = [1034, 5003, 10035, 10041];
+export const PROVE_HUMAN = [1034, 5003, 10035, 10041];
 
 /** Turns HoYoLAB's number codes into plain words. */
 export function trouble(code: number, message = ""): Error {

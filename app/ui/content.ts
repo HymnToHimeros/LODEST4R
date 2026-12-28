@@ -7,7 +7,8 @@ import { byMonth, chanceCurve, luckOf, pullsFor, type Wish } from "../core/luck"
 import type { Pictures } from "../core/pictures";
 import { lastPlay } from "../core/plays";
 import { pullOnce } from "../core/rehearse";
-import { emptyData, plainName, visibleLeaks } from "../core/state";
+import { settledCode } from "../core/codes";
+import { emptyData, isOn, plainName, visibleLeaks } from "../core/state";
 import { choicesOf, needsOf, ownPages, printOfLine } from "./own";
 import { comingUp } from "../core/versions";
 import type { About, Account, AccountData, AppState, BagPiece, BannerDef, Certainty, CounterDef, GamePack, Goal, MarkDef, Need, Owned, Piece, Play, ResetDef, StaminaDef } from "../core/types";
@@ -395,8 +396,8 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
   const codes = (def: NonNullable<GamePack["codes"]>): GameContent["codes"] => {
     const known = d.about.codes ?? [];
     const typed = (d.lists.codes ?? []).filter((t) => !known.some((c) => c.code.toLowerCase() === t.name.toLowerCase())).map((t) => ({ id: t.id, code: t.name, gives: [] as string[], note: "Typed in" }));
-    const all = [...known, ...typed].map((c) => ({ ...c, gives: c.gives.join("; "), used: (d.own[`codes/${c.code}`] ?? 0) > 0, ...(def.page && { page: def.page.replace("{code}", encodeURIComponent(c.code)) }) }));
-    return { how: def.how, open: all.filter((c) => !c.used), used: all.filter((c) => c.used) };
+    const all = [...known, ...typed].map((c) => ({ ...c, gives: c.gives.join("; "), used: (d.own[`codes/${c.code}`] ?? 0) > 0 || settledCode(d.redeemed?.[c.code]), ...(d.redeemed?.[c.code] && { note: d.redeemed[c.code]!.text }), ...(def.page && { page: def.page.replace("{code}", encodeURIComponent(c.code)) }) }));
+    return { how: def.how, ...(def.auto && { auto: isOn(state, account.id, def.auto) }), open: all.filter((c) => !c.used), used: all.filter((c) => c.used) };
   };
   const energy = pack.stamina[0];
   const today = gameDay(main.day, offset, now);

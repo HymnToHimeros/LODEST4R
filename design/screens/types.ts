@@ -373,7 +373,7 @@ export interface GameContent {
   /** A guess at whether somebody is playing, such as "Probably playing now". */
   playing?: string;
   /** Gift codes: what can still be typed in, and what was. */
-  codes?: { how: string; open: CodeView[]; used: CodeView[] };
+  codes?: { how: string; /** Whether they get redeemed by themselves. Missing if that can't be done for this game. */ auto?: boolean; open: CodeView[]; used: CodeView[] };
   /** The last times somebody probably played, newest first. */
   played?: { when: string; why: string; away: boolean; /** The game itself says when. */ sure: boolean }[];
   /** The other accounts of this game. */

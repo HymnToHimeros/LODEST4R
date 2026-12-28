@@ -550,6 +550,17 @@
       "instead": "Add your characters on the Characters page by hand and tick off the endgame yourself."
     },
     {
+      "id": "star-rail-redeem",
+      "name": "Redeem gift codes by itself",
+      "short": "Every new gift code gets redeemed as soon as it is known. The rewards arrive in the game's mail.",
+      "risk": "medium",
+      "uses": "Your HoYoLAB sign-in cookies, a saved proof that you're signed in, including the one HoYoverse's gift website asks for. You sign in on HoYoLAB's own page inside LODEST4R, which never sees your password. It also turns on the list of gift codes.",
+      "sentTo": "Only HoYoverse's own servers (hoyoverse.com and mihoyo.com). The codes come from Open Gacha Codes (api.ennead.cc), which never sees your login.",
+      "couldGoWrong": "This isn't an official way in, so it can break or ask you to prove you're human, and HoYoverse could object to it. A redeemed code can't be given back. Anyone who stole the cookies could use your HoYoverse account.",
+      "gives": "New codes are redeemed for this account while LODEST4R is open, one every few seconds. Today shows what became of each: redeemed, already used, or over.",
+      "instead": "Copy a code on Today and enter it in the game or on the gift website."
+    },
+    {
       "id": "star-rail-diary",
       "name": "Monthly savings record",
       "short": "Stellar Jade and passes earned each month and what they came from. Fills in the last months too.",
@@ -644,7 +655,8 @@
   ],
   "codes": {
     "how": "In the game: open the phone, press the three dots beside your name, Redemption Code.",
-    "page": "https://hsr.hoyoverse.com/gift?code={code}"
+    "page": "https://hsr.hoyoverse.com/gift?code={code}",
+    "auto": "star-rail-redeem"
   },
   "pages": {
     "guide": {

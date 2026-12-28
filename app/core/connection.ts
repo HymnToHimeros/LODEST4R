@@ -1,4 +1,4 @@
-import type { About, Bag, Earned, GamePack, Goal, Owned, PullRecord } from "./types";
+import type { About, Bag, Earned, GamePack, Goal, Owned, PullRecord, Redeemed } from "./types";
 
 /**
  * A question for a website. The shell adds the login itself, so nothing here ever sees it.
@@ -89,6 +89,10 @@ export interface Job {
   /** What is in the bag, if anything ever read it. */
   bag?: Bag;
   uid?: string;
+  /** Gift codes nobody has used on this account yet. */
+  codes: () => string[];
+  /** Writes down at once what became of a code, so nothing is lost if the next one fails. False if the connection was switched off meanwhile. */
+  redeemed: (code: string, what: Omit<Redeemed, "at">) => Promise<boolean>;
   /** The newest pull already saved for a banner. */
   newest: (banner: string) => string | undefined;
 }
@@ -118,6 +122,10 @@ export interface Connection {
   untilDone?: string;
   /** Also runs as soon as a goal changes. */
   forGoals?: true;
+  /** Also runs as soon as there is a new gift code. */
+  forCodes?: true;
+  /** Another connection it lives from. It needs no login and is switched on along with this one. */
+  needs?: string;
   /** Missing if it never asks a website. */
   run?(job: Job): Promise<Reading>;
 }

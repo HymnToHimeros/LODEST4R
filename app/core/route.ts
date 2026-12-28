@@ -1,3 +1,4 @@
+import { openCodes } from "./codes";
 import { comesBack, gameDay, nextReset, staminaOf, withCaps } from "./calc";
 import { plainName } from "./names";
 import type { Account, AccountData, Chore, GamePack, Route } from "./types";
@@ -88,7 +89,7 @@ export function choresOf(pack: GamePack, account: Account, d: AccountData, pace:
     add({ id: `event-${plainName(e.name)}`, what: "event", name: e.name, minutes: 10, worth: (8 + pulls * 3) * urgent(e.ends - now), ends: e.ends, why: `${left(e.ends - now)} left${coin ? `, ${e.pays!.amount.toLocaleString("en-GB")} ${coin} to earn` : ""}.` });
   }
 
-  const codes = [...new Set([...(d.about.codes ?? []).map((c) => c.code), ...(d.lists.codes ?? []).map((c) => c.name)])].filter((c) => !d.own[`codes/${c}`]);
+  const codes = openCodes(d);
   if (pack.codes && codes.length) add({ id: "codes", what: "codes", name: codes.length === 1 ? "A gift code" : `${codes.length} gift codes`, minutes: Math.max(0.5, codes.length * 0.5), worth: 14, ends: now + DAY, why: "Free, and codes can run out any day.", ...(pack.codes.page && { outside: true as const }) });
   return out;
 }

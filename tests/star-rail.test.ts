@@ -259,7 +259,7 @@ describe("Star Rail's connections", () => {
   });
   it("only sends the login where it belongs", () => {
     const mine = hoyolab.filter((m) => m.id.startsWith("star-rail"));
-    expect(mine).toHaveLength(5);
+    expect(mine).toHaveLength(6);
     for (const m of mine) for (const h of m.login!.open ?? []) expect(m.login!.hosts).not.toContain(h);
     // One saved login, so one list of websites.
     const plain = mine.filter((m) => m.login!.part === "hoyolab").map((m) => JSON.stringify([m.login!.hosts, m.login!.open]));
