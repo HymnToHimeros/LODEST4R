@@ -197,3 +197,23 @@ describe("the account manager's report", () => {
     }
   });
 });
+
+describe("what there will be by a day", () => {
+  it("is one sum everywhere, and Silver Palace has it too", () => {
+    const silver = load("silver-palace");
+    const s = run(newState(), T, { do: "addPack", pack: silver, server: silver.servers[0]!.id });
+    const c = contentOf(s, silver, s.accounts[0]!, T);
+    expect(c.pulls!.aims).toBeDefined();
+    const pulls = c.pulls!.ahead!.flatMap((a) => (a.pulls === undefined ? [] : [a.pulls]));
+    // 50 a day and 50 with a Shot a week: it has to grow, and not by more than that.
+    expect(pulls).toEqual(pulls.toSorted((a, b) => a - b));
+    expect(pulls.at(-1)).toBeGreaterThan(pulls[0]!);
+    const days = (Date.parse(c.pulls!.ahead!.findLast((a) => a.pulls !== undefined)!.iso) - T) / DAY;
+    expect(pulls.at(-1)).toBeLessThanOrEqual(Math.ceil((days + 1) * 50 / 160 + (days / 7 + 1) * 50 / 160));
+    const aimed = run(s, T, { do: "setAim", accountId: s.accounts[0]!.id, aim: { name: "Red Rose", odds: 1 }, key: c.pulls!.aims!.key });
+    // Version 1.1 is a short one, so its second half can't be three days before 1.2.
+    expect(c.pulls!.ahead!.find((a) => a.name === "Version 1.1" && a.what === "second half")!.iso).toBe("2027-02-06");
+    // No lost chance here, so a hundred pulls are certain.
+    expect(contentOf(aimed, silver, aimed.accounts[0]!, T).pulls!.way).toMatchObject({ name: "Red Rose", need: 100 });
+  });
+});

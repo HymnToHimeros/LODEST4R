@@ -29,7 +29,10 @@ export function comingUp(v: NonNullable<GamePack["versions"]>, now: number, ahea
     if (more > ahead) break;
     if (i > 0) out.push({ version, turn: more, what: "stream", at: x?.stream ? day(x.stream) : from - v.stream * DAY, known: x?.stream !== undefined });
     out.push({ version, turn: more, what: "version", at: from, known });
-    out.push({ version, turn: more, what: "half", at: x?.half ? day(x.half) : from + v.half * DAY, known: x?.half !== undefined });
+    // Where the version after it is known to begin sooner, the second half comes sooner too.
+    const next = v.list[i + 1]?.from ?? v.list[i + 1]?.expected;
+    const long = next ? Math.min(v.days, (day(next) - from) / DAY) : v.days;
+    out.push({ version, turn: more, what: "half", at: x?.half ? day(x.half) : from + Math.round((v.half * long) / v.days) * DAY, known: x?.half !== undefined });
     if (i > 200) break;
   }
   return out.filter((m) => m.at > now).sort((a, b) => a.at - b.at);

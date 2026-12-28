@@ -13,6 +13,7 @@ import { when as seenAt } from "../core/days";
 import { standing } from "../core/rounds";
 import { emptyData, isOn, plainName, visibleLeaks } from "../core/state";
 import { choicesOf, needsOf, ownPages, printOfLine } from "./own";
+import { aimable, savedBy } from "../core/goal";
 import { firstViews, plusActions, wayView } from "./plus";
 import { reportView } from "./report";
 import { comingUp } from "../core/versions";
@@ -236,10 +237,10 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
   const wishlist = (): Partial<NonNullable<GameContent["pulls"]>> => {
     const first = pack.banners[0]!;
     const pay = first.pays[0]!;
-    const same = pack.banners.filter((b) => JSON.stringify(b.pays[0]) === JSON.stringify(first.pays[0])).flatMap((b) => b.counters.filter((c) => c.featured).map((c) => ({ b, c, key: `${b.id}/${c.id}` })));
+    const same = pack.banners.filter((b) => JSON.stringify(b.pays[0]) === JSON.stringify(first.pays[0])).flatMap((b) => b.counters.filter(aimable).map((c) => ({ b, c, key: `${b.id}/${c.id}` })));
     const copies = (key: string) => d.wish?.[key] ?? (!d.wish && key === same[0]?.key ? 1 : 0);
     // Where so many pulls make it certain, that works once for each banner. Whoever has it already waits for the next one.
-    const list: Wish[] = same.map(({ b, c, key }) => ({ counter: c, since: d.counters[key] ?? 0, sure: d.guaranteed[key] ?? false, copies: copies(key), ...(c.featured!.within && { run: d.guaranteed[runKey(b)] ? 0 : d.counters[runKey(b)] ?? 0 }) }));
+    const list: Wish[] = same.map(({ b, c, key }) => ({ counter: c, since: d.counters[key] ?? 0, sure: d.guaranteed[key] ?? false, copies: copies(key), ...(c.featured?.within && { run: d.guaranteed[runKey(b)] ? 0 : d.counters[runKey(b)] ?? 0 }) }));
     const wanted = list.some((w) => w.copies > 0);
     const curve = wanted ? curves([`${pack.id} ${pack.version}`, JSON.stringify(list.map((w) => [w.since, w.sure, w.copies, w.run]))], () => chanceCurve(list)) : [];
     const chance = (n: number) => percent(curve[Math.min(n, curve.length - 1)] ?? 0);
@@ -259,17 +260,17 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     const WHAT = { version: "begins", half: "second half", stream: "livestream" } as const;
     return {
       ...(same.length > 0 && { wish: {
-        items: same.map(({ b, c, key }) => ({ id: key, name: b.name, prize: c.featured!.name, copies: copies(key), most: c.featured!.within ? 1 : (col?.maxRank ?? 6) + 1 })),
+        items: same.map(({ b, c, key }) => ({ id: key, name: b.name, prize: c.featured?.name ?? c.name, copies: copies(key), most: c.featured?.within ? 1 : (col?.maxRank ?? 6) + 1 })),
         curve: curve.length ? [...curve.filter((_, i) => i % step === 0), 1] : [], most: Math.max(0, curve.length - 1), now: { pulls: saved, chance: chance(saved) },
         ...(wanted && days > 0 && { later: { pulls: by(days, d.plan.extra), chance: chance(by(days, d.plan.extra)), day: day(Date.parse(d.plan.until)) } }),
         marks: wanted ? [{ name: "Even odds", pulls: half, more: wait(half) }, { name: "Nine in ten", pulls: most, more: wait(most) }, { name: "Certain", pulls: curve.length - 1, more: wait(curve.length - 1) }] : [],
       } }),
       ...(pack.versions && { ahead: comingUp(pack.versions, now).map((m) => {
         const iso = new Date(m.at).toISOString().slice(0, 10);
-        const n = daysUntil(iso, now);
+        const n = daysUntil(iso, now), then = savedBy(pack, offset, d, now, wallet, m.at);
         return {
           name: m.version ? `Version ${m.version}` : ["This version", "The next version", "The version after that"][m.turn] ?? "A later version", what: WHAT[m.what], iso, day: day(m.at), left: n < 1 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`, sure: m.known ? "Announced" : SURE["rule of thumb"],
-          ...(m.what !== "stream" && { pulls: by(n), ...(wanted && { chance: chance(by(n)) }) }),
+          ...(m.what !== "stream" && { pulls: then, ...(wanted && { chance: chance(then) }) }),
         };
       }) }),
     };
@@ -679,7 +680,7 @@ export function actionsFor(store: Store, pack: GamePack, accountId: string, pics
     save: (currency, n) => void store.do({ do: "setWallet", accountId, currency, amount: n }),
     setWish: (key, copies) => {
       // Nothing chosen yet means one of the first, and that must not vanish when a second is added.
-      const first = pack.banners.flatMap((b) => b.counters.filter((c) => c.featured).map((c) => `${b.id}/${c.id}`))[0];
+      const first = pack.banners.flatMap((b) => b.counters.filter(aimable).map((c) => `${b.id}/${c.id}`))[0];
       if (!store.state.data[accountId]?.wish && first && first !== key) void store.do({ do: "setWish", accountId, key: first, copies: 1 });
       void store.do({ do: "setWish", accountId, key, copies });
     },
