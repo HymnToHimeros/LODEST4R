@@ -9,6 +9,7 @@ mod login;
 mod look;
 mod overlay;
 mod own;
+mod permit;
 mod picture;
 mod remind;
 mod secrets;
@@ -41,6 +42,8 @@ struct Shell {
     /// What the overlay lies over: a game's title, or no title for the desktop.
     front: Option<(String, front::Rect)>,
     seen: Seen,
+    /// The games whose windows are there, in front or not.
+    open: Vec<String>,
 }
 
 /// When each game's window was last in front, in milliseconds, and since when that is known. Forgotten with every start.
@@ -361,15 +364,48 @@ async fn open_ask(window: WebviewWindow, hosts: Vec<String>, ask: login::Ask) ->
 }
 
 #[tauri::command]
-fn helper_start(app: AppHandle, window: WebviewWindow, helper: State<helper::Shared>, name: String) -> Result<(), String> {
+async fn helper_start(app: AppHandle, window: WebviewWindow, helper: State<'_, helper::Shared>, name: String, quietly: bool) -> Result<(), String> {
     from_main(&window)?;
-    helper::start(&helper, &store::dir(&app)?, &name)
+    helper::start(&helper, &store::dir(&app)?, &name, quietly)
 }
 
 #[tauri::command]
-fn helper_look(window: WebviewWindow, helper: State<helper::Shared>) -> Result<helper::Said, String> {
+fn helper_look(window: WebviewWindow, helper: State<helper::Shared>, known: u64) -> Result<helper::Said, String> {
     from_main(&window)?;
-    Ok(helper::look(&helper))
+    Ok(helper::look(&helper, known))
+}
+
+/// Waits for something that may take a while, such as the person's answer to Windows, without holding anything else up.
+async fn aside<T: Send + 'static>(job: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<T, String> {
+    tauri::async_runtime::spawn_blocking(job).await.map_err(|e| e.to_string())?
+}
+
+/// Fetches ahead of time what the helper needs to know about its game.
+#[tauri::command]
+async fn helper_ready(app: AppHandle, window: WebviewWindow, name: String) -> Result<(), String> {
+    from_main(&window)?;
+    let dir = store::dir(&app)?;
+    aside(move || helper::ready(&dir, &name)).await
+}
+
+/// May the helper start without Windows asking? "yes", "no", or "old" after an update.
+#[tauri::command]
+async fn helper_permitted(window: WebviewWindow, name: String) -> Result<&'static str, String> {
+    from_main(&window)?;
+    aside(move || Ok(permit::state(&name))).await
+}
+
+#[tauri::command]
+async fn helper_permit(window: WebviewWindow, name: String, on: bool) -> Result<(), String> {
+    from_main(&window)?;
+    aside(move || if on { permit::allow(&name) } else { permit::forget(&name) }).await
+}
+
+/// The titles of the games whose windows are there right now.
+#[tauri::command]
+fn games_open(window: WebviewWindow, shell: Shared) -> Result<Vec<String>, String> {
+    from_main(&window)?;
+    Ok(shell.lock().unwrap().open.clone())
 }
 
 #[tauri::command]
@@ -393,16 +429,29 @@ fn show_main(app: &AppHandle) {
     }
 }
 
-/// Looks at which window is in front twice a second. Reads its title and position, nothing else.
+/// Looks at which window is in front twice a second, and every second look whether a game's window came or went. Reads titles and position, nothing else.
 fn watch_front(app: AppHandle) {
     let mut last = None;
+    let mut turn = 0u32;
     loop {
         std::thread::sleep(Duration::from_millis(500));
+        turn = turn.wrapping_add(1);
         let (titles, on_desktop) = {
             let shell = app.state::<Mutex<Shell>>();
             let s = shell.lock().unwrap();
             (s.titles.clone(), s.on_desktop)
         };
+        if turn % 2 == 0 {
+            let open: Vec<String> = titles.iter().filter(|t| front::is_open(t)).cloned().collect();
+            let changed = {
+                let shell = app.state::<Mutex<Shell>>();
+                let mut s = shell.lock().unwrap();
+                std::mem::replace(&mut s.open, open.clone()) != open
+            };
+            if changed {
+                let _ = app.emit_to("main", "games-open", open);
+            }
+        }
         let now = front::in_front().filter(|(t, _)| titles.contains(t)).or_else(|| if on_desktop { desktop(&app) } else { None });
         {
             let shell = app.state::<Mutex<Shell>>();
@@ -455,7 +504,7 @@ fn main() {
             load_state, save_state, set_titles, set_hotkeys, games_seen, overlay_mode_now, overlay_done, overlay_hold, kept, picture, own_picture, own_picture_drop, save_image, wallpaper, copy_text, open_page,
             look::look_map, look::look_follow, look::look_collect,
             login_open, login_look, login_close, login_ask, login_typed, login_forget, browser_forget,
-            remind::remind, open_ask, helper_start, helper_look, helper_stop, link_set
+            remind::remind, open_ask, helper_start, helper_look, helper_stop, helper_ready, helper_permitted, helper_permit, games_open, link_set
         ])
         .on_window_event(|w, e| {
             // Closing the app window keeps the overlay and timers going from the tray.

@@ -1,39 +1,144 @@
 //! Turns what the game sends into GOOD, the file format that Genshin Optimizer and most scanners share.
 //! The steps follow Irminsul's player_data.rs (MIT, Copyright (c) 2025 Erik Gilling).
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use anime_game_data::{AnimeGameData, Property, SkillType};
 use auto_artifactarium::{
-    GameCommand, matches_avatar_packet, matches_item_packet,
+    GameCommand, matches_avatar_packet, matches_avatars_all_data_notify, matches_item_packet, matches_items_all_data_notify,
     r#gen::protos::{AvatarInfo, Item},
 };
+use lodest4r_ear::{Heard, wire::Message};
+use protobuf::Message as _;
 use serde_json::{Value, json};
+
+use crate::live::{self, Wish};
 
 pub struct Account {
     words: AnimeGameData,
+    /// How many stars each character has. The word list doesn't say.
+    stars: HashMap<u32, u32>,
     characters: Vec<AvatarInfo>,
-    items: Vec<Item>,
+    items: BTreeMap<u64, Item>,
     /// Which character wears what.
     worn: HashMap<u64, u32>,
+    uid: u64,
+    name: Option<String>,
+    /// The game's own numbers for the player, such as Primogems and Resin.
+    numbers: BTreeMap<u64, u64>,
+    wishes: Vec<Wish>,
+    /// When each expedition is back, in seconds.
+    trips: Option<Vec<u64>>,
 }
 
+/// Everything the game hands out has a number that begins with whose it is.
+const OWNER: u32 = 32;
+
 impl Account {
-    pub fn new(words: AnimeGameData) -> Self {
-        Self { words, characters: vec![], items: vec![], worn: HashMap::new() }
+    pub fn new(words: AnimeGameData, stars: HashMap<u32, u32>) -> Self {
+        Self { words, stars, characters: vec![], items: BTreeMap::new(), worn: HashMap::new(), uid: 0, name: None, numbers: BTreeMap::new(), wishes: vec![], trips: None }
     }
 
-    /// Keeps the two lists that matter and drops everything else unread. Says whether something new came.
-    pub fn take(&mut self, c: &GameCommand) -> bool {
-        if let Some(items) = matches_item_packet(c) {
-            self.items = items;
-        } else if let Some(all) = matches_avatar_packet(c) {
+    /// Keeps what matters and drops everything else unread. `now` is in milliseconds.
+    pub fn take(&mut self, c: &GameCommand, now: u64) -> Heard {
+        let mut h = Heard { understood: true, ..Default::default() };
+        let body = c.proto_data.get(usize::from(c.header_len)..).unwrap_or_default();
+        if let Some(all) = matches_item_packet(c).or_else(|| self.items.is_empty().then(|| self.bag(body)).flatten()) {
+            let uid = all.first().map(|i| i.guid >> OWNER).unwrap_or_default();
+            if self.uid != 0 && self.uid != uid {
+                // Somebody else signed in.
+                self.characters.clear();
+                self.worn.clear();
+                self.numbers.clear();
+                self.wishes.clear();
+                (self.name, self.trips) = (None, None);
+            }
+            self.uid = uid;
+            self.items = all.into_iter().map(|i| (i.guid, i)).collect();
+            (h.file, h.live) = (true, true);
+            return h;
+        }
+        if let Some(all) = matches_avatar_packet(c).or_else(|| self.characters.is_empty().then(|| self.people(body)).flatten()) {
             self.worn = all.iter().flat_map(|a| a.equip_guid_list.iter().map(|g| (*g, a.avatar_id))).collect();
             self.characters = all;
-        } else {
-            return false;
+            h.file = true;
+            return h;
         }
-        true
+        let Some(m) = Message::read(body) else { return h };
+        if let Some((field, numbers)) = live::numbers(&m) {
+            if let Some(name) = live::name(&m, field) { h.live |= self.name.replace(name.clone()) != Some(name); }
+            for (k, n) in numbers { h.live |= self.numbers.insert(k, n) != Some(n); }
+        }
+        if let Some(w) = live::wish(&m, now, |id| self.prize(id)) {
+            self.wishes.push(w);
+            h.live = true;
+        }
+        if self.uid != 0 {
+            if let Some(trips) = live::trips(&m, now / 1000, |guid| self.characters.iter().any(|a| a.guid == guid)) {
+                h.live |= self.trips.replace(trips.clone()) != Some(trips);
+            }
+            if self.changed(&m) { (h.file, h.live) = (true, true); }
+        }
+        h
+    }
+
+    /// The whole bag, in case an update of the game gave its message another number.
+    fn bag(&self, body: &[u8]) -> Option<Vec<Item>> {
+        let all = matches_items_all_data_notify(body)?;
+        let known = all.iter().filter(|i| self.knows(i)).count();
+        (all.len() >= 30 && known * 10 >= all.len() * 7 && all.iter().all(|i| i.guid >> OWNER == all[0].guid >> OWNER)).then_some(all)
+    }
+    fn people(&self, body: &[u8]) -> Option<Vec<AvatarInfo>> {
+        let all = matches_avatars_all_data_notify(body)?;
+        let known = all.iter().filter(|a| self.words.get_character(a.avatar_id).is_ok() && a.prop_map.contains_key(&4001)).count();
+        (known * 10 >= all.len() * 8).then_some(all)
+    }
+    fn knows(&self, i: &Item) -> bool {
+        let id = i.item_id;
+        self.words.get_material(id).is_ok() || self.words.get_weapon(id).is_ok() || self.words.get_artifact(id).is_ok()
+    }
+
+    /// Takes over single things that came, changed or were used up.
+    fn changed(&mut self, m: &Message) -> bool {
+        let mut any = false;
+        for (_, list) in m.lists() {
+            let mut fresh = vec![];
+            for b in &list {
+                match Item::parse_from_bytes(b) {
+                    Ok(i) if i.guid >> OWNER == self.uid && (i.has_material() || i.has_equip()) && self.knows(&i) => fresh.push(i),
+                    _ => { fresh.clear(); break }
+                }
+            }
+            for i in fresh {
+                if self.items.get(&i.guid) != Some(&i) { self.items.insert(i.guid, i); any = true; }
+            }
+            // What was used up to the last one is only named by its number. Lists of worn things look the same, so only materials go.
+            for b in &list {
+                let Some(gone) = lodest4r_ear::wire::numbers(b).filter(|g| !g.is_empty() && g.iter().all(|x| self.items.get(x).is_some_and(|i| i.has_material()))) else { continue };
+                for g in gone { any |= self.items.remove(&g).is_some(); }
+            }
+        }
+        any
+    }
+
+    /// What can come out of a wish: its name and how rare it is. Characters come as a card, numbered after them.
+    fn prize(&self, id: u32) -> Option<(String, u32)> {
+        if let Ok(w) = self.words.get_weapon(id) {
+            return Some((w.name.clone(), w.rarity));
+        }
+        let who = (1002..2000).contains(&id).then(|| id - 1000 + 10_000_000).unwrap_or(id);
+        // Nobody knows the stars of one: the app has a list of its own to look in.
+        self.words.get_character(who).ok().map(|n| (n.clone(), self.stars.get(&who).copied().unwrap_or_default()))
+    }
+
+    pub fn live(&self) -> Value {
+        let number = |k: u64| self.numbers.get(&k);
+        let count = |id: u32| (!self.items.is_empty()).then(|| self.items.values().filter(|i| i.item_id == id).map(|i| i.material().count).sum::<u32>());
+        json!({
+            "who": { "uid": (self.uid != 0).then(|| self.uid.to_string()), "name": self.name, "level": number(10013) },
+            "primogems": number(10015), "resin": number(10020), "intertwined": count(223), "acquaint": count(224),
+            "wishes": self.wishes, "trips": self.trips,
+        })
     }
 
     pub fn complete(&self) -> bool {
@@ -44,9 +149,9 @@ impl Account {
         json!({
             "format": "GOOD", "version": 3, "source": "LODEST4R",
             "characters": self.characters.iter().filter_map(|a| self.character(a)).collect::<Vec<_>>(),
-            "artifacts": self.items.iter().filter_map(|i| self.artifact(i)).collect::<Vec<_>>(),
-            "weapons": self.items.iter().filter_map(|i| self.weapon(i)).collect::<Vec<_>>(),
-            "materials": self.items.iter().filter(|i| i.has_material())
+            "artifacts": self.items.values().filter_map(|i| self.artifact(i)).collect::<Vec<_>>(),
+            "weapons": self.items.values().filter_map(|i| self.weapon(i)).collect::<Vec<_>>(),
+            "materials": self.items.values().filter(|i| i.has_material())
                 .filter_map(|i| Some((key(self.words.get_material(i.item_id).ok()?), i.material().count)))
                 .collect::<HashMap<_, _>>(),
         })
