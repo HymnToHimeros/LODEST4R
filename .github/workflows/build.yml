@@ -46,12 +46,23 @@ jobs:
     needs: windows
     runs-on: windows-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: LODEST4R-installer
           path: installer
+      # Version 1.5.2 as the person has it, so that the new one is really installed over it. Without it the rest is still tried.
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: LODEST4R-installer
+          path: installer-before
+          run-id: 52565934127
+          github-token: ${{ github.token }}
       - run: ./tests/windows/run.ps1
       - uses: actions/upload-artifact@v4
         if: always()
