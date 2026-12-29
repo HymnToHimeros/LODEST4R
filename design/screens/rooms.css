@@ -136,7 +136,8 @@
    above the words for as long as that takes. */
 .hall > .dial, .halls > .energy:first-child > .dial { view-transition-name: clock; }
 .pages button[aria-current]::after, .doors button[aria-pressed="true"]::after { view-transition-name: here; } .doors button[aria-pressed="true"]::after { view-transition-name: door; }
-[data-move] .app > .rail { view-transition-name: rail; } [data-move] .app .top { view-transition-name: top; }
+/* While one game fills the window, the menu is two small signs in the corner. It has nowhere to travel to, so it only fades. */
+[data-move] .app:not(:has(.lobby)) > .rail { view-transition-name: rail; } [data-move] .app .top { view-transition-name: top; } [data-move] .app .top::before { inset: 0; }
 [data-move="page"] .app main { view-transition-name: page; }
 ::view-transition { pointer-events: none; }
 ::view-transition-group(*) { animation-duration: var(--long); animation-timing-function: var(--settle); }
@@ -145,8 +146,12 @@
 ::view-transition-image-pair(*) { isolation: auto; } ::view-transition-old(*), ::view-transition-new(*) { mix-blend-mode: normal; }
 ::view-transition-old(root) { animation: stay var(--calm) both; } ::view-transition-new(root) { animation: come var(--calm) var(--settle) both; }
 /* The page that leaves is gone quickly, and the one that comes glides in from the side its name stands on. */
-::view-transition-old(page), ::view-transition-old(room) { animation: leave .2s ease-out both; }
-::view-transition-new(page) { animation: come var(--calm) ease-out both, slide var(--long) var(--settle) both; }
+::view-transition-old(here), ::view-transition-old(door) { display: none; } ::view-transition-new(here), ::view-transition-new(door) { animation: none; height: 100%; width: 100%; object-fit: fill; }
+/* What stands on only one of the two screens is gone, or there, at once. */
+::view-transition-old(rail):only-child, ::view-transition-old(top):only-child { animation: leave .16s ease-out both; } ::view-transition-new(rail), ::view-transition-new(top) { animation: come .2s ease-out both; }
+::view-transition-old(rail), ::view-transition-old(top) { animation: leave .16s .12s both; }
+::view-transition-old(page), ::view-transition-old(room) { animation: leave .14s ease-out both; }
+::view-transition-new(page) { animation: come var(--calm) .05s ease-out both, slide var(--long) var(--settle) both; }
 ::view-transition-new(room) { animation: come var(--calm) ease-out both, lift var(--long) var(--settle) both; }
 ::view-transition-old(opened) { animation: leave .3s both; }
 @keyframes leave { to { opacity: 0; } } @keyframes come { from { opacity: 0; } } @keyframes stay { to { opacity: 1; } }

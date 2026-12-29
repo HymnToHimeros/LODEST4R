@@ -33,7 +33,7 @@
 .pages { grid-column: 1 / -1; display: flex; gap: clamp(12px, 2.2cqw, 28px); overflow-x: auto; scrollbar-width: none; padding-bottom: 12px; }
 .app .pages button { flex: none; position: relative; min-height: 40px; padding: 6px 0 10px; border: 0; border-radius: 0; background: none; color: var(--soft); font-size: 17px; white-space: nowrap; }
 .app .pages button[aria-current] { color: var(--ink); }
-.pages button::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 0; height: 9px; translate: -50% 0; background: var(--metal); clip-path: polygon(0 45%, calc(50% - 4px) 45%, 50% 0, calc(50% + 4px) 45%, 100% 45%, 100% 58%, calc(50% + 4px) 58%, 50% 100%, calc(50% - 4px) 58%, 0 58%); }
+.pages button::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 0; height: 9px; translate: -50% 0; background: var(--metal); clip-path: polygon(1px 45%, calc(50% - 4px) 45%, 50% 0, calc(50% + 4px) 45%, calc(100% - 1px) 45%, calc(100% - 1px) 58%, calc(50% + 4px) 58%, 50% 100%, calc(50% - 4px) 58%, 1px 58%); }
 .pages button[aria-current]::after { width: 100%; }
 @media (hover: hover) { .app :is(.pages, .more, .rail) button:hover { color: var(--ink); filter: none; } }
 .app main { grid-area: 1 / 1 / 3 / 2; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--hair-2) transparent; padding: 124px var(--side) 70px; }
