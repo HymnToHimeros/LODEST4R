@@ -63,7 +63,7 @@ export async function checkWhole({ main, check, shot, wait }) {
   await main.waitForSelector(".helper", { timeout: 8000 });
   await main.fill("#helper-until", "2030-01-31");
   await main.click("#helper-on");
-  check("an account manager can be turned on until a day", await main.waitForSelector(".page-head :text('days left')", { timeout: 8000 }).then(() => true, () => false));
+  check("an account manager can be turned on until a day", await main.waitForSelector(".helper .service-time:has-text('days left'):has-text('31 January 2030')", { timeout: 8000 }).then(() => true, () => false));
   await main.click(".jobs button:has-text('Abyss')");
   check("what they do can be chosen", await main.waitForSelector(".jobs button[aria-pressed=true]:has-text('Abyss')", { timeout: 8000 }).then(() => true, () => false));
   await wait(900);
