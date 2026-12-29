@@ -2,6 +2,7 @@ import { useMemo, useState } from "preact/hooks";
 import type { Store } from "../../core/host";
 import { newState } from "../../core/state";
 import { CARDS, type AppState, type CardId, type Settings } from "../../core/types";
+import { useApart } from "../../overlay/apart";
 import { Card } from "../../overlay/Overlay";
 import { Strip } from "../../../design/screens/Over";
 import { Glyph } from "../../../design/screens/parts";
@@ -24,6 +25,7 @@ export function OverGame({ store, state, games }: { store: Store; state: AppStat
   const has = (c: CardId) => (c === "print" ? pinned : game !== undefined && state.packs[game.content.id]?.pack.features[c] !== "absent");
   const shown = CARDS.filter((c) => s.cards[c].on && has(c));
   const worn = dress(state, game);
+  const lies = useApart(`${game?.content.id} ${JSON.stringify([s.cards, s.size.over])}`);
   return (
     <>
       <section>
@@ -32,7 +34,7 @@ export function OverGame({ store, state, games }: { store: Store; state: AppStat
           <figure class="screen">
             <div class="glass">
               <img src={game.skin.scene} alt="" />
-              <div class={`overlay moving ${worn.class}`} data-style={worn["data-style"]}>
+              <div ref={lies} class={`overlay moving ${worn.class}`} data-style={worn["data-style"]}>
                 {s.bar && <Strip game={game} />}
                 {shown.map((c) => <Card key={c} id={c} game={game} store={store} state={state} moving />)}
               </div>

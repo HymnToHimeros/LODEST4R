@@ -39,7 +39,7 @@
 .settings .page-head { margin-bottom: 26px; }
 .app .settings .book { grid-template-columns: 236px minmax(0, 860px); gap: clamp(36px, 6cqw, 110px); } .settings .leaf > section:last-child { margin-bottom: 20px !important; }
 .app .settings .book > .parts { top: 0; } .app .settings .parts button { min-height: 0; padding: 7px 0 7px 26px; font-size: 20px; line-height: 1.15; } .settings .parts small { display: block; margin-top: 2px; font: 450 14.5px/1.25 var(--text); }
-.app .settings .leaf h2 { font-size: 30px; margin-bottom: 20px; } .app .settings .leaf section:not(.slot, .of-game) { margin-bottom: 54px !important; }
+.app .settings .leaf h2:not(:where(.screen h2)) { font-size: 30px; margin-bottom: 20px; } .app .settings .leaf section:not(.slot, .of-game) { margin-bottom: 54px !important; }
 .settings .leaf .rows li { gap: 10px 20px; min-height: 72px; padding: 16px 0; } .settings .leaf .rows li > span:first-of-type { flex: 1 1 0; } .settings .leaf .rows small { margin-top: 3px; } .settings .leaf .rows li:first-child { padding-top: 6px; }
 .settings .leaf .rows li.with-pick > span:first-child { flex: 1 1 240px; } .settings .leaf .rows .with-pick > .one-of-few { flex: 0 1 auto; } .settings .leaf .with-pick > .switch ~ .one-of-few { flex: 1 0 100%; }
 .settings .leaf .solid { padding: 18px 0; } .settings .solid label { font-size: 18px; } .settings .solid small { display: block; }
@@ -71,7 +71,7 @@
 
 /* Over the game: the real bar and the real cards on a screen in small */
 .screen { container: screen / inline-size; margin-bottom: 20px !important; } .screen .glass { position: relative; overflow: hidden; aspect-ratio: 16 / 9; border: 1px solid var(--hair-2); border-radius: 16px; background: var(--field); } .screen .glass > img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.screen .overlay { inset: 0 auto auto 0; width: 1500px; height: 843.75px; transform-origin: 0 0; scale: tan(atan2(100cqw, 1500px)); } .screen .overlay .card { border-width: 2px; } .screen .overlay .card:hover { border-color: var(--metal-a); } .screen .overlay .card:active { cursor: grabbing; }
+.screen .overlay { inset: 0 auto auto 0; width: 1500px; height: 843.75px; transform-origin: 0 0; scale: tan(atan2(100cqw, 1500px)); } .screen .overlay .card { border-width: 2px; } .app .settings .screen .overlay .card h2 { margin-bottom: 0; } .screen .overlay .card:hover { border-color: var(--metal-a); } .screen .overlay .card:active { cursor: grabbing; }
 .screen figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; min-height: 44px; margin-top: 12px; color: var(--soft); } .screen figcaption p { flex: 1 1 260px; } .screen figcaption b { color: var(--ink); }
 .which { display: flex; gap: 4px; } .app .which button { min-height: 0; padding: 5px; border: 0; border-radius: 12px; corner-shape: round; background: none; opacity: .45; filter: saturate(.4); } .which .glyph { border-radius: 8px; overflow: hidden; } .app .which button:is([aria-pressed="true"], :hover) { opacity: 1; filter: none; } .which:not(.large) button[aria-pressed="true"] { box-shadow: 0 0 0 1.5px var(--metal); }
 .which.large { gap: 10px; } .which.large .glyph { border-radius: 11px; }

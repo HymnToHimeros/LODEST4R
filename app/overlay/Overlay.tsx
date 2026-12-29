@@ -12,6 +12,7 @@ import { CARDS, type AppState, type CardId } from "../core/types";
 import { Collect } from "../map/Collect";
 import { MapOver } from "../map/MapOver";
 import { hold, mouse } from "../map/look";
+import { useApart } from "./apart";
 import { mapFor } from "../map/source";
 import { dress, openGames, solid, wear } from "../ui/games";
 import { stepNow } from "../ui/whole";
@@ -25,6 +26,7 @@ export function Overlay({ store, mode, done, copy, inGame }: { store: Store; mod
   const [page, go] = useState("today");
   useEffect(() => solid(state.settings.solid), [state.settings.solid]);
   useEffect(() => wear(state.settings), [state.settings.motion, state.settings.size]);
+  const cards = useApart(`${mode.game} ${mode.deck} ${mode.map} ${mode.desk} ${JSON.stringify([state.settings.cards, state.settings.size.over])}`);
   const tools = useMemo<Tools>(() => ({ copy }), [copy]);
   // Only the big views show pictures of things, so nothing is looked up for the thin bar and the cards.
   const pictures = usePictures(Object.keys(state.packs).filter((id) => state.packs[id]!.enabled), state.settings.pictures, !mode.deck && !mode.desk);
@@ -71,7 +73,7 @@ export function Overlay({ store, mode, done, copy, inGame }: { store: Store; mod
   // Beside the open panel only the blueprint stays, so nothing lies on top of anything.
   const shown = CARDS.filter((c) => state.settings.cards[c].on && has(c) && (!desk || c === "print"));
   return (
-    <div class={`overlay ${mode.moving ? "moving" : ""} ${look.class}`} data-style={look["data-style"]}>
+    <div ref={cards} class={`overlay ${mode.moving ? "moving" : ""} ${look.class}`} data-style={look["data-style"]}>
       {collects}
       <PictureLoader.Provider value={load}><ToolsHere.Provider value={tools}>
         {state.settings.bar && !desk && <Strip game={game} step={step && (step.packId === game.pack.id ? step.name : `Next: ${step.game}`)} />}
@@ -117,14 +119,18 @@ export function Card({ id, game, store, state, moving }: { id: CardId; game: Gam
         const r = e.currentTarget.getBoundingClientRect();
         grab.current = { dx: e.clientX - r.left, dy: e.clientY - r.top };
         e.currentTarget.setPointerCapture(e.pointerId);
-        setDrag({ x, y });
+        // It may have made room for another card. From here on it is where the hand is.
+        e.currentTarget.dataset.held = "yes";
+        e.currentTarget.style.translate = "none";
+        setDrag(place(e));
       }}
       onPointerMove={(e) => drag && setDrag(place(e))}
       onPointerUp={(e) => {
+        delete e.currentTarget.dataset.held;
         if (!drag) return;
         void store.do({ do: "card", card: id, change: place(e) }).then(() => setDrag(null));
       }}
-      onPointerCancel={() => setDrag(null)}>
+      onPointerCancel={(e) => { delete e.currentTarget.dataset.held; setDrag(null); }}>
       <Float game={game} />
     </div>
   );

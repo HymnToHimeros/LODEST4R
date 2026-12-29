@@ -61,12 +61,14 @@ export function App({ store, host }: { store: Store; host: Host }) {
 
   useEffect(() => {
     if (JSON.stringify(store.state.leaks) !== JSON.stringify(bundledLeaks)) void store.do({ do: "setLeaks", leaks: bundledLeaks });
-    // A new version of LODEST4R brings its newer game pieces along. Nothing the person saved changes.
+  }, [store]);
+  // A new version of LODEST4R brings its newer game pieces along, and a backup from an older one gets them too. Nothing the person saved changes.
+  useEffect(() => {
     for (const { pack } of Object.values(store.state.packs)) {
       const update = updateFor(pack);
       if (update) void store.do({ do: "updatePack", pack: update });
     }
-  }, [store]);
+  }, [store, state.packs]);
 
   const starts = useMemo(() => new Starts(store, host), [store, host]);
   const photos = useMemo(() => new Photos(store, host), [store, host]);

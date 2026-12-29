@@ -45,6 +45,8 @@ struct Shell {
     /// What the overlay lies over: a game's title, or no title for the desktop.
     front: Option<(String, front::Rect)>,
     seen: Seen,
+    /// The shortcuts, or none while Settings waits for new ones.
+    keys: Option<Hotkeys>,
     /// The games whose windows are there, in front or not.
     open: Vec<String>,
 }
@@ -66,7 +68,7 @@ struct OverlayMode {
     desk: bool,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 struct Hotkeys {
     deck: String,
     overlay: String,
@@ -283,13 +285,30 @@ fn games_seen(window: WebviewWindow, shell: Shared) -> Result<Seen, String> {
     Ok(shell.lock().unwrap().seen.clone())
 }
 
-/// Sets all five shortcuts, and says which one another program already uses. Nothing lets go of them, so that Settings can hear those keys.
+/// Keeps all five shortcuts and tries them once, to say which one another program already uses. With nothing they are let go, so that Settings can hear those keys.
 #[tauri::command]
 fn set_hotkeys(app: AppHandle, window: WebviewWindow, keys: Option<Hotkeys>) -> Result<(), String> {
     from_main(&window)?;
+    let idle = {
+        let shell = app.state::<Mutex<Shell>>();
+        let mut s = shell.lock().unwrap();
+        s.keys = keys;
+        s.front.is_none()
+    };
+    let failed = hold_keys(&app, true);
+    if idle {
+        hold_keys(&app, false);
+    }
+    if failed.is_empty() { Ok(()) } else { Err(format!("Couldn't set {}. Another program may be using it.", failed.join(", "))) }
+}
+
+/// Takes the shortcuts from Windows, or gives them back. They are only held while the overlay has something to lie over, so every other program keeps its keys.
+/// Only on the main thread. Gives the ones that another program has.
+fn hold_keys(app: &AppHandle, on: bool) -> Vec<String> {
     let g = app.global_shortcut();
-    g.unregister_all().map_err(|e| e.to_string())?;
-    let Some(keys) = keys else { return Ok(()) };
+    let _ = g.unregister_all();
+    let keys = app.state::<Mutex<Shell>>().lock().unwrap().keys.clone();
+    let Some(keys) = keys.filter(|_| on) else { return Vec::new() };
     let mut failed = Vec::new();
     for (text, what) in [(keys.deck, 0u8), (keys.overlay, 1), (keys.move_cards, 2), (keys.map, 3), (keys.desk, 4)] {
         let set = Shortcut::from_str(&text).map_err(|e| e.to_string()).and_then(|k| {
@@ -342,7 +361,7 @@ fn set_hotkeys(app: AppHandle, window: WebviewWindow, keys: Option<Hotkeys>) -> 
             failed.push(text);
         }
     }
-    if failed.is_empty() { Ok(()) } else { Err(format!("Couldn't set {}. Another program may be using it.", failed.join(", "))) }
+    failed
 }
 
 // Logins can be made, used and forgotten. There is deliberately no command that gives one back.
@@ -598,6 +617,14 @@ fn watch_front(app: AppHandle) {
                 // The map and the desk stay open, so they are still there after a look at another window.
                 s.map_holds = false;
             }
+        }
+        if now.is_some() != last.is_some() {
+            let handle = app.clone();
+            let _ = app.run_on_main_thread(move || {
+                // What counts is what is in front by the time this runs.
+                let on = handle.state::<Mutex<Shell>>().lock().unwrap().front.is_some();
+                hold_keys(&handle, on);
+            });
         }
         refresh_overlay(&app);
         let _ = app.emit_to("main", "game-in-front", now.as_ref().map(|(t, _)| t.clone()));

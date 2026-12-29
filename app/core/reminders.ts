@@ -1,4 +1,4 @@
-import { comesBack, duration, nextReset, staminaOf } from "./calc";
+import { comesBack, duration, nextReset, staminaOf, withCaps } from "./calc";
 import { helps } from "./flow";
 import { activeAccount, emptyData } from "./state";
 import { leftOpen } from "./left";
@@ -31,7 +31,7 @@ export function worthSaying(s: AppState, now: number): Reminder[] {
     // Nobody wants to be reminded of a game they are taking a rest from.
     if (tempoOf(s, pack.id, now).how === "rest") return out;
     if (r.stamina) for (const def of pack.stamina.filter((x) => !x.after)) {
-      const live = staminaOf(pack.stamina, d.stamina, def.id, now);
+      const live = staminaOf(withCaps(pack.stamina, d.caps), d.stamina, def.id, now);
       if (!live || !(live.full || live.fullAt - now <= r.hours * HOUR)) continue;
       say(`stamina/${def.id}`, live.full ? `${def.shortName ?? def.name} is full.` : `${def.shortName ?? def.name} is full in ${left(live.fullAt)}.`);
     }

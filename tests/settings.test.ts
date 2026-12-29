@@ -2,9 +2,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { shortcutOf, takenBy } from "../app/core/keys";
+import { apart } from "../app/overlay/apart";
 import { ahead, isQuiet, toSay } from "../app/core/reminders";
 import { said } from "../app/core/said";
-import { act, newState, readState, type Action } from "../app/core/state";
+import { act, emptyData, newState, readState, type Action } from "../app/core/state";
 import type { AppState, GamePack } from "../app/core/types";
 
 const pack = JSON.parse(readFileSync(join(__dirname, "../games/genshin/game.json"), "utf8")) as GamePack;
@@ -26,11 +27,36 @@ describe("a shortcut from the keys pressed", () => {
   it("never takes a plain key from the game", () => {
     for (const [code, held] of [["KeyW", ""], ["KeyW", "s"], ["Space", ""], ["KeyE", "w"], ["F4", "a"], ["Escape", "a"]]) expect(press(code!, held)).toHaveProperty("no");
   });
+  it("leaves the everyday ones to every other program", () => {
+    for (const [code, held] of [["KeyC", "c"], ["KeyV", "c"], ["KeyK", "c"], ["Delete", "ca"]]) expect(press(code!, held)).toHaveProperty("no");
+    expect(press("KeyC", "cs")).toEqual({ keys: "Ctrl+Shift+C" });
+  });
+  it("knows a key that comes without its place on the keyboard", () => {
+    const sent = { code: "", ctrlKey: false, altKey: true, shiftKey: false, metaKey: false };
+    expect(shortcutOf({ ...sent, key: "2" })).toEqual({ keys: "Alt+2" });
+    expect(shortcutOf({ ...sent, key: "Alt" })).toBeNull();
+  });
   it("sees that another view has it, however it was typed", () => {
     const all = { ...newState().settings.hotkeys, map: "shift + CONTROL+m" };
     expect(takenBy(all, "deck", "Alt+2")).toBe("overlay");
     expect(takenBy(all, "deck", "Ctrl+Shift+M")).toBe("map");
     expect(takenBy(all, "deck", "Alt+1")).toBeUndefined();
+  });
+});
+
+describe("cards over the game", () => {
+  const meet = (a: { x: number; y: number; w: number; h: number }, b: typeof a) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  it("stay where they are while none lies on another", () => {
+    const all = [{ x: 0, y: 0, w: 100, h: 50 }, { x: 0, y: 60, w: 100, h: 50 }];
+    expect(apart(all, 400, 300, 10)).toEqual(all);
+  });
+  it("make room for each other without leaving the screen", () => {
+    const [a, b] = apart([{ x: 0, y: 20, w: 100, h: 100 }, { x: 0, y: 90, w: 100, h: 100 }], 400, 300, 10);
+    expect([a, b]).toEqual([{ x: 0, y: 20, w: 100, h: 100 }, { x: 0, y: 130, w: 100, h: 100 }]);
+    // Too tall for one below the other, so one goes beside.
+    const [c, d] = apart([{ x: 0, y: 20, w: 100, h: 200 }, { x: 0, y: 90, w: 100, h: 200 }], 400, 300, 10);
+    expect(meet(c!, d!)).toBe(false);
+    expect(d).toEqual({ x: 110, y: 90, w: 100, h: 200 });
   });
 });
 
@@ -77,4 +103,15 @@ it("says a date as before, only faster", () => {
   const how = { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" } as const;
   for (const t of [at(3), at(20, 31)]) expect(said(t, how)).toBe(new Date(t).toLocaleString("en-GB", how));
   expect(said("no date", how)).toBe("");
+});
+
+describe("a reminder that stamina is full", () => {
+  it("goes by the person's own maximum", () => {
+    const endfield = JSON.parse(readFileSync(join(__dirname, "../games/endfield/game.json"), "utf8")) as GamePack;
+    const def = endfield.stamina[0]!, s = run(with_({}), at(20), { do: "addPack", pack: endfield, server: endfield.servers[0]!.id });
+    const id = s.accounts.find((a) => a.packId === "endfield")!.id;
+    const mine = { ...s, data: { ...s.data, [id]: { ...emptyData(), caps: { [def.id]: 180 } } } };
+    const full = run(mine, at(20), { do: "typeStamina", accountId: id, staminaId: def.id, value: 180 });
+    expect(toSay(full, at(20)).messages).toEqual([{ title: endfield.name, text: `${def.shortName ?? def.name} is full.` }]);
+  });
 });

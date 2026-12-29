@@ -7,7 +7,7 @@ The build on GitHub runs the program on a real Windows desktop and checks number
 1. **It installs and opens.** Windows warns that it is unsigned. That is expected.
 2. **The overlay is a real overlay.** In Settings, under "Over the game", switch on "Show it on the desktop too". The bar and cards should float over whatever is open, with no window frame around them and nothing in the taskbar.
 3. **Clicks pass through.** With the overlay showing, clicking a card should click whatever is underneath.
-4. **Shortcuts work.** Alt+1 opens the full-screen view, Alt+2 hides the overlay, Alt+3 lets you drag cards.
+4. **Shortcuts work.** Alt+1 opens the full-screen view, Alt+2 hides the overlay, Alt+3 lets you drag cards. With no game in front, the same keys belong to every other program again.
 5. **It works over Genshin** and never takes the keyboard away from the game.
 6. **It stays light.** With a real game running, compare the frame rate with LODEST4R open and closed.
 7. **Closing keeps it running.** The window's X hides it to the tray by the clock. Quit from there.

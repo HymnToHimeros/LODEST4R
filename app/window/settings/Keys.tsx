@@ -49,7 +49,7 @@ export function Keys({ host, store, state }: { host: Host; store: Store; state: 
   return (
     <section>
       <h2>Shortcuts</h2>
-      <p class="lede">They work while a game is in front. Press one here, then the keys you want instead.</p>
+      <p class="lede">They work while a game is in front, and leave every other program alone. Press one here, then the keys you want instead.</p>
       <ul class="rows keys">
         {VIEWS.map(([id, name, what]) => (
           <li key={id}>
