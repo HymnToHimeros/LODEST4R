@@ -283,12 +283,13 @@ fn games_seen(window: WebviewWindow, shell: Shared) -> Result<Seen, String> {
     Ok(shell.lock().unwrap().seen.clone())
 }
 
-/// Sets all five shortcuts, and says which one another program already uses.
+/// Sets all five shortcuts, and says which one another program already uses. Nothing lets go of them, so that Settings can hear those keys.
 #[tauri::command]
-fn set_hotkeys(app: AppHandle, window: WebviewWindow, keys: Hotkeys) -> Result<(), String> {
+fn set_hotkeys(app: AppHandle, window: WebviewWindow, keys: Option<Hotkeys>) -> Result<(), String> {
     from_main(&window)?;
     let g = app.global_shortcut();
     g.unregister_all().map_err(|e| e.to_string())?;
+    let Some(keys) = keys else { return Ok(()) };
     let mut failed = Vec::new();
     for (text, what) in [(keys.deck, 0u8), (keys.overlay, 1), (keys.move_cards, 2), (keys.map, 3), (keys.desk, 4)] {
         let set = Shortcut::from_str(&text).map_err(|e| e.to_string()).and_then(|k| {

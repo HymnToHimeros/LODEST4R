@@ -315,6 +315,8 @@ pub fn look_collect(app: AppHandle, on: bool, signs: Option<Signs>) {
                 let part = Rect { x: r.x + (p.left * r.width as f32) as i32, y: r.y + (p.top * r.height as f32) as i32, width: ((p.right - p.left) * r.width as f32) as u32, height: ((p.bottom - p.top) * r.height as f32) as u32 };
                 screen::take(part)
             };
+            // Taken before the words are read, or somebody who just walked on would seem to stand still.
+            let stood = near.as_ref().and_then(|_| small(r, signs.small));
             let seen = match read(signs.part).map(|p| screen::words(&p.only_white())) {
                 Some(Ok(t)) => plain(&t),
                 Some(Err(e)) => {
@@ -324,7 +326,7 @@ pub fn look_collect(app: AppHandle, on: bool, signs: Option<Signs>) {
                 None => continue,
             };
             if let Some((_, word)) = words.iter().find(|(w, _)| seen.contains(w.as_str())) {
-                let round = small(r, signs.small);
+                let round = stood.or_else(|| small(r, signs.small));
                 match &mut near {
                     Some(n) if n.word == *word => {
                         n.at = Instant::now();

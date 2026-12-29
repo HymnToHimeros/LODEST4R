@@ -7,7 +7,7 @@ const ps = (line) => execFileSync("powershell", ["-NoProfile", "-Command", line]
 /** The line in Windows' own list of what it starts, or nothing. */
 export const startLine = () => ps("(Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run' -Name LODEST4R -ErrorAction SilentlyContinue).LODEST4R");
 
-export async function checkSettings({ main, check, shot, wait }) {
+export async function checkSettings({ main, desk, windows, check, shot, wait }) {
   await main.click(".rail .low");
   await main.click(".parts button:has-text('Look')");
   await wait(1200);
@@ -22,12 +22,21 @@ export async function checkSettings({ main, check, shot, wait }) {
   check("and goes back to its usual size", Math.abs((await wide()) - before) <= 2, `${before} ${await wide()}`);
 
   await main.click(".parts button:has-text('Shortcuts')");
-  await main.click(".press >> nth=0");
-  await main.keyboard.press("Alt+2");
+  // A real press of the mouse and of the keys: Windows would hand Alt+2 to the overlay instead of this page.
+  await wait(900);
+  const button = await main.locator(".press").first().boundingBox();
+  const [w, h, dots] = await main.evaluate(() => [innerWidth, innerHeight, devicePixelRatio]);
+  const frame = windows().find((x) => x.visible && x.title === "LODEST4R");
+  const edge = (frame.w - w * dots) / 2;
+  desk("click", ...[frame.x + edge + (button.x + button.width / 2) * dots, frame.y + frame.h - edge - (h - button.y - button.height / 2) * dots].map((n) => String(Math.round(n))));
+  check("a press on a shortcut waits for new keys", await main.waitForSelector(".press.asking", { timeout: 8000 }).then(() => true, () => false));
+  await wait(500);
+  desk("alt", "2");
   await wait(400);
   shot("21-settings-keys");
   check("a shortcut that is taken is refused", (await main.innerText(".leaf")).includes("already opens"));
   await main.keyboard.press("Escape");
+  await main.waitForSelector(".press.asking", { state: "detached", timeout: 8000 }).catch(() => {});
 
   const folder = join(ps("[Environment]::GetFolderPath('MyDocuments')"), "LODEST4R");
   await main.click(".parts button:has-text('Your data')");

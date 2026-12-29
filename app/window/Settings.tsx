@@ -29,7 +29,7 @@ export function SettingsPage({ host, store, state, connector, icons, games, mana
         { id: "look", name: "Look", note: STYLES.find(([id]) => id === s.style)?.[1], leaf: () => <Look store={store} state={state} games={games} icons={icons} /> },
         { id: "start", name: "Starting up", note: `Opens on ${games.find((g) => g.content.id === s.start)?.content.short ?? "the start page"}`, leaf: () => <Starting host={host} store={store} state={state} games={games} /> },
         { id: "over", name: "Over the game", note: [s.bar && "The bar", cards && n(cards, "card", "cards")].filter(Boolean).join(" and ") || "Nothing", leaf: () => <OverGame store={store} state={state} games={games} /> },
-        { id: "keys", name: "Shortcuts", note: `${s.hotkeys.deck} for the full view`, leaf: () => <Keys store={store} state={state} /> },
+        { id: "keys", name: "Shortcuts", note: `${s.hotkeys.deck} for the full view`, leaf: () => <Keys host={host} store={store} state={state} /> },
         { id: "remind", name: "Reminders", note: !r.on ? "Off" : `For ${n(kinds, "thing", "things")}${r.quiet ? ", quiet at night" : ""}`, leaf: () => <Reminders host={host} store={store} state={state} games={games} /> },
         { id: "games", name: "Games", note: `${n(games.length, "game", "games")} on`, leaf: () => <>
           <h2>Games</h2>

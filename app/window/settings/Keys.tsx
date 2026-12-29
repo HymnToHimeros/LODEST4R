@@ -1,5 +1,5 @@
-import { useEffect, useState } from "preact/hooks";
-import type { Store } from "../../core/host";
+import { useLayoutEffect, useState } from "preact/hooks";
+import type { Host, Store } from "../../core/host";
 import { shortcutOf, takenBy } from "../../core/keys";
 import { newState } from "../../core/state";
 import type { AppState, Settings } from "../../core/types";
@@ -16,13 +16,19 @@ const VIEWS: [Id, string, string][] = [
 /** A shortcut as keys to look at. */
 const Caps = ({ keys }: { keys: string }) => <span class="caps">{keys.split("+").map((k) => <kbd key={k}>{k.replace(/^Arrow/, "").replace(/^Numpad/, "Num ").replace("Backquote", "`").replace("Minus", "-").replace("Equal", "=")}</kbd>)}</span>;
 
-export function Keys({ store, state }: { store: Store; state: AppState }) {
+export function Keys({ host, store, state }: { host: Host; store: Store; state: AppState }) {
   const { hotkeys } = state.settings;
   const [asking, ask] = useState<Id | null>(null);
   const [says, say] = useState("");
   const first = newState().settings.hotkeys;
   const set = (change: Partial<Settings["hotkeys"]>) => { store.say(""); void store.do({ do: "settings", change: { hotkeys: { ...hotkeys, ...change } } }); };
-  useEffect(() => {
+  // Windows hands these keys to the overlay before any window hears them, so it lets go of them while one is being chosen.
+  useLayoutEffect(() => {
+    if (!asking) return;
+    void host.setHotkeys(null).catch(() => {});
+    return () => void host.setHotkeys(store.state.settings.hotkeys).catch((e: Error) => store.say(e.message));
+  }, [asking, host, store]);
+  useLayoutEffect(() => {
     if (!asking) return;
     const down = (e: KeyboardEvent) => {
       if (e.key === "Tab") return ask(null);

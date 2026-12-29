@@ -29,7 +29,8 @@ export interface Host {
   onOtherSave(cb: () => void): void;
   /** The window titles to lie over, and whether to show on the empty desktop too. */
   setTitles(titles: string[], onDesktop: boolean): Promise<void>;
-  setHotkeys(keys: Settings["hotkeys"]): Promise<void>;
+  /** With null none of them is caught, while Settings waits for new keys. */
+  setHotkeys(keys: Settings["hotkeys"] | null): Promise<void>;
   /** Since when it is known which window is in front, and when each of those titles last was. */
   seen?(): Promise<{ since: number; titles: Record<string, number> }>;
   /** Tells the title of the game that has just come to the front, or nothing when it leaves. */
