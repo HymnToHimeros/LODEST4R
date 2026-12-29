@@ -79,11 +79,15 @@ async function check() {
   // Nobody can have a picture of the invented character, but the drawn sign in its place is fine everywhere except on a banner card.
   for (const e of root.querySelectorAll(".picture:not(.ready)")) if (seen(e) && box(e).width > 24 && !e.closest("li, button")?.textContent.includes("Somebody Brandnew")) say("Picture missing", e);
   // A banner card may have its own way of standing in, but it is never just a coloured box.
-  for (const e of root.querySelectorAll("ul.running > li")) if (!e.querySelector(".ready, [data-stand-in]")) say("Banner without a picture", e);
+  for (const e of root.querySelectorAll("ul.running > li")) if (seen(e) && !e.querySelector(".ready, [data-stand-in]")) say("Banner without a picture", e);
   const tiles = [...root.querySelectorAll(".person .bust .picture.ready img")].filter(seen), round = [];
   for (const e of tiles) {
+    // Only the part of the picture that the tile shows counts: many portraits are taller than their tile.
+    const css = getComputedStyle(e), [w, h] = [e.naturalWidth, e.naturalHeight], i = box(e), t = box(e.closest(".bust"));
+    const k = css.objectFit === "contain" ? Math.min(i.width / w, i.height / h) : Math.max(i.width / w, i.height / h), at = css.objectPosition.split(" ").map((x) => parseFloat(x) / 100);
+    const left = i.left + (i.width - w * k) * at[0], top = i.top + (i.height - h * k) * at[1];
     const c = document.createElement("canvas"); c.width = c.height = 64;
-    const pen = c.getContext("2d", { willReadFrequently: true }); pen.drawImage(e, 0, 0, 64, 64);
+    const pen = c.getContext("2d", { willReadFrequently: true }); pen.drawImage(e, (left - t.left) * (64 / t.width), (top - t.top) * (64 / t.height), w * k * (64 / t.width), h * k * (64 / t.height));
     const clear = (x, y) => pen.getImageData(x, y, 1, 1).data[3] < 60;
     // Shoulders reach into the two lower corners of a square portrait. A round one has nothing there.
     if ([[2, 61], [61, 61]].every(([x, y]) => clear(x, y))) round.push(e);
