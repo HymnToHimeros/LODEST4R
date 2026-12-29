@@ -4,7 +4,8 @@
 /* ---- The hall: a game's own clock, large, and the few words it needs ---- */
 .hall, .halls > .energy { display: grid; grid-template-columns: max-content minmax(0, 380px); justify-content: start; align-items: center; gap: clamp(28px, 4cqw, 64px); }
 .app .hall > .dial, .app .halls .dial { width: var(--clock); }
-.hall .dial > svg, .halls .dial > svg { filter: drop-shadow(0 8px 40px color-mix(in srgb, var(--bg) 70%, transparent)); }
+/* A soft shade behind the clock. As a shadow of the drawing it would be worked out anew with every step of the hand. */
+:is(.hall, .halls) .dial::before { content: ""; position: absolute; inset: -14%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--bg) 58%, transparent) 62%, transparent); } :is(.hall, .halls) .dial { isolation: isolate; }
 .app .dial-text > b { font-size: calc(var(--clock) * .27) !important; line-height: .95 !important; } .app .dial-text > b.long { font-size: calc(var(--clock) * .2) !important; }
 .app :is(.hall, .halls) .dial-text > .glyph { --size: calc(var(--clock) * .13) !important; margin-bottom: 4px; }
 .app :is(.hall, .halls) .dial-text > span:not(.glyph) { font: 400 calc(var(--clock) * .052)/1.3 var(--display); }
@@ -31,7 +32,7 @@
 .app .doors button { position: relative; flex: none; display: grid; gap: 4px; justify-items: start; max-width: 260px; min-height: 0; padding: 26px 0 24px; border: 0; border-radius: 0; background: none; color: var(--soft); text-align: start; }
 .app .doors strong { font: 400 25px/1.1 var(--display); } .doors small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .app .doors button:is([aria-pressed="true"], :hover) { color: var(--ink); filter: none; }
-.doors button::after { content: ""; position: absolute; left: 0; bottom: 0; width: 0; height: 3px; background: var(--metal); transition: width .35s cubic-bezier(.2, .7, .2, 1); } .doors button[aria-pressed="true"]::after { width: 100%; }
+.doors button::after { content: ""; position: absolute; left: 0; bottom: 0; width: 0; height: 3px; background: var(--metal); } .doors button[aria-pressed="true"]::after { width: 100%; }
 .room-of { min-height: calc(var(--high) * .5); padding-top: 54px; }
 /* A room has space instead of boxes. */
 .panels { gap: 56px clamp(50px, 7cqw, 120px); } .room-of .panels > :only-child { grid-column: 1 / -1; }
@@ -64,7 +65,7 @@
 .folders { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 24px; } .folders.first { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); margin-bottom: 24px; }
 .app button.folder { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-rows: 1fr auto; min-height: 236px; padding: 0; border: 1px solid var(--hair); border-radius: 18px; background: linear-gradient(200deg, color-mix(in oklab, var(--raise), var(--light) 62%), var(--raise) 62%); color: var(--ink); text-align: start; white-space: normal; }
 .app button.folder.large { min-height: 340px; }
-.fan { display: grid; place-items: center; min-height: 0; } .fan > * { grid-area: 1 / 1; transition: translate .4s cubic-bezier(.2, .7, .2, 1), rotate .4s cubic-bezier(.2, .7, .2, 1); }
+.fan { display: grid; place-items: center; min-height: 0; } .fan > * { grid-area: 1 / 1; transition: translate .4s var(--settle), rotate .4s var(--settle); }
 .fan .picture { width: 118px; aspect-ratio: 1; filter: drop-shadow(0 10px 18px #0007); } .fan .picture img { object-fit: contain; } .fan .glyph { opacity: .5; }
 .large .fan .picture { width: 180px; } .large .fan .picture:nth-child(2) { translate: 104px 14px; rotate: 9deg; scale: .82; z-index: -1; } .large .fan .picture:nth-child(3) { translate: -104px 14px; rotate: -9deg; scale: .82; z-index: -1; }
 @media (hover: hover) { .app .folder:hover { filter: none; border-color: var(--metal); } .folder:hover .fan .picture:first-child { translate: 0 -8px; } .large:hover .fan .picture:nth-child(2) { translate: 122px 10px; rotate: 12deg; } .large:hover .fan .picture:nth-child(3) { translate: -122px 10px; rotate: -12deg; } }
@@ -78,7 +79,7 @@
 
 /* ---- One character: they stand in the middle, one part of them is read at a time ---- */
 .stage.cover { --tall: var(--high); height: var(--high); margin-bottom: -70px; grid-template-rows: auto minmax(0, 1fr) auto; }
-.app .stage.cover .art img { transition: opacity .4s, left .6s cubic-bezier(.2, .7, .2, 1); }
+.app .stage.cover .art img { transition: opacity .4s, left .6s var(--settle); }
 .stage.cover.reading .art-at.framed > .art { --at-x: 50; }
 .stage.cover::after { background: linear-gradient(90deg, var(--bg) 12%, transparent 40%), linear-gradient(transparent 76%, var(--bg)); } .stage.cover:not(.reading)::after { background: linear-gradient(90deg, var(--bg) 12%, transparent 40%), radial-gradient(46% 42% at 100% 88%, color-mix(in srgb, var(--bg) 88%, transparent), transparent), linear-gradient(transparent 76%, var(--bg)); } .stage.cover.reading::after { background: linear-gradient(90deg, var(--bg) 12%, transparent 38%, transparent 52%, color-mix(in srgb, var(--bg) 92%, transparent) 72%), linear-gradient(transparent 76%, var(--bg)); }
 .cover > .crumbs { position: relative; z-index: 2; grid-area: 1 / 1; }
@@ -129,16 +130,33 @@
 .mine { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 14px; padding: 4px !important; text-align: center; } .app .mine button:not(.link) { width: 100%; padding: 0; border: 0; background: none; } .mine .tile { width: 100%; } .mine button[aria-pressed="true"] .tile { box-shadow: 0 0 0 2px var(--pop), 0 0 0 4px var(--metal); }
 .choice footer { display: grid; gap: 14px; padding-top: 18px; border-top: 1px solid var(--hair); }
 
-/* ---- Movement: what stays glides to its new place, the rest fades over ---- */
+/* ---- Movement: what stays glides to its new place, the rest makes way ----
+   `move()` says what kind of change it is, and only for that long do these parts travel by themselves. The menu and the line with the
+   pages stand still, so the eye always has something to hold on to. The artwork never moves as a piece of its own: it would be drawn
+   above the words for as long as that takes. */
 .hall > .dial, .halls > .energy:first-child > .dial { view-transition-name: clock; }
-/* The artwork never moves as a piece of its own: it would be drawn above the words for as long as that takes. */
 .pages button[aria-current]::after, .doors button[aria-pressed="true"]::after { view-transition-name: here; } .doors button[aria-pressed="true"]::after { view-transition-name: door; }
-::view-transition-group(*) { animation-duration: .5s; animation-timing-function: cubic-bezier(.3, .7, .1, 1); }
+[data-move] .app > .rail { view-transition-name: rail; } [data-move] .app .top { view-transition-name: top; }
+[data-move="page"] .app main { view-transition-name: page; }
+::view-transition { pointer-events: none; }
+::view-transition-group(*) { animation-duration: var(--long); animation-timing-function: var(--settle); }
+::view-transition-group(rail), ::view-transition-group(top) { animation: none; }
 /* The new screen comes up over the old one, so it never gets dark in between. */
-::view-transition-image-pair(root) { isolation: auto; } ::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; }
-::view-transition-old(root) { animation: stay .45s both; } ::view-transition-new(root) { animation: come .45s cubic-bezier(.3, .6, .2, 1) both; }
+::view-transition-image-pair(*) { isolation: auto; } ::view-transition-old(*), ::view-transition-new(*) { mix-blend-mode: normal; }
+::view-transition-old(root) { animation: stay var(--calm) both; } ::view-transition-new(root) { animation: come var(--calm) var(--settle) both; }
+/* The page that leaves is gone quickly, and the one that comes glides in from the side its name stands on. */
+::view-transition-old(page), ::view-transition-old(room) { animation: leave .2s ease-out both; }
+::view-transition-new(page) { animation: come var(--calm) ease-out both, slide var(--long) var(--settle) both; }
+::view-transition-new(room) { animation: come var(--calm) ease-out both, lift var(--long) var(--settle) both; }
 ::view-transition-old(opened) { animation: leave .3s both; }
 @keyframes leave { to { opacity: 0; } } @keyframes come { from { opacity: 0; } } @keyframes stay { to { opacity: 1; } }
+@keyframes slide { from { transform: translateX(calc(var(--way, 0) * var(--shift, 1) * 26px)); } } @keyframes lift { from { transform: translateY(calc(var(--shift, 1) * 16px)); } }
+/* "Calm" in Settings: everything still fades, and nothing travels. */
+[data-motion="calm"] { --shift: 0; } [data-motion="calm"]::view-transition-group(*) { animation-duration: 1ms; }
+[data-motion="calm"] :is(.dial, .limb, .wake) * { animation: none !important; } [data-motion="calm"] .hall > .wake { display: none; } [data-motion="calm"] .app .world, [data-motion="calm"] .app .world .art-at > .art { transition-duration: 1ms; }
+/* Something folded away opens to its full height instead of jumping there. */
+.app { interpolate-size: allow-keywords; }
+.app details::details-content { height: 0; opacity: 0; overflow: clip; transition: height var(--calm) var(--settle), opacity .24s, content-visibility var(--calm) allow-discrete; } .app details[open]::details-content { height: auto; opacity: 1; }
 
 /* The words beside the clock never stand on bright artwork. */
 .stage.daily::after { background: linear-gradient(90deg, var(--bg) 26%, color-mix(in srgb, var(--bg) 66%, transparent) 46%, transparent 64%), linear-gradient(transparent 78%, var(--bg)); }
@@ -225,7 +243,6 @@
 }
 @container app (max-width: 760px) { .art-picker[open] { grid-template-rows: auto auto; align-content: start; } .art-picker .choice { display: flex; flex-direction: column; min-height: auto; } .choice > ul { max-height: 260px; } }
 /* A tap in the middle of a movement still counts. */
-::view-transition { pointer-events: none; }
 @container app (max-width: 760px) { .game-page > .map-frame { height: calc(var(--high) - 80px); } .art-picker .choice { padding: 26px 22px; } }
 
 /* ---- Opening LODEST4R: the star draws its orbit, the games light up on it, and the orbit opens onto the page ---- */
@@ -235,26 +252,33 @@
 .opening .thin { stroke: var(--hair-2); stroke-width: .3; animation: come 1s .2s both; } .opening .draw { stroke: var(--metal); stroke-width: .7; stroke-dasharray: 1 1; animation: draw 1.35s .15s cubic-bezier(.6, .05, .25, 1) both; }
 .opening .runner { position: absolute; inset: 6%; animation: round 1.35s .15s cubic-bezier(.6, .05, .25, 1) both; } .opening .runner .star { position: absolute; left: 50%; top: 0; width: 46px; height: 46px; translate: -50% -50%; fill: var(--metal-a); filter: drop-shadow(0 0 14px var(--metal)); }
 .opening .moon { position: absolute; inset: 6%; rotate: var(--turn); } .opening .moon > span { position: absolute; left: 50%; top: 0; translate: -50% -50%; rotate: calc(-1 * var(--turn)); border-radius: 15px; overflow: hidden; animation: light .5s calc(.42s + var(--i) * .15s) cubic-bezier(.2, 1.5, .4, 1) both; } .opening .moon .glyph { display: block; }
-.opening p { display: flex; gap: .16em; margin: 0; padding-inline-start: .16em; font: 400 clamp(28px, 5cqw, 52px)/1 var(--display); color: var(--ink); animation: leave .35s 2s both; } .opening p span { animation: letter .7s calc(.55s + var(--i) * .07s) cubic-bezier(.2, .7, .2, 1) both; }
+.opening p { display: flex; gap: .16em; margin: 0; padding-inline-start: .16em; font: 400 clamp(28px, 5cqw, 52px)/1 var(--display); color: var(--ink); animation: leave .35s 2s both; } .opening p span { animation: letter .7s calc(.55s + var(--i) * .07s) var(--settle) both; }
 @keyframes gone { to { opacity: 0; } } @keyframes widen { to { scale: 3.4; } } @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } } @keyframes round { from { rotate: 0deg; } to { rotate: 360deg; } }
 @keyframes light { from { opacity: 0; scale: .5; } } @keyframes letter { from { opacity: 0; translate: 0 14px; } }
 
 /* ---- The start page: the games side by side, the next day below, all in one window ---- */
 .wall { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: var(--high); min-height: 640px; }
 .app .wall .day { margin: 0; padding: 26px calc(var(--side) + 0px) 18px; }
-.wall .worlds { display: flex; gap: 2px; min-height: 0; }
-.app .world { position: relative; flex: 1 1 0; min-width: 0; isolation: isolate; overflow: hidden; display: flex; align-items: flex-end; padding: 0; border: 0; border-radius: 0; background: linear-gradient(color-mix(in oklab, var(--bg), var(--tone, var(--light)) 50%), color-mix(in oklab, var(--bg), var(--light) 26%)); color: var(--ink); text-align: start; white-space: normal; transition: flex-grow .55s cubic-bezier(.2, .8, .2, 1), opacity .3s; }
+/* Pointing at a poster opens it. Nothing is laid out anew for that: every poster is as wide as an open one and lies on the one before it,
+   and they only slide apart, which the graphics card does alone. --w is a poster's share, --s what is left of it while another one is open. */
+.wall .worlds { --more: .55; --w: calc(100cqw / var(--n)); --s: calc(100cqw / (var(--n) + var(--more))); --open: 0; --k: 0; position: relative; overflow: hidden; min-height: 0; container: worlds / inline-size; }
+.app .world { --after: clamp(0, var(--i) - var(--k), 1); --here: calc(1 - min(1, max(var(--i) - var(--k), var(--k) - var(--i)))); --wide: calc((1 + var(--more)) * var(--s)); --seen: calc((1 - var(--open)) * var(--w) + var(--open) * (1 + var(--here) * var(--more)) * var(--s));
+  position: absolute; inset-block: 0; left: 0; width: var(--wide); z-index: var(--i); transform: translateX(calc((1 - var(--open)) * var(--i) * var(--w) + var(--open) * (var(--i) + var(--after) * var(--more)) * var(--s))); box-shadow: -2px 0 0 var(--bg);
+  isolation: isolate; overflow: hidden; display: flex; align-items: flex-end; padding: 0; border: 0; border-radius: 0; background: linear-gradient(color-mix(in oklab, var(--bg), var(--tone, var(--light)) 50%), color-mix(in oklab, var(--bg), var(--light) 26%)); color: var(--ink); text-align: start; white-space: normal; transition: transform .6s var(--settle), opacity .3s; }
+.app .world .art-at > .art { transform: translateX(calc((var(--seen) - var(--wide)) / 2)); transition: transform .6s var(--settle); }
+@media (hover: hover) { .worlds:has(> .world:nth-child(1):hover) { --open: 1; --k: 0; } .worlds:has(> .world:nth-child(2):hover) { --open: 1; --k: 1; } .worlds:has(> .world:nth-child(3):hover) { --open: 1; --k: 2; } .worlds:has(> .world:nth-child(4):hover) { --open: 1; --k: 3; } .worlds:has(> .world:nth-child(5):hover) { --open: 1; --k: 4; } .worlds:has(> .world:nth-child(6):hover) { --open: 1; --k: 5; } .app .world:hover { filter: none; } }
+.worlds:has(> .world:nth-child(1):focus-visible):not(:has(> .world:hover)) { --open: 1; --k: 0; } .worlds:has(> .world:nth-child(2):focus-visible):not(:has(> .world:hover)) { --open: 1; --k: 1; } .worlds:has(> .world:nth-child(3):focus-visible):not(:has(> .world:hover)) { --open: 1; --k: 2; } .worlds:has(> .world:nth-child(4):focus-visible):not(:has(> .world:hover)) { --open: 1; --k: 3; } .worlds:has(> .world:nth-child(5):focus-visible):not(:has(> .world:hover)) { --open: 1; --k: 4; } .worlds:has(> .world:nth-child(6):focus-visible):not(:has(> .world:hover)) { --open: 1; --k: 5; }
 .app .world.dim { opacity: .38; }
 .world .scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -3; opacity: .6; } .world:has(.art.ready) .scene { opacity: .22; }
 .world .art { z-index: -2; } .world .art-at.placed > .art { position: absolute; inset: 0; width: 100%; height: 100%; } .world .art-at.placed img { object-fit: cover !important; scale: 1 !important; }
 .world::after { content: ""; position: absolute; inset: 30% 0 0; z-index: -1; background: linear-gradient(transparent, color-mix(in oklab, var(--bg), var(--light) 8%) 72%); }
-.world-text { display: grid; gap: 4px; width: 100%; padding: 0 clamp(14px, 1.8cqw, 26px) 26px; font-weight: 500; line-height: 1.35; color: var(--soft); } .world-text strong { color: var(--ink); } .app .world-text .now-full { color: var(--hot); }
+.world-text { display: grid; gap: 4px; width: var(--s); padding: 0 clamp(14px, 1.8cqw, 26px) 26px; font-weight: 500; line-height: 1.35; color: var(--soft); } .world-text strong { color: var(--ink); } .app .world-text .now-full { color: var(--hot); }
 .world-name { font: 400 clamp(20px, 2.1cqw, 28px)/1.1 var(--display); color: var(--ink); margin-bottom: 8px; text-wrap: balance; }
 .world-now { display: flex; align-items: center; color: var(--ink); } .world-now .glyph { margin-inline-end: 8px; } .app .world-now b { font: 400 clamp(38px, 4.300cqw, 58px)/1 var(--display); font-variant-numeric: lining-nums; } .world-now i { align-self: flex-end; margin: 0 0 6px 4px; font: 400 18px/1 var(--display); color: var(--soft); }
 .world-more { display: grid; min-height: 2.7em; align-content: start; }
-@media (hover: hover) { .app .worlds .world:is(:hover, :focus-visible) { flex-grow: 1.55; filter: none; } } .app .world:focus-visible { outline-offset: -4px; } .app .world:active { scale: none !important; }
+.app .world:focus-visible { outline-offset: -4px; } .app .world:active { scale: none !important; }
 /* Behind the opening they unfold one after another. */
-.app:has(.opening) .world { animation: unfold .8s calc(2.1s + var(--i) * .07s) cubic-bezier(.2, .7, .2, 1) both; } @keyframes unfold { from { clip-path: inset(0 50%); } to { clip-path: inset(0 0); } }
+.app:has(.opening) .world { animation: unfold .8s calc(2.1s + var(--i) * .07s) var(--settle) both; } @keyframes unfold { from { clip-path: inset(0 50%); } to { clip-path: inset(0 0); } }
 
 /* The next day */
 .ahead { padding: 20px var(--side) 22px; }
@@ -268,17 +292,17 @@
 
 /* From a poster into its game: the poster itself grows until it is the window. On the way back the posters simply come forward again,
    because a poster blown up to the size of the window is only a blur. */
-[data-move="poster-back"]::view-transition-new(root) { animation: forth .5s cubic-bezier(.3, .6, .2, 1) both; } @keyframes forth { from { opacity: 0; scale: 1.02; } }
+[data-move="poster-back"]::view-transition-new(root) { animation: forth .5s var(--settle) both; } @keyframes forth { from { opacity: 0; scale: 1.02; } }
 .stage.lobby { view-transition-name: none; } [data-move="poster"] .stage.lobby { view-transition-name: poster; }
 [data-move^="poster"] .lobby .hall > .dial { view-transition-name: none; }
-::view-transition-group(poster) { animation-duration: .75s; animation-timing-function: cubic-bezier(.5, .05, .15, 1); overflow: hidden; z-index: 2; }
+::view-transition-group(poster) { animation-duration: .68s; animation-timing-function: var(--sweep); overflow: hidden; z-index: 2; }
 ::view-transition-image-pair(poster) { isolation: auto; } ::view-transition-old(poster), ::view-transition-new(poster) { height: 100%; width: 100%; object-fit: cover; mix-blend-mode: normal; }
 ::view-transition-old(poster) { animation: stay .7s both; } ::view-transition-new(poster) { animation: come .34s .06s both; }
 
 /* The game wakes: its own clock runs outwards once, the hand goes to where it stands, and the few lines arrive. */
 .hall { position: relative; } .hall > .wake { position: absolute; left: 0; top: 50%; width: var(--clock); translate: 0 -50%; opacity: 0; pointer-events: none; animation: wake 1.5s .3s cubic-bezier(.1, .6, .3, 1) both; } .app .hall > .wake > .dial { width: 100%; } .wake .mark { display: none; }
 @keyframes wake { from { scale: .75; opacity: 0; } 25% { opacity: .55; } to { scale: 2.6; rotate: 40deg; opacity: 0; } }
-.lobby .hall > .dial { animation: sweep 1.2s .35s cubic-bezier(.3, .1, .1, 1) both; } .rundown li, .lobby .hall-text > :is(.say, .enter) { animation: arrive-up .5s calc(.5s + var(--i, 0) * .09s) cubic-bezier(.2, .7, .2, 1) both; }
+.app .lobby .hall > .dial :is(.arc, .run, .mark, .inner, .needle, .hand) { animation: sweep 1.2s .3s var(--settle) both; } .rundown li, .lobby .hall-text > :is(.say, .enter) { animation: arrive-up .6s calc(.32s + var(--i, 0) * .06s) var(--settle) both; }
 .rundown li:nth-child(1) { --i: 1; } .rundown li:nth-child(2) { --i: 2; } .rundown li:nth-child(3) { --i: 3; } .rundown li:nth-child(4) { --i: 4; } .lobby .enter { --i: 5; } @keyframes arrive-up { from { opacity: 0; translate: 0 12px; } }
 .through { position: absolute; inset: 0; z-index: 0; } .app .through { padding: 0; border: 0; background: none; opacity: 0; cursor: pointer; } .app .through:active { scale: none !important; } .lobby > :is(.hall, .pick-game, .back-home, .change-art) { z-index: 1; } .lobby .hall { pointer-events: none; } .lobby .hall button { pointer-events: auto; }
 .app .back-home { position: absolute; top: 24px; left: calc(var(--side) - 12px); display: flex; align-items: center; gap: 8px; padding: 8px 14px 8px 8px; border: 0; background: none; color: var(--soft); font-size: 17px; } .app .back-home:hover { color: var(--ink); } .back-home .icon { width: 20px; height: 20px; }
@@ -289,7 +313,7 @@
 @media (max-height: 800px) { .wall { min-height: 560px; } .app .wall .day { padding-block: 16px 12px; } .app .day h1 { font-size: 28px; } .ahead { padding-block: 24px 10px; } .app .ahead > header { margin-bottom: 0; } .app .ahead > header h2 { font-size: 19px; } .world-text { padding-bottom: 16px; } .stage.lobby { --clock: clamp(200px, calc(var(--high) * .42), 340px); } .app .rundown button { min-height: 40px; padding: 5px 0; } .app .hall-text h1 { font-size: 40px; margin-bottom: 0; } }
 @container app (max-width: 1000px) { .worlds:is(.n5, .n6) .world-more { min-height: 0; } .worlds:is(.n5, .n6) .world-more > :not(:last-child) { display: none; } .app .worlds .world-name { font-size: 19px; } .app .worlds .world-now b { font-size: 34px; } }
 @container app (max-width: 760px) {
-  .wall { height: auto; } .wall .worlds { flex-direction: column; } .app .worlds .world:nth-child(n) { flex: none; height: 230px; }
+  .wall { height: auto; } .app .worlds .world:nth-child(n) { position: relative; width: 100%; transform: none; height: 230px; box-shadow: 0 -2px 0 var(--bg); } .app .world .art-at > .art { transform: none; }
   .world::after { inset: 0; background: linear-gradient(90deg, color-mix(in oklab, var(--bg), var(--light) 8%) 12%, transparent 72%); } .world-text { padding: 0 20px 20px; width: 62%; } .world-more { min-height: 0; } .app .worlds .world-now b { font-size: 46px; } .app .worlds .world-name { font-size: 24px; }
   .sky { display: none; }  .ahead ol { grid-auto-flow: row; } .app .ahead li button { grid-template-columns: 36px 62px minmax(0, 1fr); justify-items: start; align-items: center; gap: 14px; padding: 9px 0; text-align: start; font-size: 16px; } .app .ahead li time { margin: 0; }
   .rundown { text-align: start; } .hall > .wake { left: 50%; top: 0; translate: -50% 0; }

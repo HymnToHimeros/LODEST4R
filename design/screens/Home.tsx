@@ -60,7 +60,7 @@ export function Home({ games, day, date, open: enter, route, away, read, childre
           {route && <button type="button" class="quiet with-time" onClick={() => move(route.open)}><Icon of="route" />{route.going ? "Go on with my route" : "I have 20 minutes"}</button>}
         </header>
         {away && <Away away={away} games={games} read={() => read?.()} open={(to) => enter(to)} />}
-        <div class={`worlds n${games.length}`}>
+        <div class={`worlds n${games.length}`} style={{ "--n": games.length }}>
           {games.map((x, i) => {
             const { skin, content: { id: one, name, energies: [energy], headline, pulls, covers, cover } } = x;
             const b = pulls?.banners[0];

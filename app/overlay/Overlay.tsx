@@ -25,7 +25,8 @@ export function Overlay({ store, mode, done, copy, inGame }: { store: Store; mod
   const tools = useMemo<Tools>(() => ({ copy }), [copy]);
   // Only the big views show pictures of things, so nothing is looked up for the thin bar and the cards.
   const pictures = usePictures(Object.keys(state.packs).filter((id) => state.packs[id]!.enabled), state.settings.pictures, !mode.deck && !mode.desk);
-  const game = mode.game === null ? undefined : openGames(store, state, now, pictures).find((g) => mode.game === "" || g.pack.windowTitles.includes(mode.game!));
+  const games = useMemo(() => (mode.game === null ? [] : openGames(store, state, now, pictures)), [store, state, now, pictures, mode.game === null]);
+  const game = games.find((g) => mode.game === "" || g.pack.windowTitles.includes(mode.game!));
   if (!game) return null;
   const look = dress(state, game);
   const load = state.settings.pictures ? loadPicture : loadOwn;

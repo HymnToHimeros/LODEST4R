@@ -15,6 +15,14 @@ export function remember(key: string, src: string) {
   if (shown.size > MOST) shown.delete(shown.keys().next().value!);
 }
 
+/** Unpacks pictures that are at hand already, while somebody is still on the way to the button. So the page they stand on comes up at once. */
+export function unpack(keys: string[]) {
+  for (const key of keys) {
+    const src = shown.get(key);
+    if (src) Object.assign(new Image(), { src }).decode().catch(() => { /* It is unpacked with the page then. */ });
+  }
+}
+
 /** Fetched once it is nearly in sight, then faded in. Until then, or without one, the place stays calm and empty. */
 export function Picture({ of, width, height = width, class: name = "", alt = "", ready: before, failed }: { of?: string; width: number; height?: number; class?: string; alt?: string; /** Runs once it is loaded and before it shows. */ ready?: (img: HTMLImageElement) => Promise<void>; /** It can't be had. */ failed?: () => void }) {
   const load = useContext(PictureLoader);

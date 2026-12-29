@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { useEffect, useReducer } from "preact/hooks";
+import { useCallback, useEffect, useReducer } from "preact/hooks";
 import type { Pictures, PictureSource } from "../core/pictures";
 
 // Finds and fetches the pictures a game's names belong to. The program itself carries none.
@@ -22,7 +22,7 @@ const plain = new Map(sources.map((s): [string, Pictures] => [s.packId, { person
 
 /** The lists for these games, as soon as they are here. Screens work without them. `small` asks only for the icons. */
 export function usePictures(packIds: string[], on: boolean, small = false) {
-  const [, redraw] = useReducer((n: number) => n + 1, 0);
+  const [news, redraw] = useReducer((n: number) => n + 1, 0);
   const ids = packIds.join();
   useEffect(() => {
     const tell = () => redraw(undefined as never);
@@ -43,7 +43,8 @@ export function usePictures(packIds: string[], on: boolean, small = false) {
     const t = setInterval(look, FIRST);
     return () => clearInterval(t);
   }, [ids, on, small]);
-  return (packId: string) => (on ? found.get(packId) ?? plain.get(packId) : undefined);
+  // The same answer giver until there is something new, so nobody has to work everything out again for nothing.
+  return useCallback((packId: string) => (on ? found.get(packId) ?? plain.get(packId) : undefined), [on, news]);
 }
 
 /** What the address of the person's own pictures begins with. */

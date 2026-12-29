@@ -3,7 +3,7 @@ import { useContext, useEffect, useRef, useState } from "preact/hooks";
 import { Icon } from "./Icons";
 import { move } from "./move";
 import { framed, framingOf, loaded, type Framing } from "./face";
-import { keyOf, Picture, PictureLoader, remember, type LoadPicture } from "./Picture";
+import { keyOf, Picture, PictureLoader, remember, unpack, type LoadPicture } from "./Picture";
 import type { ArtAt, Energy, Game, Item, Place } from "./types";
 
 const kept = new Map<string, unknown>();
@@ -241,6 +241,9 @@ export function useWarm(game: Game) {
     return () => { here = false; clearTimeout(t); };
   }, [load, key]);
 }
+
+/** Somebody points at the way to a page: its artworks are made ready. */
+export const nearly = (games: Game[], place: Place) => unpack(games.flatMap(({ content: { covers, cover } }) => { const art = (covers ? covers[place] : cover)?.art; return art ? [keyOf(art, ART, 0)] : []; }));
 
 /** Whoever was chosen for this page, standing in the scene on the right. */
 export function Cover({ game, place }: { game: Game; place: Place }) {

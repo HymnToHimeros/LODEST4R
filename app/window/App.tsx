@@ -123,7 +123,8 @@ export function App({ store, host }: { store: Store; host: Host }) {
   const shown = Object.keys(state.packs).filter((id) => state.packs[id]!.enabled);
   // Before there is a game, and where games are added, every game shows its icon.
   const pictures = usePictures(shown.length && spot?.page !== "settings" ? shown : available.map((p) => p.id), state.settings.pictures);
-  const games = openGames(store, state, now, pictures).map((g) => ({ ...g, map: Boolean(mapFor(g.pack.id)) }));
+  // Going from page to page changes none of this, and working it out for every game takes longer than a picture on the screen may.
+  const games = useMemo(() => openGames(store, state, now, pictures).map((g) => ({ ...g, map: Boolean(mapFor(g.pack.id)) })), [store, state, now, pictures]);
   const icons = (id: string) => games.find((g) => g.pack.id === id)?.content.signs?.game ?? pictures(id)?.signs?.game;
   // With one game there is nothing to choose, so the app opens right on it.
   const start: Spot = games.length === 1 ? { game: games[0]!.pack.id, page: "today" } : { page: "home" };
@@ -135,7 +136,7 @@ export function App({ store, host }: { store: Store; host: Host }) {
   const today = new Date(now);
   const source = game && mapFor(game.pack.id);
   const tools = useMemo(() => toolsFor(host, store, game?.pack.id), [host, store, game?.pack.id]);
-  const whole = wholeOf(store, host, state, games, now, pictures);
+  const whole = useMemo(() => wholeOf(store, host, state, games, now, pictures), [store, host, state, games, now, pictures]);
   const parts = game && { store, state, connector, host, pack: game.pack, account: game.account };
   return (
     <PictureLoader.Provider value={state.settings.pictures ? loadPicture : loadOwn}><ToolsHere.Provider value={tools}>

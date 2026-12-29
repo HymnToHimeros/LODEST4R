@@ -1,3 +1,4 @@
+import { said } from "../core/said";
 import type { Actions, AwayView, FirstView, GameContent, WayView } from "../../design/screens/types";
 import { awayOf, type News } from "../core/away";
 import { duration } from "../core/calc";
@@ -15,7 +16,7 @@ const DAY = 86_400_000;
 const SURE: Record<Certainty, string> = { exact: "Exact", estimated: "Estimated", "rule of thumb": "Rule of thumb" };
 const amount = (n: number) => n.toLocaleString("en-GB");
 const count = (n: number, one: string, many: string) => `${amount(n)} ${n === 1 ? one : many}`;
-const dayText = (t: number, now: number) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "long", ...(Math.abs(t - now) > 300 * DAY && { year: "numeric" }) });
+const dayText = (t: number, now: number) => said(t, { day: "numeric", month: "long", ...(Math.abs(t - now) > 300 * DAY && { year: "numeric" }) });
 const percent = (x: number) => (x >= 1 ? "100%" : x > 0.99 ? "99%" : `${Math.round(x * 100)}%`);
 
 /* ---- What comes first ---- */
@@ -92,7 +93,7 @@ export function plusActions(store: Store, pack: GamePack, accountId: string): Pi
 const since = (from: number, now: number) => {
   const days = Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(from).setHours(0, 0, 0, 0)) / DAY), h = new Date(from).getHours();
   const part = h < 5 ? "night" : h < 12 ? "morning" : h < 18 ? "afternoon" : "evening";
-  return h < 5 && days < 2 ? (days ? "the night before last" : "last night") : days === 0 ? `this ${part}` : days === 1 ? `yesterday ${part}` : days < 7 ? `${new Date(from).toLocaleDateString("en-GB", { weekday: "long" })} ${part}` : dayText(from, now);
+  return h < 5 && days < 2 ? (days ? "the night before last" : "last night") : days === 0 ? `this ${part}` : days === 1 ? `yesterday ${part}` : days < 7 ? `${said(from, { weekday: "long" })} ${part}` : dayText(from, now);
 };
 
 /** Nothing if nobody was away, or if nothing happened. */

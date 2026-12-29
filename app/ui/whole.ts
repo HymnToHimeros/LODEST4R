@@ -1,3 +1,4 @@
+import { said } from "../core/said";
 import type { JournalView, LaneItem, MonthView, RouteView, SavingsView, SessionView, SkyPart, StepView, Whole } from "../../design/screens/whole/types";
 import { affordable, chanceByRun, chanceFeatured, duration, prizes, runKey } from "../core/calc";
 import type { Host, Store } from "../core/host";
@@ -17,10 +18,10 @@ import type { Pictures } from "../core/pictures";
 const DAY = 86_400_000;
 const SURE: Record<Certainty, string> = { exact: "Exact", estimated: "Estimated", "rule of thumb": "Rule of thumb" };
 const amount = (n: number) => n.toLocaleString("en-GB");
-const clock = (t: number) => new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+const clock = (t: number) => said(t, { hour: "2-digit", minute: "2-digit" });
 const day = (t: number, now: number) => {
   const d = (x: number) => new Date(x).toDateString();
-  return d(t) === d(now) ? "Today" : d(t) === d(now - DAY) ? "Yesterday" : new Date(t).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  return d(t) === d(now) ? "Today" : d(t) === d(now - DAY) ? "Yesterday" : said(t, { weekday: "long", day: "numeric", month: "long" });
 };
 
 const keyOf = (c: Chore) => `${c.accountId}/${c.id}`;
@@ -83,12 +84,12 @@ export function wholeOf(store: Store, host: Host, state: AppState, games: OpenGa
     const days = target && usual && target > saved ? ((target - saved) / usual) * 30.4 : 0;
     return {
       game: g, ...words(g), saved, usual,
-      ...(target && { goal: { pulls: target, when: saved >= target ? "You have enough" : !usual ? "" : days > 1100 ? "years away" : `around ${new Date(now + days * DAY).toLocaleDateString("en-GB", { month: "long", ...(days > 300 && { year: "numeric" }) })}` } }),
+      ...(target && { goal: { pulls: target, when: saved >= target ? "You have enough" : !usual ? "" : days > 1100 ? "years away" : `around ${said(now + days * DAY, { month: "long", ...(days > 300 && { year: "numeric" }) })}` } }),
       months: rows.map((r): MonthView => {
         const at = new Date(`${r.month}-15T12:00:00`);
-        const from = r.earned && { record: "From the game's own record", savings: `Worked out from your savings and ${words(g).many.toLowerCase()}${r.earned.since ? `, only since ${new Date(`${r.earned.since}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}` : ""}`, typed: "Typed in by you" }[r.earned.by];
+        const from = r.earned && { record: "From the game's own record", savings: `Worked out from your savings and ${words(g).many.toLowerCase()}${r.earned.since ? `, only since ${said(`${r.earned.since}T12:00:00`, { day: "numeric", month: "long" })}` : ""}`, typed: "Typed in by you" }[r.earned.by];
         return {
-          id: r.month, name: at.toLocaleDateString("en-GB", { month: "long", year: "numeric" }), short: at.toLocaleDateString("en-GB", { month: "short" }), apart: r.apart,
+          id: r.month, name: said(at, { month: "long", year: "numeric" }), short: said(at, { month: "short" }), apart: r.apart,
           ...(r.earned && { earned: { pulls: r.earned.pulls, sure: SURE[r.earned.sure], from: from!, parts: r.earned.parts, ...(r.earned.by === "typed" && { typed: true }) } }),
           ...(r.spent && { spent: r.spent }), ...(r.left && { left: { pulls: r.left.pulls, sure: SURE[r.left.sure] } }),
         };
@@ -101,7 +102,7 @@ export function wholeOf(store: Store, host: Host, state: AppState, games: OpenGa
     const days = byDay(list, now, 28);
     const sum = (part: typeof days) => part.reduce((n, d) => n + Object.values(d.minutes).reduce((a, b) => a + b, 0), 0);
     return {
-      days: days.slice(-14).map((d) => ({ name: day(d.at, now), short: new Date(d.at).toLocaleDateString("en-GB", { weekday: "short" }), minutes: d.minutes })),
+      days: days.slice(-14).map((d) => ({ name: day(d.at, now), short: said(d.at, { weekday: "short" }), minutes: d.minutes })),
       week: sum(days.slice(-7)), before: sum(days.slice(-14, -7)),
       sessions: [...list].sort((a, b) => b.from - a.from).slice(0, 120).flatMap((s: Session): SessionView[] => {
         const g = games.find((x) => x.pack.id === s.packId);

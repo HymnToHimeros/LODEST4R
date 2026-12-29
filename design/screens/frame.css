@@ -33,7 +33,7 @@
 .pages { grid-column: 1 / -1; display: flex; gap: clamp(12px, 2.2cqw, 28px); overflow-x: auto; scrollbar-width: none; padding-bottom: 12px; }
 .app .pages button { flex: none; position: relative; min-height: 40px; padding: 6px 0 10px; border: 0; border-radius: 0; background: none; color: var(--soft); font-size: 17px; white-space: nowrap; }
 .app .pages button[aria-current] { color: var(--ink); }
-.pages button::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 0; height: 9px; translate: -50% 0; background: var(--metal); clip-path: polygon(0 45%, calc(50% - 4px) 45%, 50% 0, calc(50% + 4px) 45%, 100% 45%, 100% 58%, calc(50% + 4px) 58%, 50% 100%, calc(50% - 4px) 58%, 0 58%); transition: width .3s cubic-bezier(.2, .7, .2, 1); }
+.pages button::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 0; height: 9px; translate: -50% 0; background: var(--metal); clip-path: polygon(0 45%, calc(50% - 4px) 45%, 50% 0, calc(50% + 4px) 45%, 100% 45%, 100% 58%, calc(50% + 4px) 58%, 50% 100%, calc(50% - 4px) 58%, 0 58%); }
 .pages button[aria-current]::after { width: 100%; }
 @media (hover: hover) { .app :is(.pages, .more, .rail) button:hover { color: var(--ink); filter: none; } }
 .app main { grid-area: 1 / 1 / 3 / 2; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--hair-2) transparent; padding: 124px var(--side) 70px; }
@@ -190,7 +190,7 @@
 .people { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 14px 12px; }
 .app button.person { display: block; width: 100%; padding: 0; border: 0; border-radius: 10px; corner-shape: round; overflow: hidden; background: var(--raise); color: var(--ink); text-align: start; outline-offset: 3px; }
 .bust { position: relative; display: block; aspect-ratio: 1; overflow: hidden; border-end-end-radius: 26px; background: linear-gradient(170deg, var(--tile-a, var(--raise)), var(--tile-b, var(--glow))); }
-.bust .art { position: absolute; inset: 0; } .bust .art img { object-position: 50% 0; transition: opacity .4s, scale .5s cubic-bezier(.2, .7, .2, 1); }
+.bust .art { position: absolute; inset: 0; } .bust .art img { object-position: 50% 0; transition: opacity .4s, scale .5s var(--settle); }
 .bust > .glyph { position: absolute; top: 6px; left: 6px; filter: drop-shadow(0 1px 2px #0009); }
 .aim { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--field); color: var(--metal); } .aim .icon { width: 15px; height: 15px; }
 .plaque { display: grid; padding: 8px 10px 10px; }

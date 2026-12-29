@@ -5,7 +5,7 @@ import { pagesOf } from "./GamePage";
 import { move } from "./move";
 import { Opening } from "./Opening";
 import { Star } from "./Orbit";
-import { Glyph } from "./parts";
+import { Glyph, nearly } from "./parts";
 import type { Game } from "./types";
 
 /** Where somebody is: a page of a game, or one of the app's own pages. */
@@ -19,8 +19,18 @@ export interface Spot { game?: string; page: string }
 export function Frame({ games, at, go, account, mine = [], whole = [], settings, find, end, look, style, children }: {
   games: Game[]; at: Spot; go: (to: Spot) => void; account?: ComponentChildren; mine?: { id: string; name: string }[]; whole?: { id: string; name: string }[]; settings?: boolean; /** Opens the search over everything. */ find?: () => void; end?: ComponentChildren; look: string; style: string; children: ComponentChildren;
 }) {
-  const to = (spot: Spot) => move(() => go(spot));
   const game = games.find((g) => g.content.id === at.game);
+  /** Where a page stands: the games from top to bottom, the pages of one from left to right. The new one comes from there. */
+  const place = (s: Spot) => {
+    const g = games.findIndex((x) => x.content.id === s.game), names = g < 0 ? whole.map((p) => [p.id]) : pagesOf(games[g]!).map((p) => [p.id, ...(p.rooms ?? []).map((r) => r.id)]);
+    const n = names.findIndex((ids) => ids.includes(s.page));
+    return [s.page === "settings" ? games.length : g, n < 0 ? names.length : n] as const;
+  };
+  const to = (spot: Spot) => {
+    if (spot.game === at.game && spot.page === at.page) return go(spot);
+    const [a, b] = [place(at), place(spot)];
+    move(() => go(spot), null, "page", Math.sign(b[0] - a[0] || b[1] - a[1]));
+  };
   const line = useRef<HTMLElement>(null);
   // On a narrow screen the open page's name may stand outside the line.
   useEffect(() => {
@@ -28,15 +38,15 @@ export function Frame({ games, at, go, account, mine = [], whole = [], settings,
     if (here && line.current) line.current.scrollLeft = here.offsetLeft - (line.current.clientWidth - here.offsetWidth) / 2;
   }, [at.game, at.page]);
   const page = (id: string, name: ComponentChildren, inside?: string[]) => (
-    <button key={id} type="button" aria-current={at.page === id || inside?.includes(at.page) ? "page" : undefined} onClick={() => to({ game: at.game, page: id })}>{name}</button>
+    <button key={id} type="button" aria-current={at.page === id || inside?.includes(at.page) ? "page" : undefined} onPointerEnter={() => game && id !== at.page && (id === "today" || id === "pulls") && nearly([game], id)} onClick={() => to({ game: at.game, page: id })}>{name}</button>
   );
   return (
     <div class={`app ${look} ${game ? "in-game" : ""} ${settings ? "" : "alone"} ${at.page === "home" ? "at-home" : ""}`} data-style={style} style={game?.content.cover?.tone ? { "--tone": game.content.cover.tone } : undefined}>
       {settings && (
         <nav class="rail" aria-label="Games">
-          <button type="button" class="home" title="All games" aria-label="All games" aria-current={at.page === "home" ? "page" : undefined} onClick={() => to({ page: "home" })}><Star /></button>
+          <button type="button" class="home" title="All games" aria-label="All games" aria-current={at.page === "home" ? "page" : undefined} onPointerEnter={() => at.page !== "home" && nearly(games, "start")} onClick={() => to({ page: "home" })}><Star /></button>
           <div class="switcher">
-            {games.map((g) => <button key={g.content.id} type="button" class={`skin-${g.skin.id}`} title={g.content.name} aria-label={g.content.name} aria-current={g === game ? "true" : undefined} onClick={() => to({ game: g.content.id, page: "today" })}><Glyph game={g} of="game" size={46} /></button>)}
+            {games.map((g) => <button key={g.content.id} type="button" class={`skin-${g.skin.id}`} title={g.content.name} aria-label={g.content.name} aria-current={g === game ? "true" : undefined} onPointerEnter={() => nearly([g], "today")} onClick={() => to({ game: g.content.id, page: "today" })}><Glyph game={g} of="game" size={46} /></button>)}
           </div>
           {find && <button type="button" class="search" title="Search everything (Ctrl+K)" aria-label="Search everything" onClick={find}><Icon of="find" /></button>}
           <button type="button" class="low" title="Settings" aria-label="Settings" aria-current={at.page === "settings" ? "page" : undefined} onClick={() => to({ page: "settings" })}><Icon of="settings" /></button>
