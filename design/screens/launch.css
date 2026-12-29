@@ -5,7 +5,8 @@
 
 /* On a poster: a quiet round sign in the corner of what can be seen of it. The sign uncovers its word once the poster is looked at.
    The word always has its room, so nothing is laid out anew for that. */
-.world .launch-at { position: absolute; z-index: 2; top: 14px; left: 0; transform: translateX(calc(var(--seen, 100cqw) - 100% - 14px)); transition: transform .6s var(--settle); }
+/* Only what can be seen of the button takes a press; beside it the press belongs to the poster. */
+.world .launch-at { pointer-events: none; position: absolute; z-index: 2; top: 14px; left: 0; transform: translateX(calc(var(--seen, 100cqw) - 100% - 14px)); transition: transform .6s var(--settle); }
 .app .world .launch { flex-direction: row-reverse; gap: 10px; min-height: 46px; padding: 0 14px 0 18px; border: 0; border-radius: 23px; corner-shape: round; background: color-mix(in srgb, var(--bg) 74%, transparent); color: var(--ink); clip-path: inset(0 0 0 calc(100% - 46px) round 23px); transition: clip-path var(--calm) var(--settle), background .2s, color .2s; } .world .launch .icon { width: 18px; height: 18px; } .world .launch .beat { margin-inline: 5px 4px; }
 .world .launch > span { opacity: 0; transition: opacity .2s; }
 .app .world:is(:hover, :has(:focus-visible)) .launch, .app .world .launch:is(.is-open, .is-starting, .is-update) { clip-path: inset(0 0 0 0 round 23px); } .world:is(:hover, :has(:focus-visible)) .launch > span, .world .launch:is(.is-open, .is-starting, .is-update) > span { opacity: 1; }
@@ -15,6 +16,7 @@
 @container app (max-width: 1240px) and (min-width: 761px) { .app .worlds:is(.n5, .n6) .world:not(:hover, :has(:focus-visible)) .launch { clip-path: inset(0 0 0 calc(100% - 46px) round 23px); } .worlds:is(.n5, .n6) .world:not(:hover, :has(:focus-visible)) .launch > span { opacity: 0; } }
 
 /* In the line above a page */
+.world .launch-at > .launch { pointer-events: auto; }
 .more .launch-at { position: relative; display: flex; } .app .more .launch { border: 1px solid var(--metal); color: var(--ink); padding-inline: 14px 18px; } .app .more .launch.is-missing, .app .more .launch[aria-disabled] { border-color: var(--hair-2); color: var(--soft); } .app .more .launch .icon { color: var(--metal); }
 
 /* Large, with a word about what happens */

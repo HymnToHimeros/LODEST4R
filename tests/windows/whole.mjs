@@ -92,11 +92,14 @@ export async function checkWhole({ main, check, shot, wait }) {
   check("the start button finds a game in its usual place", await start.waitFor({ timeout: 15000 }).then(() => true, () => false));
   await wait(900);
   shot("6-launch");
-  await start.click({ timeout: 8000 }).catch(() => {});
+  // The way a hand does it: onto the poster, where the button shows its word, and then onto the button.
+  await main.hover(".worlds .world:has-text('Genshin') .world-text");
+  await wait(900);
+  await start.click({ timeout: 8000 }).catch((e) => console.log(e.message.slice(0, 600)));
   check("and sees that it runs", await main.waitForSelector(".worlds .world:has-text('Genshin') .launch.is-open", { timeout: 30000 }).then(() => true, () => false));
   await wait(1500);
   check("one press starts the game once", running() === 1, `${running()} running`);
   shot("6-launched");
-  execFileSync("taskkill", ["/im", "GenshinImpact.exe", "/f"], { stdio: "ignore" });
+  if (running()) execFileSync("taskkill", ["/im", "GenshinImpact.exe", "/f"], { stdio: "ignore" });
   check("and can start it again once it is closed", await main.waitForSelector(".worlds .world:has-text('Genshin') .launch:is(.is-ready, .is-update)", { timeout: 30000 }).then(() => true, () => false));
 }
