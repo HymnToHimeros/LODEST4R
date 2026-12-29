@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "star-rail",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "name": "Honkai: Star Rail",
   "shortName": "Star Rail",
   "badge": "SR",
@@ -590,17 +590,17 @@
       ]
     },
     {
-      "id": "star-rail-warps",
+      "id": "star-rail-history",
       "name": "Warp history",
-      "short": "Every warp HoYoverse still remembers. Sets your counters and guarantee, and keeps the warps from then on.",
+      "short": "Every warp the game still shows, in one press. Open the history in the game once (Warp, then Records), then read it here. No login.",
       "pages": [
         "pulls"
       ],
-      "risk": "high",
-      "uses": "The same HoYoLAB sign-in, but with one more cookie, your account cookie. HoYoverse needs it to hand out a key to your warp history that works for about a day. LODEST4R never sees your password.",
-      "sentTo": "Only HoYoverse's own servers (hoyoverse.com and mihoyo.com).",
-      "couldGoWrong": "This isn't an official way in, so it can break, and HoYoverse could object to it. The account cookie can do more than the one for Power, so anyone who stole it could do more harm. It is stored encrypted, apart from the other one.",
-      "gives": "Every warp HoYoverse still remembers. LODEST4R keeps them after that, so nothing gets lost. Your counters and guarantee are then set from it.",
+      "risk": "medium",
+      "uses": "A link to your warp history. The game saves it on this PC when you open the history in it. LODEST4R looks up where the game is installed, reads that one link and changes nothing. After you close the game it looks once more by itself.",
+      "sentTo": "Only HoYoverse's own server for this history (hoyoverse.com), the same one the game asks.",
+      "couldGoWrong": "Most warp trackers read it this way, but it isn't an official way in, so an update can break it and HoYoverse could object to it. The link shows your warps to anyone who has it, for about a day. LODEST4R doesn't keep it.",
+      "gives": "Every warp the game still shows. LODEST4R keeps them after that, so nothing gets lost. Your counters and guarantee are then set from it. A file from another tracker in the UIGF format can be read here too, for older warps.",
       "instead": "Type in how many warps it has been since your last 5-star."
     },
     {

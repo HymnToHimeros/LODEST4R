@@ -114,6 +114,10 @@ export interface Connection {
   helper?: string;
   /** It reads a file the person picks. It may ask its websites about what it found there. */
   readFile?(text: string, job: Job): Reading | Promise<Reading>;
+  /** The game whose link to its own pull history the shell can find on this PC, once the person has opened that history. What it finds goes through `readFile`. */
+  trail?: string;
+  /** An older connection this one took the place of, and the saved login that was only for it. Whoever had it on gets that login erased. */
+  replaces?: { id: string; part?: string; browser: string };
   /** Understands the small numbers a helper tells while the game runs. */
   readLive?(live: unknown, job: Job): Reading;
   /** The file isn't plain text: each letter of `text` is one byte of it. */

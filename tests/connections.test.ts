@@ -37,6 +37,8 @@ function wishes(url: string) {
   })) } };
 }
 
+const link = (key: string, biz = "hk4e_global") => `https://webstatic-sea.hoyoverse.com/genshin/event/index.html?authkey_ver=1&sign_type=2&auth_appid=webview_gacha&region=os_euro&game_biz=${biz}&authkey=${encodeURIComponent(key)}#/log`;
+let trail = link("made+up");
 const all = [...modules, ...enka, ...good, ...traffic, ...codes];
 const helper: HelperLook[] = [];
 let allowed: "yes" | "no" | "old" = "no";
@@ -56,13 +58,14 @@ async function setup(answers: Record<string, unknown | unknown[]> = {}, looks: (
     closeLogin: async () => void log.push("close"),
     forgetLogin: async (key) => void log.push(`forget ${key}`),
     kept: async () => "",
-    askOpen: async (hosts, a) => { asked.push(a); return JSON.stringify(answers[new URL(a.url).host] ?? {}); },
+    findHistory: async (game) => { log.push(`look ${game}`); return trail; },
+    askOpen: async (hosts, a) => { asked.push(a); if (a.url.includes("getGachaLog")) return JSON.stringify(a.url.includes("authkey=old") ? { retcode: -101, message: "authkey timeout" } : wishes(a.url)); return JSON.stringify(answers[new URL(a.url).host] ?? {}); },
     startHelper: async (n, quietly) => void log.push(`start ${n}${quietly ? " quietly" : ""}`), helperAllowed: async () => allowed, allowHelper: async (n, on) => { allowed = on ? "yes" : "no"; log.push(`allow ${n} ${on}`); }, stopHelper: async () => void log.push("stop"), remind: async () => {}, setLink: async () => {},
     lookHelper: async () => (helper.shift() ?? { state: "off", text: "", files: 0 }),
     forgetBrowser: async (key) => void log.push(`erase ${key}`),
     ask: async (_key, a) => {
       asked.push(a);
-      const name = ["changeDataSwitch", "getUserGameRolesByCookie", "dailyNote", "/info", "/sign", "genAuthKey", "getGachaLog", "/index", "act_calendar", "character/list", "character/detail", "sync/avatar/list", "avatar/auth", "batch_compute", "month_info"].find((n) => a.url.includes(n))!;
+      const name = ["changeDataSwitch", "getUserGameRolesByCookie", "dailyNote", "/info", "/sign", "genAuthKey", "/index", "act_calendar", "character/list", "character/detail", "sync/avatar/list", "avatar/auth", "batch_compute", "month_info"].find((n) => a.url.includes(n))!;
       const fine: Record<string, unknown> = {
         getUserGameRolesByCookie: { retcode: 0, data: { list: [{ game_uid: "1", region: "prod_official_eur", game_biz: "hkrpg_global" }, { game_uid: "800000001", region: "os_asia", game_biz: "hk4e_global" }, { game_uid: "700000001", region: "os_euro", game_biz: "hk4e_global" }] } },
         changeDataSwitch: { retcode: 0 },
@@ -70,8 +73,7 @@ async function setup(answers: Record<string, unknown | unknown[]> = {}, looks: (
         "/info": { retcode: 0, data: { is_sign: false } },
         "/sign": { retcode: 0, data: {} },
         month_info: { retcode: 0, data: { data_month: 12, optional_month: [], month_data: { current_primogems: 1600, group_by: [] } } },
-        genAuthKey: { retcode: 0, data: { authkey: "made%2Bup" } },
-        getGachaLog: wishes(a.url),
+        genAuthKey: { retcode: 0, data: { authkey: "never used" } },
         "/index": { retcode: 0, data: { world_explorations: [
           { id: 2, parent_id: 0, name: "Big place", exploration_percentage: 905 }, { id: 3, parent_id: 2, name: "Small place", exploration_percentage: 400 }, { id: 4, parent_id: 0, name: "Done place", exploration_percentage: 1000 },
         ] } },
@@ -244,20 +246,20 @@ describe("HoYoLAB", () => {
     const { connector, account, asked } = await setup();
     for (const c of pack.connections.filter((c) => modules.some((m) => m.id === c.id))) {
       await connector.turnOn(pack, account, c.id);
-      await connector.run(pack, account, c.id);
+      await (connector.kind(c.id).trail ? connector.readTrail(pack, account, c.id) : connector.run(pack, account, c.id));
     }
     // Redeeming brings the list of codes along, which has a website of its own.
     const allowed = [...modules, ...codes].flatMap((m) => [...(m.login?.hosts ?? []), ...(m.login?.open ?? []), ...(m.open ?? [])]);
     for (const a of asked) expect(allowed).toContain(new URL(a.url).host);
     // The pull history needs no login, so it must never be sent one.
-    for (const m of modules) for (const h of m.login!.open ?? []) expect(m.login!.hosts).not.toContain(h);
+    for (const m of modules) for (const h of [...(m.login?.open ?? []), ...(m.login ? [] : m.open!)]) for (const x of modules) expect(x.login?.hosts ?? []).not.toContain(h);
     expect(pack.connections.every((c) => all.some((m) => m.id === c.id))).toBe(true);
   });
   it("reads the whole wish history once, and only what is new after that", async () => {
     made = 45;
     const { connector, account, asked, data, store } = await setup();
-    await connector.turnOn(pack, account, "hoyolab-wishes");
-    await connector.run(pack, account, "hoyolab-wishes");
+    await connector.turnOn(pack, account, "genshin-history");
+    await connector.readTrail(pack, account, "genshin-history");
     const log = () => asked.filter((a) => a.url.includes("getGachaLog"));
     expect(new URL(log()[0]!.url).searchParams.get("authkey")).toBe("made+up");
     expect(log()).toHaveLength(6); // Three pages, and one empty look at each of the other three banners.
@@ -270,7 +272,7 @@ describe("HoYoLAB", () => {
     expect(banner()).toMatchObject({ since: 15, sure: true, kept: 45, last: [{ name: "Qiqi", pulls: 20, won: false }, { name: "New Star", pulls: 10, won: true, least: true }] });
     made = 48;
     asked.length = 0;
-    await connector.run(pack, account, "hoyolab-wishes");
+    await connector.readTrail(pack, account, "genshin-history");
     expect(log()).toHaveLength(4);
     expect(data().pulls.character).toHaveLength(48);
     expect(data().counters["character/five"]).toBe(18);
@@ -280,23 +282,32 @@ describe("HoYoLAB", () => {
     const { connector, account, data, store } = await setup();
     const key = "character/five";
     await store.do({ do: "setCounter", accountId: id, key, pulls: 40 });
-    await connector.turnOn(pack, account, "hoyolab-wishes");
-    await connector.run(pack, account, "hoyolab-wishes");
+    await connector.turnOn(pack, account, "genshin-history");
+    await connector.readTrail(pack, account, "genshin-history");
     expect([data().counters[key], data().countPending[key]]).toEqual([40, { since: 15, sure: true }]);
     await store.do({ do: "settleCounter", accountId: id, key, take: "import" });
     expect([data().counters[key], data().guaranteed[key], data().countPending]).toEqual([15, true, {}]);
     // It came from the history, so the next import may move it.
     made = 46;
-    await connector.run(pack, account, "hoyolab-wishes");
+    await connector.readTrail(pack, account, "genshin-history");
     expect(data().counters[key]).toBe(16);
   });
   it("keeps the stronger login apart, but the window shared", async () => {
     const { connector, account, log } = await setup();
     await connector.turnOn(pack, account, "hoyolab-notes");
-    await connector.turnOn(pack, account, "hoyolab-wishes");
+    await connector.turnOn(pack, account, "hoyolab-redeem");
     log.length = 0;
-    await connector.turnOff(pack, account, "hoyolab-wishes");
+    await connector.turnOff(pack, account, "hoyolab-redeem");
+    expect(log).toEqual([`forget ${id}_hoyolab-codes`]);
+  });
+  it("erases the login of a connection that no longer exists", async () => {
+    const { connector, account, store, log } = await setup();
+    await connector.turnOn(pack, account, "hoyolab-notes");
+    store.state.connections[`${id}/hoyolab-wishes`] = { on: true, warningAcceptedAt: 1 };
+    log.length = 0;
+    await connector.tick();
     expect(log).toEqual([`forget ${id}_hoyolab-account`]);
+    expect(Object.keys(store.state.connections)).toEqual([`${id}/hoyolab-notes`]);
   });
   it("fills in characters, areas, events and challenges", async () => {
     const { connector, account, store } = await setup();
@@ -444,7 +455,7 @@ describe("files, the listener and public profiles", () => {
   it("signs in anew when the website still looks signed in but this part has run out", async () => {
     const dead = { retcode: -100, message: "Please login" };
     const { connector, account, log } = await setup({ genAuthKey: [dead, { retcode: 0, data: { authkey: "fresh" } }] });
-    await connector.turnOn(pack, account, "hoyolab-wishes");
+    await connector.turnOn(pack, account, "hoyolab-redeem");
     // The old sign-in is erased, so the page really asks again.
     expect(log).toEqual([`open ${id}_hoyolab`, "close", `erase ${id}_hoyolab`, `open ${id}_hoyolab`, "close"]);
   });

@@ -4,6 +4,7 @@ export interface Look {
   art: string;
   /** An upright picture for the gallery. Without one, the artwork is cut to fit. */
   card?: string;
+  /** Head and shoulders, filling the picture to its edges. Never one that is cut round: it would leave empty corners in a tile. */
   face: string;
   skills: string[];
   /** Skill pictures by the skill's name, for games whose skills don't come in a fixed order. */
@@ -22,6 +23,8 @@ export interface Pictures {
   /** The name of everybody there is. */
   everyone?: string[];
   gear(name: string): string | undefined;
+  /** The same as large artwork, where the game has some. */
+  gearArt?(name: string): string | undefined;
   piece(set: string, slot: string): string | undefined;
   thing(name: string): string | undefined;
   /** Which of `kinds` something in the bag belongs to, and what kind of weapon something is. */

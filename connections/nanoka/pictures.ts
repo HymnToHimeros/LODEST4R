@@ -29,7 +29,7 @@ const KINDS: [name: string, classes: number[]][] = [["Agent levels", [12, 14]], 
 export function find({ agents, engines, sets, items, bangboo = {} }: Lists) {
   const people = new Map<string, Look>(), everyone = new Set<string>();
   for (const [id, a] of Object.entries(agents)) {
-    const art = file(a.icon), face = file(a.icon?.replace("IconRole", "IconRoleCircle"));
+    const art = file(a.icon), face = file(a.icon?.replace("IconRole", "IconRoleCrop"));
     if (!a.en || !art || !face) continue;
     // Its rank 4 is an S, which the app counts as 5. Mindscapes and skills have no small pictures of their own.
     const look: Look = { art, face, skills: [], ranks: [], rarity: (a.rank ?? 3) + 1, element: ELEMENTS[a.element ?? 0], kind: SPECIALTIES[a.type ?? 0] };

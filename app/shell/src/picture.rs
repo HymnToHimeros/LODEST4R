@@ -9,6 +9,8 @@ use tokio::sync::Semaphore;
 use crate::kept;
 
 const DAYS: u64 = 180;
+/// The longest side a whole picture may have.
+const LARGEST: u32 = 3000;
 
 fn name(url: &str, w: u32, h: u32) -> String {
     let file: String = url.rsplit('/').next().unwrap_or_default().to_lowercase().chars().filter(|c| c.is_ascii_alphanumeric()).collect();
@@ -17,8 +19,15 @@ fn name(url: &str, w: u32, h: u32) -> String {
     format!("picture-{}-{sum:x}-{w}x{h}.png", &file[..file.len().min(60)])
 }
 
-/// The whole picture, no side longer than `most`.
+/// The whole picture, no side longer than `most`. One that fits is kept just as it came: nothing gets sharper or smaller by writing it anew.
 fn whole(bytes: &[u8], most: u32) -> Option<Vec<u8>> {
+    let read = image::ImageReader::new(std::io::Cursor::new(bytes)).with_guessed_format().ok()?;
+    if matches!(read.format(), Some(ImageFormat::Png | ImageFormat::WebP | ImageFormat::Jpeg)) {
+        let (w, h) = read.into_dimensions().ok()?;
+        if w.max(h) <= most {
+            return Some(bytes.to_vec());
+        }
+    }
     let p = image::load_from_memory(bytes).ok()?;
     let small = if p.width().max(p.height()) > most { p.resize(most, most, FilterType::CatmullRom) } else { p };
     let mut out = std::io::Cursor::new(Vec::new());
@@ -27,11 +36,17 @@ fn whole(bytes: &[u8], most: u32) -> Option<Vec<u8>> {
 }
 
 /// Fills the whole size and cuts off what sticks out, evenly on both sides. Never makes a picture bigger.
+/// From an upright picture only the lower part goes, because the head is at the top, and a large one is closed in on head and shoulders.
 fn cut(bytes: &[u8], w: u32, h: u32) -> Option<Vec<u8>> {
-    let p = image::load_from_memory(bytes).ok()?;
+    let mut p = image::load_from_memory(bytes).ok()?;
+    let upright = p.height() > p.width();
+    if w == h && p.width() >= 300 && f64::from(p.height()) > 1.3 * f64::from(p.width()) {
+        let side = p.width() * 4 / 5;
+        p = p.crop_imm(p.width() / 10, p.height() / 100, side, side);
+    }
     let k = (f64::from(w) / f64::from(p.width())).max(f64::from(h) / f64::from(p.height()));
     let (cw, ch) = ((f64::from(w) / k).round() as u32, (f64::from(h) / k).round() as u32);
-    let part = p.crop_imm((p.width().saturating_sub(cw)) / 2, (p.height().saturating_sub(ch)) / 2, cw.max(1), ch.max(1));
+    let part = p.crop_imm((p.width().saturating_sub(cw)) / 2, if upright { 0 } else { p.height().saturating_sub(ch) / 2 }, cw.max(1), ch.max(1));
     let small = if k < 1.0 { part.resize_exact(w, h, FilterType::CatmullRom) } else { part };
     let mut out = std::io::Cursor::new(Vec::new());
     small.write_to(&mut out, ImageFormat::Png).ok()?;
@@ -40,7 +55,7 @@ fn cut(bytes: &[u8], w: u32, h: u32) -> Option<Vec<u8>> {
 
 /// A height of 0 asks for the whole picture, with `w` as its longest side.
 pub async fn get(dir: &Path, url: &str, w: u32, h: u32) -> Result<Vec<u8>, String> {
-    if !(16..=2048).contains(&w) || !(h == 0 || (16..=2048).contains(&h)) {
+    if !(16..=if h == 0 { LARGEST } else { 2048 }).contains(&w) || !(h == 0 || (16..=2048).contains(&h)) {
         return Err("That size can't be used.".into());
     }
     let name = name(url, w, h);
@@ -80,7 +95,18 @@ mod tests {
         assert_eq!(size(400, 400), (100, 100));
         let all = image::load_from_memory(&whole(png.get_ref(), 60).unwrap()).unwrap();
         assert_eq!((all.width(), all.height()), (60, 30));
-        assert!(cut(b"no picture", 30, 30).is_none());
+        assert_eq!(whole(png.get_ref(), 200).unwrap(), *png.get_ref());
+        assert!(cut(b"no picture", 30, 30).is_none() && whole(b"no picture", 30).is_none());
+    }
+
+    #[test]
+    fn an_upright_picture_keeps_its_head() {
+        let mut p = image::RgbaImage::new(40, 100);
+        p.put_pixel(20, 0, image::Rgba([255, 0, 0, 255]));
+        let mut png = std::io::Cursor::new(Vec::new());
+        p.write_to(&mut png, ImageFormat::Png).unwrap();
+        let q = image::load_from_memory(&cut(png.get_ref(), 40, 40).unwrap()).unwrap().to_rgba8();
+        assert_eq!((q.dimensions(), q.get_pixel(20, 0).0), ((40, 40), [255, 0, 0, 255]));
     }
 
     #[test]

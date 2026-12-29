@@ -27,7 +27,7 @@ These need a PC and your own HoYoLAB account.
 11. **Your own number wins.** Type a different Resin number and press "Update now" on the Connections page. The app should ask which one to keep.
 12. **HoYoLAB any time.** On the Connections page, "Open HoYoLAB" under Live Resin opens the same window again, on the page with the Real-Time Notes switch.
 13. **Check-in.** Turn on Daily check-in. It should not ask you to sign in again. HoYoLAB's website should then show today as collected.
-14. **Wish history.** Turn it on. The window may open for a moment and close by itself. Wishes, then History, should list your last 5-stars, and the counter should match the game's own history. If the window stays open and nothing happens, sign out of HoYoLAB in it and sign in again.
+14. **Wish history.** Open the history in the game once (Wish, then History) and wait for the list. In LODEST4R turn on Connections, Without signing in, "Wish history". It reads at once; later, press "Read my wishes". Good: Wishes, then History, lists your last 5-stars, and the counter matches the game's own history. If it says the link has run out, open the history in the game once more.
 15. **Characters, exploration and events.** Turn it on and compare a character, an area's percent and an event with the game.
 16. **Planner.** Turn on What to farm, set a goal on a character's page, and look at the Planner after a minute.
 17. **Public profile.** Open the account menu under the game's name, choose "Name and server", type your UID, then turn on Public profile.
@@ -41,7 +41,7 @@ Add Star Rail in Settings, Games first. Its login is separate from Genshin's, so
 
 - **Live Power.** Turn it on and compare Power, Reserve, Daily Training and Echo of War with the game.
 - **Check-in.** Turn on Daily check-in. HoYoLAB's Star Rail page should show today as collected.
-- **Warp history.** Turn it on. The last 5-stars and the counter should match the game's own history, for characters and for Light Cones.
+- **Warp history.** The same way as Genshin's wish history. The last 5-stars and the counter should match the game's own history, for characters and for Light Cones.
 - **Characters, events and endgame.** Turn it on. Compare one character's relics and traces, one event and your stars in Memory of Chaos.
 - **What your goals need.** Set a goal on a character's page and look at the Planner after a minute. Compare one material with the game.
 - **Over the game.** With Star Rail in front, the overlay should show Star Rail's numbers. The window title it looks for hasn't been checked.
@@ -150,6 +150,12 @@ E. **Listening from the start.** Genshin, Connections, "From the running game": 
 F. **The login.** Star Rail, Connections: switch on "Monthly savings record". Good: it asks for the sign-in once, and the message that the login has stopped working doesn't come back.
 G. **Opacity.** Settings, Over the game, "Opacity". Good: with the game open, bar and cards get clearer and the words stay readable.
 H. **Pictures.** Go through the characters of a game. Good: the face is in view for everyone. Note any name where it isn't.
+
+## New for 1.5.1
+
+I. **Listening again.** After the update Windows asks for the permission once more. Start Genshin with LODEST4R open and log in. Good: Connections shows a rising number of messages read, and it goes on rising after a few minutes.
+J. **Pull history.** One game after the other: open the history in the game, then press "Read my wishes" (or warps, searches, convenes, pulls) in LODEST4R. Good: it says how many were read. If not, note the words.
+K. **Account manager's days.** Type in the first day and the last day. Good: the number of days fits, "Day X of Y" is right, and savings you typed in today haven't changed.
 
 ## Exploration map
 

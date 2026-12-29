@@ -32,6 +32,7 @@ export const shellHost: Host = {
   wallpaper: async (picture) => invoke<void>("wallpaper", new Uint8Array(await picture.arrayBuffer())).catch(fail),
   copy: (text) => invoke<void>("copy_text", { text }).catch(fail),
   openPage: (url) => invoke<void>("open_page", { url }).catch(fail),
+  findHistory: (game) => invoke<string>("find_history", { game }).catch(fail),
   startHelper: (name, quietly = false) => invoke<void>("helper_start", { name, quietly }).catch(fail),
   lookHelper: (known) => invoke<HelperLook>("helper_look", { known }).catch(fail),
   readyHelper: (name) => invoke<void>("helper_ready", { name }).catch(fail),

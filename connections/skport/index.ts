@@ -1,7 +1,7 @@
 import { NeedsPerson, type Connection, type Job, type Reading } from "../../app/core/connection";
 import type { About, Area, Owned, Piece, PullRecord } from "../../app/core/types";
 import { calendar } from "./notices";
-import { get, history, historyKey, login, mine } from "./site";
+import { get, HISTORY, history, historyKey, login, mine, SERVERS } from "./site";
 
 // What SKPORT knows about Arknights: Endfield, turned into the names used in games/endfield.
 // Shapes follow akef (MIT, Copyright (c) 2026 Vaibhav Shresth) and its made-up samples, read on 28 December 2026. games/endfield/README.md says how sure each part is.
@@ -220,54 +220,77 @@ export const readRow = (r: Row, featured?: string): PullRecord | undefined => {
   return [r.seqId, Number(r.gachaTs), name, r.rarity, r.poolId, sign];
 };
 
+/** Everything behind a key to the history, back to the newest pull already saved. */
+async function allPulls({ ask, pause, newest }: Job, who: { token: string; server_id: string }): Promise<Record<string, PullRecord[]>> {
+  const featured = new Map<string, string | undefined>();
+  /** Who a banner is for. Gryphline only says so while it runs. */
+  const prize = async (pool: string) => {
+    if (!featured.has(pool)) {
+      await pause(400);
+      featured.set(pool, (await history<{ pool?: { up6_name?: string } }>(ask, "content", { pool_id: pool, server_id: who.server_id }).catch(() => undefined))?.pool?.up6_name || undefined);
+    }
+    return featured.get(pool);
+  };
+  const all = async (what: string, query: Record<string, string>, known: number, onePrize: boolean) => {
+    const found: PullRecord[] = [];
+    let next = "";
+    // Only stops an endless loop.
+    for (let page = 0; page < 2000; page++) {
+      await pause(400);
+      const got = await history<{ list?: Row[]; hasMore?: boolean }>(ask, what, { ...who, ...query, ...(next && { seq_id: next }) });
+      const list = got.list ?? [];
+      for (const r of list) {
+        if (Number(r.seqId) <= known) continue;
+        const row = readRow(r, onePrize && r.rarity === 6 ? await prize(r.poolId) : undefined);
+        if (row) found.push(row);
+      }
+      if (!got.hasMore || !list.length || list.some((r) => Number(r.seqId) <= known)) break;
+      next = list.at(-1)!.seqId;
+    }
+    return found;
+  };
+  const known = (banner: string) => Number(newest(banner) ?? 0);
+  const found: Record<string, PullRecord[]> = {};
+  for (const [banner, type] of Object.entries(BANNERS)) {
+    // Only these two have a single featured operator that becomes certain.
+    found[banner] = await all("record/char", { pool_type: `E_CharacterGachaPoolType_${type}` }, known(banner), banner === "chartered" || banner === "factor");
+  }
+  await pause(400);
+  const boxes = await history<{ poolId: string }[] | null>(ask, "record/weapon/pool", who);
+  // The numbers go on from one weapon banner to the next, so anything lower than the newest one saved is known.
+  found.arsenal = [];
+  for (const { poolId } of boxes ?? []) found.arsenal.push(...(await all("record/weapon", { pool_id: poolId }, known("arsenal"), true)));
+  return found;
+}
+
 const pulls: Connection = {
   id: "endfield-pulls",
   login,
   everyMinutes: 180,
   async run(job) {
-    const { ask, pause, newest } = job;
     const { role, moved } = await mine(job);
-    const who = { token: await historyKey(job, role), server_id: role.serverId };
-    const featured = new Map<string, string | undefined>();
-    /** Who a banner is for. Gryphline only says so while it runs. */
-    const prize = async (pool: string) => {
-      if (!featured.has(pool)) {
-        await pause(400);
-        featured.set(pool, (await history<{ pool?: { up6_name?: string } }>(ask, "content", { pool_id: pool, server_id: role.serverId }).catch(() => undefined))?.pool?.up6_name || undefined);
-      }
-      return featured.get(pool);
-    };
-    const all = async (what: string, query: Record<string, string>, known: number, onePrize: boolean) => {
-      const found: PullRecord[] = [];
-      let next = "";
-      // Only stops an endless loop.
-      for (let page = 0; page < 2000; page++) {
-        await pause(400);
-        const got = await history<{ list?: Row[]; hasMore?: boolean }>(ask, what, { ...who, ...query, ...(next && { seq_id: next }) });
-        const list = got.list ?? [];
-        for (const r of list) {
-          if (Number(r.seqId) <= known) continue;
-          const row = readRow(r, onePrize && r.rarity === 6 ? await prize(r.poolId) : undefined);
-          if (row) found.push(row);
-        }
-        if (!got.hasMore || !list.length || list.some((r) => Number(r.seqId) <= known)) break;
-        next = list.at(-1)!.seqId;
-      }
-      return found;
-    };
-    const known = (banner: string) => Number(newest(banner) ?? 0);
-    const found: Record<string, PullRecord[]> = {};
-    for (const [banner, type] of Object.entries(BANNERS)) {
-      // Only these two have a single featured operator that becomes certain.
-      found[banner] = await all("record/char", { pool_type: `E_CharacterGachaPoolType_${type}` }, known(banner), banner === "chartered" || banner === "factor");
-    }
-    await pause(400);
-    const boxes = await history<{ poolId: string }[] | null>(ask, "record/weapon/pool", who);
-    // The numbers go on from one weapon banner to the next, so anything lower than the newest one saved is known.
-    found.arsenal = [];
-    for (const { poolId } of boxes ?? []) found.arsenal.push(...(await all("record/weapon", { pool_id: poolId }, known("arsenal"), true)));
-    return { pulls: found, ...moved };
+    return { pulls: await allPulls(job, { token: await historyKey(job, role), server_id: role.serverId }), ...moved };
   },
 };
 
-export default [notes, signIn, account, map, pulls, calendar];
+/** The same history without a login, by the link the game writes down when the history is opened in it. */
+const byLink: Connection = {
+  id: "endfield-history",
+  open: [new URL(HISTORY).host, "u8.gryphline.com"],
+  everyMinutes: Infinity,
+  trail: "endfield",
+  files: ".log",
+  paste: "Or paste the link, if you have it",
+  async readFile(text, job) {
+    const link = [...text.matchAll(/https:\/\/ef-webview\.gryphline\.com[^\s"'<>]+/g)].map(([l]) => new URLSearchParams(l.split("?")[1]?.split("#")[0] ?? "")).find((q) => q.get("u8_token") ?? q.get("token"));
+    if (!link) throw new Error("There is no link to a headhunting history in it.");
+    const who = { token: (link.get("u8_token") ?? link.get("token"))!, server_id: link.get("server") ?? link.get("server_id") ?? SERVERS[job.server] ?? "" };
+    // The history wants to hear first which server the key is for. If that fails, it says so itself.
+    await job.ask({ method: "POST", url: "https://u8.gryphline.com/game/role/v1/confirm_server", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: who.token, serverId: who.server_id }) }).catch(() => {});
+    const there = Object.keys(SERVERS).find((id) => SERVERS[id] === who.server_id);
+    const found = await allPulls(job, who).catch((e: Error) => { throw /40100|token/i.test(e.message) ? new Error("The link was found, but it has run out. Open the headhunting history in the game once more, then press the button again.") : e; });
+    return { pulls: found, ...(there && there !== job.server && { server: there }) };
+  },
+};
+
+export default [notes, signIn, account, map, pulls, byLink, calendar];

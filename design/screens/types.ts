@@ -20,6 +20,7 @@ export interface Skin {
 /** Where a picture stands in its place: which point of it, in percent, and how large. At 1 all of it is in sight. */
 export interface ArtAt { x: number; y: number; zoom: number }
 /** What the person chose to see somewhere: a character by name, a picture of their own, or nobody. `from` is the whole picture a cut-out came from. */
+/** `from` is the picture it was cut from, or the one `at` was set on. */
 export interface ArtChoice { who?: string; pic?: string; from?: string; at?: ArtAt; none?: boolean }
 export interface Cover { name: string; art?: string; card?: string; face?: string; tone?: string; at?: ArtAt }
 /** The pages a character fills. */
@@ -106,10 +107,36 @@ export interface Moves {
 }
 
 /** Somebody else who looks after the account. */
+/** One time somebody looked after the account. Days are written like 2027-01-31. */
+export interface ServiceView {
+  from: number;
+  who?: string;
+  begin: string;
+  until: string;
+  days: string;
+  state: "ahead" | "now" | "over";
+  /** Whole days that are over, days still to come and all of them. The last two are missing without a last day. */
+  done: number;
+  left?: number;
+  total?: number;
+  /** Rounds of its tasks that are over. */
+  seen: { done: number; missed: number; unknown: number };
+  does: string[];
+}
 export interface HelperView {
   on: boolean;
   who: string;
+  /** The day it is now for the game. */
+  today: string;
+  /** The first day of the service, empty before there is one. */
+  begin: string;
   until: string;
+  /** What is known about the service that is on or planned. */
+  service?: ServiceView;
+  /** Those that are over, the newest first. */
+  earlier: ServiceView[];
+  /** The connections that look whether things get done. */
+  eyes: string[];
   does: string[];
   gives: Record<string, number>;
   /** Days that are left, empty without a last day. */
@@ -552,7 +579,9 @@ export interface Actions {
   addNeed(name: string, count: number, days: string): void;
   gotNeed(id: string, count: number): void;
   /** Null when nobody looks after the account any more. */
-  setHelper?(help: { who?: string; until: string; does: string[]; gives?: Record<string, number> } | null): void;
+  setHelper?(help: { who?: string; begin?: string; until: string; does: string[]; gives?: Record<string, number> } | null): void;
+  /** Writes an earlier service down, or takes the one that began at `was` away. */
+  pastHelper?(was: number | undefined, help: { who?: string; begin: string; until: string; does: string[] } | null): void;
   keepCount?(on: boolean): void;
   /** This round was done before, and what it brought is in the savings. */
   already?(item: string, on: boolean): void;

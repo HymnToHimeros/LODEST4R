@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "wuthering-waves",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "name": "Wuthering Waves",
   "shortName": "Wuthering",
   "badge": "WW",
@@ -703,12 +703,12 @@
     {
       "id": "wuthering-history",
       "name": "Convene history",
-      "short": "Every Convene of the last six months, from a file the game writes. Sets your counters and guarantee, and keeps the Convenes from then on. No login.",
+      "short": "Every Convene of the last six months, in one press. Open the Convene history in the game once, then read it here. No login.",
       "pages": [
         "pulls"
       ],
       "risk": "medium",
-      "uses": "A link to your Convene history. The game writes it into its log file when you open the history in the game. You pick that file, or paste the link. LODEST4R only reads the file you pick, and never touches the running game.",
+      "uses": "A link to your Convene history. The game writes it into its log file when you open the history in the game. LODEST4R looks up where the game is installed, reads that one link and changes nothing. If it finds nothing, you can pick the file or paste the link. After you close the game it looks once more by itself.",
       "sentTo": "Only Kuro Games' own server for this history (aki-game2.net). The list of past banners comes from GitHub and never gets the link.",
       "couldGoWrong": "Kuro Games' rules for fan works leave software out, so there is no permission for this. It can break after an update. The link shows your Convenes to anyone who has it, for about a day.",
       "gives": "Every Convene of the last six months. LODEST4R keeps them after that. The link stops working after about a day, so do it again before six months have passed.",

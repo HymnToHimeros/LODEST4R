@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "zenless",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "name": "Zenless Zone Zero",
   "shortName": "Zenless",
   "badge": "ZZ",
@@ -521,7 +521,7 @@
       "id": "zenless-account",
       "name": "Agents, areas and events",
       "ticks": ["shiyu", "deadly-assault"],
-      "short": "Agents with their gear, areas, events and challenges, updated every three hours.",
+      "short": "Agents with their gear, areas, events, challenges and savings, updated every three hours.",
       "pages": [
         "people",
         "explore"
@@ -530,7 +530,7 @@
       "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password. The same sign-in as Live Battery.",
       "sentTo": "Only HoYoLAB and HoYoverse's own servers (hoyolab.com and mihoyo.com).",
       "couldGoWrong": "This isn't an official way in, so it can break or ask you to prove you're human. HoYoverse could object to it. Anyone who stole the cookie could use your HoYoLAB account. HoYoLAB is asked about each Agent one by one, so this one asks more often than the others.",
-      "gives": "Your Bangboo, your Agents with their W-Engines, skills and Drive Discs, how far each area is explored, running events and channels, and how far you are in Shiyu Defense, Deadly Assault and the Lost Void. Updated every three hours while LODEST4R runs.",
+      "gives": "Your Bangboo, your Agents with their W-Engines, skills and Drive Discs, how far each area is explored, running events and channels, and how far you are in Shiyu Defense, Deadly Assault and the Lost Void. Also your Polychromes and Master Tapes, when HoYoLAB gives them. Updated every three hours while LODEST4R runs.",
       "instead": "Add your Agents on the Agents page and your areas on the Explore page by hand. Tick off Shiyu Defense and Deadly Assault yourself."
     },
     {
@@ -559,17 +559,17 @@
       ]
     },
     {
-      "id": "zenless-searches",
-      "name": "Search history and savings",
-      "short": "Every search HoYoLAB remembers. Sets your counters, guarantee and savings.",
+      "id": "zenless-history",
+      "name": "Search history",
+      "short": "Every search the game still shows, in one press. Open the history in the game once (Signal Search, then History), then read it here. No login.",
       "pages": [
         "pulls"
       ],
       "risk": "medium",
-      "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password. The same sign-in as Live Battery. It needs no stronger sign-in than that.",
-      "sentTo": "Only HoYoLAB and HoYoverse's own servers (hoyolab.com and mihoyo.com).",
-      "couldGoWrong": "This isn't an official way in, so it can break or ask you to prove you're human. HoYoverse could object to it. Anyone who stole the cookie could use your HoYoLAB account.",
-      "gives": "Every search HoYoLAB still remembers. LODEST4R keeps them after that, so nothing gets lost. It also fills in your counters, your guarantee, your Polychromes and your tapes.",
+      "uses": "A link to your search history. The game saves it on this PC when you open the history in it. LODEST4R looks up where the game is installed, reads that one link and changes nothing. After you close the game it looks once more by itself.",
+      "sentTo": "Only HoYoverse's own server for this history (hoyoverse.com), the same one the game asks.",
+      "couldGoWrong": "Most search trackers read it this way, but it isn't an official way in, so an update can break it and HoYoverse could object to it. The link shows your searches to anyone who has it, for about a day. LODEST4R doesn't keep it.",
+      "gives": "Every search the game still shows. LODEST4R keeps them after that, so nothing gets lost. Your counters and guarantee are then set from it. A file from another tracker in the UIGF format can be read here too, for older searches.",
       "instead": "Type in how many searches it has been since your last S-rank, and what you have saved."
     },
     {

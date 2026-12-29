@@ -84,8 +84,9 @@ function Running({ game }: { game: Game }) {
     <ul class="running">{game.content.pulls!.running!.map((r) => (
       <li key={r.name + r.prizes.map((x) => x.name).join()}>
         {r.prizes.find((x) => x.art) && <Art of={r.prizes.find((x) => x.art)!.art} face={r.prizes.find((x) => x.art)!.face} />}
-        {!r.prizes.some((x) => x.art) && <span class="pair">{r.prizes.map((x) => <Picture key={x.name} of={x.pic} width={84} />)}</span>}
-        <p><strong>{r.prizes.map((x) => x.name).join(", ") || r.name}</strong><small>{r.name}, {r.ends}</small></p>
+        {!r.prizes.some((x) => x.art) && r.prizes.find((x) => x.pic) && <Picture of={r.prizes.find((x) => x.pic)!.pic} width={460} height={0} class="ware" />}
+        {!r.prizes.some((x) => x.art || x.pic) && <div data-stand-in><Scene game={game} /></div>}
+        <p><strong>{r.prizes.map((x) => x.name).join(", ") || r.name}</strong><small>{[r.prizes.length > 0 && r.name, r.ends].filter(Boolean).join(", ")}</small>{r.prizes.length > 0 && !r.prizes.some((x) => x.art || x.pic) && <small class="certain">No picture of {r.prizes[0]!.name} yet</small>}</p>
       </li>
     ))}</ul>
   );

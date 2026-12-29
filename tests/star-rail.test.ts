@@ -172,10 +172,16 @@ async function setup() {
     savePicture: async () => "own:x.png", dropPicture: async () => {}, copy: async () => {}, openPage: async () => {}, load: async () => ({ text, previous: null }), save: async (t) => { text = t; return true; },
     onOtherSave: () => {}, setTitles: async () => {}, setHotkeys: async () => {}, signIn: async () => "", openLogin: async () => {}, lookLogin: async () => "new", closeLogin: async () => {}, forgetLogin: async () => {}, forgetBrowser: async () => {},
     startHelper: async () => {}, stopHelper: async () => {}, remind: async () => {}, setLink: async () => {}, lookHelper: async () => ({ state: "off", text: "", files: 0 }),
-    kept: async () => "",
+    kept: async () => "", findHistory: async () => "https://gs.hoyoverse.com/hkrpg/event/e/index.html?authkey=x&game_biz=hkrpg_global&region=prod_official_eur#/",
     askOpen: async (hosts, a) => {
       const u = new URL(a.url);
       expect(hosts).toContain(u.host);
+      const logs: Record<string, unknown> = {
+        getGachaLog: { list: u.searchParams.get("gacha_type") === "11" ? [{ id: "3", time: "2026-12-20 12:00:00", name: "Filler", rank_type: "3" }, { id: "2", time: "2026-12-20 12:00:00", name: "Himeko", rank_type: "5" }] : [] },
+        getLdGachaLog: { list: u.searchParams.get("gacha_type") === "21" ? [{ id: "9", time: "2026-12-20 12:00:00", name: "Filler", rank_type: "4" }] : [] },
+      };
+      const log = logs[u.pathname.split("/").pop()!];
+      if (log) { asked.push(a); return JSON.stringify({ retcode: 0, data: log }); }
       if (u.host === "static.nanoka.cc") { asked.push(a); return JSON.stringify(nanoka[u.pathname]); }
       if (u.host === "enka.network") { asked.push(a); return JSON.stringify({ detailInfo: { avatarDetailList: shown, assistAvatarList: shown } }); }
       return names(a);
@@ -187,9 +193,7 @@ async function setup() {
       const what = u.pathname.split("/").pop()!;
       const data: Record<string, unknown> = {
         getUserGameRolesByCookie: { list: [{ game_uid: "9", region: "os_euro", game_biz: "hk4e_global" }, { game_uid: "700000001", region: "prod_official_eur", game_biz: "hkrpg_global" }] },
-        note: notes, get_act_calender: calendar, info: u.pathname.includes("/luna/") ? { is_sign: false } : avatars, sign: {}, genAuthKeyByCookieToken: { authkey: "made%2Bup" },
-        getGachaLog: { list: u.searchParams.get("gacha_type") === "11" ? [{ id: "3", time: "2026-12-20 12:00:00", name: "Filler", rank_type: "3" }, { id: "2", time: "2026-12-20 12:00:00", name: "Himeko", rank_type: "5" }] : [] },
-        getLdGachaLog: { list: u.searchParams.get("gacha_type") === "21" ? [{ id: "9", time: "2026-12-20 12:00:00", name: "Filler", rank_type: "4" }] : [] },
+        note: notes, get_act_calender: calendar, info: u.pathname.includes("/luna/") ? { is_sign: false } : avatars, sign: {},
       };
       expect(data).toHaveProperty(what);
       return JSON.stringify({ retcode: 0, data: data[what] });
@@ -235,7 +239,8 @@ describe("Star Rail's connections", () => {
     expect(t.data().counts["check-in"]).toBe(1);
   });
   it("reads every warp history, the collaboration from its own list", async () => {
-    await t.on("star-rail-warps");
+    await t.on("star-rail-history");
+    expect(await t.connector.readTrail(pack, t.account(), "star-rail-history")).toBe(3);
     const logs = t.asked.filter((a) => a.url.includes("GachaLog")).map((a) => [new URL(a.url).pathname.split("/").pop(), new URL(a.url).searchParams.get("gacha_type")]);
     expect(logs).toEqual([["getGachaLog", "11"], ["getGachaLog", "12"], ["getGachaLog", "1"], ["getLdGachaLog", "21"], ["getLdGachaLog", "22"]]);
     // Himeko was a lost chance, so the next 5-star is sure.
@@ -258,8 +263,8 @@ describe("Star Rail's connections", () => {
     expect(readCalendar({}, T)).toEqual({ about: { events: [], trials: [], running: [] }, done: [] });
   });
   it("only sends the login where it belongs", () => {
-    const mine = hoyolab.filter((m) => m.id.startsWith("star-rail"));
-    expect(mine).toHaveLength(6);
+    const mine = hoyolab.filter((m) => m.id.startsWith("star-rail") && m.login);
+    expect(mine).toHaveLength(5);
     for (const m of mine) for (const h of m.login!.open ?? []) expect(m.login!.hosts).not.toContain(h);
     // One saved login, so one list of websites.
     const plain = mine.filter((m) => m.login!.part === "hoyolab").map((m) => JSON.stringify([m.login!.hosts, m.login!.open]));

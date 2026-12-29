@@ -1,6 +1,6 @@
 import { explored } from "../core/explored";
 import { dressed } from "../../design/screens/art";
-import type { Actions, Banner, Challenge, Energy, GameContent, HelperView, Item, Moves, Person } from "../../design/screens/types";
+import type { Actions, Banner, Challenge, Energy, GameContent, HelperView, ServiceView, Item, Moves, Person } from "../../design/screens/types";
 import { affordable, isHeard, chanceByRun, chanceFeatured, comesBack, daysUntil, duration, gameDay, mostPulls, nextReset, pieceScore, prizes, statKey, resetShare, runKey, staminaNow, staminaOf, withCaps } from "../core/calc";
 import { betterOnes, outlook, wantsOf } from "../core/gear";
 import type { Store } from "../core/host";
@@ -9,6 +9,8 @@ import type { Pictures } from "../core/pictures";
 import { lastPlay } from "../core/plays";
 import { pullOnce } from "../core/rehearse";
 import { settledCode } from "../core/codes";
+import { servicesOf, type Service } from "../core/services";
+import { gameDate } from "../core/waste";
 import { flowOf, givesOf, helpEnds, helpLines, helpNow, offsetOf, resetOf, type Line } from "../core/flow";
 import { when as seenAt } from "../core/days";
 import { standing } from "../core/rounds";
@@ -165,7 +167,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
   }
   for (const t of trials) if (!challenges.some((x) => same(t.name, x.name)) && t.done < t.of) ends(t.ends, `${t.name} ends`);
   for (const e of still(d.about.events)) if (!e.done) ends(e.ends, e.name, e.guess);
-  for (const r of still(d.about.running)) ends(r.ends, `${r.name} leaves${r.prizes[0] ? `, with ${r.prizes[0]}` : ""}`);
+  for (const r of still(d.about.running)) ends(r.ends, `${r.name || "A banner"} leaves${r.prizes[0] ? `, with ${r.prizes[0]}` : ""}`);
   for (const t of trials) if (!challenges.some((x) => same(t.name, x.name))) challenges.push({ name: t.name, left: duration(t.ends - now), done: t.done, of: t.of, unit: t.unit });
 
   const days = daysUntil(d.plan.until, now);
@@ -460,7 +462,9 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     };
   };
   const manager = (): HelperView => {
-    const own = help ?? d.help?.at(-1);
+    const services = servicesOf(pack, offset, d, now), going = services.at(-1)?.state !== "over" ? services.at(-1) : undefined;
+    const viewOf = (x: Service): ServiceView => ({ ...x, days: [x.begin, x.until].filter(Boolean).map((t) => new Date(Date.parse(t)).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })).join(" to ") + (x.until ? "" : ", no last day") });
+    const last = d.help?.at(-1), own = last;
     const paid = pack.rewards ?? [];
     const others = pack.checklist.filter((c) => !paid.some((r) => r.id === c.id) && pack.resets.find((r) => r.id === c.reset)?.listed !== false);
     const ends = help ? helpEnds(pack, offset, help) : now;
@@ -468,7 +472,10 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     const next: Record<string, number> = {};
     for (const l of help ? helpLines(pack, offset, d, now, to) : []) for (const [c, n] of Object.entries(l.gives)) next[c] = (next[c] ?? 0) + n;
     return {
-      on: help !== undefined, who: own?.who ?? "", until: help?.until ?? "", does: help?.does ?? own?.does ?? paid.filter((r) => pack.checklist.some((c) => c.id === r.id && c.reset === main.day?.id)).map((r) => r.id),
+      on: going !== undefined, who: own?.who ?? "", today: gameDate(pack, offset, now), begin: going?.begin ?? "", until: going?.until ?? "",
+      ...(going && { service: viewOf(going) }), earlier: services.filter((x) => x.state === "over").map(viewOf).reverse(),
+      eyes: pack.connections.filter((c) => c.ticks?.length && isOn(state, account.id, c.id)).map((c) => c.name),
+      does: own?.does ?? paid.filter((r) => pack.checklist.some((c) => c.id === r.id && c.reset === main.day?.id)).map((r) => r.id),
       gives: own?.gives ?? {},
       ...(help && { left: help.until ? `${Math.max(1, Math.ceil((ends - now) / DAY))}` : "", next: sums(next), nextTo: Number.isFinite(ends) && ends <= to ? new Date(Date.parse(help.until)).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }) : "the next 30 days" }),
       jobs: [...paid.map((r) => ({ r, id: r.id, name: r.name })), ...others.map((c) => ({ r: undefined, id: c.id, name: c.name }))].map(({ r, id, name }) => {
@@ -565,7 +572,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     lists: Object.values(lists).filter((l) => l.items.length > 0),
     first: firstViews(pack, account, d, now),
     headline: has("checklist") ? (toDo ? `${toDo} still to do today` : "Nothing left to do today") : "",
-    ...(has("pulls") && pack.banners.length > 0 && { pulls: { ...(pack.pullsTitle && { title: pack.pullsTitle }), one, many, ...wayView(pack, account, d, now, wallet, undone?.chests?.amount ?? 0, pics), moves: moves(), ...wishlist(), banners: pack.banners.flatMap((b) => b.counters.map((c) => banner(b, c))), running: still(d.about.running).map((r) => ({ ...r, prizes: r.prizes.map((name) => ({ name, art: pics?.person(name)?.art, card: pics?.person(name)?.card, face: pics?.person(name)?.face, pic: pics?.gear(name) })), ends: `${duration(r.ends - now)} left` })), ...(income.length > 0 && coin && { saving: { until: d.plan.until, days, extra: d.plan.extra, unit: pack.currencies.find((c) => c.id === coin)!.name, income: income.map((i) => ({ id: i.id, name: i.name, note: `${i.perDay} a day`, on: d.plan.from.includes(i.id), ...(pack.rewards?.some((r) => r.income === i.id && pack.checklist.some((c) => c.id === r.id)) && { listed: true }) })) } }) } }),
+    ...(has("pulls") && pack.banners.length > 0 && { pulls: { ...(pack.pullsTitle && { title: pack.pullsTitle }), one, many, ...wayView(pack, account, d, now, wallet, undone?.chests?.amount ?? 0, pics), moves: moves(), ...wishlist(), banners: pack.banners.flatMap((b) => b.counters.map((c) => banner(b, c))), running: still(d.about.running).map((r) => ({ ...r, prizes: r.prizes.map((name) => ({ name, art: pics?.person(name)?.art, card: pics?.person(name)?.card, face: pics?.person(name)?.face, pic: pics?.gearArt?.(name) ?? pics?.gear(name) })), ends: `${duration(r.ends - now)} left` })), ...(income.length > 0 && coin && { saving: { until: d.plan.until, days, extra: d.plan.extra, unit: pack.currencies.find((c) => c.id === coin)!.name, income: income.map((i) => ({ id: i.id, name: i.name, note: `${i.perDay} a day`, on: d.plan.from.includes(i.id), ...(pack.rewards?.some((r) => r.income === i.id && pack.checklist.some((c) => c.id === r.id)) && { listed: true }) })) } }) } }),
     playing: playing(d, now),
     ...(pack.rewards && { helper: manager(), report: reportView(pack, account, d, now) }),
     ...(pack.codes && { codes: codes(pack.codes) }),
@@ -687,6 +694,7 @@ export function actionsFor(store: Store, pack: GamePack, accountId: string, pics
     setSure: (key, on) => void store.do({ do: "setGuarantee", accountId, key, on }),
     settleSaved: (currency, take) => void store.do({ do: "settleWallet", accountId, currency, take }),
     setHelper: (help) => void store.do({ do: "setHelp", accountId, help }),
+    pastHelper: (was, help) => void store.do({ do: "pastHelp", accountId, was, help }),
     keepCount: (on) => void store.do({ do: "keepCount", accountId, on }),
     already: (itemId, on) => void store.do({ do: "check", accountId, itemId, count: on ? pack.checklist.find((c) => c.id === itemId)?.times ?? 1 : 0, had: true }),
     save: (currency, n) => void store.do({ do: "setWallet", accountId, currency, amount: n }),

@@ -1,5 +1,5 @@
 import { type Connection, type Job, type Reading } from "../../app/core/connection";
-import type { About, Owned, PullRecord } from "../../app/core/types";
+import type { About, Owned } from "../../app/core/types";
 import { ELEMENTS, RARITY, SKILL_ORDER, SKILLS, SPECIALTIES, statName } from "../names/zenless";
 import { checkInFor, cleared, get, loginFor, maybe, mine, NOTES_OFF, readMarks, stamped, switchNotesOn, trouble, type Role, type Site } from "./site";
 
@@ -140,6 +140,13 @@ export const readAssault = (d: Assault, offset: number): Trials =>
 export const readLostVoid = (d: LostVoid, now: number): Trials =>
   d.abyss_task?.max_task && Number(d.refresh_time) > 0 ? [{ name: "Lost Void", ends: now + Number(d.refresh_time) * 1000, done: d.abyss_task.cur_task, of: d.abyss_task.max_task, unit: "points" }] : [];
 
+const SAVINGS: Record<string, string> = {
+  GACHA_TICKET_TYPE_POLYCHROME: "polychromes", GACHA_TICKET_TYPE_ENCRYPTED_MASTER_TAPE: "encrypted-tapes", GACHA_TICKET_TYPE_MASTER_TAPE: "master-tapes", GACHA_TICKET_TYPE_BOOPON: "boopons",
+};
+interface Statistics { cur_tickets?: { ticket_type: string; ticket_cnt: number | string }[] | null }
+export const readSavings = (s: Statistics): Record<string, number> =>
+  Object.fromEntries((s.cur_tickets ?? []).flatMap((t) => (SAVINGS[t.ticket_type] && Number.isFinite(Number(t.ticket_cnt)) ? [[SAVINGS[t.ticket_type]!, Number(t.ticket_cnt)]] : [])));
+
 const collection: Connection = {
   id: "zenless-account",
   login,
@@ -176,84 +183,10 @@ const collection: Connection = {
       const full = await look<{ avatar_list?: Agent[] }>(ask, RECORD, "avatar/info", { "id_list[]": String(a.id), need_wiki: "false", ...asRole(role) });
       about.owned.push(readAgent(full.data?.avatar_list?.[0] ?? a));
     }
-    return { about, done, ...moved };
-  },
-};
-
-/** HoYoLAB's words and numbers for the channels. */
-const CHANNELS: Record<string, { type: string; number: string }> = {
-  exclusive: { type: "GACHA_TYPE_CHARACTER_UP", number: "2" },
-  "w-engine": { type: "GACHA_TYPE_WEAPON_UP", number: "3" },
-  "exclusive-rescreening": { type: "GACHA_TYPE_CHARACTER_RETURN", number: "102" },
-  "w-engine-reverberation": { type: "GACHA_TYPE_WEAPON_RETURN", number: "103" },
-  stable: { type: "GACHA_TYPE_PERMANENT", number: "1" },
-  bangboo: { type: "GACHA_TYPE_BANGBOO", number: "5" },
-};
-const SAVINGS: Record<string, string> = {
-  GACHA_TICKET_TYPE_POLYCHROME: "polychromes", GACHA_TICKET_TYPE_ENCRYPTED_MASTER_TAPE: "encrypted-tapes", GACHA_TICKET_TYPE_MASTER_TAPE: "master-tapes", GACHA_TICKET_TYPE_BOOPON: "boopons",
-};
-interface Sum { gacha_type: string; next_s_cur_times?: number | string; has_data_vers?: string[] | null }
-interface Statistics { cur_tickets?: { ticket_type: string; ticket_cnt: number | string }[] | null; type_stats?: Sum[] | null }
-interface Period { cur_records?: { sort: number | string; is_up: boolean }[] | null }
-
-export const readSavings = (s: Statistics): Record<string, number> =>
-  Object.fromEntries((s.cur_tickets ?? []).flatMap((t) => (SAVINGS[t.ticket_type] && Number.isFinite(Number(t.ticket_cnt)) ? [[SAVINGS[t.ticket_type]!, Number(t.ticket_cnt)]] : [])));
-
-/** Whether the newest S-rank was the featured one. `sort` counts every search of a channel from the first on. */
-export function lastWon(periods: Period[]): boolean | undefined {
-  const all = periods.flatMap((p) => p.cur_records ?? []);
-  return all.length ? all.reduce((a, b) => (Number(b.sort) > Number(a.sort) ? b : a)).is_up : undefined;
-}
-
-const searches: Connection = {
-  id: "zenless-searches",
-  login,
-  everyMinutes: 180,
-  async run(job) {
-    const { pack, server, ask, pause, newest } = job;
-    const { role, moved } = await mine(site, ask, server);
-    const offset = offsetOf(job, moved.server);
-    const who = { ...asUid(role), lang: "en-us" };
-
-    const pulls: Record<string, PullRecord[]> = {};
-    for (const [banner, { type }] of Object.entries(CHANNELS)) {
-      const known = newest(banner);
-      const found: PullRecord[] = (pulls[banner] = []);
-      let end = "";
-      // Only stops an endless loop.
-      for (let page = 0; page < 1000; page++) {
-        await pause(400);
-        const got = (await look<{ has_more?: boolean; gacha_item_list?: { id: string; item_name: string; rarity: string; date: Clock }[] | null }>(ask, RECORD, "gacha_record", { ...who, gacha_type: type, ...(end && { end_id: end }) })).data;
-        const list = got?.gacha_item_list ?? [];
-        for (const s of list) if (s.id !== known) found.push([s.id, moment(s.date, offset), s.item_name, RARITY[s.rarity] ?? 3]);
-        const last = list.at(-1)?.id;
-        if (!last || last === end || !got?.has_more || list.some((s) => s.id === known)) break;
-        end = last;
-      }
-    }
-
-    // HoYoLAB's own statistics know the savings, the exact counters and whether the last one was featured.
     await pause(400);
-    const sums = await maybe(look<Statistics>(ask, STATISTICS, "index", who));
-    const counts: NonNullable<Reading["counts"]> = {};
-    for (const [banner, { type, number }] of Object.entries(CHANNELS)) {
-      const sum = sums?.type_stats?.find((t) => t.gacha_type === type);
-      const counter = pack.banners.find((b) => b.id === banner)?.counters[0];
-      if (!sum || !counter || !Number.isFinite(Number(sum.next_s_cur_times))) continue;
-      let won: boolean | undefined;
-      if (counter.featured) {
-        await pause(400);
-        won = lastWon((await maybe(look<{ list?: Period[] }>(ask, STATISTICS, "cur_pool_stat", { ...who, gacha_type: number })))?.list ?? []);
-        // Nothing in this version yet, so the versions before it. It takes eight at a time, newest first.
-        if (won === undefined && sum.has_data_vers?.length) {
-          await pause(400);
-          won = lastWon((await maybe(look<{ list?: Period[] }>(ask, STATISTICS, "hist_pool_stat", { ...who, gacha_type: number, vers: sum.has_data_vers.slice(0, 8).join(",") })))?.list ?? []);
-        }
-      }
-      counts[`${banner}/${counter.id}`] = { since: Math.min(counter.hard - 1, Number(sum.next_s_cur_times)), ...(won !== undefined && { sure: !won }) };
-    }
-    return { pulls, counts, ...(sums && { wallet: readSavings(sums) }), ...moved };
+    const sums = await maybe(look<Statistics>(ask, STATISTICS, "index", { ...asUid(role), lang: "en-us" }));
+    return { about, done, ...(sums && { wallet: readSavings(sums) }), ...moved };
   },
 };
 
-export default [notes, checkIn, collection, searches];
+export default [notes, checkIn, collection];

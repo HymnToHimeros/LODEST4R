@@ -93,7 +93,7 @@ export async function get<T>(job: Job, path: string, { query = {}, body, role, f
 }
 
 /** The servers in the game file, and SKPORT's numbers for them. */
-const SERVERS: Record<string, string> = { asia: "2", "america-europe": "3" };
+export const SERVERS: Record<string, string> = { asia: "2", "america-europe": "3" };
 
 /** The account to read, and the server it is on if that isn't the one picked here. */
 export async function mine(job: Job) {

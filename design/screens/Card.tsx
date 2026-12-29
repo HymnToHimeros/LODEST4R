@@ -1,5 +1,6 @@
 import { useContext, useEffect, useRef, useState } from "preact/hooks";
 import { Icon } from "./Icons";
+import { WHOLE } from "./parts";
 import { PictureLoader, type LoadPicture } from "./Picture";
 import { ToolsHere } from "./Prints";
 import type { Game, Person } from "./types";
@@ -18,7 +19,7 @@ async function draw(paper: HTMLCanvasElement, game: Game, p: Person, who: string
   const r = game.content.roster!;
   const kit = p.kit?.slots.filter((s) => s.have).slice(0, 6);
   const pieces = p.pieces.slice(0, 6);
-  const [art, sign, gear, ...pics] = await Promise.all([get(p.art ?? p.card, 2000, 0), get(p.group && game.content.signs?.[p.group], 120), get(p.gear?.pic, 220), ...(kit ?? pieces).map((x) => get(x.pic, 160))]);
+  const [art, sign, gear, ...pics] = await Promise.all([get(p.art ?? p.card, WHOLE, 0), get(p.group && game.content.signs?.[p.group], 120), get(p.gear?.pic, 220), ...(kit ?? pieces).map((x) => get(x.pic, 160))]);
   await Promise.all([document.fonts.load(`60px ${k.display}`), document.fonts.load(`600 30px ${k.text}`), document.fonts.load(`450 30px ${k.text}`)]).catch(() => []);
 
   const text = (t: string, x: number, y: number, size: number, { font = k.text, color = k.ink, weight = 500, align = "left" as CanvasTextAlign, most = 0 } = {}) => {

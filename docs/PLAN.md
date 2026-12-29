@@ -63,6 +63,7 @@ This covers HoYoLAB (live stamina, daily sign-in), SKPORT for Endfield, Wutherin
 **Step 3: Genshin**
 - Done first, typed in by hand: Resin, timers, checklist, wishes, pity and odds
 - Live Resin through HoYoLAB and the overlay: Himeros tried version 0.2.0 on their PC on 27 December 2026 and says the fixes work. The daily check-in is built too. Next is a test over the real game
+- Version 1.5.1 reads the pull history by the link the game itself saves, in five games. The way through HoYoLAB didn't work and is gone
 - Version 0.3.0 adds wish history, your characters with weapons and artifacts, exploration, events and the endgame, all through the HoYoLAB sign-in. Not yet tried with a real account
 - Version 0.4.0 adds the planner (what your goals still need and what to farm today), saving until a day, the "probably playing" guess, several accounts side by side, the artifact checker, your public profile, files from other tools, import by listening to the game's traffic, and the connection for other apps. The traffic import has never met the real game yet
 - Version 0.5.0 rebuilds the layout of the whole app ([PAGES.md](PAGES.md)), adds pictures of characters, weapons, gear and materials, mends the map, and joins in Star Rail and Zenless. Neither of those two has met a real account yet

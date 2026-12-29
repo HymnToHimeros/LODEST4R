@@ -6,7 +6,7 @@ import { ELEMENTS, HOST, open, type Growth, type Items, type Text } from "./tabl
 
 const PICTURES = `https://${HOST}/public/images/assets/beyond/dynamicassets/gameplay/ui/sprites`;
 // The small icons come from the players' own wiki, which names its files after what they show.
-const wiki = (file: string) => `https://endfield.wiki.gg/wiki/Special:FilePath/${file}.png`;
+const wiki = (file: string) => `https://endfield.wiki.gg/images/${file}.png`;
 const SIGNS = {
   ...Object.fromEntries(Object.values(ELEMENTS).map((e) => [e, wiki(e)])),
   sanity: wiki("Sanity_icon"), oroberyl: wiki("Oroberyl_icon"), "chartered-permit": wiki("Chartered_HH_Permit_icon"), "basic-permit": wiki("Basic_HH_Permit_icon"), arsenal: wiki("Arsenal_Ticket_icon"),
@@ -20,7 +20,7 @@ export function find(growth: Growth, items: Items, say: (t?: Text) => string) {
     if (!name || people.has(name)) continue;
     everyone.push(say(c.name));
     const small = `${PICTURES}/charicon/icon_${id}.png`;
-    people.set(name, { art: `${PICTURES}/characterportrait/${id}.png`, card: small, face: `${PICTURES}/charroundicon/icon_round_${id}.png`, skills: [], ranks: [], rarity: c.rarity, element: ELEMENTS[c.charTypeId] });
+    people.set(name, { art: `${PICTURES}/characterportrait/${id}.png`, card: small, face: small, skills: [], ranks: [], rarity: c.rarity, element: ELEMENTS[c.charTypeId] });
   }
   const all = new Map<string, string>();
   for (const i of Object.values(items)) {

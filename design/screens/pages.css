@@ -35,7 +35,6 @@
 .running li { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; min-height: 220px; padding: 22px 24px; border-radius: 12px; background: linear-gradient(110deg, var(--field), color-mix(in oklab, var(--raise), var(--light) 55%)); }
 .running li::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, color-mix(in srgb, var(--field) 92%, transparent) 10%, transparent 70%), linear-gradient(transparent 40%, color-mix(in srgb, var(--field) 70%, transparent)); }
 .app .running strong { display: block; font: 400 26px/1.1 var(--display); margin-bottom: 4px; } .running p { flex: 1 0 100%; max-width: 70%; }
-.running li:not(:has(.ready)) { min-height: 0; } .running .pair { display: flex; gap: 8px; } .running .pair:not(:has(.ready)) { display: none; } .running .pair .picture { width: 84px; aspect-ratio: 1; }
 
 .luck { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px 50px; align-items: end; } .luck .certain, .luck .note { grid-column: 1 / -1; margin: 0 !important; }
 .app .luck .huge { flex-direction: column; align-items: flex-start; }
@@ -186,7 +185,13 @@
 
 /* The account manager: who, until when, and one line for every task with whoever checks it. */
 .handover { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 24px 60px; } .handover > div:first-child { flex: 1 1 520px; max-width: 760px; } .handover .lede { margin-bottom: 18px !important; } .handover .wallet { align-items: end; } .handover .wallet > div { flex: 1 1 170px; } .handover .to-come { text-align: end; }
-.app .helper .handover .huge { margin-top: 0; justify-content: flex-end; }
+.handover > .terms { flex: 1 1 100% !important; max-width: none !important; } .handover .terms .lede { max-width: 760px; } .handover .wallet > .short, .earlier .wallet > .short { flex: 0 1 104px; } .handover > .service-time { flex: 1 1 380px; max-width: 760px; } .app .helper .handover .to-come .huge { justify-content: flex-end; }
+.app .service-time .huge span, .app .to-come .huge span { display: block; margin: 6px 0 0; font-size: 17px; line-height: 1.4; } .app .service-time .huge, .app .to-come .huge { display: block; }
+.service-time .bar { display: block; height: 6px; margin-top: 18px; border-radius: 3px; background: linear-gradient(90deg, var(--metal) calc(var(--at) * 100%), var(--hair-2) 0); }
+.proof { margin-top: 30px; } .app .seen-of { display: flex; flex-wrap: wrap; gap: 12px 44px; margin: 0 0 8px !important; color: var(--soft); } .app .seen-of > span { display: flex; align-items: baseline; gap: 9px; } .app .seen-of b { font: 400 30px/1 var(--display); color: var(--ink); } .app .seen-of .bad b { color: var(--hot); }
+.earlier { margin: 40px 0 26px; } .earlier .rows li { display: grid; grid-template-columns: minmax(0, 1.4fr) auto minmax(0, 1.6fr) auto; align-items: center; gap: 4px 28px; } .earlier .wallet { align-items: end; margin-top: 14px; } .earlier .wallet > div { flex: 1 1 170px; } .earlier .wallet .note { flex-basis: 100%; margin: 0; }
+@media (max-width: 720px) { .earlier .rows li { grid-template-columns: minmax(0, 1fr) auto; } .earlier .seen-line { grid-column: 1; } }
+.app .helper .handover .huge { margin-top: 0; }
 .app .checks-line { display: flex; flex-wrap: wrap; gap: 6px 34px; margin: 26px 0 30px !important; padding-block: 14px; border-block: 1px solid var(--hair); color: var(--soft); } .app .checks-line b { font: 400 24px/1 var(--display); color: var(--ink); margin-inline-end: 4px; }
 .job-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 34px 60px; margin-bottom: 30px; } .app .job-groups .panel { margin: 0 !important; } .job-groups .jobs { grid-template-columns: minmax(0, 1fr); } .app .job-groups .panel-head { margin-bottom: 8px; } .app .job-groups .panel-head h2 { font-size: 24px; }
 .app .helper .jobs button.tick { min-height: 60px; font-size: 17px; } .app .jobs .says.done { color: var(--metal); } .app .jobs .says.never { opacity: .72; }

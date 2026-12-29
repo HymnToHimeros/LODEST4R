@@ -5,7 +5,7 @@
 import { faceIn } from "./faces";
 
 /** Where the face is, as shares of the picture: its middle and its width. `cut` says which edges run into something drawn. */
-export interface Framing { x: number; y: number; size: number; tall: number; cut: { top: boolean; bottom: boolean; left: boolean; right: boolean } }
+export interface Framing { x: number; y: number; size: number; tall: number; /** How many dots high the picture is. */ dots: number; cut: { top: boolean; bottom: boolean; left: boolean; right: boolean } }
 export interface Dots { width: number; height: number; data: Uint8ClampedArray | Uint8Array }
 
 const Q = 6;
@@ -49,7 +49,7 @@ export function findFace(art: Dots, portrait?: Dots, width = art.width): Framing
   const flat = W >= H * 0.95;
   // How wide a face usually is in a picture of this shape.
   const usual = W > 1.6 * H ? 0.031 : wide > 0.62 && flat ? 0.046 : flat ? 0.06 : H > 1.45 * W || width > 800 ? 0.105 : 0.16;
-  const guess: Framing = { x: 0.5, y: (top + 0.15 * (bottom - top)) / H, size: usual, tall: H / W, cut };
+  const guess: Framing = { x: 0.5, y: (top + 0.15 * (bottom - top)) / H, size: usual, tall: H / W, dots: Math.round((H / W) * width), cut };
   if (!all) return guess;
 
   const found: { score: number; x: number; y: number; k: number }[] = [];
@@ -123,7 +123,7 @@ export async function framingOf(url: string, img: HTMLImageElement, portrait?: (
   let is: Framing;
   try { is = findFace(dotsOf(img, lookWidth(img.naturalWidth, img.naturalHeight)), face || undefined, img.naturalWidth); } catch {
     // A page in an ordinary browser may not look into pictures from elsewhere.
-    is = { x: 0.5, y: 0.28, size: img.naturalWidth > img.naturalHeight * 1.6 ? 0.035 : 0.08, tall: img.naturalHeight / img.naturalWidth, cut: { top: false, bottom: true, left: false, right: false } };
+    is = { x: 0.5, y: 0.28, size: img.naturalWidth > img.naturalHeight * 1.6 ? 0.035 : 0.08, tall: img.naturalHeight / img.naturalWidth, dots: img.naturalHeight, cut: { top: false, bottom: true, left: false, right: false } };
   }
   if (seen) is = { ...is, ...seen };
   known.set(url, is);

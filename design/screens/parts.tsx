@@ -201,13 +201,17 @@ export function Chips({ label, items, change }: { label: string; items: { id: st
   return <div class="chips many" role="group" aria-label={label}>{items.map((i) => <button key={i.id} type="button" aria-pressed={i.on} onClick={() => change(i.id, !i.on)}>{i.name}</button>)}</div>;
 }
 
-const ART = 800;
+/** Half of the longest side artwork is asked for with. The largest there is has 2800 dots, so all of them come as they are. */
+const ART = 1500;
+export const WHOLE = ART * 2;
+/** Artwork is never drawn larger than this against its own dots, because past it anybody sees that it is stretched. */
+const STRETCH = 1.25;
 /** Somebody's artwork, large enough to stand on a stage, framed by where the face is. `at` is where the person put it, and then that counts. */
 export function Art({ of, face, at }: { of?: string; face?: string; at?: ArtAt }) {
   const load = useContext(PictureLoader);
   const [is, frame] = useState<Framing | null>(() => (of && framed(of)) || null);
   const style = at ? { "--x": `${at.x}%`, "--y": `${at.y}%`, "--zoom": at.zoom }
-    : is ? { "--fx": is.x, "--fy": is.y, "--fw": is.size, "--tall": is.tall, "--cut-top": Number(is.cut.top), "--cut-foot": Number(is.cut.bottom) } : undefined;
+    : is ? { "--fx": is.x, "--fy": is.y, "--fw": is.size, "--tall": is.tall, "--most": `${Math.round((is.dots * STRETCH) / (globalThis.devicePixelRatio || 1))}px`, "--cut-top": Number(is.cut.top), "--cut-foot": Number(is.cut.bottom) } : undefined;
   const sides = is && !at ? `${is.cut.left ? "cut-left" : ""} ${is.cut.right ? "cut-right" : ""}` : "";
   return (
     <span class={`art-at ${at ? "placed" : "framed"} ${sides}`} style={style}>
@@ -219,7 +223,7 @@ export function Art({ of, face, at }: { of?: string; face?: string; at?: ArtAt }
 /** Fetches and frames an artwork before anybody opens the page it stands on. */
 async function warm(load: LoadPicture, of: string, face?: string) {
   if (framed(of)) return;
-  const src = await load(of, ART * 2, 0);
+  const src = await load(of, WHOLE, 0);
   await framingOf(of, await loaded(src), face ? () => load(face, 96, 96) : undefined);
   remember(keyOf(of, ART, 0), src);
 }
@@ -242,7 +246,9 @@ export function useWarm(game: Game) {
 export function Cover({ game, place }: { game: Game; place: Place }) {
   const { covers, cover } = game.content;
   const c = covers ? covers[place] : cover;
-  return c?.art ? <Art key={c.art} of={c.art} face={c.face} at={c.at} /> : null;
+  // A poster is tall and the page it was placed on is wide. So only a picture of one's own keeps its place there, and a character is framed by the face.
+  const at = place === "start" && !/^(own|data):/.test(c?.art ?? "") ? undefined : c?.at;
+  return c?.art ? <Art key={c.art} of={c.art} face={c.face} at={at} /> : null;
 }
 
 export function Scene({ game }: { game: Game }) {

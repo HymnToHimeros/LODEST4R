@@ -17,11 +17,12 @@ function useWires({ store, state, connector, host, pack, account }: Props) {
   const [many, ask] = useState(false);
   const easy = connector.easy(pack, account);
   const start = (def: ConnectionDef, values?: Record<string, string>) =>
-    trying(`"${def.name}" stayed off.`, connector.turnOn(pack, account, def.id, values).then(() => (connector.kind(def.id).asks ? read(def) : undefined)));
+    trying(`"${def.name}" stayed off.`, connector.turnOn(pack, account, def.id, values).then(() => (connector.kind(def.id).asks ? read(def) : connector.kind(def.id).trail ? trail(def) : undefined)));
   const trying = (what: string, job: Promise<unknown>) => job.catch((e: Error) => store.say(`${what} ${e.message}`));
   const read = (def: ConnectionDef) => trying(`Nothing new yet from "${def.name}".`, connector.run(pack, account, def.id).then(() => store.say(`Looked just now: ${def.name}.`)));
+  const trail = (def: ConnectionDef) => trying("The history wasn't read.", connector.readTrail(pack, account, def.id).then((n) => store.say(n ? `${n.toLocaleString("en-GB")} new ${pack.pullWords[n === 1 ? 0 : 1]} read.` : `Read just now. Nothing new since the last time. The newest ${pack.pullWords[1]} can take an hour to show up in the game's own list.`)));
   return {
-    warn, read, type, easy, together: () => ask(true),
+    warn, read, trail, type, easy, together: () => ask(true),
     turnOff: (def: ConnectionDef) => trying(`"${def.name}" is still on.`, connector.turnOff(pack, account, def.id)),
     openSite: (def: ConnectionDef, site: string) => trying(`${site} didn't open.`, connector.openSite(pack, account, def.id)),
     readFile: (def: ConnectionDef, text: string) => trying("Nothing was read.", connector.readFile(pack, account, def.id, text).then(() => store.say("The file was read."))),
@@ -134,6 +135,7 @@ export function Connections(props: Props) {
         {on && (
           <div class="buttons">
             {!wrong?.signIn && kind.asks && <button type="button" class="quiet" onClick={() => w.read(def)}>Update now</button>}
+            {kind.trail && <button type="button" disabled={connector.reading !== ""} onClick={() => w.trail(def)}>{connector.reading === `${account.id}/${def.id}` ? "Reading…" : `Read my ${pack.pullWords[1]}`}</button>}
             {kind.helper && (listening
               ? <button type="button" class="quiet" onClick={w.stop}>Stop listening</button>
               : <>
@@ -206,6 +208,14 @@ export function Offer({ page, all, ...props }: Props & { page: string; all: () =
       <p><strong>Fill in most of {props.pack.shortName ?? props.pack.name} in one step.</strong> {w.easy.length} connections need no login. The rest is under Connections, or typed in.</p>
       <div class="buttons"><button type="button" onClick={w.together}>Show me…</button><button type="button" class="quiet" onClick={hide}>Not now</button></div>
       {w.dialog}
+    </aside>
+  );
+  // One press on the page itself is all it takes from now on.
+  const back = page === "pulls" ? fits.find((c) => props.connector.kind(c.id).trail && isOn(props.state, props.account.id, c.id)) : undefined;
+  if (back) return (
+    <aside class="offer">
+      <p><strong>Up to date in one press.</strong> Open the {props.pack.pullWords[0]} history in the game once, then press this.</p>
+      <div class="buttons"><button type="button" disabled={props.connector.reading !== ""} onClick={() => w.trail(back)}>{props.connector.reading ? "Reading…" : `Read my ${props.pack.pullWords[1]}`}</button></div>
     </aside>
   );
   // Where there is something already, nothing pushes it down.

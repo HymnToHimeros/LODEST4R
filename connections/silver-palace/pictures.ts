@@ -27,7 +27,7 @@ const SIGNS = {
 };
 
 const people = new Map(Object.entries(WHO).map(([name, [id, rarity, element, job]]): [string, Look] => [plainName(name), {
-  art: `${HOST}/Character/TransparentIllustration/T_TransparentIllustration_${id}.webp`, face: `${HOST}/Character/CharacterHead/icon_character_head_${id}.webp`,
+  art: `${HOST}/Character/TransparentIllustration/T_TransparentIllustration_${id}-full.webp`, face: `${HOST}/Character/CharacterBust/T_Character_Bust_${id}.webp`,
   skills: [], ranks: [], rarity, element: ELEMENTS[element - 1]![0], kind: CLASSES[job - 1],
 }]));
 

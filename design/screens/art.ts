@@ -7,12 +7,18 @@ const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 /** The key a character's own picture is kept under. Their name decides, so an import can never lose it. */
 export const artOf = (part: "art" | "face", name: string) => `${part}/${plain(name)}`;
 
+/**
+ * A place set by hand belongs to the picture it was set on. If the game's own picture is another one by now, the face decides again.
+ * Until 1.5.0 every choice was saved with a place, also when nobody had moved anything, so one without `from` says nothing.
+ */
+export const still = (c: ArtChoice | undefined, art?: string) => (c?.at && (c.pic || c.from === art) ? c.at : undefined);
+
 /** Puts everything the person chose in place of the game's own pictures. What isn't chosen stays as it is. */
 export function dressed(c: GameContent, choices: Record<string, ArtChoice> = {}): GameContent {
   const face = (name: string) => choices[artOf("face", name)]?.pic;
   const dress = <P extends { name: string; art?: string; card?: string; face?: string; tone?: string }>(p: P): P & Pick<Person, "artAt" | "gameArt" | "gameFace"> => {
     const a = choices[artOf("art", p.name)], f = face(p.name);
-    return { ...p, ...(a && { art: a.pic ?? p.art, card: a.pic ?? p.card, artAt: a.at, gameArt: p.art }), ...(f && { face: f, gameFace: p.face }) };
+    return { ...p, ...(a && { art: a.pic ?? p.art, card: a.pic ?? p.card, artAt: still(a, p.art), gameArt: p.art }), ...(f && { face: f, gameFace: p.face }) };
   };
   const people = c.roster?.people.map(dress);
   const anyone = c.anyone?.map(dress);
@@ -24,9 +30,13 @@ export function dressed(c: GameContent, choices: Record<string, ArtChoice> = {})
     const w = choices[place] ?? choices.all;
     if (w?.none) return undefined;
     if (w?.pic) return { name: "", art: w.pic, tone: c.cover?.tone, at: w.at };
+    // Beside the counter somebody who isn't on the running banner would look as if they were.
+    const prizes = place === "pulls" && !w ? c.pulls?.running?.flatMap((r) => r.prizes) ?? [] : [];
+    const now = prizes.map((x) => look(x.name)).find((x) => x?.art);
+    if (prizes.length) return now;
     const who = w?.who ?? c.cover?.name;
     const found = who === undefined ? undefined : look(who) ?? (w ? undefined : c.cover);
-    return found && { ...found, at: w?.at ?? found.at };
+    return found && { ...found, at: still(w, found.art) ?? found.at };
   };
   const front = plain(choices.all?.who ?? c.cover?.name ?? "");
   const icon = choices.icon?.pic;

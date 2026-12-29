@@ -57,7 +57,7 @@
 .picture img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .4s; }
 .picture.ready img { opacity: 1; } .picture.at-once img { transition: none; }
 .tile { width: 64px; aspect-ratio: 1; border-radius: 10px; border-end-end-radius: 22px; background: linear-gradient(160deg, var(--tile-a, color-mix(in oklab, var(--raise), var(--light) 26%)), var(--tile-b, color-mix(in oklab, var(--raise), var(--light) 62%))); }
-.round { width: 52px; aspect-ratio: 1; border-radius: 50%; background: linear-gradient(160deg, color-mix(in oklab, var(--raise), var(--tone, var(--light)) 25%), color-mix(in oklab, var(--raise), var(--tone, var(--light)) 65%)); }
+.round { width: 52px; aspect-ratio: 1; border-radius: 22%; corner-shape: round; background: linear-gradient(160deg, color-mix(in oklab, var(--raise), var(--tone, var(--light)) 25%), color-mix(in oklab, var(--raise), var(--tone, var(--light)) 65%)); }
 .r5 { --tile-a: var(--r5-a); --tile-b: var(--r5-b); } .r4 { --tile-a: var(--r4-a); --tile-b: var(--r4-b); } .r3 { --tile-a: var(--r3-a); --tile-b: var(--r3-b); } .r2 { --tile-a: var(--r2-a); --tile-b: var(--r2-b); }
 .tile > :is(.sign, .pin, .glyph) { position: absolute; inset: 0; margin: auto; --tone: var(--ink); color: var(--ink); opacity: .7; } .tile > :is(.sign, .pin) { width: 44%; height: 44%; }
 .held { position: relative; display: block; }
@@ -190,11 +190,11 @@
 .people { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 14px 12px; }
 .app button.person { display: block; width: 100%; padding: 0; border: 0; border-radius: 10px; corner-shape: round; overflow: hidden; background: var(--raise); color: var(--ink); text-align: start; outline-offset: 3px; }
 .bust { position: relative; display: block; aspect-ratio: 1; overflow: hidden; border-end-end-radius: 26px; background: linear-gradient(170deg, var(--tile-a, var(--raise)), var(--tile-b, var(--glow))); }
-.bust .art { position: absolute; inset: 0; } .bust .art img { transition: opacity .4s, scale .5s cubic-bezier(.2, .7, .2, 1); }
+.bust .art { position: absolute; inset: 0; } .bust .art img { object-position: 50% 0; transition: opacity .4s, scale .5s cubic-bezier(.2, .7, .2, 1); }
 .bust > .glyph { position: absolute; top: 6px; left: 6px; filter: drop-shadow(0 1px 2px #0009); }
 .aim { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--field); color: var(--metal); } .aim .icon { width: 15px; height: 15px; }
 .plaque { display: grid; padding: 8px 10px 10px; }
-.app .plaque strong { font-weight: 600; font-size: 16px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app .plaque strong { font-weight: 600; font-size: 16px; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: break-word; text-wrap: balance; }
 .plaque small { display: flex; justify-content: space-between; } .plaque small b { color: var(--metal); }
 .app .person[aria-current] { box-shadow: 0 0 0 2px var(--metal); }
 @media (hover: hover) { .person:hover .bust .art img { scale: 1.06; } .app .person:hover { filter: none; } }

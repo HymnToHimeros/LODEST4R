@@ -55,6 +55,8 @@ export interface Host {
   copy(text: string): Promise<void>;
   /** Shows a website in the person's own browser. */
   openPage(url: string): Promise<void>;
+  /** The links to the pull history that a game left on this PC, newest first. It only reads the files the game wrote. */
+  findHistory?(game: string): Promise<string>;
   /** Starts a small program beside the app. Windows asks the person first if it needs more rights. With `quietly` it only starts if Windows doesn't have to ask. */
   startHelper(name: string, quietly?: boolean): Promise<void>;
   /** How it is going. `file` comes only if there is a newer one than number `known`. */

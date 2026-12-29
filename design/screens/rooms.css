@@ -98,7 +98,7 @@
 .foot { grid-area: 2 / 1; align-self: end; justify-self: end; text-align: end; margin-inline-end: 0; } .app .foot .stand { display: flex; gap: 40px; justify-content: flex-end; margin: 0 !important; } .app .foot dd { font-size: 44px; } .foot p { display: flex; gap: 20px; justify-content: flex-end; }
 .stage.cover .ranks { top: -130px; bottom: 130px; }
 .faces { grid-area: 3 / 1; justify-self: center; max-width: 100%; display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; padding: 26px 6px 24px; }
-.app .faces button { flex: none; width: 56px; min-height: 56px; padding: 0; border: 0; border-radius: 50%; corner-shape: round; background: none; opacity: .55; } .app .faces button:is([aria-current], :hover, :focus-visible) { opacity: 1; filter: none; } .faces button[aria-current] .round { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--metal); } .faces .round { display: grid; place-items: center; width: 100%; } .faces .picture.round { display: block; }
+.app .faces button { flex: none; width: 56px; min-height: 56px; padding: 0; border: 0; border-radius: 14px; corner-shape: round; background: none; opacity: .55; } .app .faces button:is([aria-current], :hover, :focus-visible) { opacity: 1; filter: none; } .faces button[aria-current] .round { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--metal); } .faces .round { display: grid; place-items: center; width: 100%; } .faces .picture.round { display: block; }
 
 /* ---- The world: one tall door for each place ---- */
 .gate { position: relative; isolation: isolate; margin: -124px calc(-1 * var(--side)) -70px !important; padding: 150px var(--side) 70px; min-height: var(--high); display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 40px; }
@@ -158,7 +158,7 @@
 .stage.counter { grid-template-rows: auto minmax(0, 1fr); padding-top: 148px; } .counter .hall { align-self: center; } .counter-top { position: relative; z-index: 1; display: grid; gap: 10px; justify-items: start; } .app .counter-top h1 { font-size: 46px; }
 .stage.counter { --clock: clamp(220px, calc(var(--high) * .42), 440px); } .app .counter .kinds { margin: 0; } .app .counter .kinds button { font-size: 18px; }
 .app .counter .hall-text h2 { max-width: 13em; font-size: 32px; line-height: 1.12; color: var(--ink); margin-bottom: 10px; } .counter .hall-text { gap: 20px; } .app .counter .toggle { flex-direction: row-reverse; justify-content: flex-end; gap: 14px; } .counter .toggle label { max-width: 18em; }
-.running { gap: 28px; } .app .running li { min-height: clamp(300px, calc(var(--high) * .46), 460px); border-radius: 18px; } .app .running strong { font-size: 32px; }
+.running { gap: 28px; } .app .running li { min-height: clamp(300px, calc(var(--high) * .46), 460px); border-radius: 18px; corner-shape: round; } .running .ware { position: absolute; z-index: -2; inset: 20px 26px 20px 40%; background: none; } .running .ware img { width: 100%; height: 100%; object-fit: contain; object-position: 100% 50%; filter: drop-shadow(0 12px 26px #0008); } .app .running strong { font-size: 32px; }
 .along { display: grid; gap: 34px; max-width: 900px; } .app .along .note { margin: 0; font-size: 18px; }
 .app .months { height: 260px; } .app .huge { font-size: 92px; } .app .huge.small { font-size: 72px; }
 .app .ahead-list li { padding: 24px 0; } .app .ahead-list time { font-size: 24px; } .ahead-list p:not(.have) { font-size: 18px; } .app .have strong { font-size: 34px; }
@@ -246,7 +246,7 @@
 .app .world { position: relative; flex: 1 1 0; min-width: 0; isolation: isolate; overflow: hidden; display: flex; align-items: flex-end; padding: 0; border: 0; border-radius: 0; background: linear-gradient(color-mix(in oklab, var(--bg), var(--tone, var(--light)) 50%), color-mix(in oklab, var(--bg), var(--light) 26%)); color: var(--ink); text-align: start; white-space: normal; transition: flex-grow .55s cubic-bezier(.2, .8, .2, 1), opacity .3s; }
 .app .world.dim { opacity: .38; }
 .world .scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -3; opacity: .6; } .world:has(.art.ready) .scene { opacity: .22; }
-.world .art { z-index: -2; } .world .art-at.placed > .art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.world .art { z-index: -2; } .world .art-at.placed > .art { position: absolute; inset: 0; width: 100%; height: 100%; } .world .art-at.placed img { object-fit: cover !important; scale: 1 !important; }
 .world::after { content: ""; position: absolute; inset: 30% 0 0; z-index: -1; background: linear-gradient(transparent, color-mix(in oklab, var(--bg), var(--light) 8%) 72%); }
 .world-text { display: grid; gap: 4px; width: 100%; padding: 0 clamp(14px, 1.8cqw, 26px) 26px; font-weight: 500; line-height: 1.35; color: var(--soft); } .world-text strong { color: var(--ink); } .app .world-text .now-full { color: var(--hot); }
 .world-name { font: 400 clamp(20px, 2.1cqw, 28px)/1.1 var(--display); color: var(--ink); margin-bottom: 8px; text-wrap: balance; }
@@ -348,11 +348,11 @@
 
 /* ---- Artwork is framed by the face (face.ts says where it is) ----
    A place says where the face belongs (--at-x, --at-y), how wide it is there (--face, in hundredths of the height), and how far down
-   somebody drawn only to the waist has to reach (--foot). The picture is made as large as that takes, and never ends in a straight cut in sight. */
+   somebody drawn only to the waist has to reach (--foot). The picture is made as large as that takes, but not larger than its dots are good for (--most), and never ends in a straight cut in sight. */
 .art-at.framed > .art { container-type: size; overflow: hidden; --face: 9; --at-x: 74; --at-y: 30; --foot: 100; }
-.app .art-at.framed > .art img { --size: max(var(--face) * var(--tall) / var(--fw, .1), var(--cut-top) * var(--at-y) / var(--fy, .3), var(--cut-foot) * (var(--foot) - var(--at-y)) / (1 - var(--fy, .3)));
-  position: absolute; max-width: none; width: auto; height: calc(var(--size) * 1cqh); object-fit: fill; scale: none; translate: none;
-  left: calc(var(--at-x) * 1cqw - var(--size) / var(--tall, 1) * var(--fx, .5) * 1cqh); top: calc((var(--at-y) - var(--size) * var(--fy, .3)) * 1cqh); }
+.app .art-at.framed > .art img { --high-as: max(min(var(--face) * var(--tall) / var(--fw, .1) * 1cqh, var(--most, 9999px)), var(--cut-top) * var(--at-y) / var(--fy, .3) * 1cqh, var(--cut-foot) * (var(--foot) - var(--at-y)) / (1 - var(--fy, .3)) * 1cqh);
+  position: absolute; max-width: none; width: auto; height: var(--high-as); object-fit: fill; scale: none; translate: none;
+  left: calc(var(--at-x) * 1cqw - var(--high-as) / var(--tall, 1) * var(--fx, .5)); top: calc(var(--at-y) * 1cqh - var(--high-as) * var(--fy, .3)); }
 .art-at.cut-left > .art img { mask: linear-gradient(90deg, transparent, #000 16%); } .art-at.cut-right > .art img { mask: linear-gradient(-90deg, transparent, #000 16%); } .art-at.cut-left.cut-right > .art img { mask: linear-gradient(90deg, transparent, #000 14% 86%, transparent); }
 .stage .art-at.framed > .art { --at-x: 77; mask: linear-gradient(90deg, transparent 42%, #0005 54%, #000 68%), linear-gradient(#000 80%, transparent); mask-composite: intersect; }
 .stage.lobby .art-at.framed > .art { --at-y: 29; --face: 9; } .stage.daily .art-at.framed > .art { --at-y: 33; }
@@ -429,3 +429,10 @@
 @container app (min-width: 761px) and (max-width: 1000px) { .app .sky-games button { padding-inline: 4px; } .app .sky-games .glyph { --size: 36px !important; } .app .sky-games { gap: 6px; } .app .game-page .chips { flex-wrap: wrap; } }
 /* On the smallest window the number and its maximum share a narrow poster. */
 @container app (min-width: 761px) and (max-width: 1000px) { .app .worlds .world-now { gap: 0; } .app .worlds .world-now .glyph { --size: 26px !important; margin-inline-end: 7px; } .app .worlds .world-now b { font-size: 28px; } .app .worlds .world-now i { margin: 0 0 3px 3px; font-size: 13px; } }
+
+/* Somebody on a banner whose picture nobody has yet: the game's own scene stands there. */
+.running .scene { z-index: -2; opacity: .85; } .app .running p .certain { display: block; margin: 8px 0 0; }
+/* The account manager needs air between who, how long, what was seen and the days. */
+.app .helper .handover { gap: 44px 60px; margin-top: 30px; } .app .helper .service-time .huge { font-size: 54px; } .app .helper .proof { margin-top: 48px; padding-top: 30px; border-top: 1px solid var(--hair); } .app .helper .proof .note { max-width: 70ch; } .app .helper .report { margin-top: 64px !important; } .app .helper .handover .terms .lede { margin-bottom: 24px !important; }
+.app .helper .to-come .huge, .app .helper .to-come .huge span { text-align: end; margin-inline: auto 0; } .earlier .wallet > .buttons { flex: 1 0 100%; flex-wrap: nowrap; justify-content: flex-start; margin: 6px 0 0; }
+@media (max-width: 1000px) { .app .helper .to-come, .app .helper .to-come .huge, .app .helper .to-come .huge span { text-align: start; margin-inline: 0 auto; justify-content: flex-start; } } .app .helper .handover .huge { line-height: 1.12; }

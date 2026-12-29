@@ -5,7 +5,8 @@ import type { ResetDef } from "./types";
 // and a look shortly before the end that found it open means nobody did it.
 
 const HOUR = 3_600_000;
-const KEPT = 60 * 24 * HOUR;
+/** Somebody may look after an account for months, and all of it should still be there at the end. */
+const KEPT = 400 * 24 * HOUR;
 
 export interface Round {
   /** The reset that closes it. */

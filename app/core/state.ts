@@ -1,6 +1,7 @@
 import { comesBack, dropHeard, isHeard, nextReset, countOf, mergePulls, runKey, runOf, staminaNow, staminaOf, withCaps } from "./calc";
 import { changeMap, withFreshCounts, withoutAuto, type MapChange } from "./map";
 import { dayOf } from "./days";
+import { chains, dayStart, isDay } from "./services";
 import { addGains, amountsIn, eventGains, flowOf, helpEnds, offsetOf, recordGains, resetOf } from "./flow";
 import { gainsOf, lookNow, play, settled } from "./journal";
 import { plainName } from "./names";
@@ -9,7 +10,7 @@ import { addKnown, addPlay, movesIn, type Watch } from "./plays";
 import { addLook } from "./rounds";
 import { learn, startsGame } from "./route";
 import { STYLE_IDS } from "./types";
-import { addWaste } from "./waste";
+import { addWaste, gameDate } from "./waste";
 import type {
   About, Account, BannerDef, ArtChoice, AccountData, AppState, BagPiece, CardId, Earned, GamePack, Goal, Kept, Leak, LinkGrant, Need, Owned, PullRecord, Route, Session, Settings, StaminaEntry, CameIn, Help, Redeemed } from "./types";
 
@@ -103,7 +104,10 @@ export type Action =
   | { do: "settlePending"; accountId: string; staminaId: string; take: "mine" | "import" }
   | { do: "check"; accountId: string; itemId: string; count: number; /** What it brings is in the savings already. */ had?: boolean }
   /** Somebody else looks after the account, or no longer does. */
-  | { do: "setHelp"; accountId: string; help: Omit<Help, "from" | "to"> | null }
+  /** `begin` is the first day, written like 2027-01-31. Without it, a new service begins now and a running one keeps its first day. */
+  | { do: "setHelp"; accountId: string; help: (Omit<Help, "from" | "to"> & { begin?: string }) | null }
+  /** A service that is over, typed in afterwards. `was` is the one it takes the place of, and nothing in `help` only takes it away. */
+  | { do: "pastHelp"; accountId: string; was?: number; help: (Omit<Help, "from" | "to" | "gives"> & { begin: string }) | null }
   /** Whether the savings keep count by themselves. */
   | { do: "keepCount"; accountId: string; on: boolean }
   | { do: "setCounter"; accountId: string; key: string; pulls: number }
@@ -686,14 +690,39 @@ export function act(old: AppState, a: Action, now: number): AppState {
       const list = [...(d.help ?? [])];
       const going = last && now < helpEnds(pack, offset, last);
       const daily = pack.resets.find((r) => r.every === "day");
+      const { begin, ...help } = a.help ?? { until: "", does: [] };
       if (going) {
+        // Only another task or another amount changes what was counted so far. A name or a last day belongs to the whole of it.
+        const same = a.help && [last.does, last.gives ?? {}].every((x, i) => JSON.stringify(x) === JSON.stringify([help.does, help.gives ?? {}][i]));
         // Changed before a single day was over, it is still the same agreement.
-        const fresh = !daily || nextReset(daily, offset, last.from) > now;
+        const fresh = !daily || last.from > now || nextReset(daily, offset, last.from) > now;
         list.pop();
-        if (!fresh) list.push({ ...last, to: now });
-        if (a.help) list.push({ ...a.help, from: fresh ? last.from : now });
-      } else if (a.help) list.push({ ...a.help, from: now });
-      d.help = list.filter((h) => h.to === undefined || now - h.to < 400 * 86_400_000);
+        if (!fresh && !same) list.push({ ...last, to: now });
+        if (a.help) list.push({ ...help, from: fresh || same ? last.from : now });
+      } else if (a.help) list.push({ ...help, from: now });
+      // Another first day moves the beginning of the whole service.
+      const own = a.help && chains(list).at(-1);
+      if (own && begin && isDay(begin) && begin !== gameDate(pack, offset, own[0]!.from)) {
+        const from = dayStart(pack, offset, begin);
+        const rest = own.filter((h) => h === own.at(-1) || h.to! > from);
+        list.splice(list.length - own.length, own.length, { ...rest[0]!, from }, ...rest.slice(1));
+      }
+      d.help = list;
+      break;
+    }
+    case "pastHelp": {
+      const d = data(a.accountId), pack = packOf(a.accountId), acc = s.accounts.find((x) => x.id === a.accountId);
+      if (!pack || !acc) return old;
+      const offset = offsetOf(pack, acc);
+      const list = chains(d.help).filter((c) => a.was === undefined || c[0]!.from !== a.was).flat();
+      if (a.help) {
+        const { begin, ...help } = a.help;
+        if (!isDay(begin) || !isDay(help.until) || begin > help.until) return old;
+        const h: Help = { ...help, from: dayStart(pack, offset, begin) };
+        if (helpEnds(pack, offset, h) > now) return old;
+        list.push(h);
+      }
+      d.help = list.sort((x, y) => x.from - y.from);
       break;
     }
     case "connect": {

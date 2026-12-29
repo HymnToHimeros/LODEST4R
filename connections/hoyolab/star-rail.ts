@@ -1,7 +1,7 @@
 import type { Connection, Reading } from "../../app/core/connection";
 import type { About, Owned, Piece } from "../../app/core/types";
 import { LIST_HOST, nameOf, pathNumber, setNames, skillsOf, slotOf } from "../star-rail/words";
-import { checkInFor, cleared, get, historyFor, loginFor, maybe, mine, readMarks, NOTES_OFF, stamped, switchNotesOn, trouble, type Site } from "./site";
+import { checkInFor, cleared, get, loginFor, maybe, mine, readMarks, NOTES_OFF, stamped, switchNotesOn, trouble, type Site } from "./site";
 
 // What HoYoLAB knows about Honkai: Star Rail, turned into the names used in games/star-rail.
 // Addresses and shapes follow genshin.py 1.7.32 (MIT) and what HoYoLAB's own record page reads, both looked at on 28 December 2026.
@@ -81,10 +81,6 @@ const notes: Connection = {
 
 const checkIn: Connection = { ...checkInFor(login, "https://sg-public-api.hoyolab.com/event/luna/hkrpg/os", "act_id=e202303301540311&lang=en-us", "hkrpg"), id: "star-rail-check-in" };
 
-/** HoYoverse's numbers for the warps. The collaboration has a list of its own. */
-const warps = historyFor("star-rail-warps", site, "public-operation-hkrpg-sg.hoyoverse.com", "common/gacha_record",
-  { character: "11", "light-cone": "12", stellar: "1", "fate-character": "21", "fate-light-cone": "22" }, ["fate-character", "fate-light-cone"]);
-
 interface Prop { property_type: number; value: string; times?: number }
 interface Relic { id: number; pos: number; rarity: number; level: number; name: string; main_property: Prop | null; properties: Prop[] }
 interface Skill { point_id: string; level: number }
@@ -141,7 +137,8 @@ export function readCalendar(c: Calendar, now: number): { about: Pick<About, "ev
         return { name: a.name, ends: ends(a), done: a.all_finished || FINISHED.includes(a.act_status ?? ""), ...(jade && { pays: { currency: "jade", amount: jade } }) };
       }),
       trials: trials.map((t) => ({ name: [MODES[t.challenge_type]?.name, t.name_mi18n].filter(Boolean).join(": "), ends: ends(t), done: t.current_progress, of: t.total_progress, unit: "stars" })),
-      running: open([...(c.avatar_card_pool_list ?? []), ...(c.equip_card_pool_list ?? [])]).map((p) => ({
+      // HoYoLAB often leaves the banner's own name empty.
+      running: [["Character Event Warp", c.avatar_card_pool_list] as const, ["Light Cone Event Warp", c.equip_card_pool_list] as const].flatMap(([kind, list]) => open(list).map((p) => ({ ...p, name: p.name || kind }))).map((p) => ({
         name: p.name, ends: ends(p), prizes: [...(p.avatar_list ?? []), ...(p.equip_list ?? [])].filter((x) => Number(x.rarity) === 5).map((x) => x.item_name),
       })),
     },
@@ -172,4 +169,4 @@ const collection: Connection = {
   },
 };
 
-export default [notes, checkIn, warps, collection];
+export default [notes, checkIn, collection];

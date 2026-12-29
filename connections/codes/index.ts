@@ -8,7 +8,10 @@ type Codes = NonNullable<About["codes"]>;
 
 /** Rewards nobody has a name for yet come as long numbers. Those say nothing to a person. */
 export const readCodes = (list: { code: string; rewards?: string[] }[]): Codes =>
-  list.filter((c) => /^[\w-]{3,40}$/.test(c.code)).map((c) => ({ code: c.code, gives: (c.rewards ?? []).filter((r) => !r.startsWith("Unknown reward")).map((r) => r.replace(/ x(\d+)$/, (_, n: string) => `, ${Number(n).toLocaleString("en-GB")}`)) }));
+  list.filter((c) => /^[\w-]{3,40}$/.test(c.code)).map((c) => {
+    const named = (c.rewards ?? []).filter((r) => !r.startsWith("Unknown reward"));
+    return { code: c.code, gives: named.map((r) => r.replace(/ x(\d+)$/, (_, n: string) => `, ${Number(n).toLocaleString("en-GB")}`)), ...(!named.length && { note: "Rewards not named yet" }) };
+  });
 
 export const readReported = (list: { code: string; status: string; rewards_en?: string }[]): Codes =>
   list.filter((c) => c.status !== "expired" && /^[\w-]{3,40}$/.test(c.code)).map((c) => ({

@@ -249,13 +249,35 @@ export class Connector {
   /** What the app needs to know to draw a connection's buttons. */
   kind(id: string) {
     const c = this.find(id);
-    return { site: c?.login?.name, typed: Boolean(c?.login?.typed), file: Boolean(c?.readFile && !c.helper), files: c?.files ?? ".json", bytes: Boolean(c?.bytes), paste: c?.paste, helper: c?.helper, asks: Boolean(c?.run), needsUid: Boolean(c?.needsUid) };
+    return { site: c?.login?.name, typed: Boolean(c?.login?.typed), file: Boolean(c?.readFile && !c.helper), files: c?.files ?? ".json", bytes: Boolean(c?.bytes), paste: c?.paste, trail: Boolean(c?.trail), helper: c?.helper, asks: Boolean(c?.run), needsUid: Boolean(c?.needsUid) };
   }
 
   async readFile(pack: GamePack, account: Account, id: string, text: string) {
     const c = this.find(id);
     if (!c?.readFile || !isOn(this.store.state, account.id, id)) throw new Error("It is switched off.");
     await this.keep(pack, account, id, await c.readFile(text, this.job(pack, account, c)));
+  }
+
+  /** The account whose history is being read right now, and through what. */
+  reading = "";
+  /** Finds the link to the pull history that the game left on this PC, and reads the history behind it. Gives back how many pulls are new. */
+  async readTrail(pack: GamePack, account: Account, id: string): Promise<number> {
+    const c = this.find(id);
+    if (!c?.trail || !isOn(this.store.state, account.id, id)) throw new Error("It is switched off.");
+    if (!this.host.findHistory) throw new Error("This only works in the Windows app.");
+    if (this.reading) throw new Error("A history is being read already.");
+    const count = () => Object.values(this.dataOf(account).pulls).reduce((n, p) => n + p.length, 0);
+    const before = count();
+    this.reading = `${account.id}/${id}`;
+    this.store.refresh();
+    try {
+      await this.readFile(pack, account, id, await this.host.findHistory(c.trail));
+      this.wrong(account, id, null);
+      return count() - before;
+    } finally {
+      this.reading = "";
+      this.store.refresh();
+    }
   }
 
   /** The account the game is signed in to. It may be another one than was thought. */
@@ -371,6 +393,7 @@ export class Connector {
     for (const { pack, enabled } of Object.values(this.store.state.packs)) {
       const was = before?.some((t) => pack.windowTitles.includes(t)) ?? false;
       if (!this.isOpen(pack)) {
+        if (was && enabled) this.lookBack(pack);
         this.waiting.delete(pack.id);
         if (this.late.delete(pack.id)) this.store.refresh();
       } else if (!was && enabled) {
@@ -379,6 +402,14 @@ export class Connector {
       }
     }
     await this.follow();
+  }
+
+  /** After playing, the pull history may have been opened. If there is nothing new to read, nobody has to hear about it. */
+  private lookBack(pack: GamePack) {
+    const def = pack.connections.find((d) => this.find(d.id)?.trail);
+    const ready = def ? this.store.state.accounts.filter((a) => a.packId === pack.id && isOn(this.store.state, a.id, def.id)) : [];
+    const account = ready.find((a) => a.id === this.store.state.active[pack.id]) ?? ready[0];
+    if (def && account) void this.readTrail(pack, account, def.id).then((n) => { if (n) this.store.say(`${n} new ${pack.pullWords[n === 1 ? 0 : 1]} from the ${pack.shortName ?? pack.name} history.`); }).catch(() => {});
   }
 
   private following = false;
@@ -482,6 +513,17 @@ export class Connector {
     }
   }
 
+  /** Switches off what no longer exists, and erases the login that was only for it. */
+  private async tidy(pack: GamePack, account: Account) {
+    for (const { id } of pack.connections) {
+      const old = this.find(id)?.replaces;
+      if (!old || !isOn(this.store.state, account.id, old.id)) continue;
+      if (old.part) await this.host.forgetLogin(loginKey(account, old.part)).catch(() => {});
+      if (!pack.connections.some((c) => isOn(this.store.state, account.id, c.id) && this.find(c.id)?.login?.id === old.browser)) await this.host.forgetBrowser(loginKey(account, old.browser)).catch(() => {});
+      await this.store.do({ do: "disconnect", accountId: account.id, connectionId: old.id });
+    }
+  }
+
   /** Runs whatever is due. Called again and again while the app is open. */
   async tick(now = Date.now()) {
     const { state } = this.store;
@@ -489,6 +531,7 @@ export class Connector {
     for (const { pack, enabled } of Object.values(state.packs)) {
       if (!enabled) continue;
       for (const account of state.accounts.filter((a) => a.packId === pack.id)) {
+        await this.tidy(pack, account);
         for (const def of pack.connections) {
           const c = this.find(def.id);
           const key = `${account.id}/${def.id}`;

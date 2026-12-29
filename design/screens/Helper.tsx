@@ -1,7 +1,7 @@
 import { useState } from "preact/hooks";
 import { Head, Panel, Sure, Toggle, type PageProps } from "./parts";
 import { Report } from "./Report";
-import type { Game, GameContent, HelperJob, HelperView, Moves } from "./types";
+import type { Game, GameContent, HelperJob, HelperView, Moves, ServiceView } from "./types";
 
 const n = (x: number) => x.toLocaleString("en-GB");
 
@@ -11,10 +11,85 @@ const WAS = { done: "done", missed: "not done", unknown: "nobody looked" };
 /** The last rounds of one task as small marks: done, not done, or nobody looked. */
 const Past = ({ past }: { past: HelperJob["past"] }) => <span class="past" role="img" aria-label={`Before: ${past.map((x) => `${x.name} ${WAS[x.was]}`).join(", ")}`}>{past.map((x) => <span key={x.name} class={x.was} title={`${x.name}: ${WAS[x.was]}`}><i /></span>)}</span>;
 
+const DAY = 86_400_000, days = (x: number) => (x === 1 ? "day" : "days");
+/** How many days from one to the other, both included, and the last of so many. */
+const span = (begin: string, until: string) => (begin && until ? Math.round((Date.parse(until) - Date.parse(begin)) / DAY) + 1 : 0);
+const lastOf = (begin: string, count: number) => new Date(Date.parse(begin) + (count - 1) * DAY).toISOString().slice(0, 10);
+const dayName = (x: string) => new Date(Date.parse(x)).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+interface Time { who: string; begin: string; until: string }
+/** Who, from when, and for how long. The number of days and the last day follow each other. */
+function Terms({ id, now, change }: { id: string; now: Time; change: (x: Partial<Time>) => void }) {
+  const count = span(now.begin, now.until);
+  return (
+    <>
+      <div><label for={`${id}-who`}>Their name (optional)</label><input key={now.who} id={`${id}-who`} maxLength={30} autocomplete="off" defaultValue={now.who} onChange={(e) => change({ who: e.currentTarget.value.trim() })} /></div>
+      <div><label for={`${id}-begin`}>First day</label><input id={`${id}-begin`} type="date" value={now.begin} onChange={(e) => {
+        const begin = e.currentTarget.value;
+        // The last day was agreed on, so it stays, unless it would lie before the first.
+        if (begin) change({ begin, ...(now.until && now.until < begin && { until: lastOf(begin, Math.max(1, count)) }) });
+      }} /></div>
+      <div class="short"><label for={`${id}-days`}>Days</label><input key={count} id={`${id}-days`} type="number" inputMode="numeric" min="1" max="1500" placeholder="open" defaultValue={count > 0 ? count : ""} onChange={(e) => {
+        const x = Math.round(Number(e.currentTarget.value));
+        if (!e.currentTarget.value) change({ until: "" }); else if (x >= 1 && x <= 1500 && now.begin) change({ until: lastOf(now.begin, x) });
+      }} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} /></div>
+      <div><label for={`${id}-until`}>Last day</label><input id={`${id}-until`} type="date" min={now.begin} value={now.until} onChange={(e) => { const until = e.currentTarget.value; if (!until || until >= now.begin) change({ until }); }} /></div>
+    </>
+  );
+}
+
+/** What was really looked at, and what nobody could see. */
+const Seen = ({ of: s }: { of: ServiceView["seen"] }) => (
+  <p class="seen-of">
+    <span><b>{n(s.done)}</b>seen done<Sure>Exact</Sure></span>
+    <span class={s.missed ? "bad" : ""}><b>{n(s.missed)}</b>still open at the end<Sure>Estimated</Sure></span>
+    <span><b>{n(s.unknown)}</b>nobody looked</span>
+  </p>
+);
+
+/** How far a service is, day by day. */
+const Progress = ({ of: s }: { of: ServiceView }) => (
+  <div class="service-time">
+    {s.state === "ahead" ? <p class="huge small">{s.total ? `${n(s.total)} ${days(s.total)}` : "Planned"}<span>from {dayName(s.begin)}{s.until && ` to ${dayName(s.until)}`}</span></p>
+      : s.total ? <p class="huge small">Day {n(s.done + 1)} of {n(s.total)}<span>{n(s.left!)} {days(s.left!)} left, today included. Until {dayName(s.until)}</span></p>
+      : <p class="huge small">Day {n(s.done + 1)}<span>since {dayName(s.begin)}, no last day</span></p>}
+    {s.total !== undefined && <i class="bar" role="img" aria-label={`${s.done} of ${s.total} days done`} style={{ "--at": s.done / s.total }} />}
+  </div>
+);
+
+/** Services that are over, and a place to write down one from before LODEST4R. */
+function Earlier({ game, helper: h }: { game: Game; helper: HelperView }) {
+  const { act } = game;
+  const [adding, add] = useState<Time | null>(null);
+  const good = adding && adding.begin && adding.until && adding.until < h.today;
+  return (
+    <section class="panel earlier">
+      <header class="panel-head"><h2>Earlier services</h2>{h.earlier.length > 0 && <span>{h.earlier.length === 1 ? "One" : n(h.earlier.length)}, {n(h.earlier.reduce((x, s) => x + (s.total ?? 0), 0))} days in all</span>}</header>
+      {h.earlier.length > 0 && <ul class="rows">{h.earlier.map((s) => (
+        <li key={s.from}>
+          <span>{s.who ?? "Somebody"}<small>{s.days}</small></span>
+          <b>{n(s.total ?? 0)} {days(s.total ?? 0)}</b>
+          <small class="seen-line">{s.seen.done + s.seen.missed > 0 ? `${n(s.seen.done)} seen done, ${n(s.seen.missed)} still open at the end, ${n(s.seen.unknown)} not looked at` : "Typed in, nobody looked"}</small>
+          <button type="button" class="link" aria-label={`Remove ${s.who ?? "the service"}, ${s.days}`} onClick={() => act.pastHelper?.(s.from, null)}>Remove</button>
+        </li>
+      ))}</ul>}
+      {adding ? (
+        <form class="wallet" onSubmit={(e) => { e.preventDefault(); if (good) { act.pastHelper?.(undefined, { ...adding, does: h.does }); add(null); } }}>
+          <Terms id="earlier" now={adding} change={(x) => add({ ...adding, ...x })} />
+          <div class="buttons"><button type="submit" disabled={!good}>Write it down</button><button type="button" class="quiet" onClick={() => add(null)}>Cancel</button></div>
+          {adding.until >= h.today && <p class="note">An earlier service ends before today. One that is still going on belongs further up.</p>}
+        </form>
+      ) : <button type="button" class="quiet" onClick={() => add({ who: h.who, begin: "", until: "" })}>{h.earlier.length ? "Add another" : "Add one from before"}</button>}
+    </section>
+  );
+}
+
+const sideOf = ({ service: s }: HelperView) => (!s ? "Off" : s.state === "ahead" ? "Planned" : s.left !== undefined ? `${n(s.left)} ${days(s.left)} left` : "On");
+
 /** The page of its own, so it is found without knowing where to look. */
 export const Manager = ({ game, go }: PageProps) => (game.content.helper ? (
   <>
-    <Head title="Account manager" side={game.content.helper.on ? (game.content.helper.left ? `${game.content.helper.left} ${game.content.helper.left === "1" ? "day" : "days"} left` : "On") : "Off"} />
+    <Head title="Account manager" side={sideOf(game.content.helper)} />
     <Helper game={game} helper={game.content.helper} go={go} />
   </>
 ) : null);
@@ -23,26 +98,27 @@ export const Manager = ({ game, go }: PageProps) => (game.content.helper ? (
 export function Helper({ game, helper: h, go }: { game: Game; helper: HelperView; go: PageProps["go"] }) {
   const { act, content } = game;
   // Before it is turned on nothing is saved, so what is chosen waits here.
-  const [draft, keep] = useState({ who: h.who, until: "", does: h.does, gives: h.gives });
-  const now = h.on ? { who: h.who, until: h.until, does: h.does, gives: h.gives } : draft;
+  const [draft, keep] = useState({ who: h.who, begin: h.today, until: "", does: h.does, gives: h.gives });
+  const now = h.on ? { who: h.who, begin: h.begin, until: h.until, does: h.does, gives: h.gives } : draft;
   const change = (x: Partial<typeof now>) => (h.on ? act.setHelper?.({ ...now, ...x }) : keep({ ...now, ...x }));
   const rounds = h.jobs.filter((j) => j.round !== undefined && now.does.includes(j.id));
   const moves = content.pulls?.moves;
   const checked = h.jobs.filter((j) => j.check === "on").length, could = h.jobs.filter((j) => j.check === "off").length, never = h.jobs.length - checked - could;
   return (
     <div class="helper">
-      <Report game={game} />
       <section class="handover">
-        <div>
-          <p class="lede">{h.on ? <><strong>{h.who || "Somebody else"}</strong> plays this account. Everything ticked below is added to your savings once its day, week or round is over, unless a login or listening saw that it wasn't done.</> : "Somebody else plays this account for you? Say who and until when, and tick what they do. LODEST4R then looks whether it gets done and counts what it pays."}</p>
+        {h.service && <Progress of={h.service} />}
+        {h.on && h.next && <div class="to-come"><p class="huge small">{h.next}<span>still to come by {h.nextTo}</span></p><Sure>Estimated</Sure></div>}
+        <div class="terms">
+          <p class="lede">{h.on ? <><strong>{h.who || "Somebody else"}</strong> {h.service?.state === "ahead" ? "will play" : "plays"} this account. Everything ticked below is added to your savings once its day, week or round is over, unless a login or listening saw that it wasn't done.</> : "Somebody else plays this account for you? Say who, since when and for how long, and tick what they do. It can have begun long ago. LODEST4R then looks whether it gets done and counts what it pays."}</p>
           <div class="wallet">
-            <div><label for="helper-who">Their name (optional)</label><input key={now.who} id="helper-who" maxLength={30} autocomplete="off" defaultValue={now.who} onChange={(e) => change({ who: e.currentTarget.value.trim() })} /></div>
-            <div><label for="helper-until">Last day</label><input id="helper-until" type="date" value={now.until} onChange={(e) => change({ until: e.currentTarget.value })} /></div>
-            <button type="button" id="helper-on" class={h.on ? "quiet" : ""} aria-pressed={h.on} onClick={() => act.setHelper?.(h.on ? null : now)}>{h.on ? "Turn it off" : "Turn it on"}</button>
+            <Terms id="helper" now={now} change={change} />
+            <button type="button" id="helper-on" class={h.on ? "quiet" : ""} aria-pressed={h.on} onClick={() => act.setHelper?.(h.on ? null : now)}>{h.on ? (h.service?.state === "ahead" ? "Call it off" : "End it today") : "Start"}</button>
           </div>
         </div>
-        {h.on && h.next && <div class="to-come"><p class="huge small">{h.next}<span>still to come by {h.nextTo}</span></p><Sure>Estimated</Sure></div>}
       </section>
+      {h.service && h.service.state === "now" && <section class="proof"><Seen of={h.service.seen} /><p class="note">{h.eyes.length ? `Seen by ${h.eyes.join(", ")}. ` : "No connection is looking right now. Turn one on under Connections and it proves what gets done. "}Only what a login or listening saw counts as seen. The rest is added to your savings as an estimate.</p></section>}
+      <Report game={game} />
       <p class="checks-line"><span><b>{checked}</b> checked by itself</span>{could > 0 && <span><b>{could}</b> could be, <button type="button" class="link" onClick={() => go("connections")}>turn on more</button></span>}{never > 0 && <span><b>{never}</b> only by hand</span>}</p>
       <div class="job-groups">{GROUPS.map(([every, name]) => { const jobs = h.jobs.filter((j) => j.every === every); return jobs.length > 0 && (
         <section key={every} class="panel">
@@ -71,6 +147,7 @@ export function Helper({ game, helper: h, go }: { game: Game; helper: HelperView
         <p class="note">A task counts once its day, week or round is over, also while this computer is off. Where a connection looks, it says when it last did, and a round it saw still open shortly before the end is not counted. Where nobody looked, it is counted and marked as estimated. Type in the real number any time, and it counts on from there.</p>
         <p class="note">The numbers are what the whole thing pays. If they don't get everything, type in what they do get.</p>
       </details>
+      {act.pastHelper && <Earlier game={game} helper={h} />}
       {rounds.length > 0 && (
         <details class="by-hand"><summary>Done already before you typed in your savings?</summary>
           <p class="note">Turn on what was finished by then, so it isn't added twice.</p>

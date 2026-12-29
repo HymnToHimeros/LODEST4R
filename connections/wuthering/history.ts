@@ -3,7 +3,7 @@ import type { PullRecord } from "../../app/core/types";
 import { everFeatured, featuredOn, HOST, SCHEDULE, type Schedule } from "./schedule";
 
 // The Convene history of Wuthering Waves. The game writes the link to it into its own log file when the person opens the history.
-// The person picks that file or pastes the link. LODEST4R looks for no file by itself.
+// LODEST4R looks for that file when the person presses the button, or takes it or the link from their hand.
 
 const SERVER = "gmserver-api.aki-game2.net";
 const LINK = /https:\/\/aki-gm-resources-oversea\.aki-game\.net\/aki\/gacha\/index\.html#\/record\?[\w%&=.~+-]+/g;
@@ -48,13 +48,14 @@ export function readRows(rows: Row[], offset: number, sign: (name: string, at: n
   }).reverse();
 }
 
-const TOO_OLD = "This link has run out. Open the Convene history in the game once more, then try again right after.";
+const TOO_OLD = "This link has run out. Open the Convene history in the game once more, then press the button again.";
 
 export const history: Connection = {
   id: "wuthering-history",
   open: [SERVER, HOST],
   everyMinutes: 0,
   bytes: true,
+  trail: "wuthering-waves",
   files: ".log",
   paste: "Or paste the link to your Convene history",
   async readFile(text, { pack, server, ask, list, pause }) {

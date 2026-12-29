@@ -72,7 +72,7 @@ export function Home({ games, day, date, open: enter, route, away, read, childre
                   <span class="world-name">{name}</span>
                   {energy && <span class="world-now"><Glyph game={x} of={energy.id} size={34} /><b>{energy.now ?? "–"}</b><i>/{energy.cap}</i></span>}
                   {energy && <span class="fill" />}
-                  {energy && <span>{energy.now === null ? `${energy.short} not typed in yet` : energy.full ? <>Full in <strong>{energy.full}</strong></> : energy.now < energy.cap ? "Not filling yet" : <strong class="now-full">{energy.short} full</strong>}</span>}
+                  {energy && <span>{energy.now === null ? "Not typed in yet" : energy.full ? <>Full in <strong>{energy.full}</strong></> : energy.now < energy.cap ? "Not filling yet" : <strong class="now-full">{energy.short} full</strong>}</span>}
                   <span class="world-more">{[headline, b && b.saved > 0 && `${b.saved} ${(b.saved === 1 ? pulls!.one : pulls!.many).toLowerCase()} saved`].filter(Boolean).map((t) => <span key={String(t)}>{t}</span>)}</span>
                 </span>
               </button>

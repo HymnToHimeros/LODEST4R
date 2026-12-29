@@ -1,7 +1,7 @@
 // Runs the real program on a real Windows desktop, looks at it, and saves pictures of what a person would see.
 // Used by the build on GitHub, through run.ps1.
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { request } from "node:http";
 import { dirname, join, resolve } from "node:path";
 import { chromium } from "playwright-core";
@@ -151,27 +151,30 @@ try {
   const said = (await main.locator(".notice").allTextContents()).join(" ");
   check("it says why nothing was switched on", said.includes("closed before"), said);
 
-  // The wish history needs more cookies and saves them apart. Its own website must be asked without them.
-  await main.click("#wire-hoyolab-wishes");
+  // The wish history: the game's own files are made up here, and so is the link in them. The app has to find it by itself and ask HoYoverse with it.
+  const wishes = async () => { await main.click("li.connection:has(#wire-genshin-history) button:has-text('Read my')"); await main.waitForFunction(() => !document.body.textContent.includes("Reading…"), null, { timeout: 60000 }); await wait(800); return (await main.locator(".notice").allTextContents()).join(" "); };
+  await main.click("#wire-genshin-history");
   await main.click("text=I understand, turn it on");
-  const again = await connect(join(home, "logins", "genshin-main_hoyolab"));
-  await wait(6000);
-  await again.contexts()[0].addCookies(["cookie_token_v2", "account_mid_v2", "account_id_v2", "ltoken_v2", "ltuid_v2", "ltmid_v2"].map((name) => ({ name, value: "1", domain: ".hoyolab.com", path: "/", secure: true, httpOnly: true })));
-  await wait(6000);
-  const history = (ask) => main.evaluate((ask) => window.__TAURI_INTERNALS__.invoke("login_ask", { key: "genshin-main_hoyolab-account", ask }).catch((e) => `refused: ${e}`), ask);
-  const key = await history({ method: "POST", url: "https://api-account-os.hoyoverse.com/binding/api/genAuthKeyByCookieToken", headers: { "content-type": "application/json" }, body: JSON.stringify({ game_uid: "700000001", region: "os_euro", game_biz: "hk4e_global", auth_appid: "webview_gacha" }) });
-  check("a made-up login gets no key to a wish history", key.includes("-100"), key);
-  const list = await history({ method: "GET", url: "https://public-operation-hk4e-sg.hoyoverse.com/gacha_info/api/getGachaLog?authkey_ver=1&authkey=x&lang=en&game_biz=hk4e_global&gacha_type=301&size=20&end_id=0", headers: {} });
-  check("the wish history website can be asked", list.includes("authkey"), list);
-  await main.evaluate(() => window.__TAURI_INTERNALS__.invoke("login_close"));
-  await wait(3500);
+  await wait(3000);
+  const nothing = (await main.locator(".notice").allTextContents()).join(" ");
+  check("without the game it says where to begin", nothing.includes("couldn't find where the game is installed"), nothing);
+  const data = join(process.env.TEMP, "lodest4r made up", "GenshinImpact_Data"), cache = join(data, "webCaches", "2.40.0.0", "Cache", "Cache_Data"), notes = join(process.env.USERPROFILE, "AppData", "LocalLow", "miHoYo", "Genshin Impact");
+  for (const d of [cache, notes]) mkdirSync(d, { recursive: true });
+  writeFileSync(join(notes, "output_log.txt"), `Initialize engine\r\nLoading player data from ${data.replaceAll("\\", "/")}/data.unity3d\r\n`);
+  writeFileSync(join(cache, "data_2"), `\0\x01 1/0/https://webstatic-sea.hoyoverse.com/genshin/event/e20190909gacha-v3/index.html?win_mode=fullscreen&authkey_ver=1&sign_type=2&auth_appid=webview_gacha&region=os_euro&authkey=bWFkZSB1cA%3d%3d&game_biz=hk4e_global#/log\0\0`);
+  const ran = await wishes();
+  check("the link the game left is found, and HoYoverse says it has run out", ran.includes("has run out"), ran);
+  shot("11-history");
+  for (const d of [dirname(data), notes]) rmSync(d, { recursive: true, force: true });
+  await main.click("#wire-genshin-history");
+  await wait(500);
 
   await main.evaluate(async () => {
     const { invoke } = window.__TAURI_INTERNALS__;
-    for (const key of ["genshin-main_hoyolab", "genshin-main_hoyolab-account"]) await invoke("login_forget", { key });
+    for (const key of ["genshin-main_hoyolab"]) await invoke("login_forget", { key });
     await invoke("browser_forget", { browser: "genshin-main_hoyolab" });
   });
-  check("the login and its browser are erased", !existsSync(join(home, "logins", "genshin-main_hoyolab")) && ["genshin-main_hoyolab.bin", "genshin-main_hoyolab-account.bin"].every((f) => !existsSync(join(home, "logins", f))));
+  check("the login and its browser are erased", !existsSync(join(home, "logins", "genshin-main_hoyolab")) && !existsSync(join(home, "logins", "genshin-main_hoyolab.bin")));
 
   // Another app may read what it was granted, and nothing else gets in.
   const read = (headers = {}, method = "GET") => new Promise((done) => {

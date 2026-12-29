@@ -48,7 +48,7 @@ export function find({ who, names, cones, pieces, skills, ranks, things }: Lists
   for (const [id, w] of Object.entries(who)) {
     const path = pathOf(w.AvatarBaseType);
     const look: Look = {
-      art: `${NANOKA}/assets/hsr/avatardrawcard/${id}.webp`, card: `${NANOKA}/assets/hsr/avatarshopicon/${id}.webp`, face: file(w.AvatarSideIconPath) ?? "",
+      art: `${NANOKA}/assets/hsr/avatardrawcard/${id}.webp`, card: `${NANOKA}/assets/hsr/avatarshopicon/${id}.webp`, face: `${NANOKA}/assets/hsr/avatarshopicon/${id}.webp`,
       skills: [], named: traces.get(id) ?? {}, ranks: (w.RankIDList ?? []).map((r) => file(ranks[r]?.IconPath) ?? ""), rarity: w.Rarity, element: elementOf(w.Element), kind: path,
     };
     const called = nameOf(id, names[w.AvatarName.Hash] ?? "", path), name = plainName(called);
@@ -73,6 +73,7 @@ export function find({ who, names, cones, pieces, skills, ranks, things }: Lists
     gearKind: (name: string) => cone.get(plainName(name)),
     person: (name: string, id = "") => people.get(id) ?? people.get(plainName(name)),
     gear: (name: string) => weapons.get(plainName(name)),
+    gearArt: (name: string) => { const id = weapons.get(plainName(name))?.match(/(\d+)\.png$/)?.[1]; return id && `${NANOKA}/assets/hsr/lightconemaxfigures/${id}.webp`; },
     piece: (set: string, slot: string) => worn.get(`${plainName(set)}/${slot}`),
     thing: (name: string) => stuff.get(plainName(name)),
   };

@@ -2,7 +2,7 @@
 
 One folder for each place numbers can come from by themselves. Every connection is off until the person switches it on after reading its warning.
 
-- **hoyolab:** live Resin, the daily check-in, wish history, characters, exploration, events and the endgame for the HoYoverse games. `site.ts` knows how HoYoLAB is asked. `genshin.ts`, `star-rail.ts` and `zenless.ts` know what the answers mean.
+- **hoyolab:** live Resin, the daily check-in, characters, exploration, events and the endgame for the HoYoverse games. `site.ts` knows how HoYoLAB is asked. `genshin.ts`, `star-rail.ts` and `zenless.ts` know what the answers mean. `history.ts` reads the pull history by the link a game leaves on the PC, without a login; `../trails.json` says where each game leaves it.
 - **enka:** the characters on display in the game, by UID, without a login.
 - **good:** a file from another tool.
 - **enka-zenless:** the same for Zenless.

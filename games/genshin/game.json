@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "genshin",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "name": "Genshin Impact",
   "shortName": "Genshin",
   "badge": "GI",
@@ -557,17 +557,17 @@
       ]
     },
     {
-      "id": "hoyolab-wishes",
+      "id": "genshin-history",
       "name": "Wish history",
-      "short": "Every wish of about the last year. Sets your counters and guarantee, and keeps the wishes from then on.",
+      "short": "Every wish the game still shows, in one press. Open the history in the game once (Wish, then History), then read it here. No login.",
       "pages": [
         "pulls"
       ],
-      "risk": "high",
-      "uses": "The same HoYoLAB sign-in, but with one more cookie, your account cookie. HoYoverse needs it to hand out a key to your wish history that works for about a day. LODEST4R never sees your password.",
-      "sentTo": "Only HoYoverse's own servers (hoyoverse.com and mihoyo.com).",
-      "couldGoWrong": "This isn't an official way in, so it can break, and HoYoverse could object to it. The account cookie can do more than the one for Resin, so anyone who stole it could do more harm. It is stored encrypted, apart from the other one.",
-      "gives": "Every wish HoYoverse still remembers, about the last year. LODEST4R keeps them after that, so nothing gets lost. Your counters and guarantee are then set from it.",
+      "risk": "medium",
+      "uses": "A link to your wish history. The game saves it on this PC when you open the history in it. LODEST4R looks up where the game is installed, reads that one link and changes nothing. After you close the game it looks once more by itself.",
+      "sentTo": "Only HoYoverse's own server for this history (hoyoverse.com), the same one the game asks.",
+      "couldGoWrong": "Most wish trackers read it this way, but it isn't an official way in, so an update can break it and HoYoverse could object to it. The link shows your wishes to anyone who has it, for about a day. LODEST4R doesn't keep it.",
+      "gives": "Every wish the game still shows. LODEST4R keeps them after that, so nothing gets lost. Your counters and guarantee are then set from it. A file from another tracker in the UIGF format can be read here too, for older wishes.",
       "instead": "Type in how many wishes it has been since your last 5-star."
     },
     {
