@@ -17,6 +17,7 @@ import { standing } from "../core/rounds";
 import { emptyData, isOn, plainName, visibleLeaks , type Action } from "../core/state";
 import { choicesOf, needsOf, ownPages, printOfLine } from "./own";
 import { aimable, comesLater, curveOf, savedBy, wishesOf } from "../core/goal";
+import { tempoOf } from "../core/tempo";
 import { firstViews, plusActions, wayView } from "./plus";
 import { reportView } from "./report";
 import { comingUp } from "../core/versions";
@@ -557,6 +558,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     // Before anybody is known, the pages aren't left empty.
     ?? (nobody && { name: col!.face!, art: nobody.art, card: nobody.card, face: nobody.face, tone: nobody.element && col!.tones[nobody.element] });
 
+  const tempo = tempoOf(state, pack.id, now);
   const versions = new Map<string, GameContent["leaks"][number]>();
   for (const l of visibleLeaks(state).filter((x) => x.packId === pack.id)) {
     const v = versions.get(l.version) ?? { version: `Version ${l.version}`, items: [] };
@@ -570,8 +572,8 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     id: pack.id, name: pack.name, short: pack.shortName ?? pack.name, account: account.name, server: server.name,
     signs: pics?.signs ?? {}, energies, timers, next: next.sort((a, b) => a.hours - b.hours), soon: week.sort((a, b) => a.hours - b.hours),
     lists: Object.values(lists).filter((l) => l.items.length > 0),
-    first: firstViews(pack, account, d, now),
-    headline: has("checklist") ? (toDo ? `${toDo} still to do today` : "Nothing left to do today") : "",
+    first: firstViews(pack, account, d, now, tempo),
+    headline: tempo.how === "rest" ? `Resting${tempo.until ? ` until ${new Date(tempo.until).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}` : ""}` : has("checklist") ? (toDo ? `${toDo} still to do today` : "Nothing left to do today") : "",
     ...(has("pulls") && pack.banners.length > 0 && { pulls: { ...(pack.pullsTitle && { title: pack.pullsTitle }), one, many, ...wayView(pack, account, d, now, wallet, undone?.chests?.amount ?? 0, pics), moves: moves(), ...wishlist(), banners: pack.banners.flatMap((b) => b.counters.map((c) => banner(b, c))), running: still(d.about.running).map((r) => ({ ...r, prizes: r.prizes.map((name) => ({ name, art: pics?.person(name)?.art, card: pics?.person(name)?.card, face: pics?.person(name)?.face, pic: pics?.gearArt?.(name) ?? pics?.gear(name) })), ends: `${duration(r.ends - now)} left` })), ...(income.length > 0 && coin && { saving: { until: d.plan.until, days, extra: d.plan.extra, unit: pack.currencies.find((c) => c.id === coin)!.name, income: income.map((i) => ({ id: i.id, name: i.name, note: `${i.perDay} a day`, on: d.plan.from.includes(i.id), ...(pack.rewards?.some((r) => r.income === i.id && pack.checklist.some((c) => c.id === r.id)) && { listed: true }) })) } }) } }),
     playing: playing(d, now),
     ...(pack.rewards && { helper: manager(), report: reportView(pack, account, d, now) }),

@@ -16,6 +16,11 @@ export interface OverlayMode {
 
 export interface HelperLook { state: string; text: string; /** The whole account. */ file?: unknown; files: number; /** The small numbers that change while playing. */ live?: unknown; /** How the listening itself goes. */ path?: { way: string; packets: number; understood: number; holes: number | null; biggest: number } | null }
 
+/** Where a game is on this PC. `by` says what starts it: the file the person chose, a shop, the game itself or its makers' launcher. */
+export interface FoundGame { by: "chosen" | "steam" | "epic" | "game" | "maker" | null; path: string; /** The launcher's name, if it is there. */ maker: string | null; version: string | null; photos: boolean }
+/** The newest version, and the next one while it can be downloaded ahead. */
+export interface Versions { now: string; soon: string | null }
+
 /** What the screens need from whatever they run in: the Windows shell or a plain web page. */
 export interface Host {
   load(): Promise<{ text: string | null; previous: string | null }>;
@@ -70,6 +75,20 @@ export interface Host {
   allowHelper?(on: boolean): Promise<void>;
   /** The games whose window is open, by title, and then every time that changes. */
   onOpen?(cb: (titles: string[]) => void): void;
+  findGame?(id: string): Promise<FoundGame>;
+  /** Starts a game, or with `through` its makers' launcher. Gives back what was started. */
+  startGame?(id: string, through: boolean): Promise<string>;
+  /** Windows lets the person pick the file. False if they didn't. */
+  chooseGame?(id: string): Promise<boolean>;
+  unchooseGame?(id: string): Promise<void>;
+  /** Nothing if nobody can tell for this game. */
+  newestGame?(id: string): Promise<Versions | null>;
+  /** The pictures taken in a game since then, by name, oldest first. */
+  photosOf?(id: string, since: number): Promise<{ name: string; at: number }[]>;
+  photoWallpaper?(id: string, name: string): Promise<void>;
+  /** The games to offer in the tray, and what to do when one is pressed there. */
+  setTray?(games: [id: string, name: string][]): Promise<void>;
+  onTray?(cb: (id: string) => void): void;
   /** Shows a message in the corner of the screen, the way Windows does for every program. */
   remind(title: string, text: string): Promise<void>;
   /** What approved apps may read, by the fingerprint of their key. */

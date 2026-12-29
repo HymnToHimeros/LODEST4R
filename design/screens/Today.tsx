@@ -85,10 +85,12 @@ function Now({ game, go }: Pick<PageProps, "game" | "go">) {
   const whole = (i: Item) => (i.done ?? 0) >= (i.times ?? 1);
   // What was ticked a moment ago is still in the list above.
   const done = items.filter((i) => whole(i) && !list.shown.some((x) => x.id === i.id)), theirs = items.filter((i) => i.by && !whole(i)), rest = items.filter((i) => !whole(i) && !i.by && !known.has(i.id));
+  const { tempo } = game;
   return (
     <div class="now-room">
+      {tempo && tempo.how !== "all" && <p class="lede resting">{tempo.how === "rest" ? `You are taking a rest${tempo.until ? ` until ${tempo.until}` : ""}, so nothing is asked of you here.` : "Only the essentials are listed: daily things, stamina, events and codes."}{tempo.missed && <> That leaves {tempo.missed} behind. <Sure>Estimated</Sure></>} <button type="button" class="link" onClick={() => tempo.set("all")}>{tempo.how === "rest" ? "I'm back" : "Show everything"}</button></p>}
       {c.timers.length > 0 && <ul class="resets" aria-label="Resets">{c.timers.map((t) => <li key={t.name}><strong>{t.left}</strong>{t.name}</li>)}</ul>}
-      {list.shown.length > 0 ? <FirstAll list={list} all={all} go={(_, page) => go(page)} /> : <p class="lede">Everything is done. Nothing here would be lost by waiting.</p>}
+      {list.shown.length > 0 ? <FirstAll list={list} all={all} go={(_, page) => go(page)} /> : game.tempo?.how !== "rest" && <p class="lede">Everything is done. Nothing here would be lost by waiting.</p>}
       {farm && <Panel title="Farm today" side={`${farm.items.length === 1 ? "One thing" : `${farm.items.length} things`} you need`}><Needs game={game} items={farm.items.slice(0, 5)} />{farm.items.length > 5 && <button type="button" class="link" onClick={() => go("planner")}>All {farm.items.length} on your Planner</button>}</Panel>}
       {(rest.length > 0 || done.length > 0 || theirs.length > 0) && (
         <div class="folds">

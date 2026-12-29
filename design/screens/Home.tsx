@@ -4,6 +4,7 @@ import { ChangeArt } from "./ArtPicker";
 import { Away } from "./Away";
 import { FirstHome, openTodos } from "./First";
 import { Icon } from "./Icons";
+import { Launch, LaunchNote } from "./Launch";
 import { move } from "./move";
 import { Star } from "./Orbit";
 import { Clock, Cover, Glyph, Scene, useKept, useWarm } from "./parts";
@@ -65,17 +66,18 @@ export function Home({ games, day, date, open: enter, route, away, read, childre
             const { skin, content: { id: one, name, energies: [energy], headline, pulls, covers, cover } } = x;
             const b = pulls?.banners[0];
             return (
-              <button key={one} type="button" class={`world skin-${skin.id} ${skin.standing ? "stands" : ""} ${one === last ? "last" : ""} ${lit && lit !== one ? "dim" : ""}`} style={{ "--tone": (covers ? covers.start : cover)?.tone, "--at": energy ? Math.min(1, (energy.now ?? 0) / energy.cap) : 0, "--i": i }} onClick={(e) => show(one, e.currentTarget)}>
+              <div key={one} class={`world skin-${skin.id} ${skin.standing ? "stands" : ""} ${one === last ? "last" : ""} ${lit && lit !== one ? "dim" : ""}`} style={{ "--tone": (covers ? covers.start : cover)?.tone, "--at": energy ? Math.min(1, (energy.now ?? 0) / energy.cap) : 0, "--i": i }}>
                 <Scene game={x} />
                 <Cover game={x} place="start" />
-                <span class="world-text">
+                <button type="button" class="world-open" onClick={(e) => show(one, e.currentTarget.closest(".world"))}><span class="world-text">
                   <span class="world-name">{name}</span>
                   {energy && <span class="world-now"><Glyph game={x} of={energy.id} size={34} /><b>{energy.now ?? "–"}</b><i>/{energy.cap}</i></span>}
                   {energy && <span class="fill" />}
                   {energy && <span>{energy.now === null ? "Not typed in yet" : energy.full ? <>Full in <strong>{energy.full}</strong></> : energy.now < energy.cap ? "Not filling yet" : <strong class="now-full">{energy.short} full</strong>}</span>}
                   <span class="world-more">{[headline, b && b.saved > 0 && `${b.saved} ${(b.saved === 1 ? pulls!.one : pulls!.many).toLowerCase()} saved`].filter(Boolean).map((t) => <span key={String(t)}>{t}</span>)}</span>
-                </span>
-              </button>
+                </span></button>
+                <Launch game={x} as="poster" />
+              </div>
             );
           })}
         </div>
@@ -158,7 +160,8 @@ function Rundown({ game: g, games, look, enter, back }: { game: Game; games: Gam
             {rows.length > 0 && <ul class="rundown">{rows.map((r) => (
               <li key={r.name}><button type="button" onClick={() => into(r.page)}><span>{r.name}</span><strong>{r.what}</strong>{r.more && <small>{r.more}</small>}</button></li>
             ))}</ul>}
-            <button type="button" class="enter" onClick={() => into()}>Open {short}</button>
+            <div class="starts"><Launch game={g} as="full" /><button type="button" class={g.start ? "quiet" : "enter"} onClick={() => into()}>{g.start ? "Its pages" : `Open ${short}`}</button></div>
+            <LaunchNote game={g} />
           </div>
         </div>
         <ChangeArt key={`change ${id}`} game={g} spot={{ place: "start" }} />

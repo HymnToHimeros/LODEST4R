@@ -10,6 +10,7 @@ import { Picture } from "../../design/screens/Picture";
 import { Book, Head } from "../../design/screens/parts";
 import type { Game } from "../../design/screens/types";
 import type { Connector } from "../ui/connections";
+import type { Starts } from "../ui/starts";
 import { Dialog, Switch } from "../ui/parts";
 import { EditAccount, nameOf } from "./Accounts";
 import { solid } from "../ui/games";
@@ -19,7 +20,7 @@ export const STYLES: [StyleId, string][] = [["own", "Each game's own"], ["midnig
 export const CARD_NAMES: Record<CardId, string> = { stamina: "Stamina", resets: "Resets", checklist: "Checklist", pulls: "Pulls", print: "Blueprint" };
 const KEYS = [["deck", "Full-screen view"], ["overlay", "Show or hide the overlay"], ["move", "Move the cards"], ["map", "Exploration map"], ["desk", "Guide and blueprints"]] as const;
 
-export function SettingsPage({ host, store, state, connector, icons, games, manage }: { host: Host; store: Store; state: AppState; connector: Connector; icons: (id: string) => string | undefined; games: Game[]; /** Opens a game's account manager. */ manage: (gameId: string) => void }) {
+export function SettingsPage({ host, store, state, connector, icons, games, manage, starts }: { host: Host; starts?: Starts; store: Store; state: AppState; connector: Connector; icons: (id: string) => string | undefined; games: Game[]; /** Opens a game's account manager. */ manage: (gameId: string) => void }) {
   const [backup, setBackup] = useState(false);
   const s = state.settings;
   return (
@@ -70,7 +71,10 @@ export function SettingsPage({ host, store, state, connector, icons, games, mana
           </section>
         </> },
         { id: "remind", name: "Reminders", leaf: () => <Reminders host={host} store={store} state={state} /> },
-        { id: "games", name: "Games", leaf: () => <Games store={store} state={state} connector={connector} icons={icons} games={games} /> },
+        { id: "games", name: "Games", leaf: () => <>
+          <Games store={store} state={state} connector={connector} icons={icons} games={games} starts={starts} />
+          {host.newestGame && <section><h2>Updates of your games</h2><ul class="rows"><li><span>Tell me before I start a game that needs an update<small>Asks the makers a few times a day which version is the newest, without a login. Not every game can be asked</small></span><Switch id="versions-on" on={s.versions} label="Tell me before I start a game that needs an update" onChange={(versions) => store.do({ do: "settings", change: { versions } })} /></li></ul></section>}
+        </> },
         { id: "accounts", name: "Accounts", leaf: () => <AccountList store={store} state={state} connector={connector} games={games} manage={manage} /> },
         { id: "apps", name: "Other apps", leaf: () => <OtherApps store={store} state={state} /> },
         { id: "backup", name: "Backup", leaf: () => (
@@ -160,6 +164,7 @@ function Reminders({ host, store, state }: { host: Host; store: Store; state: Ap
           <li><span>Stamina is nearly full</span><Switch id="remind-stamina" on={r.stamina} label="Stamina is nearly full" onChange={(stamina) => change({ stamina })} /></li>
           {r.stamina && <li><label for="remind-hours">How long before</label><select id="remind-hours" value={r.hours} onChange={(e) => change({ hours: Number(e.currentTarget.value) })}>{[[0, "Once it is full"], [0.5, "Half an hour"], [1, "One hour"], [2, "Two hours"], [4, "Four hours"]].map(([n, name]) => <option key={n} value={n}>{name}</option>)}</select></li>}
           <li><span>Daily things still open<small>Three hours before the daily reset</small></span><Switch id="remind-daily" on={r.daily} label="Daily things still open" onChange={(daily) => change({ daily })} /></li>
+          <li><span>Something is still open when I close a game<small>A few minutes later, once LODEST4R could read what you did</small></span><Switch id="remind-left" on={r.left} label="Something is still open when I close a game" onChange={(left) => change({ left })} /></li>
           <li><span>Something ends<small>Events and challenges you haven't finished, a day before</small></span><Switch id="remind-ending" on={r.ending} label="Something ends" onChange={(ending) => change({ ending })} /></li>
           <li><span>Somebody plays on my account, but not here<small>A guess, for accounts you share. Your own phone counts too</small></span><Switch id="remind-away" on={r.away} label="Somebody plays on my account, but not here" onChange={(away) => change({ away })} /></li>
         </>}

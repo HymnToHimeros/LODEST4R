@@ -81,6 +81,37 @@ pub async fn get(dir: &Path, url: &str, w: u32, h: u32) -> Result<Vec<u8>, Strin
     Ok(small)
 }
 
+/// The same for a picture that lies on this PC. Nothing is kept of it, because it is there anyway.
+pub async fn shrink(read: impl FnOnce() -> Result<Vec<u8>, String> + Send + 'static, w: u32, h: u32) -> Result<Vec<u8>, String> {
+    if !(16..=LARGEST).contains(&w) || !(h == 0 || (16..=2048).contains(&h)) {
+        return Err("That size can't be used.".into());
+    }
+    // One at a time: these are as large as the whole screen.
+    static TURN: Semaphore = Semaphore::const_new(1);
+    let _turn = TURN.acquire().await.map_err(|e| e.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let bytes = read()?;
+        let p = image::load_from_memory(&bytes).map_err(|_| "That picture is damaged.")?;
+        // Only ever smaller, and quick rather than perfect, for a page full of them.
+        let (kw, kh) = (f64::from(w) / f64::from(p.width()), if h == 0 { f64::from(w) / f64::from(p.height()) } else { f64::from(h) / f64::from(p.height()) });
+        let k = if h == 0 { kw.min(kh) } else { kw.max(kh) }.min(1.0);
+        let size = |n: u32| ((f64::from(n) * k).round() as u32).max(1);
+        let small = if k < 1.0 { p.thumbnail_exact(size(p.width()), size(p.height())) } else { p };
+        let mut out = std::io::Cursor::new(Vec::new());
+        small.to_rgb8().write_with_encoder(image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 88)).map_err(|e| e.to_string())?;
+        Ok(out.into_inner())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// The same picture in the one format that can be put on the desktop.
+pub fn png(bytes: &[u8]) -> Option<Vec<u8>> {
+    let mut out = std::io::Cursor::new(Vec::new());
+    image::load_from_memory(bytes).ok()?.write_to(&mut out, ImageFormat::Png).ok()?;
+    Some(out.into_inner())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -97,6 +128,19 @@ mod tests {
         assert_eq!((all.width(), all.height()), (60, 30));
         assert_eq!(whole(png.get_ref(), 200).unwrap(), *png.get_ref());
         assert!(cut(b"no picture", 30, 30).is_none() && whole(b"no picture", 30).is_none());
+    }
+
+    #[tokio::test]
+    async fn shrinks_a_photo_whole() {
+        let mut jpg = std::io::Cursor::new(Vec::new());
+        image::DynamicImage::new_rgb8(400, 200).write_to(&mut jpg, ImageFormat::Jpeg).unwrap();
+        let size = |b: Vec<u8>| { let p = image::load_from_memory(&b).unwrap(); (p.width(), p.height()) };
+        let ask = |w, h| { let b = jpg.get_ref().clone(); shrink(move || Ok(b), w, h) };
+        assert_eq!(size(ask(100, 100).await.unwrap()), (200, 100));
+        assert_eq!(size(ask(100, 0).await.unwrap()), (100, 50));
+        assert_eq!(size(ask(900, 0).await.unwrap()), (400, 200));
+        assert!(ask(1, 0).await.is_err() && shrink(|| Err("gone".into()), 100, 0).await.is_err());
+        assert_eq!(size(png(jpg.get_ref()).unwrap()), (400, 200));
     }
 
     #[test]

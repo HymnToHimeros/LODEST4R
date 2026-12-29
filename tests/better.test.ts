@@ -120,7 +120,7 @@ describe("judging pieces", () => {
 });
 
 describe("reminders", () => {
-  const on = run(fresh, { do: "settings", change: { reminders: { on: true, stamina: true, hours: 1, daily: true, ending: true, away: false } } }, { do: "typeStamina", accountId: id, staminaId: "resin", value: 194 });
+  const on = run(fresh, { do: "settings", change: { reminders: { on: true, stamina: true, hours: 1, daily: true, ending: true, away: false, left: false } } }, { do: "typeStamina", accountId: id, staminaId: "resin", value: 194 });
   it("stay quiet until they are switched on", () => {
     expect(toSay(fresh, T)).toEqual({ messages: [], said: [] });
   });

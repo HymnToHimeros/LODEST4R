@@ -3,12 +3,13 @@ import { move } from "../move";
 import { Dial, Star } from "../Orbit";
 import { Form, Glyph, Sure, useKept } from "../parts";
 import type { Game } from "../types";
+import { Shots } from "./Shots";
 import type { JournalView, SessionView, Whole } from "./types";
 
 export const time = (m: number) => { const x = Math.max(1, Math.round(m)); return x < 60 ? `${x} min` : `${Math.floor(x / 60)} h${x % 60 ? ` ${x % 60}` : ""}`; };
 
 /** The diary of playing: a week at a glance, then one evening at a time. */
-export function Journal({ games, view, whole }: { games: Game[]; view: JournalView; whole: Pick<Whole, "writeJournal" | "noteJournal" | "dropJournal"> }) {
+export function Journal({ games, view, whole }: { games: Game[]; view: JournalView; whole: Pick<Whole, "writeJournal" | "noteJournal" | "dropJournal" | "photoWallpaper"> }) {
   const [id, open] = useKept("journal/open", "");
   const [writing, write] = useState(false);
   const s = view.sessions.find((x) => x.id === id) ?? view.sessions[0];
@@ -54,7 +55,7 @@ export function Journal({ games, view, whole }: { games: Game[]; view: JournalVi
   );
 }
 
-function Evening({ s, whole }: { s: SessionView; whole: Pick<Whole, "noteJournal" | "dropJournal"> }) {
+function Evening({ s, whole }: { s: SessionView; whole: Pick<Whole, "noteJournal" | "dropJournal" | "photoWallpaper"> }) {
   const [sure, ask] = useState(false);
   const main = s.gains.filter((g) => g.big && ["prize", "new", "pulls", "spent"].includes(g.kind)), rest = s.gains.filter((g) => !main.includes(g));
   return (
@@ -67,6 +68,7 @@ function Evening({ s, whole }: { s: SessionView; whole: Pick<Whole, "noteJournal
             {rest.length > 0 && <ul class="also">{rest.map((g, i) => <li key={i}>{g.big && <b>{g.big}</b>}<span>{g.text}</span>{g.sure !== "Exact" && <Sure>{g.sure}</Sure>}</li>)}</ul>}
           </>
         ) : !s.typed && <p class="lede">Nothing else is known about it. The more connections are on, the more is written here.</p>}
+      {s.photos && s.photos.length > 0 && <Shots s={s} wallpaper={whole.photoWallpaper} />}
       <label class="own-note"><span>Your note</span><textarea rows={2} maxLength={600} defaultValue={s.note ?? ""} placeholder="Anything worth remembering" onChange={(e) => whole.noteJournal(s.id, e.currentTarget.value)} /></label>
       <p>{sure ? <><button type="button" class="danger small" onClick={() => whole.dropJournal(s.id)}>Yes, take it out</button> <button type="button" class="quiet small" onClick={() => ask(false)}>Keep it</button></> : <button type="button" class="link" onClick={() => ask(true)}>Take this out of the journal</button>}</p>
     </article>

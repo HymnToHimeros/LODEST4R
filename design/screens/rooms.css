@@ -252,7 +252,7 @@
 .world-name { font: 400 clamp(20px, 2.1cqw, 28px)/1.1 var(--display); color: var(--ink); margin-bottom: 8px; text-wrap: balance; }
 .world-now { display: flex; align-items: center; color: var(--ink); } .world-now .glyph { margin-inline-end: 8px; } .app .world-now b { font: 400 clamp(38px, 4.300cqw, 58px)/1 var(--display); font-variant-numeric: lining-nums; } .world-now i { align-self: flex-end; margin: 0 0 6px 4px; font: 400 18px/1 var(--display); color: var(--soft); }
 .world-more { display: grid; min-height: 2.7em; align-content: start; }
-@media (hover: hover) { .app .worlds .world:is(:hover, :focus-visible) { flex-grow: 1.55; filter: none; } } .app .world:focus-visible { outline-offset: -4px; } .app .world:active { scale: none !important; }
+@media (hover: hover) { .app .worlds .world:hover { flex-grow: 1.55; } }
 /* Behind the opening they unfold one after another. */
 .app:has(.opening) .world { animation: unfold .8s calc(2.1s + var(--i) * .07s) cubic-bezier(.2, .7, .2, 1) both; } @keyframes unfold { from { clip-path: inset(0 50%); } to { clip-path: inset(0 0); } }
 

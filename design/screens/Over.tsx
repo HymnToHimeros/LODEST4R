@@ -1,11 +1,12 @@
 import type { ComponentChildren } from "preact";
+import { Icon } from "./Icons";
 import { Star } from "./Orbit";
 import { Glyph } from "./parts";
 import { PrintCard } from "./Prints";
 import type { Game } from "./types";
 
 /** The thin bar on top of the running game. */
-export function Strip({ game }: { game: Game }) {
+export function Strip({ game, step }: { game: Game; /** What comes next on the way through the games. */ step?: string }) {
   const c = game.content;
   const [e, ...more] = c.energies;
   return (
@@ -14,6 +15,7 @@ export function Strip({ game }: { game: Game }) {
       {e && e.now !== null && <span>{e.full ? <>Full in <b>{e.full}</b></> : e.now < e.cap ? <>Not filling yet</> : <b>Full</b>}</span>}
       {more.map((x) => <span class="more" key={x.id}><Glyph game={game} of={x.id} size={22} label={x.short} /><b>{x.now ?? "–"}/{x.cap}</b></span>)}
       {c.timers[0] && <span class="more">{c.timers[0].name} <b>{c.timers[0].left}</b></span>}
+      {step && <span class="step"><Icon of="route" /><b>{step}</b></span>}
       {e && <span class="run" aria-hidden="true"><Star /></span>}
     </div>
   );

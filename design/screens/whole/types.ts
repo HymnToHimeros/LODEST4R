@@ -63,6 +63,8 @@ export interface SessionView {
   note?: string;
   /** Still going on, or things may still arrive. */
   open?: boolean;
+  /** Taken in the game during that time, oldest first. */
+  photos?: { name: string; url: string; time: string }[];
   gains: { kind: string; big?: string; text: string; sure: string }[];
 }
 export interface JournalView {
@@ -93,6 +95,8 @@ export interface Whole {
   sky(): SkyPart[];
   /** Keeps a finished picture where the person finds it, and says where that is. */
   savePicture?(picture: Blob, name: string): Promise<string>;
+  /** The same for one that was taken in a game. */
+  photoWallpaper?(game: string, name: string): Promise<void>;
   /** Puts a picture on the desktop. Missing where that can't be done. */
   wallpaper?(picture: Blob): Promise<void>;
 }

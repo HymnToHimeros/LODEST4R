@@ -628,4 +628,18 @@ export interface Actions {
   dropPiece?(id: string): void;
 }
 
-export interface Game { skin: Skin; content: GameContent; act: Actions; /** There is a map to explore. */ map?: boolean }
+/** The button that starts the game itself. */
+export interface StartView {
+  state: "ready" | "update" | "starting" | "open" | "missing";
+  label: string;
+  go(): void;
+  /** What pressing it does or what it waits for, where that isn't plain. */
+  note?: string;
+  /** The note is worth seeing even where only the button fits. */
+  news?: boolean;
+  other?: { label: string; go(): void };
+}
+/** `missed` is about how many pulls a month stay behind. */
+export interface TempoView { how: "all" | "essentials" | "rest"; until?: string; missed: string; set(how: "all" | "essentials" | "rest"): void }
+
+export interface Game { skin: Skin; content: GameContent; act: Actions; /** There is a map to explore. */ map?: boolean; /** Missing where games can't be started. */ start?: StartView; tempo?: TempoView }
