@@ -33,12 +33,15 @@ function Sheets({ store, state, accountId, source, regions, sheets, sheet, setSh
   useEffect(() => setReady(true), []);
   const { data } = map;
   const lay = useMemo(() => data && ready && live(middle(data, frame.current!.clientWidth, frame.current!.clientHeight, map.own)), [data, ready]);
-  const ground = useMemo(() => data && groundOf(data.picture), [data]);
+  const [bare, setBare] = useState(false);
+  useEffect(() => setBare(false), [data]);
+  const ground = useMemo(() => data && groundOf(data.picture, false, setBare), [data]);
   return (
     <div class="map-frame" ref={frame}>
       {lay && ground ? (
         <MapView key={sheet} over={false} content={map.content} act={map.act} live={lay} sheets={sheets} sheet={sheet} setSheet={setSheet} choose={fresh} words={source.words} more={map.more} picture={map.picture} autos={autosOf(source.look)} ground={ground} />
       ) : <Wait problem={map.problem} retry={map.retry} />}
+      {bare && lay && <p class="map-trouble" role="status">The picture of this map isn't coming through from {source.website}. The pins are right all the same.</p>}
     </div>
   );
 }
