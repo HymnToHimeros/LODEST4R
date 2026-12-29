@@ -157,6 +157,12 @@ I. **Listening again.** After the update Windows asks for the permission once mo
 J. **Pull history.** One game after the other: open the history in the game, then press "Read my wishes" (or warps, searches, convenes, pulls) in LODEST4R. Good: it says how many were read. If not, note the words.
 K. **Account manager's days.** Type in the first day and the last day. Good: the number of days fits, "Day X of Y" is right, and savings you typed in today haven't changed.
 
+## New for 2.0, look and settings
+
+L. **Movement.** Open a poster, then go through the pages of one game quickly. Good: nothing jumps, flashes or stutters. If it does, note between which two pages.
+M. **The overlay from Settings.** Settings, Over the game: drag a card somewhere else, then start the game. Good: the card lies where you put it.
+N. **Start with Windows.** Settings, Starting up: switch it on and restart the computer. Good: the star is in the tray, and no window opened.
+
 ## Exploration map
 
 Have Genshin open in borderless window mode. The build on GitHub tries the shortcut, the mouse, following and marking over a picture that stands in for the game. The real game is up to you.

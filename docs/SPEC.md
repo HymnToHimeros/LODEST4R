@@ -85,7 +85,7 @@ Himeros asked for more features in the games that exist, and for missing data to
 - **Chests** (`collection.finds`): only areas marked on the map, and only the least each kind gives.
 - **Challenges:** a checklist item with the same id as its reset is a challenge. It has one place on Today, and an end read from the account beats the counted one.
 - **Things that take a while** (`Reading.back`): expeditions, the transformer and the realm come back when HoYoLAB says so. A tick made by hand is never changed.
-- **Reminders** (`app/core/reminders.ts`, `app/shell/src/remind.rs`): off until switched on. Ordinary Windows messages, one for each game at a time, and each thing once for as long as it is true.
+- **Reminders** (`app/core/reminders.ts`, `app/shell/src/remind.rs`): off until switched on. Ordinary Windows messages, one for each game at a time, and each thing once for as long as it is true. Quiet hours by the computer's clock: what comes up then is said afterwards, if it is still true. A game can be left out. Settings shows what is coming in the next day.
 - **Cover:** a character of your choice stands on Today and on All games. Without a choice it is the one raised the most.
 
 ### Step 5: Wuthering Waves, Endfield, Silver Palace
@@ -140,6 +140,9 @@ Himeros found 1.0 too much to take in, so these replace pages and doors and add 
 
 ### Step 9: after the first test of 1.0 (built 28 December 2026, for 1.5)
 - **Opacity:** two settings, one for what lies over the game and one for the artwork behind the pages (`Settings.solid`). Words stay fully solid.
+- **Settings that are new in 2.0** (`Settings` in `app/core/types.ts`): `size` (the window, and the bar with the cards, each by itself), `motion` (full, calm, still), `opening`, `start` (the page it opens on), `reminders.quiet` and `reminders.muted`. An older saved state gets the usual values.
+- **Start with Windows** (`app/shell/src/along.rs`): off until switched on. One line in the person's own start list, with `--tray`, so no window opens. Uninstalling takes it away.
+- **Backup as a file:** saved to Documents, folder LODEST4R, never over an older one, and never with a login. Opening one shows what is in it and asks before anything is replaced.
 - **HoYoLAB login:** a refused part of the login no longer counts as the whole login having ended. A connection that needs another part of it says so and asks for that part alone.
 
 ### Step 10: after the test of 1.5.0 (built 29 December 2026, for 1.5.1)

@@ -8,6 +8,7 @@ import { chromium } from "playwright-core";
 import { checkMap } from "./map.mjs";
 import { checkMaps } from "./maps.mjs";
 import { checkPrints } from "./prints.mjs";
+import { checkQuietStart, checkSettings, startLine } from "./settings.mjs";
 import { checkWhole } from "./whole.mjs";
 
 const exe = resolve(process.argv[2]);
@@ -240,6 +241,7 @@ try {
   await checkPrints({ main, over: pages().find((p) => p.url().includes("overlay")), home, out, desk, args, shot, check, wait, windows });
   await checkMaps({ main, over: pages().find((p) => p.url().includes("overlay")), out, desk, args, shot, check, wait, windows });
   await checkWhole({ main, check, shot, wait });
+  await checkSettings({ main, check, shot, wait });
 } catch (e) {
   log(e);
   problems.push("the check itself broke");
@@ -249,6 +251,9 @@ try {
   app.kill();
 }
 
+await wait(2000);
+try { await checkQuietStart({ exe, desk, check, shot, wait }); } catch (e) { log(e); problems.push("the quiet start could not be checked"); }
+
 // Taking the program off this computer takes the permission along that one listener still has.
 const folder = join(process.env.ProgramFiles, "LODEST4R listening");
 check("a permission is still there before taking the program off", existsSync(folder));
@@ -256,6 +261,7 @@ await wait(2000);
 spawn(join(dirname(exe), "uninstall.exe"), ["/S"]);
 const gone = async (what) => { for (let i = 0; i < 90; i++, await wait(500)) if (!what()) return true; return false; };
 check("the program can be taken off", await gone(() => existsSync(exe)));
+check("Windows no longer starts it", startLine() === "", startLine());
 check("nothing is left in Program Files", await gone(() => existsSync(folder)), existsSync(folder) ? readdirSync(folder).join(" ") : "");
 const tasks = execFileSync("powershell", ["-NoProfile", "-Command", "(Get-ScheduledTask | ? TaskPath -like '*LODEST4R*').TaskName -join ' '"], { encoding: "utf8" }).trim();
 check("no permission is left in Windows", !tasks, tasks);

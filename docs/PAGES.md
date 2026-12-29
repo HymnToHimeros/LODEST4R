@@ -41,9 +41,13 @@ Himeros laid this order down on 28 December 2026: the opening, the posters, one 
 
 ## Movement
 
-- Going from page to page, what both pages show travels (the clock, the character, the folder that was opened), and the rest cross-fades. `move()` in `design/screens/move.ts` does it for any change.
+- Going from page to page is one movement: the menu and the line with the page names stand still, the clock travels, and the page glides in from the side its name stands on. `move()` in `design/screens/move.ts` does it for any change, and the section "Movement" in `rooms.css` says how each part goes.
+- One set of speeds and curves for everything: `--settle`, `--sweep`, `--quick`, `--calm` and `--long` in `design/look/style.css`. Don't write new ones.
+- Move with `transform` and `opacity` only. Anything that changes a width, a height or a filter makes the browser arrange or paint the page again for every picture, and that is what stutters.
+- Whatever has a name of its own during a movement (`view-transition-name`) may appear only once on the screen, or the browser drops the movement. Nothing in it may stick out of its box, or it is stretched.
 - Inside a page the mark beside a door, the star on a clock and what was pressed answer with a small movement.
-- Nothing moves by itself for decoration, nothing moves in the overlay's bar and cards while the game runs, and with reduced motion switched on in Windows everything just changes.
+- Nothing moves by itself for decoration, and nothing moves in the overlay's bar and cards while the game runs.
+- "Calm" in Settings keeps the fades and takes the travelling away. "None", and reduced motion in Windows, simply change the screen.
 
 ## The menu
 
@@ -67,7 +71,7 @@ The rail on the left holds the opening page, one icon per game, and Settings. In
 | Bag (the game's own word) | Folders: weapons by kind, gear by set, materials by what they are for. A folder opens as a tray with the picked thing beside it | | the game file has `collection` |
 | Account manager | Who helps, until when, and one list of what they do, each task with a word on what checks it | The report, and "Counted by itself" | the game file has `rewards` |
 | Connections | A list of sources, one open beside it | | the game file has `connections` |
-| Settings | A list of subjects, one open beside it | Look, Over the game, Reminders, Games, Other apps, Backup | always |
+| Settings | A list of subjects, each saying in a few words how it stands, one open beside it | Look, Starting up, Over the game, Shortcuts, Reminders, Games, Accounts, Other apps, Your data, About | always |
 
 ## Rules for a page
 
@@ -81,6 +85,12 @@ The rail on the left holds the opening page, one icon per game, and Settings. In
 8. Everything that can be pressed answers twice: it lights up under the pointer and gives way when pressed. `design/look/style.css` does this for every button, so a new one needs nothing of its own.
 9. The window opens at 1080 by 740. What the page is for must be in view there without scrolling, also with nothing typed in yet.
 10. A list of subjects with one open beside it is `Book`, a list of doors is `Doors`, both in `design/screens/parts.tsx`. A new page uses them instead of tabs.
+
+## Settings
+
+- Every setting stands under the subject somebody would look for it, and each subject has a file in `app/window/settings/`. A new one also gets a line in `FINDS` (`app/window/App.tsx`), so the search finds it.
+- Show what it does instead of describing it. The overlay is the real one, in small and ready to be arranged; the reminders are the ones that are really coming; the look shows in the pictures of the looks.
+- One of a few is `Pick`, more or less of something is `Slide`, on or off is `Switch` (`app/ui/parts.tsx`).
 
 ## What a game has to bring
 
