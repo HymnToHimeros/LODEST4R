@@ -54,7 +54,8 @@ export function servicesOf(pack: GamePack, offset: number, d: AccountData, now: 
     const first = parts[0]!, last = parts.at(-1)!, ends = helpEnds(pack, offset, last);
     const begin = gameDate(pack, offset, first.from), today = gameDate(pack, offset, now);
     const until = last.to !== undefined && last.to <= ends ? gameDate(pack, offset, Math.max(first.from, last.to - 1)) : last.until;
-    const state = helpOver(pack, offset, last, now) ? "over" : first.from > now ? "ahead" : "now";
+    // By the day, not the moment: a page drawn a blink before the press would call what began just now a plan.
+    const state = helpOver(pack, offset, last, now) ? "over" : begin > today ? "ahead" : "now";
     const total = until ? Math.max(1, daysOf(begin, until)) : undefined;
     const done = state === "ahead" ? 0 : state === "over" ? total! : daysOf(begin, today) - 1;
     const seen = { done: 0, missed: 0, unknown: 0 };
