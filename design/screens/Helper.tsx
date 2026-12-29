@@ -1,4 +1,4 @@
-import { useState } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
 import { Head, Panel, Sure, Toggle, type PageProps } from "./parts";
 import { Report } from "./Report";
 import type { Game, GameContent, HelperJob, HelperView, Moves, ServiceView } from "./types";
@@ -104,7 +104,13 @@ export function Helper({ game, helper: h, go }: { game: Game; helper: HelperView
   // Before it is turned on nothing is saved, so what is chosen waits here.
   const [draft, keep] = useState({ who: h.who, begin: h.today, until: "", does: h.does, gives: h.gives });
   const now = h.on ? { who: h.who, begin: h.begin, until: h.until, does: h.does, gives: h.gives } : draft;
-  const change = (x: Partial<typeof now>) => (h.on ? act.setHelper?.({ ...now, ...x }) : keep({ ...now, ...x }));
+  // The newest choice, also for a press that comes before the page was drawn anew.
+  const latest = useRef(now);
+  latest.current = now;
+  const change = (x: Partial<typeof now>) => {
+    latest.current = { ...latest.current, ...x };
+    if (h.on) act.setHelper?.(latest.current); else keep(latest.current);
+  };
   const rounds = h.jobs.filter((j) => j.round !== undefined && now.does.includes(j.id));
   const moves = content.pulls?.moves;
   const checked = h.jobs.filter((j) => j.check === "on").length, could = h.jobs.filter((j) => j.check === "off").length, never = h.jobs.length - checked - could;
@@ -117,7 +123,7 @@ export function Helper({ game, helper: h, go }: { game: Game; helper: HelperView
           <p class="lede">{h.on ? <><strong>{h.who || "Somebody else"}</strong> {h.service?.state === "ahead" ? "will play" : "plays"} this account. Everything ticked below is added to your savings once its day, week or round is over, unless a login or listening saw that it wasn't done.</> : "Somebody else plays this account for you? Say who, since when and for how long, and tick what they do. It can have begun long ago. LODEST4R then looks whether it gets done and counts what it pays."}</p>
           <div class="wallet">
             <Terms id="helper" now={now} change={change} />
-            <button type="button" id="helper-on" class={h.on ? "quiet" : ""} aria-pressed={h.on} onClick={() => act.setHelper?.(h.on ? null : now)}>{h.on ? (h.service?.state === "ahead" ? "Call it off" : "End it today") : "Start"}</button>
+            <button type="button" id="helper-on" class={h.on ? "quiet" : ""} aria-pressed={h.on} onClick={() => act.setHelper?.(h.on ? null : latest.current)}>{h.on ? (h.service?.state === "ahead" ? "Call it off" : "End it today") : "Start"}</button>
           </div>
         </div>
       </section>
