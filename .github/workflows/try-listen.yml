@@ -18,10 +18,14 @@ jobs:
           $env:RUST_LOG = "warn"
           [Environment]::OSVersion.Version
           Get-NetAdapter | Format-Table Name, InterfaceDescription, Status
-          Get-NetAdapterRsc | Format-List
+          Get-NetAdapterRsc | Format-Table
           netsh interface udp show global
           $e = "target\debug\try-listen.exe"
-          & $e realtime; $env:CUT = "8900"; & $e realtime-8900; $env:OLD = "1"; & $e old; & $e raw
+          & $e realtime tcp 2>&1 | Tee-Object a.txt | Out-Null
+          $env:CUT = "8900"; & $e realtime-8900 tcp 2>&1 | Tee-Object b.txt | Out-Null
+          $env:OLD = "1"; & $e old tcp 2>&1 | Tee-Object c.txt | Out-Null
+          foreach ($f in "a.txt","b.txt","c.txt") { Get-Content $f | % { "$_" -replace "\d{4}-\S+Z", "" } | Group-Object | Sort-Object Count -Descending | Select-Object -First 45 | % { "$($_.Count)x $($_.Name)" } }
+          & $e raw tcp
           exit 0
         working-directory: tests/try-listen
         shell: pwsh
