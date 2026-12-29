@@ -19,13 +19,19 @@ const paper: DrawGround = (g, lay, w, h, dots) => {
 /** Stands for a square the website doesn't have, so that nobody waits for it. */
 const NONE = typeof Image === "undefined" ? (null as never) : new Image();
 
-/** Draws the map picture. Fetches only the squares in sight, in the sharpness that is needed. */
-export function groundOf(p: Picture | undefined, faint = false) {
+/** Seconds until a square is asked for again after the connection failed. */
+const AGAIN = [3, 12, 45];
+
+/** Draws the map picture. `none` is told whether not a single square could be had. Fetches only the squares in sight, in the sharpness that is needed. */
+export function groundOf(p: Picture | undefined, faint = false, none?: (yes: boolean) => void) {
   return (again: () => void): DrawGround => {
     if (!p) return faint ? () => false : paper;
     /** Whether a square that was wanted isn't here yet. */
     let lacks = false;
     const squares = new Map<string, HTMLImageElement | null>();
+    const tries = new Map<string, number>();
+    let any = false;
+    let asking = 0;
     const square = (url: string) => {
       if (!url) return null;
       const have = squares.get(url);
@@ -33,13 +39,23 @@ export function groundOf(p: Picture | undefined, faint = false) {
       if (have === null) { lacks = true; return null; }
       squares.set(url, null);
       lacks = true;
+      asking++;
       void getPicture(url).then(async (src) => {
         const i = new Image();
         i.src = src;
         await i.decode();
         squares.set(url, i);
+        if (!any) { any = true; none?.(false); }
         again();
-      }).catch(() => { squares.set(url, NONE); });
+      }).catch((e: unknown) => {
+        const n = tries.get(url) ?? 0;
+        tries.set(url, n + 1);
+        // A square that doesn't exist is answered with 403 or 404. Anything else may work a moment later.
+        const wait = /error 40[34]/.test(String(e)) ? undefined : AGAIN[n];
+        if (wait === undefined) squares.set(url, NONE);
+        else setTimeout(() => { squares.delete(url); again(); }, wait * 1000);
+        if (!any && asking === 1) none?.(true);
+      }).finally(() => { asking--; });
       return null;
     };
     const piece = (g: OffscreenCanvasRenderingContext2D, i: HTMLImageElement | null, edges: number[], dots: number) => {
