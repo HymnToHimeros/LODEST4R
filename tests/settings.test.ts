@@ -31,10 +31,11 @@ describe("a shortcut from the keys pressed", () => {
     for (const [code, held] of [["KeyC", "c"], ["KeyV", "c"], ["KeyK", "c"], ["Delete", "ca"]]) expect(press(code!, held)).toHaveProperty("no");
     expect(press("KeyC", "cs")).toEqual({ keys: "Ctrl+Shift+C" });
   });
-  it("knows a key that comes without its place on the keyboard", () => {
-    const sent = { code: "", ctrlKey: false, altKey: true, shiftKey: false, metaKey: false };
-    expect(shortcutOf({ ...sent, key: "2" })).toEqual({ keys: "Alt+2" });
-    expect(shortcutOf({ ...sent, key: "Alt" })).toBeNull();
+  it("goes by the letter on the key, also on a Swiss keyboard and without a place", () => {
+    const alt = { ctrlKey: false, altKey: true, shiftKey: false, metaKey: false };
+    expect(shortcutOf({ ...alt, code: "KeyY", keyCode: 90 })).toEqual({ keys: "Alt+Z" });
+    expect(shortcutOf({ ...alt, code: "", keyCode: 50 })).toEqual({ keys: "Alt+2" });
+    expect(shortcutOf({ ...alt, code: "", keyCode: 18 })).toBeNull();
   });
   it("sees that another view has it, however it was typed", () => {
     const all = { ...newState().settings.hotkeys, map: "shift + CONTROL+m" };

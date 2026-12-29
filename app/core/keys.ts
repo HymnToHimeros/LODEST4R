@@ -2,16 +2,25 @@ import type { Settings } from "./types";
 
 // Shortcuts as Windows takes them, such as "Ctrl+Shift+F2", from the keys somebody really presses.
 
-const PLAIN = /^(?:Key([A-Z])|Digit(\d)|(F(?:[1-9]|1\d|2[0-4]))|(Numpad\d)|(Space|Insert|Delete|Home|End|PageUp|PageDown|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Backquote|Minus|Equal))$/;
+const PLAIN = /^(?:Key([A-Z])|Digit(\d)|(F(?:[1-9]|1\d|2[0-4]))|(Numpad\d)|(Space|Insert|Delete|Home|End|PageUp|PageDown|ArrowUp|ArrowDown|ArrowLeft|ArrowRight))$/;
 
 /** What nearly every program uses. Taken from Windows, it would stop working everywhere while a game is in front. */
 const EVERYDAY = /^Ctrl\+[ACKSVXYZ]$/;
 
-export interface Pressed { code: string; /** Keys sent by another program may come without their place on the keyboard. */ key?: string; ctrlKey: boolean; altKey: boolean; shiftKey: boolean; metaKey: boolean }
+export interface Pressed { code: string; /** Windows' own number of the key. It goes by the letter printed on it, where `code` goes by its place on an American keyboard. */ keyCode?: number; ctrlKey: boolean; altKey: boolean; shiftKey: boolean; metaKey: boolean }
+
+/** The key by its number, because on a Swiss or German keyboard Z and Y have changed places. */
+function printed(n: number): string | undefined {
+  if (n >= 65 && n <= 90) return `Key${String.fromCharCode(n)}`;
+  if (n >= 48 && n <= 57) return `Digit${n - 48}`;
+  if (n >= 96 && n <= 105) return `Numpad${n - 96}`;
+  if (n >= 112 && n <= 135) return `F${n - 111}`;
+  return { 16: "Shift", 17: "Control", 18: "Alt" }[n];
+}
 
 /** The shortcut these keys make, or why they don't make one. Nothing at all while only Ctrl, Alt or Shift is held. */
 export function shortcutOf(e: Pressed): { keys: string } | { no: string } | null {
-  const code = e.code || (/^[a-z]$/i.test(e.key ?? "") ? `Key${e.key!.toUpperCase()}` : /^\d$/.test(e.key ?? "") ? `Digit${e.key}` : (e.key ?? ""));
+  const code = printed(e.keyCode ?? 0) ?? e.code;
   if (/^(Control|Alt|Shift|Meta|OS)/.test(code)) return null;
   if (e.metaKey) return { no: "Windows keeps shortcuts with its own key for itself." };
   const m = PLAIN.exec(code), key = m && (m[1] ?? m[2] ?? m[3] ?? m[4] ?? m[5]);
