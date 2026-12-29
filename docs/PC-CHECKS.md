@@ -161,11 +161,15 @@ K. **Account manager's days.** Type in the first day and the last day. Good: the
 
 L. **Listening, whose account.** Start LODEST4R, say yes to Windows once, then start Genshin and enter. Good: Connections says "Everything Genshin tells is written down as you play", and characters, bag, Primogems and wishes appear in your account. The folder of LODEST4R holds only the program and its uninstaller.
 
-## New for 2.0, look and settings
+## New for 2.0
 
-M. **Movement.** Open a poster, then go through the pages of one game quickly. Good: nothing jumps, flashes or stutters. If it does, note between which two pages.
-N. **The overlay from Settings.** Settings, Over the game: drag a card somewhere else, then start the game. Good: the card lies where you put it.
-O. **Start with Windows.** Settings, Starting up: switch it on and restart the computer. Good: the star is in the tray, and no window opened.
+M. **Start button.** On the start page, press the round sign on a poster. Good: the game opens, or its launcher for Endfield and Silver Palace, and the sign turns into a green dot. If LODEST4R can't find a game, choose its file once and press again.
+N. **The version.** Settings, Games. Good: under each HoYoverse game and Wuthering Waves stands the version you really have.
+O. **Your pictures.** Take a picture with the game's own camera, close the game, open the journal. Good: the picture stands with that session.
+P. **The way through.** Start "I have 20 minutes" and open a game. Good: the bar over the game names the step, and Alt+1 has Done.
+Q. **Movement.** Open a poster, then go through the pages of one game quickly. Good: nothing jumps, flashes or stutters. If it does, note between which two pages.
+R. **The overlay from Settings.** Settings, Over the game: drag a card somewhere else, then start the game. Good: the card lies where you put it.
+S. **Start with Windows.** Settings, Starting up: switch it on and restart the computer. Good: the star is in the tray, and no window opened.
 
 ## Exploration map
 

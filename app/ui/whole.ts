@@ -4,6 +4,7 @@ import { affordable, chanceByRun, chanceFeatured, duration, prizes, runKey } fro
 import type { Host, Store } from "../core/host";
 import { byDay } from "../core/journal";
 import { choresOf, lengthOf, planRoute, startsGame } from "../core/route";
+import { matters, tempoOf } from "../core/tempo";
 import { flowOf, offsetOf } from "../core/flow";
 import { aimable, savedBy } from "../core/goal";
 import { pace, savingsLog } from "../core/savings";
@@ -11,6 +12,7 @@ import { emptyData } from "../core/state";
 import type { AppState, Certainty, Chore, Gain, Session } from "../core/types";
 import { comingUp } from "../core/versions";
 import type { OpenGame } from "./games";
+import { during, PHOTO, type Photos } from "./photos";
 import type { Pictures } from "../core/pictures";
 
 // Fills the pages of all games together, the same way content.ts fills the pages of one.
@@ -27,6 +29,12 @@ const day = (t: number, now: number) => {
 const keyOf = (c: Chore) => `${c.accountId}/${c.id}`;
 const nameOf = (c: Chore) => (c.what === "stamina" ? `Spend ${amount((c.spends ?? 0) * c.count)} ${c.name}` : c.count > 1 ? `${c.name}, ${c.count} times` : c.name);
 const iconOf = (c: Chore) => (c.what === "stamina" ? c.id.slice("stamina-".length) : undefined);
+
+/** The step somebody is on right now, for showing it over the game. */
+export function stepNow(state: AppState): { name: string; game: string; packId: string; at: number; of: number } | undefined {
+  const r = state.route, s = r && !r.ended ? r.steps[r.at] : undefined, pack = s && state.packs[s.packId]?.pack;
+  return s && pack && { name: nameOf(s), game: pack.shortName ?? pack.name, packId: pack.id, at: r!.at + 1, of: r!.steps.length };
+}
 
 function gain(g: Gain, one: string, many: string): SessionView["gains"][number] {
   const sure = SURE[g.sure];
@@ -46,7 +54,7 @@ function gain(g: Gain, one: string, many: string): SessionView["gains"][number] 
   }
 }
 
-export function wholeOf(store: Store, host: Host, state: AppState, games: OpenGame[], now: number, pictures?: (packId: string) => Pictures | undefined): Whole {
+export function wholeOf(store: Store, host: Host, state: AppState, games: OpenGame[], now: number, pictures?: (packId: string) => Pictures | undefined, photos?: Photos): Whole {
   const dataOf = (g: OpenGame) => state.data[g.account.id] ?? emptyData();
   const words = (g: OpenGame) => ({ one: g.content.pulls?.one ?? "Pull", many: g.content.pulls?.many ?? "Pulls" });
   const starts = Object.fromEntries(games.map((g) => [g.pack.id, g.pack.time?.start ?? 0]));
@@ -57,7 +65,7 @@ export function wholeOf(store: Store, host: Host, state: AppState, games: OpenGa
     ...(startsGame({ steps }, i) && starts[c.packId] && { opens: starts[c.packId] }),
   }));
   const plan = (minutes: number, without: string[]) => {
-    const all = games.flatMap((g) => choresOf(g.pack, g.account, dataOf(g), state.pace, now));
+    const all = games.flatMap((g) => choresOf(g.pack, g.account, dataOf(g), state.pace, now).filter((c) => matters(tempoOf(state, g.pack.id, now), g.pack, c)));
     const steps = planRoute(all.filter((c) => !without.includes(keyOf(c))), starts, minutes);
     const inside = new Set(steps.map(keyOf));
     return { steps, more: new Set(all.map(keyOf).filter((k) => !inside.has(k))).size };
@@ -99,6 +107,9 @@ export function wholeOf(store: Store, host: Host, state: AppState, games: OpenGa
 
   const journal = (): JournalView => {
     const list = state.journal ?? [];
+    // Only the games that are still here, and from the first evening that is shown.
+    const first = Object.fromEntries(games.map((g) => [g.pack.id, Math.min(...list.filter((s) => s.packId === g.pack.id && !s.typed).slice(-60).map((s) => s.from))]));
+    const shots = (s: Session) => (s.typed || !Number.isFinite(first[s.packId]) || s.from < first[s.packId]! ? [] : during(photos?.of(s.packId, first[s.packId]! - 60_000) ?? [], s.from, s.to));
     const days = byDay(list, now, 28);
     const sum = (part: typeof days) => part.reduce((n, d) => n + Object.values(d.minutes).reduce((a, b) => a + b, 0), 0);
     return {
@@ -109,7 +120,7 @@ export function wholeOf(store: Store, host: Host, state: AppState, games: OpenGa
         if (!g) return [];
         const w = words(g);
         // While somebody plays, what has arrived so far can already be seen.
-        return [{ id: s.id, game: g, day: day(s.from, now), time: s.typed ? "" : `${clock(s.from)} to ${clock(s.to)}`, minutes: s.minutes, typed: s.typed, note: s.note, open: s.was !== undefined, gains: (s.was ? [] : s.got ?? []).map((x) => gain(x, w.one, w.many)) }];
+        return [{ id: s.id, game: g, day: day(s.from, now), time: s.typed ? "" : `${clock(s.from)} to ${clock(s.to)}`, minutes: s.minutes, typed: s.typed, note: s.note, open: s.was !== undefined, photos: shots(s).map((p) => ({ name: p.name, url: `${PHOTO}${s.packId}/${p.name}`, time: clock(p.at) })), gains: (s.was ? [] : s.got ?? []).map((x) => gain(x, w.one, w.many)) }];
       }),
     };
   };
@@ -165,6 +176,7 @@ export function wholeOf(store: Store, host: Host, state: AppState, games: OpenGa
     noteJournal: (id, note) => void store.do({ do: "noteJournal", id, note }),
     dropJournal: (id) => void store.do({ do: "dropJournal", id }),
     ...(host.saveImage && { savePicture: (p: Blob, name: string) => host.saveImage!(p, name) }),
+    ...(host.photoWallpaper && { photoWallpaper: (game: string, name: string) => host.photoWallpaper!(game, name) }),
     ...(host.wallpaper && { wallpaper: (p: Blob) => host.wallpaper!(p) }),
   };
 }

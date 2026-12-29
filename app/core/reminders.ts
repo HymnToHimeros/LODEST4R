@@ -1,6 +1,8 @@
 import { comesBack, duration, nextReset, staminaOf } from "./calc";
 import { helps } from "./flow";
 import { activeAccount, emptyData } from "./state";
+import { leftOpen } from "./left";
+import { tempoOf } from "./tempo";
 import { lastPlay } from "./plays";
 import type { AppState } from "./types";
 
@@ -12,7 +14,7 @@ export interface Reminder { key: string; game: string; text: string }
 export function worthSaying(s: AppState, now: number): Reminder[] {
   const r = s.settings.reminders;
   if (!r.on) return [];
-  return Object.values(s.packs).filter((p) => p.enabled && !r.muted?.includes(p.pack.id)).flatMap(({ pack }) => {
+  return [...(r.left ? leftOpen(s, now).filter((x) => !r.muted?.includes(x.packId)) : []), ...Object.values(s.packs).filter((p) => p.enabled && !r.muted?.includes(p.pack.id)).flatMap(({ pack }) => {
     const account = activeAccount(s, pack.id);
     if (!account) return [];
     const d = s.data[account.id] ?? emptyData();
@@ -26,6 +28,8 @@ export function worthSaying(s: AppState, now: number): Reminder[] {
       if (p?.play.away && p.ago < HOUR) out.push({ key: `${a.id}/away/${p.play.id}`, game: pack.name, text: `Somebody is probably playing on ${a.name}, and not on this computer. A guess: ${p.play.signs.join(", ")}.` });
     }
 
+    // Nobody wants to be reminded of a game they are taking a rest from.
+    if (tempoOf(s, pack.id, now).how === "rest") return out;
     if (r.stamina) for (const def of pack.stamina.filter((x) => !x.after)) {
       const live = staminaOf(pack.stamina, d.stamina, def.id, now);
       if (!live || !(live.full || live.fullAt - now <= r.hours * HOUR)) continue;
@@ -47,7 +51,7 @@ export function worthSaying(s: AppState, now: number): Reminder[] {
       for (const t of d.about.trials ?? []) if (t.done < t.of && last(t.ends)) say(`trial/${t.name}`, `${t.name} ends in ${left(t.ends)}, ${t.done} of ${t.of} ${t.unit}.`);
     }
     return out;
-  });
+  })];
 }
 
 /** Whether it is one of the hours in which nothing is said, by this computer's clock. */

@@ -51,16 +51,16 @@ Himeros laid this order down on 28 December 2026: the opening, the posters, one 
 
 ## The menu
 
-The rail on the left holds the opening page, one icon per game, and Settings. In a narrow window it moves to the bottom. The pages of the open game stand in a line on top, with Account manager and Connections as buttons above them at the right. What a game has more of (its map, guide, factory, city, trials, gear or echoes) stands behind one page, World. If there is only one such page, it stands in the line itself. The first start asks which games you play and nothing else.
+The rail on the left holds the opening page, one icon per game, and Settings. In a narrow window it moves to the bottom. The pages of the open game stand in a line on top, with Account manager, Connections and the start button above them at the right. What a game has more of (its map, guide, factory, city, trials, gear or echoes) stands behind one page, World. If there is only one such page, it stands in the line itself. The first start asks which games you play and nothing else.
 
 | Page | What fills it | Doors or folders | Shows when |
 | --- | --- | --- | --- |
-| Start page | A poster for each game side by side, and below them the next day: an orbit from now to the same hour tomorrow, with a line from each hour to what happens then. A line above the posters says what happened since the last visit, until it was read | No doors. Below stands "Start here": the three things that matter most in all games, the rest on demand, and what to spend before a break | always |
-| Rundown | One game after its poster was pressed: its character, its clock, the few things worth knowing, and Open | | a poster was pressed |
+| Start page | A poster for each game side by side, each with its start button in the corner, and below them the next day: an orbit from now to the same hour tomorrow, with a line from each hour to what happens then. A line above the posters says what happened since the last visit, until it was read | No doors. Below stands "Start here": the three things that matter most in all games, the rest on demand, and what to spend before a break | always |
+| Rundown | One game after its poster was pressed: its character, its clock, the few things worth knowing, Start, and Details for its pages | | a poster was pressed |
 | I have 20 minutes | The clock with the time you have, and the way through it. Then one step at a time | | a button on the start page |
 | Calendar | Six weeks of every game below each other | | always, beside the start page |
 | Savings | One line per game. One opens with its months | Every month | always |
-| Journal | Two weeks at a glance, then one session at a time | | always |
+| Journal | Two weeks at a glance, then one session at a time, with the pictures taken in it | | always |
 | Sky | The night sky, edge to edge | | always |
 | Today | The character and the clock | To do (everything open in one list, with the resets, what to farm, and what is done folded away), gift codes, other accounts | always |
 | Characters | A gallery of upright pictures. One opens as a full page with weapon, gear, talents and goal as its parts | | the game file has `collection` |
@@ -118,6 +118,8 @@ Every one of these is optional, and a game without it looks as before.
 - **A gear piece:** `counts`, which of its extra stats are wanted, so those stand out.
 - **Today:** `warn` on a stamina, for a line such as "it fills while you sleep". Two staminas can stand side by side if the game's skin says so.
 - **Gift codes** on Today, switched on by `codes` in the game file: copy, open the maker's page, tick off, add by hand.
+- **The start button** is `Launch` in `design/screens/Launch.tsx`, small on a poster, in the line above a page, or large with a sentence about what happens. A game gets it by an entry in `connections/starts.json`.
+- **How much of a game** (`tempo`): Settings, Games. What it leaves out is left out of every list, and Today says so with a way back.
 - **One list, best first.** Whatever can be done goes into `content.first` with a reason and one button. Don't add a page or a door for a new kind of task: let `choresOf` in `app/core/route.ts` list it, and it appears on the start page, on Today and in "I have 20 minutes".
 - **The way to somebody** stands first under Saving: `Way` in `design/screens/Way.tsx`.
 - **The report** stands first on the account manager's page as long as somebody helped in the last two weeks: `Report` in `design/screens/Report.tsx`.

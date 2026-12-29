@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { Desk } from "../../design/screens/Desk";
 import { Frame } from "../../design/screens/Frame";
+import { Icon } from "../../design/screens/Icons";
 import { GamePage } from "../../design/screens/GamePage";
 import { PictureLoader } from "../../design/screens/Picture";
 import { FLOATS, Strip } from "../../design/screens/Over";
@@ -13,6 +14,7 @@ import { MapOver } from "../map/MapOver";
 import { hold, mouse } from "../map/look";
 import { mapFor } from "../map/source";
 import { dress, openGames, solid, wear } from "../ui/games";
+import { stepNow } from "../ui/whole";
 import { useNow, useStore } from "../ui/hooks";
 import { loadOwn, loadPicture, usePictures } from "../ui/pictures";
 
@@ -29,7 +31,7 @@ export function Overlay({ store, mode, done, copy, inGame }: { store: Store; mod
   const games = useMemo(() => (mode.game === null ? [] : openGames(store, state, now, pictures)), [store, state, now, pictures, mode.game === null]);
   const game = games.find((g) => mode.game === "" || g.pack.windowTitles.includes(mode.game!));
   if (!game) return null;
-  const look = dress(state, game);
+  const look = dress(state, game), step = stepNow(state);
   const load = state.settings.pictures ? loadPicture : loadOwn;
   const source = inGame && mapFor(game.pack.id);
   // Never on the desktop: only while the game itself is in front.
@@ -41,6 +43,13 @@ export function Overlay({ store, mode, done, copy, inGame }: { store: Store; mod
         <PictureLoader.Provider value={load}><ToolsHere.Provider value={tools}>
           <Frame games={[game]} at={{ game: game.content.id, page }} go={(to) => go(to.page)} look={`solo ${look.class}`} style={look["data-style"]}
             end={<button type="button" class="back-to-game" onClick={done}>{mode.game ? "Back to the game" : "Close"}</button>}>
+            {step && (
+              <aside class="step-line" aria-label="Your route">
+                <Icon of="route" /><p><strong>{step.name}</strong><small>{step.packId === game.pack.id ? `Step ${step.at} of ${step.of}` : `Step ${step.at} of ${step.of}, in ${step.game}`}</small></p>
+                <button type="button" onClick={() => void store.do({ do: "step", how: "yes" })}>Done</button>
+                <button type="button" class="quiet" onClick={() => void store.do({ do: "step", how: "left" })}>Leave it out</button>
+              </aside>
+            )}
             <GamePage key={game.account.id} game={game} page={page} go={go} />
           </Frame>
         </ToolsHere.Provider></PictureLoader.Provider>
@@ -65,7 +74,7 @@ export function Overlay({ store, mode, done, copy, inGame }: { store: Store; mod
     <div class={`overlay ${mode.moving ? "moving" : ""} ${look.class}`} data-style={look["data-style"]}>
       {collects}
       <PictureLoader.Provider value={load}><ToolsHere.Provider value={tools}>
-        {state.settings.bar && !desk && <Strip game={game} />}
+        {state.settings.bar && !desk && <Strip game={game} step={step && (step.packId === game.pack.id ? step.name : `Next: ${step.game}`)} />}
         {shown.map((c) => <Card key={c} id={c} game={game} store={store} state={state} moving={mode.moving} />)}
         {desk && <Desk key={game.account.id} game={game} close={done} shortcut={state.settings.hotkeys.desk} {...(inGame && { mouse, hold })} />}
       </ToolsHere.Provider></PictureLoader.Provider>

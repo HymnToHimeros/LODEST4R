@@ -4,6 +4,8 @@ import { version } from "../../package.json";
 import { Book, Head } from "../../design/screens/parts";
 import type { Game } from "../../design/screens/types";
 import type { Connector } from "../ui/connections";
+import type { Starts } from "../ui/starts";
+import { Switch } from "../ui/parts";
 import { Games } from "./Games";
 import { About } from "./settings/About";
 import { AccountList } from "./settings/Accounts";
@@ -16,9 +18,9 @@ import { Starting } from "./settings/Starting";
 import { YourData } from "./settings/YourData";
 
 /** Every subject says in its own line how it stands, so most questions are answered without opening one. */
-export function SettingsPage({ host, store, state, connector, icons, games, manage, wires }: { host: Host; store: Store; state: AppState; connector: Connector; icons: (id: string) => string | undefined; games: Game[]; /** Opens a game's account manager. */ manage: (gameId: string) => void; /** Opens a game's connections. */ wires: (gameId: string) => void }) {
+export function SettingsPage({ host, store, state, connector, icons, games, manage, wires, starts }: { host: Host; starts?: Starts; store: Store; state: AppState; connector: Connector; icons: (id: string) => string | undefined; games: Game[]; /** Opens a game's account manager. */ manage: (gameId: string) => void; /** Opens a game's connections. */ wires: (gameId: string) => void }) {
   const s = state.settings, r = s.reminders;
-  const cards = CARDS.filter((c) => s.cards[c].on).length, kinds = [r.stamina, r.daily, r.ending, r.away].filter(Boolean).length;
+  const cards = CARDS.filter((c) => s.cards[c].on).length, kinds = [r.stamina, r.daily, r.ending, r.left, r.away].filter(Boolean).length;
   const n = (many: number, one: string, more: string) => `${many} ${many === 1 ? one : more}`;
   return (
     <div class="settings">
@@ -29,7 +31,11 @@ export function SettingsPage({ host, store, state, connector, icons, games, mana
         { id: "over", name: "Over the game", note: [s.bar && "The bar", cards && n(cards, "card", "cards")].filter(Boolean).join(" and ") || "Nothing", leaf: () => <OverGame store={store} state={state} games={games} /> },
         { id: "keys", name: "Shortcuts", note: `${s.hotkeys.deck} for the full view`, leaf: () => <Keys store={store} state={state} /> },
         { id: "remind", name: "Reminders", note: !r.on ? "Off" : `For ${n(kinds, "thing", "things")}${r.quiet ? ", quiet at night" : ""}`, leaf: () => <Reminders host={host} store={store} state={state} games={games} /> },
-        { id: "games", name: "Games", note: `${n(games.length, "game", "games")} on`, leaf: () => <><h2>Games</h2><Games store={store} state={state} connector={connector} icons={icons} games={games} /></> },
+        { id: "games", name: "Games", note: `${n(games.length, "game", "games")} on`, leaf: () => <>
+          <h2>Games</h2>
+          <Games store={store} state={state} connector={connector} icons={icons} games={games} starts={starts} />
+          {host.newestGame && <section><h2>Updates of your games</h2><ul class="rows"><li><span>Tell me before I start a game that needs an update<small>Asks the makers a few times a day which version is the newest, without a login. Not every game can be asked</small></span><Switch id="versions-on" on={s.versions} label="Tell me before I start a game that needs an update" onChange={(versions) => store.do({ do: "settings", change: { versions } })} /></li></ul></section>}
+        </> },
         { id: "accounts", name: "Accounts", note: n(state.accounts.filter((a) => state.packs[a.packId]?.enabled).length, "account", "accounts"), leaf: () => <AccountList store={store} state={state} connector={connector} games={games} manage={manage} /> },
         { id: "apps", name: "Other apps", note: !s.link ? "Shut out" : state.grants.length ? n(state.grants.length, "may read along", "may read along") : "None yet", leaf: () => <OtherApps store={store} state={state} /> },
         { id: "backup", name: "Your data", note: "On this computer only", leaf: () => <YourData host={host} store={store} state={state} games={games} wires={wires} /> },

@@ -3,11 +3,12 @@ import type { Actions, AwayView, FirstView, GameContent, WayView } from "../../d
 import { awayOf, type News } from "../core/away";
 import { duration } from "../core/calc";
 import { asideKey, firstOf, type First } from "../core/first";
+import { matters } from "../core/tempo";
 import { wantable, wayTo, worthIn, type Source } from "../core/goal";
 import type { Pictures } from "../core/pictures";
 import { emptyData } from "../core/state";
 import type { Store } from "../core/host";
-import type { Account, AccountData, AppState, Certainty, GamePack } from "../core/types";
+import type { Account, AccountData, AppState, Certainty, GamePack, Tempo } from "../core/types";
 
 // Fills the four things that pull everything together: what comes first, the way to somebody, what happened meanwhile,
 // and how reliable whoever looks after the account is (see report.ts).
@@ -23,8 +24,8 @@ const percent = (x: number) => (x >= 1 ? "100%" : x > 0.99 ? "99%" : `${Math.rou
 
 const doneOf = (d: AccountData, pack: GamePack, x: First) => { const times = pack.checklist.find((c) => c.id === x.id)?.times ?? 1; return x.what === "item" && times > 1 ? { done: Math.max(0, times - x.count), of: times } : {}; };
 
-export function firstViews(pack: GamePack, account: Account, d: AccountData, now: number): FirstView[] {
-  return firstOf(pack, account, d, now).map((x): FirstView => {
+export function firstViews(pack: GamePack, account: Account, d: AccountData, now: number, tempo: Tempo = { how: "all" }): FirstView[] {
+  return firstOf(pack, account, d, now).filter((x) => matters(tempo, pack, x)).map((x): FirstView => {
     const stamina = x.what === "stamina" ? x.id.slice("stamina-".length) : undefined;
     const spend = stamina && (x.spends ?? 0) * x.count;
     return {

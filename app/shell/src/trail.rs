@@ -189,8 +189,9 @@ fn places(game: &Trail, home: &Path) -> Vec<PathBuf> {
     folders.iter().flat_map(|f| game.files.iter().map(move |x| f.join(x))).collect()
 }
 
+/// What Windows' own list of settings says about where programs are. Shared with `start.rs`.
 #[cfg(windows)]
-mod notes {
+pub mod notes {
     use std::path::PathBuf;
 
     use windows::{
@@ -231,28 +232,45 @@ mod notes {
         below(HKEY_CURRENT_USER, all).iter().filter_map(|v| text(HKEY_CURRENT_USER, &format!(r"{all}\{v}\{product}"), "GameInstallPath")).map(PathBuf::from).collect()
     }
 
-    /// Where programs whose name holds this word are, by Windows' own list of what can be uninstalled.
+    const LISTS: [(HKEY, &str); 3] = [(HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"), (HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"), (HKEY_CURRENT_USER, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall")];
+
+    fn folder(root: HKEY, key: &str) -> Option<PathBuf> {
+        text(root, key, "InstallPath").or_else(|| text(root, key, "InstallLocation")).map(PathBuf::from).or_else(|| {
+            // Some only name their icon, which lies beside the program. A number may follow it.
+            let icon = text(root, key, "DisplayIcon")?;
+            PathBuf::from(icon.rsplit_once(',').map_or(icon.as_str(), |(file, _)| file).trim_matches('"')).parent().map(PathBuf::from)
+        })
+    }
+
+    /// The folder of the program with exactly this entry in Windows' list of what can be uninstalled.
+    pub fn entry(name: &str) -> Vec<PathBuf> {
+        LISTS.iter().filter_map(|(root, list)| folder(*root, &format!(r"{list}\{name}"))).collect()
+    }
+
+    /// Where programs whose name holds this word are, by the same list.
     pub fn installed(word: &str) -> Vec<PathBuf> {
-        let lists = [(HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"), (HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"), (HKEY_CURRENT_USER, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall")];
-        lists
+        LISTS
             .iter()
             .flat_map(|(root, list)| below(*root, list).into_iter().map(move |name| (*root, format!(r"{list}\{name}"))))
             .filter(|(root, key)| text(*root, key, "DisplayName").is_some_and(|t| t.to_lowercase().contains(word)))
-            .filter_map(|(root, key)| text(root, &key, "InstallPath").or_else(|| text(root, &key, "InstallLocation")))
-            .map(PathBuf::from)
+            .filter_map(|(root, key)| folder(root, &key))
             .collect()
     }
 }
-#[cfg(windows)]
+#[cfg(not(windows))]
+pub mod notes {
+    use std::path::PathBuf;
+    pub fn launcher(_: &str, _: &str) -> Vec<PathBuf> {
+        vec![]
+    }
+    pub fn entry(_: &str) -> Vec<PathBuf> {
+        vec![]
+    }
+    pub fn installed(_: &str) -> Vec<PathBuf> {
+        vec![]
+    }
+}
 use notes::{installed, launcher};
-#[cfg(not(windows))]
-fn launcher(_: &str, _: &str) -> Vec<PathBuf> {
-    vec![]
-}
-#[cfg(not(windows))]
-fn installed(_: &str) -> Vec<PathBuf> {
-    vec![]
-}
 
 #[cfg(test)]
 mod tests {

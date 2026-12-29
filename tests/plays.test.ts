@@ -64,7 +64,7 @@ describe("guessing when somebody played", () => {
     expect(movesIn({ marks: { "opened a chest": 5, "did a daily activity": 100 } }, { marks: { "opened a chest": 6, "did a daily activity": 0, "played on another day": 3 } })).toEqual(["opened a chest"]);
   });
   it("tells once when somebody plays elsewhere, only if that is wanted", () => {
-    const on = (away: boolean) => run(fresh, T, { do: "settings", change: { reminders: { on: true, stamina: false, hours: 1, daily: false, ending: false, away } } }, { do: "importStamina", accountId: id, staminaId: "resin", value: 100, at: T - 10 * MIN }, { do: "importStamina", accountId: id, staminaId: "resin", value: 60, at: T, watch: { since: T - 1e9, last: 0 } });
+    const on = (away: boolean) => run(fresh, T, { do: "settings", change: { reminders: { on: true, stamina: false, hours: 1, daily: false, ending: false, away, left: false } } }, { do: "importStamina", accountId: id, staminaId: "resin", value: 100, at: T - 10 * MIN }, { do: "importStamina", accountId: id, staminaId: "resin", value: 60, at: T, watch: { since: T - 1e9, last: 0 } });
     expect(toSay(on(false), T).messages).toEqual([]);
     const { messages, said } = toSay(on(true), T);
     expect(messages[0]!.text).toBe("Somebody is probably playing on Main, and not on this computer. A guess: Resin was spent.");

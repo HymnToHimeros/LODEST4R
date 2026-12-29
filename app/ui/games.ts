@@ -2,18 +2,30 @@ import { skinFor } from "../../design/skins";
 import type { Game } from "../../design/screens/types";
 import type { Store } from "../core/host";
 import type { Pictures } from "../core/pictures";
-import { activeAccount } from "../core/state";
-import type { Account, AppState, GamePack } from "../core/types";
+import { activeAccount, emptyData } from "../core/state";
+import type { Account, AppState, GamePack, Tempo } from "../core/types";
+import { givesUp, restUntil, tempoOf } from "../core/tempo";
 import { actionsFor, contentOf } from "./content";
+import type { Starts } from "./starts";
 
 export interface OpenGame extends Game { pack: GamePack; account: Account }
 
 /** Every game that is switched on, dressed in its skin and ready for a screen. */
-export function openGames(store: Store, state: AppState, now: number, pictures?: (packId: string) => Pictures | undefined): OpenGame[] {
+export function openGames(store: Store, state: AppState, now: number, pictures?: (packId: string) => Pictures | undefined, starts?: Starts): OpenGame[] {
   return Object.values(state.packs).filter((p) => p.enabled).flatMap(({ pack }) => {
     const account = activeAccount(state, pack.id);
-    return account ? [{ pack, account, skin: skinFor(pack.id), content: contentOf(state, pack, account, now, pictures?.(pack.id)), act: actionsFor(store, pack, account.id, pictures?.(pack.id)) }] : [];
+    return account ? [{ pack, account, skin: skinFor(pack.id), content: contentOf(state, pack, account, now, pictures?.(pack.id)), act: actionsFor(store, pack, account.id, pictures?.(pack.id)), start: starts?.view(pack, now), tempo: tempoView(store, state, pack, account, now) }] : [];
   }).sort((a, b) => a.skin.order - b.skin.order);
+}
+
+const dayText = (t: number) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+function tempoView(store: Store, state: AppState, pack: GamePack, account: Account, now: number): Game["tempo"] {
+  const { how, until } = tempoOf(state, pack.id, now);
+  const lost = givesUp(how, pack, account, state.data[account.id] ?? emptyData(), now);
+  return {
+    how, ...(until && { until: dayText(until) }), missed: lost > 0 ? `about ${lost} ${pack.pullWords[lost === 1 ? 0 : 1]} a month` : "",
+    set: (to: Tempo["how"]) => void store.do({ do: "tempo", packId: pack.id, tempo: to === "rest" ? { how: to, until: restUntil(pack, Date.now()) } : { how: to } }),
+  };
 }
 
 /** Tells the page how solid the overlay and the artwork are. */

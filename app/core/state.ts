@@ -12,7 +12,7 @@ import { learn, startsGame } from "./route";
 import { STYLE_IDS } from "./types";
 import { addWaste, gameDate } from "./waste";
 import type {
-  About, Account, BannerDef, ArtChoice, AccountData, AppState, BagPiece, CardId, Earned, GamePack, Goal, Kept, Leak, LinkGrant, Need, Owned, PullRecord, Route, Session, Settings, StaminaEntry, CameIn, Help, Redeemed } from "./types";
+  About, Account, BannerDef, ArtChoice, AccountData, AppState, BagPiece, CardId, Earned, GamePack, Goal, Kept, Leak, LinkGrant, Need, Owned, PullRecord, Route, Session, Settings, StaminaEntry, CameIn, Help, Redeemed, Tempo } from "./types";
 
 /** Shorter than this isn't being away. */
 export const AWAY = 3 * 3_600_000;
@@ -46,8 +46,9 @@ export function newState(): AppState {
       },
       size: { over: 100, app: 100 }, motion: "full", opening: true, start: "home",
       onDesktop: false,
-      reminders: { on: false, stamina: true, hours: 1, daily: true, ending: true, away: false },
+      reminders: { on: false, stamina: true, hours: 1, daily: true, ending: true, away: false, left: true },
       pictures: true,
+      versions: true,
       hotkeys: { deck: "Alt+1", overlay: "Alt+2", move: "Alt+3", map: "Alt+4", desk: "Alt+5" },
     },
   };
@@ -130,6 +131,8 @@ export type Action =
   | { do: "importEarned"; accountId: string; months: Record<string, Earned[]> }
   /** Pulls that came in or went out in a month, typed by hand. Null takes it back. */
   | { do: "typeLog"; accountId: string; month: string; what: "earned" | "spent"; pulls: number | null }
+  /** How much of a game somebody wants to do from now on. */
+  | { do: "tempo"; packId: string; tempo: Tempo }
   /** Sets out on a way through the games, or puts it away. */
   | { do: "route"; route: Route | null }
   /** The step one is on is done, or left out. */
@@ -770,6 +773,11 @@ export function act(old: AppState, a: Action, now: number): AppState {
       const d = data(a.accountId);
       const { [a.what]: _, ...rest } = d.log?.[a.month] ?? {};
       d.log = { ...d.log, [a.month]: a.pulls === null ? rest : { ...rest, [a.what]: Math.max(0, Math.round(a.pulls)) } };
+      break;
+    }
+    case "tempo": {
+      const { [a.packId]: _, ...rest } = s.tempo ?? {};
+      s.tempo = a.tempo.how === "all" ? rest : { ...rest, [a.packId]: a.tempo };
       break;
     }
     case "route":

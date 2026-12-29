@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useCallback, useEffect, useReducer } from "preact/hooks";
 import type { Pictures, PictureSource } from "../core/pictures";
+import { PHOTO } from "./photos";
 
 // Finds and fetches the pictures a game's names belong to. The program itself carries none.
 
@@ -50,7 +51,7 @@ export function usePictures(packIds: string[], on: boolean, small = false) {
 /** What the address of the person's own pictures begins with. */
 export const OWN = "own:";
 /** Only the person's own pictures, for when none may be fetched from the web. */
-export const loadOwn = (url: string, width: number, height: number) => (url.startsWith(OWN) || url.startsWith("data:") ? loadPicture(url, width, height) : Promise.reject(new Error("Pictures are off.")));
+export const loadOwn = (url: string, width: number, height: number) => (url.startsWith(OWN) || url.startsWith(PHOTO) || url.startsWith("data:") ? loadPicture(url, width, height) : Promise.reject(new Error("Pictures are off.")));
 
 const MOST = 400;
 const kept = new Map<string, Promise<string>>();

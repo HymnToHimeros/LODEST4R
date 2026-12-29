@@ -18,9 +18,10 @@ export function Reminders({ host, store, state, games }: { host: Host; store: St
   const change = (x: Partial<Settings["reminders"]>) => void store.do({ do: "settings", change: { reminders: { ...r, ...x } } });
   const now = Math.floor(Date.now() / 60_000) * 60_000;
   const next = useMemo(() => ahead(state, now).slice(0, 4), [state, now]);
-  const kinds: { id: "stamina" | "daily" | "ending" | "away"; name: string; note: string }[] = [
+  const kinds: { id: "stamina" | "daily" | "left" | "ending" | "away"; name: string; note: string }[] = [
     { id: "stamina", name: "Stamina is nearly full", note: "For every game that has one" },
     { id: "daily", name: "Daily things still open", note: "Three hours before the daily reset" },
+    { id: "left", name: "Something is still open when I close a game", note: "A few minutes later, once LODEST4R could read what you did" },
     { id: "ending", name: "Something ends", note: "Events and challenges you haven't finished, a day before" },
     { id: "away", name: "Somebody plays on my account, but not here", note: "A guess, for accounts you share. Your own phone counts too" },
   ];

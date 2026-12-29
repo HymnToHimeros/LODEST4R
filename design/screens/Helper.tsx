@@ -117,7 +117,7 @@ export function Helper({ game, helper: h, go }: { game: Game; helper: HelperView
           <p class="lede">{h.on ? <><strong>{h.who || "Somebody else"}</strong> {h.service?.state === "ahead" ? "will play" : "plays"} this account. Everything ticked below is added to your savings once its day, week or round is over, unless a login or listening saw that it wasn't done.</> : "Somebody else plays this account for you? Say who, since when and for how long, and tick what they do. It can have begun long ago. LODEST4R then looks whether it gets done and counts what it pays."}</p>
           <div class="wallet">
             <Terms id="helper" now={now} change={change} />
-            <button type="button" id="helper-on" class={h.on ? "quiet" : ""} aria-pressed={h.on} onClick={() => act.setHelper?.(h.on ? null : now)}>{h.on ? (h.service?.state === "ahead" ? "Call it off" : "End it today") : "Start"}</button>
+            <button type="button" id="helper-on" class={h.on ? "quiet" : ""} aria-pressed={h.on} onClick={() => act.setHelper?.(h.on ? null : now)}>{h.on ? (h.service?.state === "ahead" ? "Call it off" : "End it today") : "Begin"}</button>
           </div>
         </div>
       </section>
