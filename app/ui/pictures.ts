@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
-import { useEffect, useReducer } from "preact/hooks";
+import { useCallback, useEffect, useReducer } from "preact/hooks";
 import type { Pictures, PictureSource } from "../core/pictures";
+import { PHOTO } from "./photos";
 
 // Finds and fetches the pictures a game's names belong to. The program itself carries none.
 
@@ -22,7 +23,7 @@ const plain = new Map(sources.map((s): [string, Pictures] => [s.packId, { person
 
 /** The lists for these games, as soon as they are here. Screens work without them. `small` asks only for the icons. */
 export function usePictures(packIds: string[], on: boolean, small = false) {
-  const [, redraw] = useReducer((n: number) => n + 1, 0);
+  const [news, redraw] = useReducer((n: number) => n + 1, 0);
   const ids = packIds.join();
   useEffect(() => {
     const tell = () => redraw(undefined as never);
@@ -43,13 +44,14 @@ export function usePictures(packIds: string[], on: boolean, small = false) {
     const t = setInterval(look, FIRST);
     return () => clearInterval(t);
   }, [ids, on, small]);
-  return (packId: string) => (on ? found.get(packId) ?? plain.get(packId) : undefined);
+  // The same answer giver until there is something new, so nobody has to work everything out again for nothing.
+  return useCallback((packId: string) => (on ? found.get(packId) ?? plain.get(packId) : undefined), [on, news]);
 }
 
 /** What the address of the person's own pictures begins with. */
 export const OWN = "own:";
 /** Only the person's own pictures, for when none may be fetched from the web. */
-export const loadOwn = (url: string, width: number, height: number) => (url.startsWith(OWN) || url.startsWith("data:") ? loadPicture(url, width, height) : Promise.reject(new Error("Pictures are off.")));
+export const loadOwn = (url: string, width: number, height: number) => (url.startsWith(OWN) || url.startsWith(PHOTO) || url.startsWith("data:") ? loadPicture(url, width, height) : Promise.reject(new Error("Pictures are off.")));
 
 const MOST = 400;
 const kept = new Map<string, Promise<string>>();

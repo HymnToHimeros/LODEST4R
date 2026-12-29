@@ -1,4 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
+import { calm } from "./move";
 import { Star } from "./Orbit";
 import { Glyph } from "./parts";
 import type { Game } from "./types";
@@ -6,10 +7,14 @@ import type { Game } from "./types";
 // Shown once with every start, while the pictures load behind it. Any press or key ends it, and presses go through to the page.
 let shown = false;
 const LASTS = 2900;
+const AGAIN = "lodest4r-opening";
+export const showOpening = () => void dispatchEvent(new Event(AGAIN));
 
 /** The star draws its orbit, the games light up on it, and then the orbit opens onto the page. */
-export function Opening({ games }: { games: Game[] }) {
-  const [on, set] = useState(() => !shown && !matchMedia("(prefers-reduced-motion: reduce)").matches);
+export function Opening({ games, wanted }: { games: Game[]; wanted: boolean }) {
+  const [on, set] = useState(() => wanted && !shown && !calm());
+  // Settings can show it once more.
+  useEffect(() => { const again = () => set(true); addEventListener(AGAIN, again); return () => removeEventListener(AGAIN, again); }, []);
   useEffect(() => {
     shown = true;
     if (!on) return;

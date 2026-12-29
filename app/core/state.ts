@@ -12,7 +12,7 @@ import { learn, startsGame } from "./route";
 import { STYLE_IDS } from "./types";
 import { addWaste, gameDate } from "./waste";
 import type {
-  About, Account, BannerDef, ArtChoice, AccountData, AppState, BagPiece, CardId, Earned, GamePack, Goal, Kept, Leak, LinkGrant, Need, Owned, PullRecord, Route, Session, Settings, StaminaEntry, CameIn, Help, Redeemed } from "./types";
+  About, Account, BannerDef, ArtChoice, AccountData, AppState, BagPiece, CardId, Earned, GamePack, Goal, Kept, Leak, LinkGrant, Need, Owned, PullRecord, Route, Session, Settings, StaminaEntry, CameIn, Help, Redeemed, Tempo } from "./types";
 
 /** Shorter than this isn't being away. */
 export const AWAY = 3 * 3_600_000;
@@ -41,12 +41,14 @@ export function newState(): AppState {
         stamina: { on: true, x: 0.02, y: 0.14 },
         checklist: { on: true, x: 0.02, y: 0.66 },
         resets: { on: true, x: 0.98, y: 0.14 },
-        pulls: { on: false, x: 0.98, y: 0.55 },
+        pulls: { on: false, x: 0.98, y: 0.72 },
         print: { on: true, x: 0.98, y: 0.94 },
       },
+      size: { over: 100, app: 100 }, motion: "full", opening: true, start: "home",
       onDesktop: false,
-      reminders: { on: false, stamina: true, hours: 1, daily: true, ending: true, away: false },
+      reminders: { on: false, stamina: true, hours: 1, daily: true, ending: true, away: false, left: true },
       pictures: true,
+      versions: true,
       hotkeys: { deck: "Alt+1", overlay: "Alt+2", move: "Alt+3", map: "Alt+4", desk: "Alt+5" },
     },
   };
@@ -129,6 +131,8 @@ export type Action =
   | { do: "importEarned"; accountId: string; months: Record<string, Earned[]> }
   /** Pulls that came in or went out in a month, typed by hand. Null takes it back. */
   | { do: "typeLog"; accountId: string; month: string; what: "earned" | "spent"; pulls: number | null }
+  /** How much of a game somebody wants to do from now on. */
+  | { do: "tempo"; packId: string; tempo: Tempo }
   /** Sets out on a way through the games, or puts it away. */
   | { do: "route"; route: Route | null }
   /** The step one is on is done, or left out. */
@@ -771,6 +775,11 @@ export function act(old: AppState, a: Action, now: number): AppState {
       d.log = { ...d.log, [a.month]: a.pulls === null ? rest : { ...rest, [a.what]: Math.max(0, Math.round(a.pulls)) } };
       break;
     }
+    case "tempo": {
+      const { [a.packId]: _, ...rest } = s.tempo ?? {};
+      s.tempo = a.tempo.how === "all" ? rest : { ...rest, [a.packId]: a.tempo };
+      break;
+    }
     case "route":
       if (a.route) s.route = a.route;
       else delete s.route;
@@ -994,7 +1003,9 @@ export function readState(text: string): AppState | null {
     const cards = { ...fresh.settings.cards, ...v.settings.cards };
     // Where it stood before 1.5, two kinds of stamina reached into it.
     if (cards.checklist.x === 0.02 && cards.checklist.y === 0.48) cards.checklist = { ...cards.checklist, y: fresh.settings.cards.checklist.y };
-    return { ...fresh, ...v, packs, data, settings: { ...fresh.settings, ...v.settings, style, reminders: { ...fresh.settings.reminders, ...v.settings.reminders }, hotkeys: { ...fresh.settings.hotkeys, ...v.settings.hotkeys }, solid: { ...fresh.settings.solid, ...v.settings.solid }, cards } };
+    // And before 2.0, a long list of resets lay under it.
+    if (cards.pulls.x === 0.98 && cards.pulls.y === 0.55) cards.pulls = { ...cards.pulls, y: fresh.settings.cards.pulls.y };
+    return { ...fresh, ...v, packs, data, settings: { ...fresh.settings, ...v.settings, style, reminders: { ...fresh.settings.reminders, ...v.settings.reminders }, hotkeys: { ...fresh.settings.hotkeys, ...v.settings.hotkeys }, solid: { ...fresh.settings.solid, ...v.settings.solid }, size: { ...fresh.settings.size, ...v.settings.size }, cards } };
   } catch {
     return null;
   }

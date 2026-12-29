@@ -13,12 +13,14 @@
 .strip > .run { position: absolute; left: 12px; right: 12px; bottom: 0; height: 2px; background: linear-gradient(90deg, var(--metal) calc(var(--at) * 100%), var(--hair-2) 0); }
 .strip .run .star { position: absolute; top: 50%; left: calc(var(--at) * 100%); translate: -50% -50%; width: 15px; height: 15px; fill: var(--metal-a); } [data-style="porcelain"] .strip .run .star { fill: var(--metal-b); }
 
+.overlay > :is(.strip, .card) { zoom: var(--over-size, 1); }
+
 /* The cards */
 .over > .cards { position: absolute; top: 74px; right: 18px; width: 290px; display: grid; gap: 14px; }
 .float { padding: 20px 24px 22px; font-size: 16px; background: var(--behind); border: 1px solid var(--hair-2); border-radius: 12px; }
 .overlay .card { position: absolute; width: 290px; max-width: 47%; }
 :is(.overlay, .over-stage) .float h2 { font-size: 21px; }
-.small-clock { display: flex; align-items: center; gap: 18px; } .small-clock + .small-clock { margin-top: 16px; }
+.small-clock { display: flex; align-items: center; gap: 18px; } .small-clock > div:last-child { min-width: 0; } .small-clock + .small-clock { margin-top: 16px; }
 .float .dial { flex: none; width: 92px; } .float .dial .ticks { display: none; } .float .dial .arc { stroke-width: 6; } .float .dial .track { stroke-width: 3; } .float .dial .mark { transform: rotate(calc(var(--at) * 360deg)) translateY(-88px) rotate(calc(var(--at) * -360deg)) scale(1.7); }
 :is(.overlay, .over-stage) .float .dial-text > b { font: 400 34px/1 var(--display) !important; } :is(.overlay, .over-stage) .float .dial-text > b.long { font-size: 25px !important; }
 :is(.overlay, .over-stage) .float .small-clock h2 { display: flex; align-items: center; gap: 8px; font-size: 19px; } .small-clock p { margin-top: 5px; color: var(--soft); }

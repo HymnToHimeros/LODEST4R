@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { HelperLook, Host, OverlayMode } from "../core/host";
+import type { FoundGame, HelperLook, Host, OverlayMode, Versions } from "../core/host";
 import { OWN } from "./pictures";
 
 const fail = (e: unknown) => {
@@ -39,7 +39,20 @@ export const shellHost: Host = {
   helperAllowed: () => invoke<"yes" | "no" | "old">("helper_permitted").catch(fail),
   allowHelper: (on) => invoke<void>("helper_permit", { on }).catch(fail),
   onOpen: (cb) => { void invoke<string[]>("games_open").then(cb, () => {}); void listen<string[]>("games-open", (e) => cb(e.payload)); },
+  findGame: (game) => invoke<FoundGame>("game_look", { game }).catch(fail),
+  startGame: (game, through) => invoke<string>("game_start", { game, through }).catch(fail),
+  chooseGame: (game) => invoke<boolean>("game_choose", { game }).catch(fail),
+  unchooseGame: (game) => invoke<void>("game_unchoose", { game }).catch(fail),
+  newestGame: (game) => invoke<Versions | null>("game_newest", { game }).catch(fail),
+  photosOf: (game, since) => invoke<{ name: string; at: number }[]>("game_photos", { game, since: Math.max(0, Math.round(since)) }).catch(fail),
+  photoWallpaper: (game, name) => invoke<void>("photo_wallpaper", { game, name }).catch(fail),
+  setTray: (games) => invoke<void>("set_tray", { games }).catch(fail),
+  onTray: (cb) => void listen<string>("tray-start", (e) => cb(e.payload)),
   stopHelper: () => invoke<void>("helper_stop").catch(fail),
+  zoom: (share) => invoke<void>("zoom", { share }).catch(fail),
+  startsAlong: () => invoke<boolean>("starts_along").catch(fail),
+  startAlong: (on) => invoke<void>("start_along", { on }).catch(fail),
+  saveBackup: (text, name) => invoke<string>("save_backup", { text, name }).catch(fail),
   remind: (title, text) => invoke<void>("remind", { title, text }).catch(fail),
   setLink: (on, views) => invoke<void>("link_set", { on, views }).catch(fail),
   forgetBrowser: (browser) => invoke<void>("browser_forget", { browser }).catch(fail),

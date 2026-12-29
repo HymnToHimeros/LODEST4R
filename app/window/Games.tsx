@@ -4,6 +4,7 @@ import { checkPack } from "../core/pack";
 import type { AppState, FeatureId, GamePack } from "../core/types";
 import { available, homeServer } from "../ui/catalog";
 import type { Connector } from "../ui/connections";
+import type { Starts } from "../ui/starts";
 import { ChangeArt } from "../../design/screens/ArtPicker";
 import type { Game } from "../../design/screens/types";
 import { Picture } from "../../design/screens/Picture";
@@ -16,7 +17,7 @@ const NAMES: Record<FeatureId, string> = { stamina: "Stamina", checklist: "Check
 const Badge = ({ pack, icon }: { pack: GamePack; icon?: string }) => <span class="badge">{icon ? <Picture of={icon} width={60} /> : pack.badge}</span>;
 
 /** Which games are slotted in. */
-export function Games({ store, state, connector, icons, games }: { store: Store; state: AppState; connector: Connector; icons: (id: string) => string | undefined; games: Game[] }) {
+export function Games({ store, state, connector, icons, games, starts }: { store: Store; state: AppState; connector: Connector; starts?: Starts; icons: (id: string) => string | undefined; games: Game[] }) {
   const [removing, setRemoving] = useState<GamePack | null>(null);
   const slots = Object.values(state.packs);
   // The made-up games are for trying things out while building, and never reach the finished program.
@@ -43,6 +44,14 @@ export function Games({ store, state, connector, icons, games }: { store: Store;
             <p class="can">
               {(Object.keys(NAMES) as FeatureId[]).filter((f) => pack.features[f] !== "absent").map((f) => NAMES[f] + (pack.features[f] === "manual" ? " (you type it in)" : "")).join(", ")}
             </p>
+            {enabled && game?.tempo && (
+              <div class="tempo">
+                <span>I want to do</span>
+                <div class="chips" role="group" aria-label={`How much of ${pack.name} you want to do`}>{([["all", "Everything"], ["essentials", "The essentials"], ["rest", "Take a rest"]] as const).map(([how, name]) => <button key={how} type="button" aria-pressed={game.tempo!.how === how} onClick={() => game.tempo!.set(how)}>{name}</button>)}</div>
+                {game.tempo.how !== "all" && <small>{game.tempo.how === "rest" ? `No list and no reminders${game.tempo.until ? ` until ${game.tempo.until}, when a new version begins` : ""}.` : "Daily things, stamina, events and codes. Weekly rounds and hard challenges stay out of your lists."}{game.tempo.missed && ` Leaves ${game.tempo.missed} behind, estimated.`}</small>}
+              </div>
+            )}
+            {enabled && starts?.found.has(pack.id) && <Place pack={pack} starts={starts} />}
             <div class="buttons">
               {game && <ChangeArt game={game} spot={{ icon: true }} label="Change icon" />}
               <button type="button" class="quiet" onClick={() => setRemoving(pack)}>Remove</button>
@@ -87,5 +96,19 @@ export function Games({ store, state, connector, icons, games }: { store: Store;
         </Dialog>
       )}
     </>
+  );
+}
+
+const BY = { chosen: "Starts with the file you chose", steam: "Starts through Steam", epic: "Starts through the Epic Games Store", game: "Found on this PC", maker: "Starts through its own launcher" } as const;
+
+/** Where the game is on this PC, and choosing the file by hand. */
+function Place({ pack, starts }: { pack: GamePack; starts: Starts }) {
+  const f = starts.found.get(pack.id)!;
+  return (
+    <p class="place">
+      <span>{f.by ? BY[f.by] : "Not found on this PC"}{f.by && f.version ? `, version ${f.version}` : ""}{f.path && <small title={f.path}>{f.path}</small>}</span>
+      <button type="button" class="link" onClick={() => void starts.choose(pack.id)}>{f.by ? "Choose another file" : "Choose the file"}</button>
+      {f.by === "chosen" && <button type="button" class="link" onClick={() => void starts.forget(pack.id)}>Find it by itself</button>}
+    </p>
   );
 }

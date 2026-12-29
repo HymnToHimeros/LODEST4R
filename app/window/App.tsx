@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { Frame, type Spot } from "../../design/screens/Frame";
+import { Launch } from "../../design/screens/Launch";
 import { GamePage } from "../../design/screens/GamePage";
 import { Home } from "../../design/screens/Home";
 import { Calendar } from "../../design/screens/whole/Calendar";
@@ -19,11 +20,13 @@ import { MapPage } from "../map/MapPage";
 import { mapFor } from "../map/source";
 import { available, bundledLeaks, updateFor } from "../ui/catalog";
 import { Connector } from "../ui/connections";
-import { dress, openGames, solid } from "../ui/games";
+import { dress, openGames, solid, wear } from "../ui/games";
 import { useNow, useStore } from "../ui/hooks";
 import { loadOwn, loadPicture, usePictures } from "../ui/pictures";
 import { awayView } from "../ui/plus";
+import { Photos } from "../ui/photos";
 import { Playing } from "../ui/playing";
+import { Starts } from "../ui/starts";
 import { toolsFor } from "../ui/tools";
 import { wholeOf } from "../ui/whole";
 import { Accounts } from "./Accounts";
@@ -35,7 +38,7 @@ import { Start } from "./Start";
 const WHOLE = [{ id: "home", name: "Now" }, { id: "calendar", name: "Calendar" }, { id: "savings", name: "Savings" }, { id: "journal", name: "Journal" }, { id: "sky", name: "Sky" }];
 /** What of the app itself the search finds. */
 const FINDS = [...WHOLE.map((w) => ({ ...w, ...(w.id === "home" && { name: "All games", what: "Start page", icon: "sky" }) })), { id: "route", name: "I have 20 minutes", what: "What to do in the time you have" }, { id: "settings", name: "Settings", what: "LODEST4R" },
-  ...[["look", "Look and colours"], ["over", "Over the game: overlay and shortcuts"], ["remind", "Reminders"], ["games", "Add or remove games"], ["accounts", "Accounts and who looks after them"], ["apps", "Other apps"], ["backup", "Backup"]].map(([id, name]) => ({ id: "settings", name: name!, what: "Settings", opens: [["settings", id!]] as [string, string][] }))];
+  ...[["look", "Look, colours, movement and size"], ["start", "Starting up: opening page, start with Windows"], ["over", "Over the game: overlay, bar and cards"], ["keys", "Shortcuts"], ["remind", "Reminders and quiet hours"], ["games", "Add or remove games"], ["accounts", "Accounts and who looks after them"], ["apps", "Other apps"], ["backup", "Your data and backup"], ["about", "About, version and rights"]].map(([id, name]) => ({ id: "settings", name: name!, what: "Settings", opens: [["settings", id!]] as [string, string][] }))];
 
 export function App({ store, host }: { store: Store; host: Host }) {
   const state = useStore(store);
@@ -45,6 +48,10 @@ export function App({ store, host }: { store: Store; host: Host }) {
   // Going to somewhere on the page that is open already has to open it anew.
   const [jump, again] = useState(0);
   useEffect(() => solid(state.settings.solid), [state.settings.solid]);
+  // Before anything is drawn, because the opening asks for it.
+  useMemo(() => wear(state.settings), [state.settings.motion, state.settings.size]);
+  const { app: size } = state.settings.size;
+  useEffect(() => void host.zoom?.(size / 100).catch(() => { /* Everything stays as large as it was. */ }), [host, size]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if (!document.querySelector("dialog[open]")) find(true); } };
     addEventListener("keydown", key);
@@ -54,13 +61,17 @@ export function App({ store, host }: { store: Store; host: Host }) {
 
   useEffect(() => {
     if (JSON.stringify(store.state.leaks) !== JSON.stringify(bundledLeaks)) void store.do({ do: "setLeaks", leaks: bundledLeaks });
-    // A new version of LODEST4R brings its newer game pieces along. Nothing the person saved changes.
+  }, [store]);
+  // A new version of LODEST4R brings its newer game pieces along, and a backup from an older one gets them too. Nothing the person saved changes.
+  useEffect(() => {
     for (const { pack } of Object.values(store.state.packs)) {
       const update = updateFor(pack);
       if (update) void store.do({ do: "updatePack", pack: update });
     }
-  }, [store]);
+  }, [store, state.packs]);
 
+  const starts = useMemo(() => new Starts(store, host), [store, host]);
+  const photos = useMemo(() => new Photos(store, host), [store, host]);
   const connector = useMemo(() => new Connector(store, host), [store, host]);
   useEffect(() => {
     void connector.tick();
@@ -81,9 +92,22 @@ export function App({ store, host }: { store: Store; host: Host }) {
 
   // A game that is opened is listened to at once, if the person switched that on and Windows was told so.
   useEffect(() => {
-    host.onOpen?.((titles) => void connector.opened(titles));
+    host.onOpen?.((titles) => { starts.opened(titles); void connector.opened(titles); });
+    host.onTray?.((id) => void starts.start(id));
     void connector.prepare();
-  }, [host, connector]);
+  }, [host, connector, starts]);
+
+  // Where the games are, and whether one of them has an update waiting. Coming back to this window looks again, because something may have been installed meanwhile.
+  const here = Object.keys(state.packs).filter((id) => state.packs[id]!.enabled).join();
+  const { versions } = state.settings;
+  useEffect(() => {
+    let last = 0;
+    const look = () => { if (Date.now() - last < 60_000) return; last = Date.now(); void starts.look(here ? here.split(",") : []).then(() => starts.check()); };
+    look();
+    addEventListener("focus", look);
+    const t = setInterval(() => void starts.check(), 30 * 60_000);
+    return () => { removeEventListener("focus", look); clearInterval(t); };
+  }, [starts, here, versions]);
 
   // Which game is in front is asked a few times a minute, and only the name of the window is looked at.
   useEffect(() => {
@@ -123,10 +147,13 @@ export function App({ store, host }: { store: Store; host: Host }) {
   const shown = Object.keys(state.packs).filter((id) => state.packs[id]!.enabled);
   // Before there is a game, and where games are added, every game shows its icon.
   const pictures = usePictures(shown.length && spot?.page !== "settings" ? shown : available.map((p) => p.id), state.settings.pictures);
-  const games = openGames(store, state, now, pictures).map((g) => ({ ...g, map: Boolean(mapFor(g.pack.id)) }));
+  // Going from page to page changes none of this, and working it out for every game takes longer than a picture on the screen may.
+  const { turn } = store;
+  const games = useMemo(() => openGames(store, state, now, pictures, starts).map((g) => ({ ...g, map: Boolean(mapFor(g.pack.id)) })), [store, state, now, pictures, starts, turn]);
   const icons = (id: string) => games.find((g) => g.pack.id === id)?.content.signs?.game ?? pictures(id)?.signs?.game;
   // With one game there is nothing to choose, so the app opens right on it.
-  const start: Spot = games.length === 1 ? { game: games[0]!.pack.id, page: "today" } : { page: "home" };
+  const first = games.length === 1 ? games[0] : games.find((g) => g.pack.id === state.settings.start);
+  const start: Spot = first ? { game: first.pack.id, page: "today" } : { page: "home" };
   const wanted = spot ?? start;
   const game = games.find((g) => g.pack.id === wanted.game);
   const at: Spot = game || !wanted.game ? wanted : start;
@@ -135,11 +162,12 @@ export function App({ store, host }: { store: Store; host: Host }) {
   const today = new Date(now);
   const source = game && mapFor(game.pack.id);
   const tools = useMemo(() => toolsFor(host, store, game?.pack.id), [host, store, game?.pack.id]);
-  const whole = wholeOf(store, host, state, games, now, pictures);
+  const whole = useMemo(() => wholeOf(store, host, state, games, now, pictures, photos), [store, host, state, games, now, pictures, photos, turn]);
   const parts = game && { store, state, connector, host, pack: game.pack, account: game.account };
   return (
     <PictureLoader.Provider value={state.settings.pictures ? loadPicture : loadOwn}><ToolsHere.Provider value={tools}>
-      <Frame games={games} at={at} go={go} whole={games.length ? WHOLE : []} find={games.length ? () => find(true) : undefined} look={look.class} style={look["data-style"]} settings
+      <Frame games={games} at={at} go={go} whole={games.length ? WHOLE : []} find={games.length ? () => find(true) : undefined} look={look.class} style={look["data-style"]} settings opening={state.settings.opening}
+        end={game && <Launch game={game} as="line" />}
         mine={[...(game?.content.helper ? [{ id: "manager", name: "Account manager" }] : []), ...(game?.pack.connections.length ? [{ id: "connections", name: "Connections" }] : [])]}
         account={parts && <Accounts store={store} state={state} pack={parts.pack} account={parts.account} connector={connector} manage={game.content.helper ? () => go({ game: game.pack.id, page: "manager" }) : undefined} />}>
         {store.notice && <div class="notice" role="status"><p>{store.notice}</p><button type="button" class="quiet" onClick={() => store.say("")}>Close</button></div>}
@@ -160,7 +188,7 @@ export function App({ store, host }: { store: Store; host: Host }) {
         {games.length > 0 && at.page === "savings" && <Savings views={whole.savings()} typeLog={whole.typeLog} offer={(id) => { const g = games.find((x) => x.pack.id === id)!; return <Offer key={g.account.id} page="savings" all={() => go({ game: id, page: "connections" })} store={store} state={state} connector={connector} host={host} pack={g.pack} account={g.account} />; }} />}
         {games.length > 0 && at.page === "journal" && <Journal games={games} view={whole.journal()} whole={whole} />}
         {games.length > 0 && at.page === "sky" && <Sky parts={whole.sky()} savePicture={whole.savePicture} wallpaper={whole.wallpaper} />}
-        {at.page === "settings" && <SettingsPage key={jump} host={host} store={store} state={state} connector={connector} icons={icons} games={games} manage={(id) => go({ game: id, page: "manager" })} />}
+        {at.page === "settings" && <SettingsPage key={jump} starts={starts} host={host} store={store} state={state} connector={connector} icons={icons} games={games} manage={(id) => go({ game: id, page: "manager" })} wires={(id) => move(() => go({ game: id, page: "connections" }))} />}
       </Frame>
     </ToolsHere.Provider></PictureLoader.Provider>
   );

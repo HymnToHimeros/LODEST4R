@@ -7,7 +7,7 @@ The build on GitHub runs the program on a real Windows desktop and checks number
 1. **It installs and opens.** Windows warns that it is unsigned. That is expected.
 2. **The overlay is a real overlay.** In Settings, under "Over the game", switch on "Show it on the desktop too". The bar and cards should float over whatever is open, with no window frame around them and nothing in the taskbar.
 3. **Clicks pass through.** With the overlay showing, clicking a card should click whatever is underneath.
-4. **Shortcuts work.** Alt+1 opens the full-screen view, Alt+2 hides the overlay, Alt+3 lets you drag cards.
+4. **Shortcuts work.** Alt+1 opens the full-screen view, Alt+2 hides the overlay, Alt+3 lets you drag cards. With no game in front, the same keys belong to every other program again.
 5. **It works over Genshin** and never takes the keyboard away from the game.
 6. **It stays light.** With a real game running, compare the frame rate with LODEST4R open and closed.
 7. **Closing keeps it running.** The window's X hides it to the tray by the clock. Quit from there.
@@ -160,6 +160,16 @@ K. **Account manager's days.** Type in the first day and the last day. Good: the
 ## New for 1.5.2
 
 L. **Listening, whose account.** Start LODEST4R, say yes to Windows once, then start Genshin and enter. Good: Connections says "Everything Genshin tells is written down as you play", and characters, bag, Primogems and wishes appear in your account. The folder of LODEST4R holds only the program and its uninstaller.
+
+## New for 2.0
+
+M. **Start button.** On the start page, press the round sign on a poster. Good: the game opens, or its launcher for Endfield and Silver Palace, and the sign turns into a green dot. If LODEST4R can't find a game, choose its file once and press again.
+N. **The version.** Settings, Games. Good: under each HoYoverse game and Wuthering Waves stands the version you really have.
+O. **Your pictures.** Take a picture with the game's own camera, close the game, open the journal. Good: the picture stands with that session.
+P. **The way through.** Start "I have 20 minutes" and open a game. Good: the bar over the game names the step, and Alt+1 has Done.
+Q. **Movement.** Open a poster, then go through the pages of one game quickly. Good: nothing jumps, flashes or stutters. If it does, note between which two pages.
+R. **The overlay from Settings.** Settings, Over the game: drag a card somewhere else, then start the game. Good: the card lies where you put it.
+S. **Start with Windows.** Settings, Starting up: switch it on and restart the computer. Good: the star is in the tray, and no window opened.
 
 ## Exploration map
 

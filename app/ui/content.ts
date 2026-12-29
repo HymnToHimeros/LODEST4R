@@ -17,8 +17,10 @@ import { standing } from "../core/rounds";
 import { emptyData, isOn, plainName, visibleLeaks , type Action } from "../core/state";
 import { choicesOf, needsOf, ownPages, printOfLine } from "./own";
 import { aimable, comesLater, curveOf, savedBy, wishesOf } from "../core/goal";
+import { tempoOf } from "../core/tempo";
 import { firstViews, plusActions, wayView } from "./plus";
 import { reportView } from "./report";
+import { said } from "../core/said";
 import { comingUp } from "../core/versions";
 import type { About, Account, AccountData, AppState, BagPiece, BannerDef, Certainty, CounterDef, GamePack, Goal, MarkDef, Need, Owned, Piece, Play, ResetDef, StaminaDef } from "../core/types";
 
@@ -29,19 +31,19 @@ const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const SURE: Record<Certainty, string> = { exact: "Exact", estimated: "Estimated", "rule of thumb": "Rule of thumb" };
 const percent = (x: number) => (x >= 1 ? "100%" : x > 0.999 ? "99.9%" : `${(x * 100).toFixed(1)}%`);
-const clock = (t: number) => new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+const clock = (t: number) => said(t, { hour: "2-digit", minute: "2-digit" });
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const dayNames = (d: number[]) => [...d].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((n) => DAYS[n]!.slice(0, 3)).join(", ");
 const amount = (n: number) => n.toLocaleString("en-GB");
 
 function dayName(t: number, now: number): string {
   const day = (x: number) => new Date(x).toDateString();
-  return day(t) === day(now) ? "Today" : day(t) === day(now - DAY) ? "Yesterday" : new Date(t).toLocaleDateString("en-GB", { weekday: "long" });
+  return day(t) === day(now) ? "Today" : day(t) === day(now - DAY) ? "Yesterday" : said(t, { weekday: "long" });
 }
 
 function when(t: number, now: number): string {
   const day = (x: number) => new Date(x).toDateString();
-  const name = day(t) === day(now) ? "today" : day(t) === day(now + DAY) ? "tomorrow" : new Date(t).toLocaleDateString("en-GB", t - now < 6 * DAY ? { weekday: "long" } : { day: "numeric", month: "long" });
+  const name = day(t) === day(now) ? "today" : day(t) === day(now + DAY) ? "tomorrow" : said(t, t - now < 6 * DAY ? { weekday: "long" } : { day: "numeric", month: "long" });
   return `${name} at ${clock(t)}`;
 }
 
@@ -230,7 +232,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
         kept: all.length,
         // The count of the very first one may have begun before the history does.
         last: got.map((p, i) => ({ name: `${p.name}${p.aside === "free" ? ", from free pulls" : p.aside ? ", on the way" : ""}`, face: pics?.person(p.name)?.face ?? pics?.gear(p.name), pulls: p.pulls, won: p.won, ...(i === 0 && !p.aside && p.pulls < c.hard && { least: true }) })).reverse().slice(0, 80),
-        months: byMonth(all, now).map((m) => ({ name: new Date(m.at).toLocaleDateString("en-GB", { month: "short" }), pulls: m.pulls })),
+        months: byMonth(all, now).map((m) => ({ name: said(m.at, { month: "short" }), pulls: m.pulls })),
       }),
     };
   };
@@ -255,11 +257,11 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
       if (pulls <= saved) return "You have enough";
       if (!perDay) return `${amount(pulls - saved)} more`;
       const n = Math.ceil(((pulls - saved) * pay.perPull - ((wallet[pay.currency] ?? 0) % pay.perPull)) / perDay);
-      return `around ${new Date(now + n * DAY).toLocaleDateString("en-GB", { day: "numeric", month: "long", ...(n > 300 && { year: "numeric" }) })}`;
+      return `around ${said(now + n * DAY, { day: "numeric", month: "long", ...(n > 300 && { year: "numeric" }) })}`;
     };
     const half = pullsFor(curve, 0.5), most = pullsFor(curve, 0.9);
     const step = Math.max(1, Math.ceil((curve.length - 1) / 90));
-    const day = (at: number) => new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+    const day = (at: number) => said(at, { day: "numeric", month: "long", timeZone: "UTC" });
     const WHAT = { version: "begins", half: "second half", stream: "livestream" } as const;
     return {
       ...(same.length > 0 && { wish: {
@@ -449,7 +451,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     const start = Math.min(...Object.keys(wallet).map((c) => d.walletAt?.[c] ?? now));
     return {
       on: !d.still, short: flow.short,
-      since: Number.isFinite(start) && Object.keys(wallet).length ? new Date(start).toLocaleDateString("en-GB", { day: "numeric", month: "long" }) : undefined,
+      since: Number.isFinite(start) && Object.keys(wallet).length ? said(start, { day: "numeric", month: "long" }) : undefined,
       typed: Object.keys(wallet).some((c) => d.wallet[c] !== wallet[c]) ? Object.entries(d.wallet).filter(([, n]) => n > 0).map(([c, n]) => `${amount(n)} ${coinName(c)}`).join(", ") || "Nothing" : undefined,
       lines: [...groups.values()].reverse().map(({ of, gives }) => {
         const l = of[0]!;
@@ -463,7 +465,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
   };
   const manager = (): HelperView => {
     const services = servicesOf(pack, offset, d, now), going = services.at(-1)?.state !== "over" ? services.at(-1) : undefined;
-    const viewOf = (x: Service): ServiceView => ({ ...x, days: [x.begin, x.until].filter(Boolean).map((t) => new Date(Date.parse(t)).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })).join(" to ") + (x.until ? "" : ", no last day") });
+    const viewOf = (x: Service): ServiceView => ({ ...x, days: [x.begin, x.until].filter(Boolean).map((t) => said(Date.parse(t), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })).join(" to ") + (x.until ? "" : ", no last day") });
     const last = d.help?.at(-1), own = last;
     const paid = pack.rewards ?? [];
     const others = pack.checklist.filter((c) => !paid.some((r) => r.id === c.id) && pack.resets.find((r) => r.id === c.reset)?.listed !== false);
@@ -477,7 +479,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
       eyes: pack.connections.filter((c) => c.ticks?.length && isOn(state, account.id, c.id)).map((c) => c.name),
       does: own?.does ?? paid.filter((r) => pack.checklist.some((c) => c.id === r.id && c.reset === main.day?.id)).map((r) => r.id),
       gives: own?.gives ?? {},
-      ...(help && { left: help.until ? `${Math.max(1, Math.ceil((ends - now) / DAY))}` : "", next: sums(next), nextTo: Number.isFinite(ends) && ends <= to ? new Date(Date.parse(help.until)).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }) : "the next 30 days" }),
+      ...(help && { left: help.until ? `${Math.max(1, Math.ceil((ends - now) / DAY))}` : "", next: sums(next), nextTo: Number.isFinite(ends) && ends <= to ? said(Date.parse(help.until), { day: "numeric", month: "long", timeZone: "UTC" }) : "the next 30 days" }),
       jobs: [...paid.map((r) => ({ r, id: r.id, name: r.name })), ...others.map((c) => ({ r: undefined, id: c.id, name: c.name }))].map(({ r, id, name }) => {
         const reset = resetOf(pack, id), at = d.checks[id], task = pack.checklist.find((c) => c.id === id);
         const usual = r && Object.entries(givesOf(pack, r))[0];
@@ -499,7 +501,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
           state: did ? "done" as const : seen ? "open" as const : "unknown" as const, says, check: on.length ? "on" as const : looks.length ? "off" as const : "never" as const,
           past: reset ? list.filter((x) => x.ends <= now).slice(-7).map((x) => {
             const was = standing(reset, offset, list, x.ends, now);
-            return { name: new Date(x.ends - HOUR).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }), was: was === "open" ? "unknown" as const : was };
+            return { name: said(x.ends - HOUR, { weekday: "short", day: "numeric", month: "short" }), was: was === "open" ? "unknown" as const : was };
           }) : [],
         };
       }),
@@ -557,6 +559,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     // Before anybody is known, the pages aren't left empty.
     ?? (nobody && { name: col!.face!, art: nobody.art, card: nobody.card, face: nobody.face, tone: nobody.element && col!.tones[nobody.element] });
 
+  const tempo = tempoOf(state, pack.id, now);
   const versions = new Map<string, GameContent["leaks"][number]>();
   for (const l of visibleLeaks(state).filter((x) => x.packId === pack.id)) {
     const v = versions.get(l.version) ?? { version: `Version ${l.version}`, items: [] };
@@ -570,8 +573,8 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     id: pack.id, name: pack.name, short: pack.shortName ?? pack.name, account: account.name, server: server.name,
     signs: pics?.signs ?? {}, energies, timers, next: next.sort((a, b) => a.hours - b.hours), soon: week.sort((a, b) => a.hours - b.hours),
     lists: Object.values(lists).filter((l) => l.items.length > 0),
-    first: firstViews(pack, account, d, now),
-    headline: has("checklist") ? (toDo ? `${toDo} still to do today` : "Nothing left to do today") : "",
+    first: firstViews(pack, account, d, now, tempo),
+    headline: tempo.how === "rest" ? `Resting${tempo.until ? ` until ${new Date(tempo.until).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}` : ""}` : has("checklist") ? (toDo ? `${toDo} still to do today` : "Nothing left to do today") : "",
     ...(has("pulls") && pack.banners.length > 0 && { pulls: { ...(pack.pullsTitle && { title: pack.pullsTitle }), one, many, ...wayView(pack, account, d, now, wallet, undone?.chests?.amount ?? 0, pics), moves: moves(), ...wishlist(), banners: pack.banners.flatMap((b) => b.counters.map((c) => banner(b, c))), running: still(d.about.running).map((r) => ({ ...r, prizes: r.prizes.map((name) => ({ name, art: pics?.person(name)?.art, card: pics?.person(name)?.card, face: pics?.person(name)?.face, pic: pics?.gearArt?.(name) ?? pics?.gear(name) })), ends: `${duration(r.ends - now)} left` })), ...(income.length > 0 && coin && { saving: { until: d.plan.until, days, extra: d.plan.extra, unit: pack.currencies.find((c) => c.id === coin)!.name, income: income.map((i) => ({ id: i.id, name: i.name, note: `${i.perDay} a day`, on: d.plan.from.includes(i.id), ...(pack.rewards?.some((r) => r.income === i.id && pack.checklist.some((c) => c.id === r.id)) && { listed: true }) })) } }) } }),
     playing: playing(d, now),
     ...(pack.rewards && { helper: manager(), report: reportView(pack, account, d, now) }),

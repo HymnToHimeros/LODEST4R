@@ -197,3 +197,6 @@
 .app .helper .jobs button.tick { min-height: 60px; font-size: 17px; } .app .jobs .says.done { color: var(--metal); } .app .jobs .says.never { opacity: .72; }
 .past { display: flex; gap: 5px; flex: none; } .past i { display: block; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--hair-2); } .past .done i { background: var(--metal); border-color: var(--metal); } .past .missed i { border-color: var(--hot); background: linear-gradient(45deg, transparent 42%, var(--hot) 42% 58%, transparent 58%); }
 .app .helper .handover .huge { font-size: 40px; } .jobs .past { margin-top: 7px; } .app .job-groups .job-pays input { width: 74px; min-height: 38px; padding: 4px 8px; } .app .job-groups .jobs li { gap: 12px; } .app .handover .lede { font-size: 17px; }
+
+/* A list without pictures: names in columns, the code or the place under each. */
+.app .room-of .needs.bare { grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 0 56px; } .stock.bare li { justify-items: start; text-align: start; }

@@ -16,6 +16,11 @@ export interface OverlayMode {
 
 export interface HelperLook { state: string; text: string; /** The whole account. */ file?: unknown; files: number; /** The small numbers that change while playing. */ live?: unknown; /** How the listening itself goes. */ path?: { way: string; packets: number; understood: number; holes: number | null; biggest: number } | null }
 
+/** Where a game is on this PC. `by` says what starts it: the file the person chose, a shop, the game itself or its makers' launcher. */
+export interface FoundGame { by: "chosen" | "steam" | "epic" | "game" | "maker" | null; path: string; /** The launcher's name, if it is there. */ maker: string | null; version: string | null; photos: boolean }
+/** The newest version, and the next one while it can be downloaded ahead. */
+export interface Versions { now: string; soon: string | null }
+
 /** What the screens need from whatever they run in: the Windows shell or a plain web page. */
 export interface Host {
   load(): Promise<{ text: string | null; previous: string | null }>;
@@ -24,7 +29,8 @@ export interface Host {
   onOtherSave(cb: () => void): void;
   /** The window titles to lie over, and whether to show on the empty desktop too. */
   setTitles(titles: string[], onDesktop: boolean): Promise<void>;
-  setHotkeys(keys: Settings["hotkeys"]): Promise<void>;
+  /** With null none of them is caught, while Settings waits for new keys. */
+  setHotkeys(keys: Settings["hotkeys"] | null): Promise<void>;
   /** Since when it is known which window is in front, and when each of those titles last was. */
   seen?(): Promise<{ since: number; titles: Record<string, number> }>;
   /** Tells the title of the game that has just come to the front, or nothing when it leaves. */
@@ -70,6 +76,27 @@ export interface Host {
   allowHelper?(on: boolean): Promise<void>;
   /** The games whose window is open, by title, and then every time that changes. */
   onOpen?(cb: (titles: string[]) => void): void;
+  /** How large everything in the app window is, 1 being the usual. */
+  zoom?(share: number): Promise<void>;
+  /** Whether Windows starts LODEST4R by itself, and the way to change that. It then waits in the tray. */
+  startsAlong?(): Promise<boolean>;
+  startAlong?(on: boolean): Promise<void>;
+  /** Puts a backup into the person's own Documents folder, and gives back where. */
+  saveBackup?(text: string, name: string): Promise<string>;
+  findGame?(id: string): Promise<FoundGame>;
+  /** Starts a game, or with `through` its makers' launcher. Gives back what was started. */
+  startGame?(id: string, through: boolean): Promise<string>;
+  /** Windows lets the person pick the file. False if they didn't. */
+  chooseGame?(id: string): Promise<boolean>;
+  unchooseGame?(id: string): Promise<void>;
+  /** Nothing if nobody can tell for this game. */
+  newestGame?(id: string): Promise<Versions | null>;
+  /** The pictures taken in a game since then, by name, oldest first. */
+  photosOf?(id: string, since: number): Promise<{ name: string; at: number }[]>;
+  photoWallpaper?(id: string, name: string): Promise<void>;
+  /** The games to offer in the tray, and what to do when one is pressed there. */
+  setTray?(games: [id: string, name: string][]): Promise<void>;
+  onTray?(cb: (id: string) => void): void;
   /** Shows a message in the corner of the screen, the way Windows does for every program. */
   remind(title: string, text: string): Promise<void>;
   /** What approved apps may read, by the fingerprint of their key. */
@@ -80,6 +107,8 @@ export interface Host {
 export class Store {
   state: AppState = newState();
   notice = "";
+  /** Goes up whenever something outside the saved state changed, for whoever keeps what they worked out from it. */
+  turn = 0;
   private listeners = new Set<() => void>();
   private queue: Promise<unknown> = Promise.resolve();
   private host: Host;
@@ -107,6 +136,7 @@ export class Store {
 
   /** Something outside the saved state changed, so draw again. */
   refresh() {
+    this.turn++;
     this.tell();
   }
 

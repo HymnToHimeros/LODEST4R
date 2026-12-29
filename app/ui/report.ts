@@ -1,3 +1,4 @@
+import { said } from "../core/said";
 import type { ReportView } from "../../design/screens/types";
 import { duration, staminaOf, withCaps } from "../core/calc";
 import { helpEnds, helpNow, offsetOf, resetOf } from "../core/flow";
@@ -9,9 +10,9 @@ import type { Account, AccountData, GamePack } from "../core/types";
 const DAY = 86_400_000;
 const amount = (n: number) => n.toLocaleString("en-GB");
 const count = (n: number, one: string, many: string) => `${amount(n)} ${n === 1 ? one : many}`;
-const date = (x: string, how: Intl.DateTimeFormatOptions) => new Date(`${x}T12:00:00Z`).toLocaleDateString("en-GB", { ...how, timeZone: "UTC" });
+const date = (x: string, how: Intl.DateTimeFormatOptions) => said(`${x}T12:00:00Z`, { ...how, timeZone: "UTC" });
 const at = (t: number) => new Date(t).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-const day = (t: number) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+const day = (t: number) => said(t, { day: "numeric", month: "long" });
 const list = (all: string[]) => (all.length < 2 ? all.join("") : `${all.slice(0, -1).join(", ")} or ${all.at(-1)}`);
 
 const SAID = { done: "Done", missed: "Not done", unknown: "Nobody saw it", open: "Still open", none: "Not theirs" } as const;

@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod along;
 mod front;
 mod hand;
 mod helper;
@@ -13,6 +14,7 @@ mod permit;
 mod picture;
 mod remind;
 mod secrets;
+mod start;
 mod store;
 mod trail;
 
@@ -20,7 +22,7 @@ use std::{collections::HashMap, str::FromStr, sync::Mutex, time::Duration};
 
 use serde::{Deserialize, Serialize};
 use tauri::{
-    menu::{Menu, MenuItem},
+    menu::{Menu, MenuItem, PredefinedMenuItem},
     tray::TrayIconBuilder,
     AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
 };
@@ -43,6 +45,8 @@ struct Shell {
     /// What the overlay lies over: a game's title, or no title for the desktop.
     front: Option<(String, front::Rect)>,
     seen: Seen,
+    /// The shortcuts, or none while Settings waits for new ones.
+    keys: Option<Hotkeys>,
     /// The games whose windows are there, in front or not.
     open: Vec<String>,
 }
@@ -64,7 +68,7 @@ struct OverlayMode {
     desk: bool,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 struct Hotkeys {
     deck: String,
     overlay: String,
@@ -118,6 +122,10 @@ fn overlay_done(app: AppHandle, shell: Shared) {
 #[tauri::command]
 async fn picture(app: AppHandle, url: String, width: u32, height: u32) -> Result<tauri::ipc::Response, String> {
     let dir = store::dir(&app)?;
+    if let Some((game, name)) = url.strip_prefix("photo:").and_then(|p| p.split_once('/')) {
+        let (game, name) = (game.to_string(), name.to_string());
+        return picture::shrink(move || start::photo(&game, &name), width, height).await.map(tauri::ipc::Response::new);
+    }
     match url.strip_prefix("own:") {
         Some(name) => own::read(&dir, name).map(tauri::ipc::Response::new),
         None => picture::get(&dir, &url, width, height).await.map(tauri::ipc::Response::new),
@@ -149,6 +157,33 @@ async fn save_image(app: AppHandle, window: WebviewWindow, request: tauri::ipc::
     let folder = app.path().picture_dir().map_err(|e| e.to_string())?.join("LODEST4R");
     let bytes = bytes.clone();
     tauri::async_runtime::spawn_blocking(move || own::hand_out(&folder, &name, &bytes)).await.map_err(|e| e.to_string())?.map(|n| format!(r"Pictures\LODEST4R\{n}"))
+}
+
+/// Puts a backup into Documents\LODEST4R and says where. It never writes over one that is there.
+#[tauri::command]
+async fn save_backup(app: AppHandle, window: WebviewWindow, text: String, name: String) -> Result<String, String> {
+    from_main(&window)?;
+    let folder = app.path().document_dir().map_err(|e| e.to_string())?.join("LODEST4R");
+    tauri::async_runtime::spawn_blocking(move || own::write_new(&folder, &name, "json", text.as_bytes())).await.map_err(|e| e.to_string())?.map(|n| format!(r"Documents\LODEST4R\{n}"))
+}
+
+/// How large everything in the app window is. The overlay has a size of its own.
+#[tauri::command]
+fn zoom(window: WebviewWindow, share: f64) -> Result<(), String> {
+    from_main(&window)?;
+    window.set_zoom(if share.is_finite() { share.clamp(0.8, 1.4) } else { 1.0 }).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn starts_along(window: WebviewWindow) -> Result<bool, String> {
+    from_main(&window)?;
+    Ok(along::is_on())
+}
+
+#[tauri::command]
+fn start_along(window: WebviewWindow, on: bool) -> Result<(), String> {
+    from_main(&window)?;
+    along::set(on)
 }
 
 /// Only when the person presses the button for it.
@@ -250,12 +285,30 @@ fn games_seen(window: WebviewWindow, shell: Shared) -> Result<Seen, String> {
     Ok(shell.lock().unwrap().seen.clone())
 }
 
-/// Sets all five shortcuts, and says which one another program already uses.
+/// Keeps all five shortcuts and tries them once, to say which one another program already uses. With nothing they are let go, so that Settings can hear those keys.
 #[tauri::command]
-fn set_hotkeys(app: AppHandle, window: WebviewWindow, keys: Hotkeys) -> Result<(), String> {
+fn set_hotkeys(app: AppHandle, window: WebviewWindow, keys: Option<Hotkeys>) -> Result<(), String> {
     from_main(&window)?;
+    let idle = {
+        let shell = app.state::<Mutex<Shell>>();
+        let mut s = shell.lock().unwrap();
+        s.keys = keys;
+        s.front.is_none()
+    };
+    let failed = hold_keys(&app, true);
+    if idle {
+        hold_keys(&app, false);
+    }
+    if failed.is_empty() { Ok(()) } else { Err(format!("Couldn't set {}. Another program may be using it.", failed.join(", "))) }
+}
+
+/// Takes the shortcuts from Windows, or gives them back. They are only held while the overlay has something to lie over, so every other program keeps its keys.
+/// Only on the main thread. Gives the ones that another program has.
+fn hold_keys(app: &AppHandle, on: bool) -> Vec<String> {
     let g = app.global_shortcut();
-    g.unregister_all().map_err(|e| e.to_string())?;
+    let _ = g.unregister_all();
+    let keys = app.state::<Mutex<Shell>>().lock().unwrap().keys.clone();
+    let Some(keys) = keys.filter(|_| on) else { return Vec::new() };
     let mut failed = Vec::new();
     for (text, what) in [(keys.deck, 0u8), (keys.overlay, 1), (keys.move_cards, 2), (keys.map, 3), (keys.desk, 4)] {
         let set = Shortcut::from_str(&text).map_err(|e| e.to_string()).and_then(|k| {
@@ -308,7 +361,7 @@ fn set_hotkeys(app: AppHandle, window: WebviewWindow, keys: Hotkeys) -> Result<(
             failed.push(text);
         }
     }
-    if failed.is_empty() { Ok(()) } else { Err(format!("Couldn't set {}. Another program may be using it.", failed.join(", "))) }
+    failed
 }
 
 // Logins can be made, used and forgotten. There is deliberately no command that gives one back.
@@ -416,6 +469,85 @@ fn games_open(window: WebviewWindow, shell: Shared) -> Result<Vec<String>, Strin
     Ok(shell.lock().unwrap().open.clone())
 }
 
+/// Where a game is on this PC, which version it is, and what would start it.
+#[tauri::command]
+async fn game_look(app: AppHandle, window: WebviewWindow, game: String) -> Result<start::Found, String> {
+    from_main(&window)?;
+    let dir = store::dir(&app)?;
+    aside(move || start::look(&dir, &game)).await
+}
+
+/// Only when the person presses the button for it.
+#[tauri::command]
+async fn game_start(app: AppHandle, window: WebviewWindow, game: String, through: bool) -> Result<&'static str, String> {
+    from_main(&window)?;
+    let dir = store::dir(&app)?;
+    aside(move || start::start(&dir, &game, through)).await
+}
+
+/// The person picks the file in a window of Windows. The app itself can never name one.
+#[tauri::command]
+async fn game_choose(app: AppHandle, window: WebviewWindow, game: String) -> Result<bool, String> {
+    from_main(&window)?;
+    let dir = store::dir(&app)?;
+    #[cfg(windows)]
+    let owner = window.hwnd().map(|h| h.0 as isize).unwrap_or_default();
+    #[cfg(not(windows))]
+    let owner = 0;
+    aside(move || start::choose(&dir, &game, owner)).await
+}
+
+#[tauri::command]
+fn game_unchoose(app: AppHandle, window: WebviewWindow, game: String) -> Result<(), String> {
+    from_main(&window)?;
+    start::unchoose(&store::dir(&app)?, &game)
+}
+
+#[tauri::command]
+async fn game_newest(window: WebviewWindow, game: String) -> Result<Option<start::Versions>, String> {
+    from_main(&window)?;
+    start::newest(&game).await
+}
+
+/// Names and times of the pictures the person took in a game. They are shown, never changed.
+#[tauri::command]
+async fn game_photos(window: WebviewWindow, game: String, since: u64) -> Result<Vec<start::Photo>, String> {
+    from_main(&window)?;
+    aside(move || Ok(start::photos(&game, since))).await
+}
+
+/// Puts one of them on the desktop.
+#[tauri::command]
+async fn photo_wallpaper(app: AppHandle, window: WebviewWindow, game: String, name: String) -> Result<(), String> {
+    from_main(&window)?;
+    let dir = store::dir(&app)?;
+    aside(move || own::wallpaper(&dir, &picture::png(&start::photo(&game, &name)?).ok_or("That picture is damaged.")?)).await
+}
+
+/// The games that can be started from the tray, each by its name.
+#[tauri::command]
+fn set_tray(app: AppHandle, window: WebviewWindow, games: Vec<(String, String)>) -> Result<(), String> {
+    from_main(&window)?;
+    let menu = tray_menu(&app, &games).map_err(|e| e.to_string())?;
+    app.tray_by_id(TRAY).ok_or("There is no tray icon.")?.set_menu(Some(menu)).map_err(|e| e.to_string())
+}
+
+const TRAY: &str = "tray";
+/// Before a game's id in the tray's menu, so no game can take the place of another entry.
+const START: &str = "start ";
+fn tray_menu(app: &AppHandle, games: &[(String, String)]) -> tauri::Result<Menu<tauri::Wry>> {
+    let menu = Menu::new(app)?;
+    for (id, name) in games.iter().take(12) {
+        menu.append(&MenuItem::with_id(app, format!("{START}{id}"), format!("Start {}", name.replace('&', "&&")), true, None::<&str>)?)?;
+    }
+    if !games.is_empty() {
+        menu.append(&PredefinedMenuItem::separator(app)?)?;
+    }
+    menu.append(&MenuItem::with_id(app, "open", "Open LODEST4R", true, None::<&str>)?)?;
+    menu.append(&MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?)?;
+    Ok(menu)
+}
+
 #[tauri::command]
 fn helper_stop(window: WebviewWindow, helper: State<helper::Shared>) -> Result<(), String> {
     from_main(&window)?;
@@ -486,6 +618,14 @@ fn watch_front(app: AppHandle) {
                 s.map_holds = false;
             }
         }
+        if now.is_some() != last.is_some() {
+            let handle = app.clone();
+            let _ = app.run_on_main_thread(move || {
+                // What counts is what is in front by the time this runs.
+                let on = handle.state::<Mutex<Shell>>().lock().unwrap().front.is_some();
+                hold_keys(&handle, on);
+            });
+        }
         refresh_overlay(&app);
         let _ = app.emit_to("main", "game-in-front", now.as_ref().map(|(t, _)| t.clone()));
         last = now;
@@ -514,10 +654,11 @@ fn main() {
         .manage(helper::Shared::default())
         .manage(Mutex::new(link::Link::default()))
         .invoke_handler(tauri::generate_handler![
-            load_state, save_state, set_titles, set_hotkeys, games_seen, overlay_mode_now, overlay_done, overlay_hold, kept, picture, own_picture, own_picture_drop, save_image, wallpaper, copy_text, open_page, find_history,
+            load_state, save_state, set_titles, set_hotkeys, games_seen, overlay_mode_now, overlay_done, overlay_hold, kept, picture, own_picture, own_picture_drop, save_image, save_backup, zoom, starts_along, start_along, wallpaper, copy_text, open_page, find_history,
             look::look_map, look::look_follow, look::look_collect,
             login_open, login_look, login_close, login_ask, login_typed, login_forget, browser_forget,
-            remind::remind, open_ask, helper_start, helper_look, helper_stop, helper_ready, helper_permitted, helper_permit, games_open, link_set
+            remind::remind, open_ask, helper_start, helper_look, helper_stop, helper_ready, helper_permitted, helper_permit, games_open, link_set,
+            game_look, game_start, game_choose, game_unchoose, game_newest, game_photos, photo_wallpaper, set_tray
         ])
         .on_window_event(|w, e| {
             // Closing the app window keeps the overlay and timers going from the tray.
@@ -529,6 +670,12 @@ fn main() {
             }
         })
         .setup(|app| {
+            // Started by Windows, it waits in the tray. The window is made hidden, so it never flashes up.
+            if !along::quietly() {
+                if let Some(w) = app.get_webview_window("main") {
+                    w.show()?;
+                }
+            }
             login::sweep(&store::dir(app.handle())?);
             let over = WebviewWindowBuilder::new(app, overlay::LABEL, WebviewUrl::App("overlay.html".into()))
                 .title("LODEST4R overlay")
@@ -544,15 +691,19 @@ fn main() {
                 .build()?;
             overlay::prepare(&over);
 
-            let open = MenuItem::with_id(app, "open", "Open LODEST4R", true, None::<&str>)?;
-            let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-            TrayIconBuilder::new()
+            TrayIconBuilder::with_id(TRAY)
                 .icon(app.default_window_icon().expect("the app has an icon").clone())
                 .tooltip("LODEST4R")
-                .menu(&Menu::with_items(app, &[&open, &quit])?)
+                .menu(&tray_menu(app.handle(), &[])?)
                 .on_menu_event(|app, e| match e.id().as_ref() {
                     "open" => show_main(app),
-                    _ => app.exit(0),
+                    "quit" => app.exit(0),
+                    id => {
+                        // The app knows whether it has to listen first, so it does the starting.
+                        if let Some(game) = id.strip_prefix(START) {
+                            let _ = app.emit_to("main", "tray-start", game);
+                        }
+                    }
                 })
                 .build(app)?;
 

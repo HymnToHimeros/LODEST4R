@@ -41,22 +41,26 @@ Himeros laid this order down on 28 December 2026: the opening, the posters, one 
 
 ## Movement
 
-- Going from page to page, what both pages show travels (the clock, the character, the folder that was opened), and the rest cross-fades. `move()` in `design/screens/move.ts` does it for any change.
+- Going from page to page is one movement: the menu and the line with the page names stand still, the clock travels, and the page glides in from the side its name stands on. `move()` in `design/screens/move.ts` does it for any change, and the section "Movement" in `rooms.css` says how each part goes.
+- One set of speeds and curves for everything: `--settle`, `--sweep`, `--quick`, `--calm` and `--long` in `design/look/style.css`. Don't write new ones.
+- Move with `transform` and `opacity` only. Anything that changes a width, a height or a filter makes the browser arrange or paint the page again for every picture, and that is what stutters.
+- Whatever has a name of its own during a movement (`view-transition-name`) may appear only once on the screen, or the browser drops the movement. Nothing in it may stick out of its box, or it is stretched.
 - Inside a page the mark beside a door, the star on a clock and what was pressed answer with a small movement.
-- Nothing moves by itself for decoration, nothing moves in the overlay's bar and cards while the game runs, and with reduced motion switched on in Windows everything just changes.
+- Nothing moves by itself for decoration, and nothing moves in the overlay's bar and cards while the game runs.
+- "Calm" in Settings keeps the fades and takes the travelling away. "None", and reduced motion in Windows, simply change the screen.
 
 ## The menu
 
-The rail on the left holds the opening page, one icon per game, and Settings. In a narrow window it moves to the bottom. The pages of the open game stand in a line on top, with Account manager and Connections as buttons above them at the right. What a game has more of (its map, guide, factory, city, trials, gear or echoes) stands behind one page, World. If there is only one such page, it stands in the line itself. The first start asks which games you play and nothing else.
+The rail on the left holds the opening page, one icon per game, and Settings. In a narrow window it moves to the bottom. The pages of the open game stand in a line on top, with Account manager, Connections and the start button above them at the right. What a game has more of (its map, guide, factory, city, trials, gear or echoes) stands behind one page, World. If there is only one such page, it stands in the line itself. The first start asks which games you play and nothing else.
 
 | Page | What fills it | Doors or folders | Shows when |
 | --- | --- | --- | --- |
-| Start page | A poster for each game side by side, and below them the next day: an orbit from now to the same hour tomorrow, with a line from each hour to what happens then. A line above the posters says what happened since the last visit, until it was read | No doors. Below stands "Start here": the three things that matter most in all games, the rest on demand, and what to spend before a break | always |
-| Rundown | One game after its poster was pressed: its character, its clock, the few things worth knowing, and Open | | a poster was pressed |
+| Start page | A poster for each game side by side, each with its start button in the corner, and below them the next day: an orbit from now to the same hour tomorrow, with a line from each hour to what happens then. A line above the posters says what happened since the last visit, until it was read | No doors. Below stands "Start here": the three things that matter most in all games, the rest on demand, and what to spend before a break | always |
+| Rundown | One game after its poster was pressed: its character, its clock, the few things worth knowing, Start, and Details for its pages | | a poster was pressed |
 | I have 20 minutes | The clock with the time you have, and the way through it. Then one step at a time | | a button on the start page |
 | Calendar | Six weeks of every game below each other | | always, beside the start page |
 | Savings | One line per game. One opens with its months | Every month | always |
-| Journal | Two weeks at a glance, then one session at a time | | always |
+| Journal | Two weeks at a glance, then one session at a time, with the pictures taken in it | | always |
 | Sky | The night sky, edge to edge | | always |
 | Today | The character and the clock | To do (everything open in one list, with the resets, what to farm, and what is done folded away), gift codes, other accounts | always |
 | Characters | A gallery of upright pictures. One opens as a full page with weapon, gear, talents and goal as its parts | | the game file has `collection` |
@@ -67,7 +71,7 @@ The rail on the left holds the opening page, one icon per game, and Settings. In
 | Bag (the game's own word) | Folders: weapons by kind, gear by set, materials by what they are for. A folder opens as a tray with the picked thing beside it | | the game file has `collection` |
 | Account manager | Who helps, until when, and one list of what they do, each task with a word on what checks it | The report, and "Counted by itself" | the game file has `rewards` |
 | Connections | A list of sources, one open beside it | | the game file has `connections` |
-| Settings | A list of subjects, one open beside it | Look, Over the game, Reminders, Games, Other apps, Backup | always |
+| Settings | A list of subjects, each saying in a few words how it stands, one open beside it | Look, Starting up, Over the game, Shortcuts, Reminders, Games, Accounts, Other apps, Your data, About | always |
 
 ## Rules for a page
 
@@ -81,6 +85,12 @@ The rail on the left holds the opening page, one icon per game, and Settings. In
 8. Everything that can be pressed answers twice: it lights up under the pointer and gives way when pressed. `design/look/style.css` does this for every button, so a new one needs nothing of its own.
 9. The window opens at 1080 by 740. What the page is for must be in view there without scrolling, also with nothing typed in yet.
 10. A list of subjects with one open beside it is `Book`, a list of doors is `Doors`, both in `design/screens/parts.tsx`. A new page uses them instead of tabs.
+
+## Settings
+
+- Every setting stands under the subject somebody would look for it, and each subject has a file in `app/window/settings/`. A new one also gets a line in `FINDS` (`app/window/App.tsx`), so the search finds it.
+- Show what it does instead of describing it. The overlay is the real one, in small and ready to be arranged; the reminders are the ones that are really coming; the look shows in the pictures of the looks.
+- One of a few is `Pick`, more or less of something is `Slide`, on or off is `Switch` (`app/ui/parts.tsx`).
 
 ## What a game has to bring
 
@@ -108,6 +118,8 @@ Every one of these is optional, and a game without it looks as before.
 - **A gear piece:** `counts`, which of its extra stats are wanted, so those stand out.
 - **Today:** `warn` on a stamina, for a line such as "it fills while you sleep". Two staminas can stand side by side if the game's skin says so.
 - **Gift codes** on Today, switched on by `codes` in the game file: copy, open the maker's page, tick off, add by hand.
+- **The start button** is `Launch` in `design/screens/Launch.tsx`, small on a poster, in the line above a page, or large with a sentence about what happens. A game gets it by an entry in `connections/starts.json`.
+- **How much of a game** (`tempo`): Settings, Games. What it leaves out is left out of every list, and Today says so with a way back.
 - **One list, best first.** Whatever can be done goes into `content.first` with a reason and one button. Don't add a page or a door for a new kind of task: let `choresOf` in `app/core/route.ts` list it, and it appears on the start page, on Today and in "I have 20 minutes".
 - **The way to somebody** stands first under Saving: `Way` in `design/screens/Way.tsx`.
 - **The report** stands first on the account manager's page as long as somebody helped in the last two weeks: `Report` in `design/screens/Report.tsx`.

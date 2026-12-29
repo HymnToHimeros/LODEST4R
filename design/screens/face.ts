@@ -29,7 +29,7 @@ function coloursOf({ width: w, height: h, data }: Dots): Float32Array {
 export const lookWidth = (width: number, height: number) => (width >= height * 0.95 ? 256 : 128);
 
 /** `width` is how wide the picture really is: a sharp upright one shows somebody from head to foot, a small one only a bust. */
-export function findFace(art: Dots, portrait?: Dots, width = art.width): Framing {
+export function findFace(art: Dots, portrait?: Dots, width = art.width, only?: "edges"): Framing {
   const { width: W, height: H, data } = art;
   const solid = new Uint8Array(W * H), skin = new Int32Array((W + 1) * (H + 1));
   const rows = new Int32Array(H), cols = new Int32Array(W);
@@ -50,7 +50,7 @@ export function findFace(art: Dots, portrait?: Dots, width = art.width): Framing
   // How wide a face usually is in a picture of this shape.
   const usual = W > 1.6 * H ? 0.031 : wide > 0.62 && flat ? 0.046 : flat ? 0.06 : H > 1.45 * W || width > 800 ? 0.105 : 0.16;
   const guess: Framing = { x: 0.5, y: (top + 0.15 * (bottom - top)) / H, size: usual, tall: H / W, dots: Math.round((H / W) * width), cut };
-  if (!all) return guess;
+  if (!all || only) return guess;
 
   const found: { score: number; x: number; y: number; k: number }[] = [];
   for (const m of SIZES) {
@@ -100,19 +100,24 @@ export function findFace(art: Dots, portrait?: Dots, width = art.width): Framing
 
 const known = new Map<string, Framing>();
 /** A picture as dots, `width` wide. */
-function dotsOf(img: HTMLImageElement, width: number): Dots {
+async function dotsOf(img: HTMLImageElement, width: number): Promise<Dots> {
   const height = Math.max(8, Math.round((img.naturalHeight / img.naturalWidth) * width));
   const paper = document.createElement("canvas");
   paper.width = width; paper.height = height;
   const pen = paper.getContext("2d", { willReadFrequently: true })!;
-  pen.imageSmoothingQuality = "high";
-  pen.drawImage(img, 0, 0, width, height);
+  // Made small beside the page and not on it, because these pictures are large and a movement may be going on.
+  const small = await createImageBitmap(img, { resizeWidth: width, resizeHeight: height, resizeQuality: "high" });
+  pen.drawImage(small, 0, 0);
+  small.close();
   return pen.getImageData(0, 0, width, height);
 }
 export const loaded = (src: string) => new Promise<HTMLImageElement>((done, failed) => { const i = new Image(); i.onload = () => done(i); i.onerror = () => failed(new Error("no picture")); i.src = src; });
 
 /** What was found before, without waiting. */
 export const framed = (url: string) => known.get(url);
+
+/** A moment in which nothing moves, or a little later if there is none. */
+const quiet = () => new Promise<void>((go) => requestIdleCallback(() => go(), { timeout: 400 }));
 
 /** Looked for once for each artwork, then remembered while the window is open. */
 export async function framingOf(url: string, img: HTMLImageElement, portrait?: () => Promise<string>): Promise<Framing> {
@@ -121,7 +126,12 @@ export async function framingOf(url: string, img: HTMLImageElement, portrait?: (
   const seen = faceIn(url);
   const face = !seen && portrait && await portrait().then(loaded).then((i) => dotsOf(i, 48)).catch(() => undefined);
   let is: Framing;
-  try { is = findFace(dotsOf(img, lookWidth(img.naturalWidth, img.naturalHeight)), face || undefined, img.naturalWidth); } catch {
+  try {
+    const dots = await dotsOf(img, lookWidth(img.naturalWidth, img.naturalHeight));
+    // Where the face is known, only the edges have to be looked at, and that takes no time.
+    if (!seen) await quiet();
+    is = findFace(dots, face || undefined, img.naturalWidth, seen && "edges");
+  } catch {
     // A page in an ordinary browser may not look into pictures from elsewhere.
     is = { x: 0.5, y: 0.28, size: img.naturalWidth > img.naturalHeight * 1.6 ? 0.035 : 0.08, tall: img.naturalHeight / img.naturalWidth, dots: img.naturalHeight, cut: { top: false, bottom: true, left: false, right: false } };
   }

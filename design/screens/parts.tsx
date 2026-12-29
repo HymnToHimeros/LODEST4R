@@ -3,7 +3,7 @@ import { useContext, useEffect, useRef, useState } from "preact/hooks";
 import { Icon } from "./Icons";
 import { move } from "./move";
 import { framed, framingOf, loaded, type Framing } from "./face";
-import { keyOf, Picture, PictureLoader, remember, type LoadPicture } from "./Picture";
+import { keyOf, Picture, PictureLoader, remember, unpack, type LoadPicture } from "./Picture";
 import type { ArtAt, Energy, Game, Item, Place } from "./types";
 
 const kept = new Map<string, unknown>();
@@ -64,13 +64,13 @@ export function Doors({ id, label, doors }: { id: string; label: string; doors: 
 }
 
 /** A list of names on the left, and the one that is open on the right. */
-export function Book({ id, label, pages }: { id: string; label: string; pages: { id: string; name: string; leaf: () => ComponentChildren }[] }) {
+export function Book({ id, label, pages }: { id: string; label: string; pages: { id: string; name: string; /** How it stands, in a few words. */ note?: string; leaf: () => ComponentChildren }[] }) {
   const [at, open] = useKept(id, "");
   const here = pages.find((p) => p.id === at) ?? pages[0];
   if (!here) return null;
   return (
     <div class="book">
-      <nav class="parts" aria-label={label}>{pages.map((p) => <button key={p.id} type="button" aria-current={p === here ? "true" : undefined} onClick={() => move(() => open(p.id))}>{p.name}</button>)}</nav>
+      <nav class="parts" aria-label={label}>{pages.map((p) => <button key={p.id} type="button" aria-current={p === here ? "true" : undefined} onClick={() => p !== here && move(() => open(p.id))}><span>{p.name}{p.note && <small>{p.note}</small>}</span></button>)}</nav>
       <div class="leaf" key={here.id}>{here.leaf()}</div>
     </div>
   );
@@ -241,6 +241,9 @@ export function useWarm(game: Game) {
     return () => { here = false; clearTimeout(t); };
   }, [load, key]);
 }
+
+/** Somebody points at the way to a page: its artworks are made ready. */
+export const nearly = (games: Game[], place: Place) => unpack(games.flatMap(({ content: { covers, cover } }) => { const art = (covers ? covers[place] : cover)?.art; return art ? [keyOf(art, ART, 0)] : []; }));
 
 /** Whoever was chosen for this page, standing in the scene on the right. */
 export function Cover({ game, place }: { game: Game; place: Place }) {

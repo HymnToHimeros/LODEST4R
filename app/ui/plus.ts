@@ -1,12 +1,14 @@
+import { said } from "../core/said";
 import type { Actions, AwayView, FirstView, GameContent, WayView } from "../../design/screens/types";
 import { awayOf, type News } from "../core/away";
 import { duration } from "../core/calc";
 import { asideKey, firstOf, type First } from "../core/first";
+import { matters } from "../core/tempo";
 import { wantable, wayTo, worthIn, type Source } from "../core/goal";
 import type { Pictures } from "../core/pictures";
 import { emptyData } from "../core/state";
 import type { Store } from "../core/host";
-import type { Account, AccountData, AppState, Certainty, GamePack } from "../core/types";
+import type { Account, AccountData, AppState, Certainty, GamePack, Tempo } from "../core/types";
 
 // Fills the four things that pull everything together: what comes first, the way to somebody, what happened meanwhile,
 // and how reliable whoever looks after the account is (see report.ts).
@@ -15,15 +17,15 @@ const DAY = 86_400_000;
 const SURE: Record<Certainty, string> = { exact: "Exact", estimated: "Estimated", "rule of thumb": "Rule of thumb" };
 const amount = (n: number) => n.toLocaleString("en-GB");
 const count = (n: number, one: string, many: string) => `${amount(n)} ${n === 1 ? one : many}`;
-const dayText = (t: number, now: number) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "long", ...(Math.abs(t - now) > 300 * DAY && { year: "numeric" }) });
+const dayText = (t: number, now: number) => said(t, { day: "numeric", month: "long", ...(Math.abs(t - now) > 300 * DAY && { year: "numeric" }) });
 const percent = (x: number) => (x >= 1 ? "100%" : x > 0.99 ? "99%" : `${Math.round(x * 100)}%`);
 
 /* ---- What comes first ---- */
 
 const doneOf = (d: AccountData, pack: GamePack, x: First) => { const times = pack.checklist.find((c) => c.id === x.id)?.times ?? 1; return x.what === "item" && times > 1 ? { done: Math.max(0, times - x.count), of: times } : {}; };
 
-export function firstViews(pack: GamePack, account: Account, d: AccountData, now: number): FirstView[] {
-  return firstOf(pack, account, d, now).map((x): FirstView => {
+export function firstViews(pack: GamePack, account: Account, d: AccountData, now: number, tempo: Tempo = { how: "all" }): FirstView[] {
+  return firstOf(pack, account, d, now).filter((x) => matters(tempo, pack, x)).map((x): FirstView => {
     const stamina = x.what === "stamina" ? x.id.slice("stamina-".length) : undefined;
     const spend = stamina && (x.spends ?? 0) * x.count;
     return {
@@ -92,7 +94,7 @@ export function plusActions(store: Store, pack: GamePack, accountId: string): Pi
 const since = (from: number, now: number) => {
   const days = Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(from).setHours(0, 0, 0, 0)) / DAY), h = new Date(from).getHours();
   const part = h < 5 ? "night" : h < 12 ? "morning" : h < 18 ? "afternoon" : "evening";
-  return h < 5 && days < 2 ? (days ? "the night before last" : "last night") : days === 0 ? `this ${part}` : days === 1 ? `yesterday ${part}` : days < 7 ? `${new Date(from).toLocaleDateString("en-GB", { weekday: "long" })} ${part}` : dayText(from, now);
+  return h < 5 && days < 2 ? (days ? "the night before last" : "last night") : days === 0 ? `this ${part}` : days === 1 ? `yesterday ${part}` : days < 7 ? `${said(from, { weekday: "long" })} ${part}` : dayText(from, now);
 };
 
 /** Nothing if nobody was away, or if nothing happened. */

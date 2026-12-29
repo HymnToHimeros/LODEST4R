@@ -1,3 +1,4 @@
+import { calm } from "../move";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { Icon } from "../Icons";
 import { Star } from "../Orbit";
@@ -6,7 +7,6 @@ import { Picture } from "../Picture";
 import { backdrop, constellations, place, type Hues, type Placed } from "./night";
 import type { SkyPart, Whole } from "./types";
 
-const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const n = (x: number) => x.toLocaleString("en-GB");
 const SIZES: [string, string, number, number][] = [["PC", "2560 × 1440", 2560, 1440], ["Large PC", "3840 × 2160", 3840, 2160], ["Phone", "1290 × 2796", 1290, 2796]];
 

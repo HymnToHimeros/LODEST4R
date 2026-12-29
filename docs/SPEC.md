@@ -85,7 +85,7 @@ Himeros asked for more features in the games that exist, and for missing data to
 - **Chests** (`collection.finds`): only areas marked on the map, and only the least each kind gives.
 - **Challenges:** a checklist item with the same id as its reset is a challenge. It has one place on Today, and an end read from the account beats the counted one.
 - **Things that take a while** (`Reading.back`): expeditions, the transformer and the realm come back when HoYoLAB says so. A tick made by hand is never changed.
-- **Reminders** (`app/core/reminders.ts`, `app/shell/src/remind.rs`): off until switched on. Ordinary Windows messages, one for each game at a time, and each thing once for as long as it is true.
+- **Reminders** (`app/core/reminders.ts`, `app/shell/src/remind.rs`): off until switched on. Ordinary Windows messages, one for each game at a time, and each thing once for as long as it is true. Quiet hours by the computer's clock: what comes up then is said afterwards, if it is still true. A game can be left out. Settings shows what is coming in the next day.
 - **Cover:** a character of your choice stands on Today and on All games. Without a choice it is the one raised the most.
 
 ### Step 5: Wuthering Waves, Endfield, Silver Palace
@@ -140,6 +140,9 @@ Himeros found 1.0 too much to take in, so these replace pages and doors and add 
 
 ### Step 9: after the first test of 1.0 (built 28 December 2026, for 1.5)
 - **Opacity:** two settings, one for what lies over the game and one for the artwork behind the pages (`Settings.solid`). Words stay fully solid.
+- **Settings that are new in 2.0** (`Settings` in `app/core/types.ts`): `size` (the window, and the bar with the cards, each by itself), `motion` (full, calm, still), `opening`, `start` (the page it opens on), `reminders.quiet` and `reminders.muted`. An older saved state gets the usual values.
+- **Start with Windows** (`app/shell/src/along.rs`): off until switched on. One line in the person's own start list, with `--tray`, so no window opens. Uninstalling takes it away.
+- **Backup as a file:** saved to Documents, folder LODEST4R, never over an older one, and never with a login. Opening one shows what is in it and asks before anything is replaced.
 - **HoYoLAB login:** a refused part of the login no longer counts as the whole login having ended. A connection that needs another part of it says so and asks for that part alone.
 
 ### Step 10: after the test of 1.5.0 (built 29 December 2026, for 1.5.1)
@@ -153,6 +156,19 @@ Himeros found 1.0 too much to take in, so these replace pages and doors and add 
 
 - **Whose account:** Genshin's UID was worked out from the numbers of things in the bag. That was an assumption of ours, and for the person it gave a UID that isn't theirs. Now it is read from the server's answer to signing in. The UID that HoYoLAB or the person gave always stays. If the game says none, everything goes to the only account of that game. If it says another one, nothing is lost: LODEST4R asks once whose it is and remembers it (`heardAs`). Checked with made-up traffic, not with a real login.
 - **One program:** the three listeners are parts of LODEST4R (`connections/ears`). The installer removes the old ones, and one permission covers all games.
+
+### Step 12: new features for 2.0 (built 29 December 2026)
+
+Chosen by us, no server and no team logic needed. No new page: everything stands where somebody already looks.
+
+- **Start button.** On each poster, in the rundown, above every page of a game, on the steps of "I have 20 minutes" and in the menu by the clock. `connections/starts.json` says per game where to look, `app/shell/src/start.rs` looks and starts. The order: a file the person chose, Steam, Epic, the game's own program, the maker's launcher. Endfield and Silver Palace start only from their launcher, so that is what opens. A game that isn't found asks once for the file. Windows starts the file like a double click does. **Nothing is opened, read or changed in the running game:** whether it runs is known from the window's title alone.
+- **Update first.** The installed version is read from a small file beside the game and compared with the newest one the maker's own address names (exact). An older game shows Update and opens the launcher; "Start anyway" stays. A version that can be downloaded ahead is mentioned. Genshin, Star Rail, Zenless and Wuthering Waves only, asked every 6 hours, can be switched off. Not for games from Steam or Epic, which update themselves, and there is no such address for Endfield and Silver Palace.
+- **The way through comes along.** The step of "I have 20 minutes" stands on the bar over the game, with Done and Leave it out in the full view.
+- **Left open.** 8 to 45 minutes after a game was closed, one message names what is still open there and ends today. Only with reminders on (`app/core/left.ts`).
+- **How much of a game:** Everything, The essentials, or Take a rest until the next version (`app/core/tempo.ts`). A resting game is silent and leaves every list. It says how many pulls stay behind, estimated.
+- **Your pictures.** Pictures taken in the game during a session stand with it in the journal, open large and can become the wallpaper. They stay in the game's folder and are only read.
+
+Checked with a made-up game on Windows and made-up accounts. Not tried: a real game, the launchers' own answer to being opened for one game, and where Wuthering Waves keeps its pictures.
 
 ### 3.6 Feature declarations
 - A pack lists each feature as supported, manual only, or absent. The app shows only supported and manual ones.

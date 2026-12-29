@@ -2,19 +2,22 @@ import "../../design/look/style.css";
 import "../../design/screens/screens.css";
 import { render } from "preact";
 import { useState } from "preact/hooks";
-import { Store, type Host, type OverlayMode } from "../core/host";
+import { Store, type FoundGame, type Host, type OverlayMode, type Versions } from "../core/host";
 import { Overlay } from "../overlay/Overlay";
 import { available, homeServer } from "../ui/catalog";
 import { useStore } from "../ui/hooks";
 import { skinFor } from "../../design/skins";
 import { App } from "../window/App";
-import { STYLES } from "../window/Settings";
+import { STYLES } from "../window/settings/Look";
 import "./preview.css";
 
 // The same screens as the Windows app. Only saving is different: it stays in this browser.
 const KEY = "lodest4r-app";
+let along = false;
 let memory: string | null = null;
 try { memory = localStorage.getItem(KEY); } catch { /* The page still works, it just forgets. */ }
+/** What there would be to find on a PC, made up to try the pages with. */
+const made = (): { found?: Record<string, FoundGame>; newest?: Record<string, Versions>; photos?: Record<string, { name: string; at: number }[]>; open?: string[] } => { try { return JSON.parse(localStorage.getItem("lodest4r-pc") ?? "{}"); } catch { return {}; } };
 const host: Host = {
   load: async () => ({ text: memory, previous: null }),
   save: async (text) => {
@@ -42,7 +45,17 @@ const host: Host = {
   openPage: async (url) => void open(url, "_blank", "noopener"),
   startHelper: async () => { throw new Error("This only works in the Windows app."); },
   lookHelper: async () => ({ state: "off", text: "", files: 0 }),
+  findGame: async (id) => made().found?.[id] ?? { by: "game", path: "", maker: "its launcher", version: null, photos: false },
+  startGame: async () => { throw new Error("Starting a game only works in the Windows app."); },
+  chooseGame: async () => { throw new Error("Choosing a file only works in the Windows app."); },
+  newestGame: async (id) => made().newest?.[id] ?? null,
+  photosOf: async (id, since) => (made().photos?.[id] ?? []).filter((p) => p.at >= since),
+  onOpen: (cb) => cb(made().open ?? []),
   stopHelper: async () => {},
+  zoom: async (share) => { document.documentElement.style.setProperty("--size", String(share)); },
+  startsAlong: async () => along,
+  startAlong: async (on) => { along = on; },
+  saveBackup: async (text, name) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "application/json" })); a.download = `${name}.json`; a.click(); return a.download; },
   remind: async (title, text) => { console.log(`${title}: ${text}`); },
   setLink: async () => {},
 };

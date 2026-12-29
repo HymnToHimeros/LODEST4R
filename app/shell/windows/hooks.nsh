@@ -10,6 +10,9 @@
 ; Windows asks once, because the permission belongs to the whole computer. An update keeps the permission.
 !macro NSIS_HOOK_PREUNINSTALL
   ${If} $UpdateMode <> 1
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "LODEST4R"
+  ${EndIf}
+  ${If} $UpdateMode <> 1
   ${AndIf} ${FileExists} "$PROGRAMFILES64\LODEST4R listening\*.*"
     ExecShellWait "runas" "$INSTDIR\${MAINBINARYNAME}.exe" "hear forget" SW_HIDE
   ${EndIf}

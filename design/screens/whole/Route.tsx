@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
+import { Launch, LaunchNote } from "../Launch";
 import { move } from "../move";
 import { Dial, Star } from "../Orbit";
 import { Crumbs, Glyph, Sure, useKept } from "../parts";
@@ -74,6 +75,8 @@ function Going({ games, now, route }: { games: Game[]; now: NonNullable<RouteVie
   const game = games.find((g) => g.content.id === s.game) ?? games[0]!;
   const { Dial: Own } = game.skin;
   const spent = Math.max(0, (t - now.since) / 60_000), all = Math.max(0, (t - now.began) / 60_000);
+  // Once the game runs, the button has done its work.
+  const starts = !s.outside && game.start && game.start.state !== "open";
   const planned = s.minutes + (s.opens ?? 0);
   const ahead = now.steps.slice(now.at + 1);
   const mm = `${Math.floor(spent)}:${String(Math.floor((spent * 60) % 60)).padStart(2, "0")}`;
@@ -85,11 +88,13 @@ function Going({ games, now, route }: { games: Game[]; now: NonNullable<RouteVie
       <div class="way-text" key={now.at}>
         <p class="where">{game.content.name}<span>{now.at + 1} of {now.steps.length}</span></p>
         <h1>{s.name}</h1>
-        <p class="lede">{s.opens ? `Start ${game.content.short}. ` : ""}{s.why}</p>
+        <p class="lede">{s.opens && !game.start ? `Start ${game.content.short}. ` : ""}{s.why}</p>
         <div class="buttons">
-          <button type="button" class="enter" onClick={() => move(() => route.step("yes"))}>Done</button>
+          {starts && <Launch game={game} as="full" />}
+          <button type="button" class={starts ? "quiet" : "enter"} onClick={() => move(() => route.step("yes"))}>Done</button>
           <button type="button" class="quiet" onClick={() => move(() => route.step("left"))}>Leave it out</button>
         </div>
+        {starts && <LaunchNote game={game} />}
         {s.counts && <p class="note">Done also ticks it off, so you never do it twice.</p>}
         {ahead.length > 0 && <><h2>Then</h2><ol class="steps-ahead">{ahead.map((x) => <Step key={x.id} s={x} games={games} />)}</ol></>}
         <p class="note">{about(all)} of your {about(now.minutes)} are gone. <button type="button" class="link" onClick={() => move(route.stop)}>Stop here</button></p>

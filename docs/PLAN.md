@@ -120,6 +120,14 @@ Leaks are tagged "leaked, unconfirmed" with their source and date. When somethin
 - The way to a character: saved, what still comes in, what would close the gap
 - A report on your account manager: done, not done or never seen, day by day, with a list you can copy and send them
 
+**Step 9: new for 2.0**
+
+- A start button for every game, which finds it by itself and tells you first if an update is waiting
+- The way through your 20 minutes comes along over the game
+- A word on what you left open after you close a game
+- How much you want to do in each game: everything, the essentials, or a rest until the next version
+- The pictures you take in a game, in your journal
+
 Connecting other apps opens once Genshin's everyday things work, so there is something to share.
 
 ## Where the game data comes from (proposed)
