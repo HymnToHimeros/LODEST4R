@@ -302,10 +302,19 @@
    because a poster blown up to the size of the window is only a blur. */
 [data-move="poster-back"]::view-transition-new(root) { animation: forth .5s var(--settle) both; } @keyframes forth { from { opacity: 0; scale: 1.02; } }
 .stage.lobby { view-transition-name: none; } [data-move="poster"] .stage.lobby { view-transition-name: poster; }
-[data-move^="poster"] .lobby .hall > .dial { view-transition-name: none; }
+[data-move="poster-back"] .lobby .hall > .dial { view-transition-name: none; }
 ::view-transition-group(poster) { animation-duration: .68s; animation-timing-function: var(--sweep); overflow: hidden; z-index: 2; }
 ::view-transition-image-pair(poster) { isolation: auto; } ::view-transition-old(poster), ::view-transition-new(poster) { height: 100%; width: 100%; object-fit: cover; mix-blend-mode: normal; }
-::view-transition-old(poster) { animation: stay .7s both; } ::view-transition-new(poster) { animation: come .34s .06s both; }
+/* Its words leave first, then only the picture grows, and what stands on the new page comes once the picture is nearly there. Never two pages of words at once. */
+[data-move="poster"] .world[data-opens] .world-text { view-transition-name: words; } [data-move="poster"] .world[data-opens] .launch-at { view-transition-name: sign; }
+::view-transition-group(words), ::view-transition-group(sign) { z-index: 3; } ::view-transition-old(words), ::view-transition-old(sign) { animation: leave .13s ease-out both; }
+[data-move="poster"] .lobby :is(.hall > .dial, .hall-text, .pick-game, .change-art, .back-home) { view-transition-class: lead; }
+[data-move="poster"] .lobby .hall > .dial { view-transition-name: lead-clock; } [data-move="poster"] .lobby .hall-text { view-transition-name: lead-text; } [data-move="poster"] .lobby .pick-game { view-transition-name: lead-games; }
+[data-move="poster"] .lobby > .change-art { view-transition-name: lead-own; } [data-move="poster"] .lobby > .back-home { view-transition-name: lead-back; }
+::view-transition-group(*.lead) { z-index: 3; animation: none; } ::view-transition-new(*.lead) { animation: come .3s .38s ease-out both; }
+/* Whoever is in the picture stands at the right of the page, and in the middle of the poster. So both faces lie on each other from the start. */
+::view-transition-new(poster) { object-position: 96% 50%; }
+::view-transition-old(poster) { animation: stay .7s both; } ::view-transition-new(poster) { animation: come .18s .06s both; }
 
 /* The game wakes: its own clock runs outwards once, the hand goes to where it stands, and the few lines arrive. */
 .hall { position: relative; } .hall > .wake { position: absolute; left: 0; top: 50%; width: var(--clock); translate: 0 -50%; opacity: 0; pointer-events: none; animation: wake 1.5s .3s cubic-bezier(.1, .6, .3, 1) both; } .app .hall > .wake > .dial { width: 100%; } .wake .mark { display: none; }

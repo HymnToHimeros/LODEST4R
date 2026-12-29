@@ -51,7 +51,7 @@ export function move(change: () => void, from?: Element | null, kind = "", way =
   const stood = hand(clock()), was = kind ? null : room();
   let is: HTMLElement | null = null;
   if (was) was.style.viewTransitionName = "room";
-  if (from instanceof HTMLElement) from.style.viewTransitionName = name;
+  if (from instanceof HTMLElement) { from.style.viewTransitionName = name; from.dataset.opens = ""; }
   const going = document.startViewTransition(async () => {
     deep++;
     change();
@@ -66,7 +66,7 @@ export function move(change: () => void, from?: Element | null, kind = "", way =
     if (stood && hand(stands) === stood) stands!.classList.add("settled");
     if (was) was.style.viewTransitionName = "";
     if (was && (is = room())) is.style.viewTransitionName = "room";
-    if (from instanceof HTMLElement) from.style.viewTransitionName = "";
+    if (from instanceof HTMLElement) { from.style.viewTransitionName = ""; delete from.dataset.opens; }
   });
   // A press may end it before it has begun.
   going.ready.catch(() => {});
