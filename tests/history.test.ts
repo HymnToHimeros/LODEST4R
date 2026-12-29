@@ -123,8 +123,21 @@ describe("the same pulls under other numbers", () => {
     expect(mergePulls(old, read).map((r) => r[0])).toEqual(["a0", "b0", "b1", "b2", "b3", "b4", "b5"]);
   });
   it("leaves the next piece of the same list as it is", () => {
-    const old = list("a", [5, "x"], [9, "z"]);
-    expect(mergePulls(old, list("b", [9, "z"], [12, "x"]))).toHaveLength(4);
-    expect(mergePulls(old, [...old, ...list("b", [5, "x"])])).toHaveLength(3);
+    const old = list("a", [5, "x"], [9, "y"], [9, "z"]);
+    expect(mergePulls(old, list("b", [10, "z"], [12, "x"]))).toHaveLength(5);
+    // The rest of a ten that was read halfway.
+    expect(mergePulls(old, list("b", [9, "z"], [12, "x"]))).toHaveLength(5);
+    expect(mergePulls(old, [...old, ...list("b", [5, "x"])])).toHaveLength(4);
+  });
+  it("count once even if only the newest moment is in both", () => {
+    expect(mergePulls(list("a", [9, "z"]), list("b", [9, "z"], [12, "x"])).map((r) => r[0])).toEqual(["b0", "b1"]);
+    const ten = Array.from({ length: 10 }, (_, i): [number, string] => [9, i % 3 ? "x" : "y"]);
+    expect(mergePulls(list("a", ...ten), list("b", ...ten))).toHaveLength(10);
+  });
+  it("stand in the order they were made, however long their numbers are", () => {
+    const old: PullRecord[] = [["900000001", 1, "a", 3], ["900000002", 2, "b", 5]], read: PullRecord[] = [["556", 9, "d", 3], ["555", 8, "c", 3]];
+    expect(mergePulls(old, read).map((r) => r[2])).toEqual(["a", "b", "c", "d"]);
+    // One moment goes by number.
+    expect(mergePulls([], [["10", 5, "b", 3], ["9", 5, "a", 3]]).map((r) => r[2])).toEqual(["a", "b"]);
   });
 });
