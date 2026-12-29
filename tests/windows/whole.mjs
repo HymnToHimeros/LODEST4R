@@ -85,4 +85,18 @@ export async function checkWhole({ main, check, shot, wait }) {
   check("somebody can be saved for", await main.waitForSelector(".way-to h2", { timeout: 8000 }).then(() => true, () => false));
   await wait(900);
   shot("6-way");
+  // The start button finds the made-up game run.ps1 has put there, starts it once, and notices that it runs.
+  const running = () => execFileSync("tasklist", ["/fi", "imagename eq GenshinImpact.exe", "/fo", "csv", "/nh"], { encoding: "utf8" }).split("GenshinImpact.exe").length - 1;
+  await main.click(".rail .home");
+  const start = main.locator(".worlds .world:has-text('Genshin') .launch");
+  check("the start button finds a game in its usual place", await start.waitFor({ timeout: 15000 }).then(() => true, () => false));
+  await wait(900);
+  shot("6-launch");
+  await start.click({ timeout: 8000 }).catch(() => {});
+  check("and sees that it runs", await main.waitForSelector(".worlds .world:has-text('Genshin') .launch.is-open", { timeout: 30000 }).then(() => true, () => false));
+  await wait(1500);
+  check("one press starts the game once", running() === 1, `${running()} running`);
+  shot("6-launched");
+  execFileSync("taskkill", ["/im", "GenshinImpact.exe", "/f"], { stdio: "ignore" });
+  check("and can start it again once it is closed", await main.waitForSelector(".worlds .world:has-text('Genshin') .launch:is(.is-ready, .is-update)", { timeout: 30000 }).then(() => true, () => false));
 }

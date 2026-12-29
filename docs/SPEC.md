@@ -154,6 +154,19 @@ Himeros found 1.0 too much to take in, so these replace pages and doors and add 
 - **Whose account:** Genshin's UID was worked out from the numbers of things in the bag. That was an assumption of ours, and for the person it gave a UID that isn't theirs. Now it is read from the server's answer to signing in. The UID that HoYoLAB or the person gave always stays. If the game says none, everything goes to the only account of that game. If it says another one, nothing is lost: LODEST4R asks once whose it is and remembers it (`heardAs`). Checked with made-up traffic, not with a real login.
 - **One program:** the three listeners are parts of LODEST4R (`connections/ears`). The installer removes the old ones, and one permission covers all games.
 
+### Step 12: new features for 2.0 (built 29 December 2026)
+
+Chosen by us, no server and no team logic needed. No new page: everything stands where somebody already looks.
+
+- **Start button.** On each poster, in the rundown, above every page of a game, on the steps of "I have 20 minutes" and in the menu by the clock. `connections/starts.json` says per game where to look, `app/shell/src/start.rs` looks and starts. The order: a file the person chose, Steam, Epic, the game's own program, the maker's launcher. Endfield and Silver Palace start only from their launcher, so that is what opens. A game that isn't found asks once for the file. Windows starts the file like a double click does. **Nothing is opened, read or changed in the running game:** whether it runs is known from the window's title alone.
+- **Update first.** The installed version is read from a small file beside the game and compared with the newest one the maker's own address names (exact). An older game shows Update and opens the launcher; "Start anyway" stays. A version that can be downloaded ahead is mentioned. Genshin, Star Rail, Zenless and Wuthering Waves only, asked every 6 hours, can be switched off. Not for games from Steam or Epic, which update themselves, and there is no such address for Endfield and Silver Palace.
+- **The way through comes along.** The step of "I have 20 minutes" stands on the bar over the game, with Done and Leave it out in the full view.
+- **Left open.** 8 to 45 minutes after a game was closed, one message names what is still open there and ends today. Only with reminders on (`app/core/left.ts`).
+- **How much of a game:** Everything, The essentials, or Take a rest until the next version (`app/core/tempo.ts`). A resting game is silent and leaves every list. It says how many pulls stay behind, estimated.
+- **Your pictures.** Pictures taken in the game during a session stand with it in the journal, open large and can become the wallpaper. They stay in the game's folder and are only read.
+
+Checked with a made-up game on Windows and made-up accounts. Not tried: a real game, the launchers' own answer to being opened for one game, and where Wuthering Waves keeps its pictures.
+
 ### 3.6 Feature declarations
 - A pack lists each feature as supported, manual only, or absent. The app shows only supported and manual ones.
 - The core must not assume HoYoLAB, one stamina type, a fixed refill rate, one daily reset, a 50/50 rule, one pity counter or one pull currency. Packs define all of these, including several counters at once: Endfield's limited character banners count to 80 and to 120, and the free ten-pull counts toward neither. A pack can also define several stamina pools: Silver Palace has two, Vitality and Free Time.
