@@ -43,10 +43,10 @@ async function typedAndPictured(main) {
   await wait(1200);
   shot("1-characters");
   check("a character's picture loads", there);
-  const copies = () => readdirSync(join(home, "kept")).filter((f) => f.startsWith("picture-uigacha") && f.endsWith(".png"));
-  // The large artwork beside the list comes a moment after the small face. It is cut to 1600 pixels, sharp on a full screen; the original has 2.3 MB.
+  const copies = () => readdirSync(join(home, "kept")).filter((f) => f.startsWith("picture-") && f.endsWith("-3000x0.png"));
+  // The large artwork beside the list comes a moment after the small face. It is kept whole, so it stays sharp on a full screen.
   for (let i = 0; i < 60 && !copies().length; i++) await wait(500);
-  check("only a small copy of it is kept", copies().some((f) => statSync(join(home, "kept", f)).size < 2_000_000), copies().join(" "));
+  check("the large artwork is kept on this computer", copies().some((f) => statSync(join(home, "kept", f)).size > 100_000), copies().join(" "));
   await main.click(".person");
   await main.waitForSelector(".cover .picture.ready", { timeout: 60000 }).catch(() => {});
   await wait(1200);
@@ -153,6 +153,8 @@ try {
 
   // The wish history: the game's own files are made up here, and so is the link in them. The app has to find it by itself and ask HoYoverse with it.
   const wishes = async () => { await main.click("li.connection:has(#wire-genshin-history) button:has-text('Read my')"); await main.waitForFunction(() => !document.body.textContent.includes("Reading…"), null, { timeout: 60000 }); await wait(800); return (await main.locator(".notice").allTextContents()).join(" "); };
+  await main.click(".parts button:has-text('Without signing in')");
+  await wait(1000);
   await main.click("#wire-genshin-history");
   await main.click("text=I understand, turn it on");
   await wait(3000);
