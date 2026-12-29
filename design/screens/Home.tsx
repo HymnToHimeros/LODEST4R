@@ -74,7 +74,7 @@ export function Home({ games, day, date, open: enter, route, away, read, childre
                   {energy && <span class="world-now"><Glyph game={x} of={energy.id} size={34} /><b>{energy.now ?? "–"}</b><i>/{energy.cap}</i></span>}
                   {energy && <span class="fill" />}
                   {energy && <span>{energy.now === null ? "Not typed in yet" : energy.full ? <>Full in <strong>{energy.full}</strong></> : energy.now < energy.cap ? "Not filling yet" : <strong class="now-full">{energy.short} full</strong>}</span>}
-                  <span class="world-more">{[headline, b && b.saved > 0 && `${b.saved} ${(b.saved === 1 ? pulls!.one : pulls!.many).toLowerCase()} saved`].filter(Boolean).map((t) => <span key={String(t)}>{t}</span>)}</span>
+                  <span class="world-more">{(x.tempo?.how === "rest" ? [headline] : [headline, b && b.saved > 0 && `${b.saved} ${(b.saved === 1 ? pulls!.one : pulls!.many).toLowerCase()} saved`]).filter(Boolean).map((t) => <span key={String(t)}>{t}</span>)}</span>
                 </span></button>
                 <Launch game={x} as="poster" />
               </div>
@@ -130,7 +130,7 @@ function Rundown({ game: g, games, look, enter, back }: { game: Game; games: Gam
   const today = lists.filter((l) => l.daily).flatMap((l) => l.items), open = today.filter((i) => (i.done ?? 0) < (i.times ?? 1));
   const b = pulls?.banners[0], ends = soon?.toSorted((x, y) => x.hours - y.hours)[0], hard = challenges?.find((c) => !c.ticked && c.left && !ends?.what.startsWith(c.name));
   const rows: { name: string; what: string; more?: string; page: string }[] = [
-    ...(today.length ? [{ name: "Today", what: open.length ? `${open.length} still to do` : "All done", more: open.slice(0, 2).map((i) => i.name).join(", "), page: "today" }] : []),
+    ...(g.tempo?.how === "rest" ? [{ name: "Resting", what: g.tempo.until ? `until ${g.tempo.until}` : "for now", more: "No list and no reminders", page: "today" }] : today.length ? [{ name: "Today", what: open.length ? `${open.length} still to do` : "All done", more: open.slice(0, 2).map((i) => i.name).join(", "), page: "today" }] : []),
     ...(b ? [{ name: pulls!.title ?? pulls!.many, what: `${b.since} of ${b.hard}`, more: b.saved > 0 ? `${b.saved} saved` : b.name, page: "pulls" }] : []),
     ...(ends ? [{ name: "Ends first", what: ends.left, more: ends.what, page: "today" }] : []),
     ...(hard ? [{ name: "Challenge", what: hard.left, more: hard.name, page: "today" }] : timers[0] ? [{ name: timers[0].name, what: timers[0].left, page: "today" }] : []),
@@ -160,7 +160,7 @@ function Rundown({ game: g, games, look, enter, back }: { game: Game; games: Gam
             {rows.length > 0 && <ul class="rundown">{rows.map((r) => (
               <li key={r.name}><button type="button" onClick={() => into(r.page)}><span>{r.name}</span><strong>{r.what}</strong>{r.more && <small>{r.more}</small>}</button></li>
             ))}</ul>}
-            <div class="starts"><Launch game={g} as="full" /><button type="button" class={g.start ? "quiet" : "enter"} onClick={() => into()}>{g.start ? "Its pages" : `Open ${short}`}</button></div>
+            <div class="starts"><Launch game={g} as="full" /><button type="button" class={g.start ? "quiet" : "enter"} onClick={() => into()}>{g.start ? "Details" : `Open ${short}`}</button></div>
             <LaunchNote game={g} />
           </div>
         </div>

@@ -33,7 +33,12 @@
 
 /* ---- The step one is on, over the running game ---- */
 .strip > .step { padding-inline-start: 20px; border-inline-start: 1px solid var(--hair-2); max-width: 420px; } .strip > .step b { overflow: hidden; text-overflow: ellipsis; } .strip > .step .icon { width: 18px; height: 18px; color: var(--metal); }
-.step-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin: 0 0 30px !important; padding: 16px 22px; border: 1px solid color-mix(in srgb, var(--metal) 55%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--bg) 82%, var(--metal)); } .step-line > .icon { width: 24px; height: 24px; color: var(--metal); } .step-line > p { flex: 1 1 240px; } .step-line :is(strong, small) { display: block; } .step-line strong { font: 400 21px/1.2 var(--display); }
+.overlay.deck .step-line { position: absolute; z-index: 6; bottom: 22px; left: 50%; translate: -50% 0; width: min(760px, calc(100% - 40px)); box-shadow: 0 14px 40px #0008; } .step-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: 14px 20px; border: 1px solid color-mix(in srgb, var(--metal) 55%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--bg) 82%, var(--metal)); } .step-line > .icon { width: 24px; height: 24px; color: var(--metal); } .step-line > p { flex: 1 1 240px; } .step-line :is(strong, small) { display: block; } .step-line strong { font: 400 21px/1.2 var(--display); }
 
 /* Where a game is, in the settings */
 .place { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; margin: 16px 0 !important; } .place > span { flex: 1 1 240px; min-width: 0; } .place small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app .leaf .slot :is(.tempo, .place) { margin-inline-start: 90px !important; } @container app (max-width: 760px) { .app .leaf .slot :is(.tempo, .place) { margin-inline-start: 0 !important; } }
+/* Beside bright art, words need something dark behind them. */
+.app .hall-text .starts .quiet { background: color-mix(in srgb, var(--bg) 78%, transparent); color: var(--ink); } .app .hall-text .launch-note { max-width: 36ch; color: var(--ink); text-shadow: 0 0 10px var(--bg), 0 0 4px var(--bg), 0 1px 2px var(--bg); }
+/* Six narrow posters keep their width, or the times on the others break in two. */
+@container app (max-width: 960px) and (min-width: 761px) { .app .worlds:is(.n5, .n6) .world:is(:hover, :has(:focus-visible)) { flex-grow: 1; } }
