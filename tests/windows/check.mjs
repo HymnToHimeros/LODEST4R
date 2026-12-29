@@ -192,7 +192,7 @@ try {
   await main.fill("#app-name", "Windows check");
   await main.click("button[type=submit]:has-text('Connect')");
   const secret = await main.locator(".key").innerText();
-  await main.click("text=Done");
+  await main.click("dialog button:text-is('Done')");
   await wait(1000);
   const [status, text] = await read({ authorization: `Bearer ${secret}` });
   check("an approved app reads the numbers", status === 200 && text.includes("genshin"), `${status} ${text.slice(0, 200)}`);

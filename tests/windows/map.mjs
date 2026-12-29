@@ -43,7 +43,10 @@ export async function checkMap({ main, over, home, out, desk, args, shot, check,
       return c.toDataURL("image/png");
     }, { width, height, ...job });
     writeFileSync(`${picture}.new`, Buffer.from(url.split(",")[1], "base64"));
-    renameSync(`${picture}.new`, picture);
+    // Windows refuses the swap for the moment in which the stand-in game reads the old picture.
+    for (let tries = 0; ; tries++) {
+      try { renameSync(`${picture}.new`, picture); break; } catch (e) { if (e.code !== "EPERM" || tries === 40) throw e; await wait(25); }
+    }
   };
   const flat = { origin: [0, 0], version: "none", lay: { s: 1, x: 1e7, y: 1e7 } };
   await draw({ ...flat, round: [0, 0, 1] });
