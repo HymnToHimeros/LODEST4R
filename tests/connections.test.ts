@@ -60,7 +60,7 @@ async function setup(answers: Record<string, unknown | unknown[]> = {}, looks: (
     kept: async () => "",
     findHistory: async (game) => { log.push(`look ${game}`); return trail; },
     askOpen: async (hosts, a) => { asked.push(a); if (a.url.includes("getGachaLog")) return JSON.stringify(a.url.includes("authkey=old") ? { retcode: -101, message: "authkey timeout" } : wishes(a.url)); return JSON.stringify(answers[new URL(a.url).host] ?? {}); },
-    startHelper: async (n, quietly) => void log.push(`start ${n}${quietly ? " quietly" : ""}`), helperAllowed: async () => allowed, allowHelper: async (n, on) => { allowed = on ? "yes" : "no"; log.push(`allow ${n} ${on}`); }, stopHelper: async () => void log.push("stop"), remind: async () => {}, setLink: async () => {},
+    startHelper: async (n, quietly) => void log.push(`start ${n}${quietly ? " quietly" : ""}`), helperAllowed: async () => allowed, allowHelper: async (on) => { allowed = on ? "yes" : "no"; log.push(`allow ${on}`); }, stopHelper: async () => void log.push("stop"), remind: async () => {}, setLink: async () => {},
     lookHelper: async () => (helper.shift() ?? { state: "off", text: "", files: 0 }),
     forgetBrowser: async (key) => void log.push(`erase ${key}`),
     ask: async (_key, a) => {
@@ -385,7 +385,7 @@ describe("files, the listener and public profiles", () => {
     const { connector, account, data, log, store } = await setup();
     await connector.turnOn(pack, account, "traffic");
     // Turning it on asks Windows once.
-    expect(log.splice(0)).toEqual(["allow traffic true"]);
+    expect(log.splice(0)).toEqual(["allow true"]);
     const told: string[] = [];
     store.subscribe(() => { if (connector.hearing && told.at(-1) !== connector.hearing) told.push(connector.hearing); });
     const at = Date.now() - 1000;
@@ -413,7 +413,7 @@ describe("files, the listener and public profiles", () => {
     expect(log.splice(0)).toEqual(["start traffic", "stop", "start traffic", "stop", "start traffic", "stop", "start traffic", "stop"]);
     // Turned off, Windows takes the permission back.
     await connector.turnOff(pack, account, "traffic");
-    expect(log).toEqual(["allow traffic false"]);
+    expect(log).toEqual(["allow false"]);
   });
   it("starts to listen by itself when the game opens, and only then", async () => {
     allowed = "no";
@@ -442,15 +442,56 @@ describe("files, the listener and public profiles", () => {
     await store.do({ do: "editAccount", accountId: account.id, name: account.name, server: account.server, uid: "700000009" });
     await connector.turnOn(pack, account, "traffic");
     helper.push({ state: "on", text: "", files: 1, file, live: { who: { uid: "700000001" }, primogems: 5 } });
-    await expect(connector.listen(pack, account, "traffic")).rejects.toThrow("UID 700000001");
+    await connector.listen(pack, account, "traffic");
     expect(store.state.data[id]).toBeUndefined();
+    // Nothing is lost: it waits until the person says whose it is.
+    expect(connector.question).toMatchObject({ uid: "700000001" });
+    await connector.settle(account.id);
+    expect(connector.question).toBeNull();
+    expect(store.state.accounts[0]).toMatchObject({ uid: "700000009", heardAs: "700000001" });
+    expect([store.state.data[id]!.wallet, store.state.data[id]!.about.bag!.pieces.length]).toEqual([{ primogems: 5 }, 2]);
+    // Said once is enough.
+    helper.push({ state: "on", text: "", files: 1, live: { who: { uid: "700000001" }, primogems: 6 } });
+    await connector.listen(pack, account, "traffic");
+    expect([connector.question, store.state.data[id]!.wallet]).toEqual([null, { primogems: 6 }]);
     // With an account of that number there, it goes to that one.
     await store.do({ do: "addAccount", account: { id: "second", packId: pack.id, name: "Second", server: "europe", uid: "700000001" } }, { do: "useAccount", packId: pack.id, accountId: account.id });
     await connector.turnOn(pack, store.state.accounts[1]!, "traffic");
     helper.push({ state: "on", text: "", files: 1, file, live: { who: { uid: "700000001" }, primogems: 5 } });
     await connector.listen(pack, account, "traffic");
     expect(store.state.data.second!.wallet).toEqual({ primogems: 5 });
-    expect(store.state.data[id]).toBeUndefined();
+    expect(store.state.data[id]!.wallet).toEqual({ primogems: 6 });
+    // It isn't said who plays, and there are two: only the person can tell. Here it is somebody new.
+    helper.push({ state: "listening", text: "", files: 0, live: { who: { uid: null, name: "Third", level: 7 }, primogems: 8 } });
+    await connector.listen(pack, account, "traffic");
+    expect(connector.question).toMatchObject({ name: "Third" });
+    await connector.settle(null);
+    expect(store.state.accounts[2]).toMatchObject({ name: "Third", level: 7 });
+    expect(store.state.data[store.state.accounts[2]!.id]!.wallet).toEqual({ primogems: 8 });
+  });
+  it("saves to the only account when the game doesn't say who plays, and goes on after a list it can't read", async () => {
+    allowed = "yes";
+    const { connector, account, store } = await setup();
+    await store.do({ do: "editAccount", accountId: account.id, name: account.name, server: account.server, uid: "700000009" });
+    await connector.turnOn(pack, account, "traffic");
+    helper.push({ state: "on", text: "", files: 1, file: {}, live: { who: { uid: null }, primogems: 5 } }, { state: "on", text: "", files: 1, live: { who: { uid: null }, primogems: 4 } });
+    expect(await connector.listen(pack, account, "traffic")).toBe(true);
+    expect([connector.question, store.state.accounts[0]!.uid, store.state.data[id]!.wallet]).toEqual([null, "700000009", { primogems: 4 }]);
+    expect(connector.trouble.get(`${id}/traffic`)!.text).toContain("couldn't be saved");
+  });
+  it("asks Windows again after an update, once and never in front of a game", async () => {
+    allowed = "yes";
+    const { connector, account, log } = await setup();
+    await connector.turnOn(pack, account, "traffic");
+    expect(log.splice(0)).toEqual([]);
+    allowed = "old";
+    await connector.opened([pack.windowTitles[0]!]);
+    await connector.prepare();
+    expect(log).toEqual([]);
+    await connector.opened([]);
+    await connector.prepare();
+    await connector.prepare();
+    expect(log).toEqual(["allow true"]);
   });
   it("signs in anew when the website still looks signed in but this part has run out", async () => {
     const dead = { retcode: -100, message: "Please login" };

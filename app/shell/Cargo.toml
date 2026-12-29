@@ -1,6 +1,9 @@
+[workspace]
+members = ["../../connections/ears", "../../connections/traffic/shared", "../../connections/traffic/listener", "../../connections/star-rail/listener", "../../connections/zod/listener"]
+
 [package]
 name = "lodest4r"
-version = "1.5.1"
+version = "1.5.2"
 edition = "2021"
 description = "LODEST4R desktop shell"
 
@@ -8,6 +11,7 @@ description = "LODEST4R desktop shell"
 tauri-build = "2"
 
 [dependencies]
+lodest4r-ears = { path = "../../connections/ears" }
 tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-single-instance = "2"
@@ -30,6 +34,10 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg"]
 # The sums that compare pictures are far too slow without this.
 [profile.dev.package.rustfft]
 opt-level = 3
+
+# One field of a game's packets is meant to run over.
+[profile.dev.package.reliquary]
+overflow-checks = false
 
 [target.'cfg(windows)'.dependencies]
 webview2-com = "0.39"

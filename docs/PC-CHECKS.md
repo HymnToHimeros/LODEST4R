@@ -157,6 +157,10 @@ I. **Listening again.** After the update Windows asks for the permission once mo
 J. **Pull history.** One game after the other: open the history in the game, then press "Read my wishes" (or warps, searches, convenes, pulls) in LODEST4R. Good: it says how many were read. If not, note the words.
 K. **Account manager's days.** Type in the first day and the last day. Good: the number of days fits, "Day X of Y" is right, and savings you typed in today haven't changed.
 
+## New for 1.5.2
+
+L. **Listening, whose account.** Start LODEST4R, say yes to Windows once, then start Genshin and enter. Good: Connections says "Everything Genshin tells is written down as you play", and characters, bag, Primogems and wishes appear in your account. The folder of LODEST4R holds only the program and its uninstaller.
+
 ## Exploration map
 
 Have Genshin open in borderless window mode. The build on GitHub tries the shortcut, the mouse, following and marking over a picture that stands in for the game. The real game is up to you.

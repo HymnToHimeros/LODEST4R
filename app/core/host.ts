@@ -57,7 +57,7 @@ export interface Host {
   openPage(url: string): Promise<void>;
   /** The links to the pull history that a game left on this PC, newest first. It only reads the files the game wrote. */
   findHistory?(game: string): Promise<string>;
-  /** Starts a small program beside the app. Windows asks the person first if it needs more rights. With `quietly` it only starts if Windows doesn't have to ask. */
+  /** Starts LODEST4R a second time, only to listen to one game. Windows asks the person first for more rights. With `quietly` it only starts if Windows doesn't have to ask. */
   startHelper(name: string, quietly?: boolean): Promise<void>;
   /** How it is going. `file` comes only if there is a newer one than number `known`. */
   lookHelper(known: number): Promise<HelperLook>;
@@ -65,9 +65,9 @@ export interface Host {
   /** Lets it fetch its lists ahead, so it can listen at once later. */
   readyHelper?(name: string): Promise<void>;
   /** Whether Windows lets it start without asking. "old" if that was allowed for an earlier version. */
-  helperAllowed?(name: string): Promise<"yes" | "no" | "old">;
+  helperAllowed?(): Promise<"yes" | "no" | "old">;
   /** Gives or takes that permission. Windows asks for it once. */
-  allowHelper?(name: string, on: boolean): Promise<void>;
+  allowHelper?(on: boolean): Promise<void>;
   /** The games whose window is open, by title, and then every time that changes. */
   onOpen?(cb: (titles: string[]) => void): void;
   /** Shows a message in the corner of the screen, the way Windows does for every program. */

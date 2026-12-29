@@ -1,17 +1,19 @@
-//! What every listener has in common. A listener is a small program of its own, one for each game that has one,
-//! so LODEST4R itself never needs administrator rights and an update of one game can't break another.
+//! What every listener has in common. There is one for each game that can be listened to. They are part of LODEST4R's own program,
+//! which starts itself a second time to listen, so the one with the window never needs administrator rights.
 //!
-//! `prepare <folder>` runs without them and fetches what is needed to understand the game.
-//! `listen <port> <word>` runs with them, after the person said yes to Windows' own prompt. It copies network
+//! `hear prepare <game> <folder>` runs without them and fetches what is needed to understand the game.
+//! `hear listen <game> <port> <word>` runs with them, after the person said yes to Windows' own prompt. It copies network
 //! packets with Windows' packet monitor, which never touches the game or changes a packet, and sends what it
 //! understood to LODEST4R on this computer. It goes on while the game runs and ends when LODEST4R closes the line.
-//! `allow <who>` and `forget` give and take back the permission to do that without a prompt each time (see `permit`).
+//! `hear allow <who>` and `hear forget` give and take back the permission to do that without a prompt each time (see `permit`).
 //!
 //! How to listen was learned from Irminsul (MIT, Copyright (c) 2025 Erik Gilling), and it uses the same MIT parts.
 
 pub mod mend;
 mod permit;
 pub mod wire;
+
+pub use permit::{COPY, PLACE, SOMEBODY_ELSE, TASK};
 
 use std::{
     io::{BufReader, Read, Write},
@@ -60,20 +62,20 @@ pub struct Game {
     pub start: fn(&[u8]) -> Result<Box<dyn Ear>>,
 }
 
-pub fn run(game: Game) {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+/// Does what the words behind `hear` say, and gives back the number the program ends with.
+pub fn run(args: &[String], game: fn(&str) -> Option<Game>, version: &str) -> i32 {
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let known = |name| game(name).context("There is no such listener");
     let done = match args[..] {
-        ["prepare", folder] => std::fs::create_dir_all(folder).map_err(Into::into).and_then(|()| (game.prepare)(Path::new(folder))),
-        ["listen", port, word] => listen(&game, port, word),
-        ["allow", who] => permit::allow(who),
+        ["prepare", name, folder] => known(name).and_then(|g| { std::fs::create_dir_all(folder)?; (g.prepare)(Path::new(folder)) }),
+        ["listen", name, port, word] => known(name).and_then(|g| listen(&g, port, word)),
+        ["allow", who] => permit::allow(who, version),
         ["forget"] => permit::forget(),
-        _ => Err(anyhow::anyhow!("LODEST4R starts this program by itself.")),
+        _ => Err(anyhow::anyhow!("LODEST4R starts this by itself.")),
     };
-    if let Err(e) = done {
-        eprintln!("{e:#}");
-        std::process::exit(if e.is::<permit::SomebodyElse>() { permit::SOMEBODY_ELSE } else { 1 });
-    }
+    let Err(e) = done else { return 0 };
+    eprintln!("{e:#}");
+    if e.is::<permit::SomebodyElse>() { SOMEBODY_ELSE } else { 1 }
 }
 
 /// A public file, as text.

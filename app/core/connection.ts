@@ -110,7 +110,7 @@ export interface Connection {
   open?: string[];
   /** Needs the account's number typed in first. */
   needsUid?: true;
-  /** The small program that fetches it. What it finds goes through `readFile`. */
+  /** The listening part of LODEST4R that fetches it. What it finds goes through `readFile`. */
   helper?: string;
   /** It reads a file the person picks. It may ask its websites about what it found there. */
   readFile?(text: string, job: Job): Reading | Promise<Reading>;
@@ -164,8 +164,10 @@ export function readPulls(list: LivePull[] | undefined, banners: Record<number, 
   }
   return { ...(Object.keys(heard).length && { heard }), ...(lost.length && { lost }) };
 }
-export interface LiveWho { uid?: string | number; name?: string; level?: number }
-export const readWho = (w?: LiveWho): Pick<Reading, "who"> => (w?.uid ? { who: { uid: String(w.uid), ...(w.name && { name: w.name }), ...(w.level && { level: w.level }) } } : {});
+export interface LiveWho { uid?: string | number | null; name?: string | null; level?: number | null }
+/** Whose account a listener hears. Nothing if this game never says it. */
+export const whoIn = (live: unknown): LiveWho | undefined => (live as { who?: LiveWho | null } | null | undefined)?.who ?? undefined;
+export const readWho = (w?: LiveWho): Pick<Reading, "who"> => (w?.uid || w?.name || w?.level ? { who: { ...(w.uid && { uid: String(w.uid) }), ...(w.name && { name: w.name }), ...(w.level && { level: w.level }) } } : {});
 
 /** Only the person can fix this. Trying again by itself would not help. */
 export class NeedsPerson extends Error {

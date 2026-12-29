@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "genshin",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "name": "Genshin Impact",
   "shortName": "Genshin",
   "badge": "GI",
@@ -601,7 +601,7 @@
       "name": "Whole account from the game",
       "short": "Name, UID and level, wishes as you make them, savings, Resin and the whole bag, for as long as you play.",
       "risk": "high",
-      "uses": "What your own game and its server say to each other. A small extra program copies it with Windows' own network monitor, for as long as the game is open. Windows asks you once, when you turn this on. Your yes covers only that small program, never LODEST4R. It only listens: it never touches the game, never changes anything and sends nothing to the game or its servers. Turning this off takes the permission away again.",
+      "uses": "What your own game and its server say to each other. LODEST4R copies it with Windows' own network monitor, for as long as the game is open. Windows asks you once for all games, when you turn this on, and again after an update that changes how it listens. Your yes covers only the listening part, which runs without a window, never the rest of LODEST4R. It only listens: it never touches the game, never changes anything and sends nothing to the game or its servers. Turning it off in every game takes the permission away again.",
       "sentTo": "Nowhere. It is read on this computer. The list of names and the keys to read the traffic are downloaded from GitLab and GitHub.",
       "couldGoWrong": "HoYoverse doesn't approve of tools like this, so your account is at your own risk. The makers of similar tools say they know of no ban for it, but nobody can promise that. It can stop working after a game update until it is fixed. Antivirus programs may complain about it.",
       "gives": "Once Genshin is open: your name, UID and Adventure Rank, every character, artifact, weapon and material. While you play: each wish the moment you make it, your Primogems and fates, your Resin and when your expeditions are back. It can't tell your commissions, events and chests from the traffic. Commissions and events come from HoYoLAB. Nobody has tried it on a real account yet.",

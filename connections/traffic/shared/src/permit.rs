@@ -1,15 +1,18 @@
 //! The permission to start with administrator rights without Windows asking each time.
 //!
-//! The person gives it once, by saying yes to Windows' own prompt for `allow`. That puts a copy of this one program
+//! The person gives it once, by saying yes to Windows' own prompt for `allow`. That puts a copy of the program
 //! into a folder only administrators can change, and leaves Windows a task that starts this copy when LODEST4R asks for it.
-//! Nobody can swap the copy for something else, and the task can only make it listen: LODEST4R itself never gets any rights.
+//! Nobody can swap the copy for something else, and the task can only make it listen: the LODEST4R with the window never gets any rights.
+//! One permission is for all games. Until version 1.5.1 each game had a listener and a permission of its own, and both calls clear those away.
 //! `forget` takes both away again.
 
 use std::fmt;
 
 /// The folder under Program Files, and the one in Windows' task list.
-#[cfg_attr(not(windows), allow(dead_code))]
-const PLACE: &str = "LODEST4R listening";
+pub const PLACE: &str = "LODEST4R listening";
+/// The copy has a name of its own, so that nobody takes it for the program with the window.
+pub const COPY: &str = "lodest4r-listening.exe";
+pub const TASK: &str = "lodest4r-listening";
 
 /// The account that said yes isn't the one that plays, so a permission would be of no use to it.
 #[derive(Debug)]
@@ -22,13 +25,13 @@ impl fmt::Display for SomebodyElse {
 }
 impl std::error::Error for SomebodyElse {}
 
-/// The task as Windows wants it written. The two words LODEST4R hands over stand where $(Arg0) is, always behind "listen".
+/// The task as Windows wants it written. The words LODEST4R hands over stand where $(Arg0) is, always behind "hear listen".
 #[cfg_attr(not(windows), allow(dead_code))]
 fn task(who: &str, program: &str) -> String {
     let plain = |s: &str| s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
     format!(r#"<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
-  <RegistrationInfo><Description>Lets LODEST4R listen to one game's network traffic without asking each time. Starts nothing by itself. Switching listening off in LODEST4R removes it.</Description></RegistrationInfo>
+  <RegistrationInfo><Description>Lets LODEST4R listen to a game's network traffic without asking each time. Starts nothing by itself. Switching listening off in LODEST4R removes it.</Description></RegistrationInfo>
   <Triggers />
   <Principals><Principal id="Player"><UserId>{}</UserId><LogonType>InteractiveToken</LogonType><RunLevel>HighestAvailable</RunLevel></Principal></Principals>
   <Settings>
@@ -40,14 +43,14 @@ fn task(who: &str, program: &str) -> String {
     <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
     <Priority>6</Priority>
   </Settings>
-  <Actions Context="Player"><Exec><Command>{}</Command><Arguments>listen $(Arg0)</Arguments></Exec></Actions>
+  <Actions Context="Player"><Exec><Command>{}</Command><Arguments>hear listen $(Arg0)</Arguments></Exec></Actions>
 </Task>
 "#, plain(who), plain(program))
 }
 
 #[cfg(windows)]
 mod real {
-    use std::{ffi::OsString, os::windows::{ffi::OsStringExt, process::CommandExt}, path::PathBuf, process::Command};
+    use std::{ffi::OsString, os::windows::{ffi::OsStringExt, process::CommandExt}, path::{Path, PathBuf}, process::Command};
 
     use anyhow::{Context, Result, bail};
     use windows::{
@@ -94,46 +97,64 @@ mod real {
         Ok(String::from_utf16_lossy(&b[..n as usize]))
     }
 
-    fn names() -> Result<(PathBuf, String, String)> {
-        let from = std::env::current_exe()?;
-        let file = from.file_name().and_then(|n| n.to_str()).context("This program has no name")?.to_string();
-        let task = format!("{PLACE}\\{}", file.trim_end_matches(".exe"));
-        Ok((from, file, task))
+    fn drop_task(name: &str) -> Result<()> {
+        // One that isn't there is as good as gone.
+        let _ = schtasks()?.args(["/delete", "/f", "/tn", &format!("{PLACE}\\{name}")]).output();
+        Ok(())
     }
 
-    pub fn allow(who: &str) -> Result<()> {
+    fn erase(file: &Path) -> bool {
+        // One that just stopped may still be on its way out.
+        for _ in 0..20 {
+            if !file.exists() || std::fs::remove_file(file).is_ok() { return true }
+            std::thread::sleep(std::time::Duration::from_millis(250));
+        }
+        false
+    }
+
+    /// The listeners of older versions, one for each game.
+    fn clear_old(dir: &Path) -> Result<bool> {
+        let mut gone = true;
+        for f in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+            let name = f.file_name().to_string_lossy().into_owned();
+            let Some(task) = name.strip_suffix(".exe").filter(|t| t.starts_with("lodest4r-") && *t != TASK) else { continue };
+            drop_task(task)?;
+            gone &= erase(&f.path());
+        }
+        Ok(gone)
+    }
+
+    pub fn allow(who: &str, version: &str) -> Result<()> {
         if !me()?.eq_ignore_ascii_case(who) {
             return Err(SomebodyElse.into());
         }
-        let ((from, file, name), dir) = (names()?, folder()?);
+        let dir = folder()?;
         std::fs::create_dir_all(&dir)?;
-        let to = dir.join(&file);
-        std::fs::copy(&from, &to).context("The program couldn't be put in its place. If it is listening right now, stop it first")?;
+        clear_old(&dir)?;
+        let (to, says) = (dir.join(COPY), dir.join("version.txt"));
+        // Says nothing until everything is in its place.
+        let _ = std::fs::remove_file(&says);
+        std::fs::copy(std::env::current_exe()?, &to).context("The program couldn't be put in its place. If it is listening right now, stop it first")?;
         let paper = dir.join("task.xml");
         let text: Vec<u8> = std::iter::once(0xfeff).chain(task(who, &to.to_string_lossy()).encode_utf16()).flat_map(u16::to_le_bytes).collect();
         std::fs::write(&paper, text)?;
-        let done = schtasks()?.args(["/create", "/f", "/tn", &name, "/xml"]).arg(&paper).output();
+        let done = schtasks()?.args(["/create", "/f", "/tn", &format!("{PLACE}\\{TASK}"), "/xml"]).arg(&paper).output();
         let _ = std::fs::remove_file(&paper);
         let done = done?;
         if !done.status.success() {
             bail!("Windows didn't take the task. {}", String::from_utf8_lossy(&done.stderr).trim());
         }
+        std::fs::write(says, version)?;
         Ok(())
     }
 
     pub fn forget() -> Result<()> {
-        let ((_, file, name), dir) = (names()?, folder()?);
-        // One that isn't there is as good as gone.
-        let _ = schtasks()?.args(["/delete", "/f", "/tn", &name]).output();
-        let to = dir.join(file);
-        // One that just stopped may still be on its way out.
-        for _ in 0..20 {
-            if !to.exists() || std::fs::remove_file(&to).is_ok() { break }
-            std::thread::sleep(std::time::Duration::from_millis(250));
-        }
-        // Only goes when the last one is out.
+        let dir = folder()?;
+        drop_task(TASK)?;
+        let _ = std::fs::remove_file(dir.join("version.txt"));
+        let gone = clear_old(&dir)? & erase(&dir.join(COPY));
         let _ = std::fs::remove_dir(&dir);
-        if to.exists() { bail!("The program couldn't be removed") }
+        if !gone { bail!("The program couldn't be removed") }
         Ok(())
     }
 }
@@ -141,7 +162,7 @@ mod real {
 pub use real::{allow, forget};
 
 #[cfg(not(windows))]
-pub fn allow(_: &str) -> anyhow::Result<()> { Err(SomebodyElse.into()) }
+pub fn allow(_: &str, _: &str) -> anyhow::Result<()> { Err(SomebodyElse.into()) }
 #[cfg(not(windows))]
 pub fn forget() -> anyhow::Result<()> { Ok(()) }
 
@@ -149,5 +170,5 @@ pub fn forget() -> anyhow::Result<()> { Ok(()) }
 fn the_task_can_only_listen() {
     let t = task(r"PC\A & B", r"C:\Program Files\x.exe");
     assert!(t.contains(r"<UserId>PC\A &amp; B</UserId>"));
-    assert!(t.contains("<Arguments>listen $(Arg0)</Arguments>"));
+    assert!(t.contains("<Arguments>hear listen $(Arg0)</Arguments>"));
 }

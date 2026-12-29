@@ -28,7 +28,7 @@ function useWires({ store, state, connector, host, pack, account }: Props) {
     readFile: (def: ConnectionDef, text: string) => trying("Nothing was read.", connector.readFile(pack, account, def.id, text).then(() => store.say("The file was read."))),
     stop: () => void host.stopHelper(),
     listen: (def: ConnectionDef) => void trying(`"${def.name}" stopped.`, connector.listen(pack, account, def.id)),
-    allow: (def: ConnectionDef) => void trying("Nothing changed.", connector.allow(pack, def.id)),
+    allow: (def: ConnectionDef) => void trying("Nothing changed.", connector.allow()),
     dialog: many && (
       <Dialog title={`Turn on ${easy.length} at once`} onClose={() => ask(false)}>
         <p class="risk low">Low risk</p>
@@ -90,6 +90,24 @@ function useWires({ store, state, connector, host, pack, account }: Props) {
   };
 }
 
+/** Something was heard and nobody but the person knows whose it is. Nothing is lost until they say so. */
+function Whose({ store, state, connector, pack }: Props) {
+  const q = connector.question;
+  if (q?.pack.id !== pack.id) return null;
+  const mine = state.accounts.filter((a) => a.packId === pack.id);
+  const game = pack.shortName ?? pack.name, who = [q.name, q.uid && `UID ${q.uid}`].filter(Boolean).join(", ");
+  const settle = (id: string | null) => void connector.settle(id).catch((e: Error) => store.say(`It wasn't saved yet. ${e.message}`));
+  return (
+    <aside class="offer whose" aria-label="Whose account is this?">
+      <p><strong>Whose account is this?</strong> {who ? `${game} says ${who}. ${mine.length === 1 && mine[0]!.uid ? `${mine[0]!.name} has UID ${mine[0]!.uid} here.` : "None of your accounts here has that UID."}` : `${game} didn't say which of your accounts is playing.`} Everything it heard is kept until you choose.</p>
+      <div class="buttons">
+        {mine.map((a) => <button type="button" key={a.id} onClick={() => settle(a.id)}>Save it to {a.name}</button>)}
+        <button type="button" class="quiet" onClick={() => settle(null)}>It's another account</button>
+      </div>
+    </aside>
+  );
+}
+
 const ALONE = "Without signing in";
 
 /** How listening is going, or what it waits for. */
@@ -97,7 +115,7 @@ function Ear({ state, connector, pack, account, def }: Props & { def: Connection
   const game = pack.shortName ?? pack.name;
   const at = state.data[account.id]?.heard?.at;
   const now = connector.listening === `${account.id}/${def.id}`;
-  const may = connector.allowed.get(connector.kind(def.id).helper ?? "");
+  const may = connector.allowed;
   const waits = connector.late.has(pack.id) ? `${game} was running before LODEST4R was. Start the game once more, and it listens.`
     : may === "yes" ? `Starts by itself when you open ${game}.`
     : may === "old" ? "LODEST4R is newer than the permission you gave Windows, so Windows has to allow it once more."
@@ -110,7 +128,7 @@ export function Connections(props: Props) {
   const { state, connector, pack, account } = props;
   const w = useWires(props);
   // Windows may have been told something else since the last time.
-  useEffect(() => void connector.lookAllowed(pack), [connector, pack]);
+  useEffect(() => void connector.lookAllowed(), [connector]);
   const kinds = pack.connections.map((def) => ({ def, kind: connector.kind(def.id) }));
   const sites = [...new Set(kinds.flatMap((k) => k.kind.site ?? []))];
   const groups = [
@@ -139,7 +157,7 @@ export function Connections(props: Props) {
             {kind.helper && (listening
               ? <button type="button" class="quiet" onClick={w.stop}>Stop listening</button>
               : <>
-                {connector.allowed.get(kind.helper) !== "yes" && <button type="button" onClick={() => w.allow(def)}>{connector.allowed.get(kind.helper) === "old" ? "Allow it again" : "Let it start by itself"}</button>}
+                {connector.allowed !== "yes" && <button type="button" onClick={() => w.allow(def)}>{connector.allowed === "old" ? "Allow it again" : "Let it start by itself"}</button>}
                 <button type="button" class="quiet" disabled={connector.listening !== ""} onClick={() => w.listen(def)}>Listen now</button>
               </>)}
             {kind.file && (
@@ -176,6 +194,7 @@ export function Connections(props: Props) {
   return (
     <>
       <Head title="Connections" side={`${pack.connections.filter((c) => isOn(state, account.id, c.id)).length} of ${pack.connections.length} on, for ${account.name}`} />
+      <Whose {...props} />
       <Book id={`${pack.id}/connections`} label="Where it comes from" pages={groups.map((g) => ({ id: g.name, name: `${g.name}, ${g.of.filter((k) => isOn(state, account.id, k.def.id)).length} of ${g.of.length}`, leaf: () => (
         <section>
           <h2 class="unseen">{g.name}</h2>
@@ -199,6 +218,7 @@ export function Offer({ page, all, ...props }: Props & { page: string; all: () =
   const hide = () => { localStorage.setItem(key, "1"); set(true); };
   // The one that is about this page alone comes first.
   const fits = props.pack.connections.filter((c) => c.pages?.includes(page)).sort((a, b) => a.pages!.length - b.pages!.length);
+  if (props.connector.question?.pack.id === props.pack.id) return <Whose {...props} />;
   const busy = fits.find((c) => props.connector.trouble.has(`${props.account.id}/${c.id}`) && isOn(props.state, props.account.id, c.id));
   const none = !fits.some((c) => isOn(props.state, props.account.id, c.id));
   if (busy) return <aside class="offer"><p><strong>"{busy.name}" stopped.</strong> {props.connector.trouble.get(`${props.account.id}/${busy.id}`)!.text}</p><button type="button" onClick={all}>See Connections</button></aside>;

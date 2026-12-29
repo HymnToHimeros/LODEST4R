@@ -1,7 +1,7 @@
-//! Small programs that LODEST4R may start beside itself when the person asks for it.
-//! One that needs administrator rights gets them through Windows' own prompt, and only for itself.
-//! The person can say yes once and for all: then a copy of the program lies where only administrators can change it, and
-//! a task of Windows starts it on demand. LODEST4R asks for the permission and for taking it back, but never has any rights itself.
+//! Listening to a game. LODEST4R starts itself a second time for it, without a window, when the person asks for it.
+//! Only that second one gets administrator rights, through Windows' own prompt. The person can say yes once and for all: then a
+//! copy of the program lies where only administrators can change it, and a task of Windows starts it on demand, only to listen.
+//! The LODEST4R with the window asks for the permission and for taking it back, but never has any rights itself.
 //! It reports over a line on this computer and ends when the line is closed, which happens with LODEST4R too.
 
 use std::{
@@ -42,19 +42,20 @@ pub struct Helper {
 
 pub type Shared = Arc<Mutex<Helper>>;
 
-pub fn program(name: &str) -> Result<PathBuf, String> {
-    if name.is_empty() || !name.bytes().all(|b| b.is_ascii_lowercase()) {
-        return Err("That helper has a wrong name.".into());
-    }
-    let file = std::env::current_exe().map_err(|e| e.to_string())?.with_file_name(format!("lodest4r-{name}{}", std::env::consts::EXE_SUFFIX));
-    if file.exists() { Ok(file) } else { Err("Its helper program is missing. Installing LODEST4R again brings it back.".into()) }
+/// This very program.
+pub fn program() -> Result<PathBuf, String> {
+    std::env::current_exe().map_err(|e| e.to_string())
+}
+
+fn known(name: &str) -> Result<(), String> {
+    if lodest4r_ears::knows(name) { Ok(()) } else { Err("There is no such listener.".into()) }
 }
 
 /// `quietly` means that Windows must not ask anything: a game may be in front.
 pub fn start(shared: &Shared, dir: &Path, name: &str, quietly: bool) -> Result<(), String> {
-    let exe = program(name)?;
+    known(name)?;
     let folder = dir.join("helpers").join(name);
-    let permitted = permit::state(name) == "yes";
+    let permitted = permit::state() == "yes";
     if quietly && !permitted {
         return Err("Windows would have to ask first.".into());
     }
@@ -67,9 +68,9 @@ pub fn start(shared: &Shared, dir: &Path, name: &str, quietly: bool) -> Result<(
         h.said = Said { state: "preparing".into(), ..Default::default() };
         h.turn
     };
-    let shared = shared.clone();
+    let (shared, name) = (shared.clone(), name.to_string());
     std::thread::spawn(move || {
-        let done = run(&shared, turn, &exe, &folder, permitted, quietly);
+        let done = run(&shared, turn, &name, &folder, permitted, quietly);
         let mut h = shared.lock().unwrap();
         if h.turn == turn {
             h.line = None;
@@ -106,19 +107,21 @@ const FRESH: Duration = Duration::from_secs(12 * 3600);
 
 /// Fetches it ahead of time, so that a game that starts doesn't have to wait.
 pub fn ready(dir: &Path, name: &str) -> Result<(), String> {
-    prepare(&program(name)?, &dir.join("helpers").join(name))
+    known(name)?;
+    prepare(name, &dir.join("helpers").join(name))
 }
 
-fn prepare(exe: &Path, folder: &Path) -> Result<(), String> {
+fn prepare(name: &str, folder: &Path) -> Result<(), String> {
+    let exe = program()?;
     // One from an older version may lack something.
     let made = |f: &Path| std::fs::metadata(f).and_then(|m| m.modified()).ok();
     let newer = |a: &Path, b: &Path| made(a).zip(made(b)).is_some_and(|(a, b)| a > b);
     let age = made(&folder.join("ready.json")).and_then(|t| t.elapsed().ok());
-    if age.is_some_and(|a| a < FRESH) && !newer(exe, &folder.join("ready.json")) {
+    if age.is_some_and(|a| a < FRESH) && !newer(&exe, &folder.join("ready.json")) {
         return Ok(());
     }
-    let mut first = Command::new(exe);
-    first.arg("prepare").arg(folder);
+    let mut first = Command::new(&exe);
+    first.args(["hear", "prepare", name]).arg(folder);
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -131,8 +134,8 @@ fn prepare(exe: &Path, folder: &Path) -> Result<(), String> {
     Ok(())
 }
 
-fn run(shared: &Shared, turn: u64, exe: &Path, folder: &Path, permitted: bool, quietly: bool) -> Result<(), String> {
-    if let Err(e) = prepare(exe, folder) {
+fn run(shared: &Shared, turn: u64, name: &str, folder: &Path, permitted: bool, quietly: bool) -> Result<(), String> {
+    if let Err(e) = prepare(name, folder) {
         // Without internet for a moment, an older list still does.
         if !folder.join("ready.json").exists() { return Err(e); }
     }
@@ -149,10 +152,10 @@ fn run(shared: &Shared, turn: u64, exe: &Path, folder: &Path, permitted: bool, q
         }
         h.said.state = "asking".into();
     }
-    let words = format!("{port} {word}");
-    if !permitted || permit::start(exe, &words).is_err() {
+    let words = format!("{name} {port} {word}");
+    if !permitted || permit::start(&words).is_err() {
         if quietly { return Err("Windows didn't start the helper. Give the permission again on the Connections page.".into()); }
-        start_as_admin(exe, &format!("listen {words}"))?;
+        start_as_admin(&program()?, &format!("hear listen {words}"))?;
     }
     let line = meet(&door, &word)?;
     drop(door);
@@ -258,7 +261,7 @@ mod tests {
     #[test]
     fn starts_nothing_with_an_odd_name() {
         for bad in ["", "../x", "a b", "A"] {
-            assert!(program(bad).is_err());
+            assert!(known(bad).is_err());
         }
     }
 }

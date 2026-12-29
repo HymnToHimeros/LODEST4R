@@ -398,15 +398,15 @@ async fn helper_ready(app: AppHandle, window: WebviewWindow, name: String) -> Re
 
 /// May the helper start without Windows asking? "yes", "no", or "old" after an update.
 #[tauri::command]
-async fn helper_permitted(window: WebviewWindow, name: String) -> Result<&'static str, String> {
+async fn helper_permitted(window: WebviewWindow) -> Result<&'static str, String> {
     from_main(&window)?;
-    aside(move || Ok(permit::state(&name))).await
+    aside(move || Ok(permit::state())).await
 }
 
 #[tauri::command]
-async fn helper_permit(window: WebviewWindow, name: String, on: bool) -> Result<(), String> {
+async fn helper_permit(window: WebviewWindow, on: bool) -> Result<(), String> {
     from_main(&window)?;
-    aside(move || if on { permit::allow(&name) } else { permit::forget(&name) }).await
+    aside(move || if on { permit::allow() } else { permit::forget() }).await
 }
 
 /// The titles of the games whose windows are there right now.
@@ -500,6 +500,11 @@ fn desktop(app: &AppHandle) -> Option<(String, front::Rect)> {
 }
 
 fn main() {
+    // Started by itself to listen: no window, no tray, and gone as soon as listening ends.
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().is_some_and(|a| a == "hear") {
+        std::process::exit(lodest4r_ears::run(&args[1..], permit::EARS));
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show_main(app)))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())

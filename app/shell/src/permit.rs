@@ -1,8 +1,9 @@
-//! The permission for one helper to start with administrator rights without Windows asking each time.
-//! The helper itself puts it in place and takes it away, with rights the person gives it for that moment.
+//! The permission for LODEST4R to start a second time with administrator rights, only to listen, without Windows asking each time.
+//! That second one itself puts it in place and takes it away, with rights the person gives it for that moment.
 //! Here it is only asked for, looked at and used.
 
-use std::path::Path;
+/// Which listeners are built in. The permission is for exactly these.
+pub const EARS: &str = env!("EARS");
 
 #[cfg(windows)]
 mod real {
@@ -26,15 +27,16 @@ mod real {
         },
     };
 
-    const PLACE: &str = "LODEST4R listening";
+    use lodest4r_ears::{PLACE, TASK};
 
-    pub fn copy(file: &str) -> Option<PathBuf> {
+    /// The folder only administrators can change.
+    pub fn place() -> Option<PathBuf> {
         // SAFETY: Windows hands out a finished text and takes it back.
         unsafe {
             let p = SHGetKnownFolderPath(&FOLDERID_ProgramFiles, KF_FLAG_DEFAULT, None).ok()?;
             let path = PathBuf::from(OsString::from_wide(p.as_wide()));
             CoTaskMemFree(Some(p.0 as _));
-            Some(path.join(PLACE).join(file))
+            Some(path.join(PLACE))
         }
     }
 
@@ -50,8 +52,8 @@ mod real {
     }
 
     /// Starts Windows' task with these words. Rights come from the task, not from here.
-    pub fn start(name: &str, words: &str) -> Result<(), String> {
-        let (name, words) = (name.to_string(), words.to_string());
+    pub fn start(words: &str) -> Result<(), String> {
+        let words = words.to_string();
         // On a thread of its own, because this way of talking to Windows is set up for each thread.
         std::thread::spawn(move || unsafe {
             // SAFETY: plain calls to the task list, set up and closed on this thread only.
@@ -60,7 +62,7 @@ mod real {
                 let all: ITaskService = CoCreateInstance(&TaskScheduler, None, CLSCTX_INPROC_SERVER)?;
                 let none = VARIANT::default();
                 all.Connect(&none, &none, &none, &none)?;
-                all.GetFolder(&BSTR::from(format!("\\{PLACE}")))?.GetTask(&BSTR::from(name))?.Run(&VARIANT::from(BSTR::from(words)))?;
+                all.GetFolder(&BSTR::from(format!("\\{PLACE}")))?.GetTask(&BSTR::from(TASK))?.Run(&VARIANT::from(BSTR::from(words)))?;
                 windows::core::Result::Ok(())
             })();
             CoUninitialize();
@@ -87,36 +89,33 @@ mod real {
     }
 }
 
-/// "yes", "no", or "old" when LODEST4R brought a newer helper than the one the permission is for.
+/// "yes", "no", or "old" when LODEST4R brought newer listeners than the ones the permission is for.
 #[cfg(windows)]
-pub fn state(name: &str) -> &'static str {
-    let Ok(mine) = super::helper::program(name) else { return "no" };
-    let Some(copy) = mine.file_name().and_then(|f| f.to_str()).and_then(real::copy) else { return "no" };
-    match (std::fs::read(copy), std::fs::read(mine)) {
-        (Ok(a), Ok(b)) if a == b => "yes",
-        (Ok(_), _) => "old",
-        _ => "no",
-    }
+pub fn state() -> &'static str {
+    let Some(place) = real::place().filter(|p| p.exists()) else { return "no" };
+    let right = std::fs::read_to_string(place.join("version.txt")).is_ok_and(|v| v == EARS) && place.join(lodest4r_ears::COPY).exists();
+    if right { "yes" } else { "old" }
 }
 
 #[cfg(windows)]
-pub fn start(exe: &Path, words: &str) -> Result<(), String> {
-    real::start(&exe.file_stem().unwrap_or_default().to_string_lossy(), words)
+pub fn start(words: &str) -> Result<(), String> {
+    real::start(words)
 }
 
 #[cfg(windows)]
-pub fn allow(name: &str) -> Result<(), String> {
-    match real::as_admin(&super::helper::program(name)?, &format!("allow \"{}\"", real::me()?))? {
+pub fn allow() -> Result<(), String> {
+    const SOMEBODY_ELSE: u32 = lodest4r_ears::SOMEBODY_ELSE as u32;
+    match real::as_admin(&super::helper::program()?, &format!("hear allow \"{}\"", real::me()?))? {
         0 => Ok(()),
-        3 => Err("Your Windows account isn't an administrator, so Windows has to ask each time. Press Listen before you start the game.".into()),
+        SOMEBODY_ELSE => Err("Your Windows account isn't an administrator, so Windows has to ask each time. Press Listen before you start the game.".into()),
         _ => Err("The permission couldn't be put in place. Press Listen before you start the game, and try this again later.".into()),
     }
 }
 
 #[cfg(windows)]
-pub fn forget(name: &str) -> Result<(), String> {
-    if state(name) == "no" { return Ok(()) }
-    match real::as_admin(&super::helper::program(name)?, "forget")? {
+pub fn forget() -> Result<(), String> {
+    if state() == "no" { return Ok(()) }
+    match real::as_admin(&super::helper::program()?, "hear forget")? {
         0 => Ok(()),
         _ => Err("The permission couldn't be taken away. Try again in a moment.".into()),
     }
@@ -124,11 +123,10 @@ pub fn forget(name: &str) -> Result<(), String> {
 
 #[cfg(not(windows))]
 mod elsewhere {
-    use super::Path;
-    pub fn state(_: &str) -> &'static str { "no" }
-    pub fn start(_: &Path, _: &str) -> Result<(), String> { Err("This only works on Windows.".into()) }
-    pub fn allow(_: &str) -> Result<(), String> { Err("This only works on Windows.".into()) }
-    pub fn forget(_: &str) -> Result<(), String> { Ok(()) }
+    pub fn state() -> &'static str { "no" }
+    pub fn start(_: &str) -> Result<(), String> { Err("This only works on Windows.".into()) }
+    pub fn allow() -> Result<(), String> { Err("This only works on Windows.".into()) }
+    pub fn forget() -> Result<(), String> { Ok(()) }
 }
 #[cfg(not(windows))]
 pub use elsewhere::*;
