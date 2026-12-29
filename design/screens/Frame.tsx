@@ -5,11 +5,14 @@ import { pagesOf } from "./GamePage";
 import { move } from "./move";
 import { Opening } from "./Opening";
 import { Star } from "./Orbit";
-import { Glyph, nearly } from "./parts";
+import { Glyph, Scene, nearly } from "./parts";
 import type { Game } from "./types";
 
 /** Where somebody is: a page of a game, or one of the app's own pages. */
 export interface Spot { game?: string; page: string }
+
+/** Pages without artwork of their own have the land of the game lying far behind them. */
+const FAR = new Set(["planner", "bag", "workshop", "works", "guide", "town", "records", "album", "manager", "connections"]);
 
 /**
  * The rail holds the games, the line above the page holds what one game has. So everything is two clicks away at most.
@@ -53,6 +56,7 @@ export function Frame({ games, at, go, account, mine = [], whole = [], settings,
         </nav>
       )}
       <div class="room">
+        {game && FAR.has(at.page) && <Scene game={game} />}
         {game && (
           <header class="top">
             <p class="whose"><strong>{game.content.name}</strong>{account ?? <span>{game.content.account}, {game.content.server}</span>}</p>
