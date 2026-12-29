@@ -17,3 +17,4 @@ html, body, #root { height: 100%; margin: 0; background: #0b090e; }
 .play > footer button { color: #f0ebe9; }
 @media (max-width: 480px) { .play > footer { gap: 0; justify-content: space-around; } .play > footer button { font-size: 14px; } }
 .play > footer button:disabled { opacity: .5; }
+.preview .app { zoom: var(--size, 1); }

@@ -45,21 +45,27 @@ pub fn forget(dir: &Path, name: &str) -> Result<(), String> {
 /// A finished picture in the person's own Pictures folder. It never writes over one that is there.
 pub fn hand_out(folder: &Path, wanted: &str, png: &[u8]) -> Result<String, String> {
     check(png)?;
+    write_new(folder, wanted, "png", png)
+}
+
+/// Writes something under this name, or with a number behind it if the name is taken.
+pub fn write_new(folder: &Path, wanted: &str, kind: &str, bytes: &[u8]) -> Result<String, String> {
     let plain: String = wanted.chars().map(|c| if c.is_control() || r#"\/:*?"<>|"#.contains(c) { ' ' } else { c }).take(80).collect();
     let plain = match plain.trim_matches(|c: char| c == '.' || c == ' ') {
-        "" => "Picture",
+        "" if kind == "png" => "Picture",
+        "" => "LODEST4R",
         x => x,
     };
-    fs::create_dir_all(folder).map_err(|e| format!("The folder for pictures couldn't be made. {e}"))?;
+    fs::create_dir_all(folder).map_err(|e| format!("The folder for it couldn't be made. {e}"))?;
     for n in 1..1000 {
-        let name = if n == 1 { format!("{plain}.png") } else { format!("{plain} {n}.png") };
+        let name = if n == 1 { format!("{plain}.{kind}") } else { format!("{plain} {n}.{kind}") };
         match fs::OpenOptions::new().write(true).create_new(true).open(folder.join(&name)) {
-            Ok(mut f) => return std::io::Write::write_all(&mut f, png).map(|()| name).map_err(|e| format!("The picture couldn't be saved. {e}")),
+            Ok(mut f) => return std::io::Write::write_all(&mut f, bytes).map(|()| name).map_err(|e| format!("It couldn't be saved. {e}")),
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
-            Err(e) => return Err(format!("The picture couldn't be saved. {e}")),
+            Err(e) => return Err(format!("It couldn't be saved. {e}")),
         }
     }
-    Err("There are too many pictures of that name already.".into())
+    Err("There are too many files of that name already.".into())
 }
 
 fn check(png: &[u8]) -> Result<(), String> {
@@ -103,6 +109,7 @@ mod tests {
         image::DynamicImage::new_rgba8(4, 4).write_to(&mut png, ImageFormat::Png).unwrap();
         assert_eq!(hand_out(&d, "My sky", png.get_ref()).unwrap(), "My sky.png");
         assert_eq!(hand_out(&d, "My sky", png.get_ref()).unwrap(), "My sky 2.png");
+        assert_eq!(write_new(&d, "Backup", "json", b"{}").unwrap(), "Backup.json");
         // Nothing in a name leads out of the folder.
         assert_eq!(hand_out(&d, r"..\..\a/b: c", png.get_ref()).unwrap(), "a b  c.png");
         assert_eq!(hand_out(&d, " .. ", png.get_ref()).unwrap(), "Picture.png");

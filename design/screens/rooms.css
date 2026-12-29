@@ -36,7 +36,7 @@
 .room-of { min-height: calc(var(--high) * .5); padding-top: 54px; }
 /* A room has space instead of boxes. */
 .panels { gap: 56px clamp(50px, 7cqw, 120px); } .room-of .panels > :only-child { grid-column: 1 / -1; }
-.app :is(.panel, .part, .record, .effort, .start, .shelf, .glance, section:not([class])) { padding: 0; border: 0; border-radius: 0; background: none; }
+.app :is(.panel, .part, .record, .effort, .start, .shelf, section:not([class])) { padding: 0; border: 0; border-radius: 0; background: none; }
 .app .panel-head { margin-bottom: 20px; } .app .panel-head h2 { font-size: 30px; }
 .app .room-of button.tick { min-height: 64px; font-size: 18px; } .room-of .needs { grid-template-columns: minmax(0, 1fr); } .room-of .needs li { padding: 16px 0; } .room-of .needs .tile { width: 68px; }
 .room-of .challenges { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 54px 0; } .room-of .challenges li { padding-inline: 34px; } .room-of .challenges { margin-inline: -34px !important; } .app .room-of .big:not(.long) { font-size: 68px; }
@@ -210,7 +210,7 @@
 .app .leaf .connection { padding: 24px 0; } .app .leaf .connection strong { font: 400 21px/1.25 var(--display); } .leaf .connection p { margin-top: 4px; color: var(--soft); }
 .app .leaf .styles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; } .app .leaf .styles .look { min-height: 230px; border-radius: 18px; font-size: 26px; }
 .app .leaf .slots-in { grid-template-columns: minmax(0, 1fr); gap: 0; margin-bottom: 60px; } .app .leaf .slot { padding: 24px 0; margin: 0 !important; border: 0; border-radius: 0; background: none; } .app .leaf .slot + .slot { border-top: 1px solid var(--hair); } .app .leaf .slot h2 { margin: 0; } .leaf .badge { width: 72px; height: 72px; } .app .slot .change-art { position: static; background: none; } .leaf .slot .buttons { margin-inline-start: 90px; } .app .leaf .can { margin: 6px 0 14px 90px; color: var(--soft); }
-.app .leaf .glance { margin-bottom: 60px !important; grid-template-columns: minmax(0, 1fr); gap: 16px; } .leaf .glance > div { border-radius: 18px; }
+
 
 /* The map takes the whole window, and the way back lies on it */
 .game-page:has(> .map-frame) { display: grid; grid-template-rows: auto auto minmax(0, 1fr); } .game-page > .map-frame { grid-area: 1 / 1 / 4 / 2; height: var(--high); margin: -124px calc(-1 * var(--side)) 0 !important; border: 0; border-radius: 0; }

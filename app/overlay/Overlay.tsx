@@ -12,7 +12,7 @@ import { Collect } from "../map/Collect";
 import { MapOver } from "../map/MapOver";
 import { hold, mouse } from "../map/look";
 import { mapFor } from "../map/source";
-import { dress, openGames, solid } from "../ui/games";
+import { dress, openGames, solid, wear } from "../ui/games";
 import { useNow, useStore } from "../ui/hooks";
 import { loadOwn, loadPicture, usePictures } from "../ui/pictures";
 
@@ -22,6 +22,7 @@ export function Overlay({ store, mode, done, copy, inGame }: { store: Store; mod
   const now = useNow(mode.game !== null);
   const [page, go] = useState("today");
   useEffect(() => solid(state.settings.solid), [state.settings.solid]);
+  useEffect(() => wear(state.settings), [state.settings.motion, state.settings.size]);
   const tools = useMemo<Tools>(() => ({ copy }), [copy]);
   // Only the big views show pictures of things, so nothing is looked up for the thin bar and the cards.
   const pictures = usePictures(Object.keys(state.packs).filter((id) => state.packs[id]!.enabled), state.settings.pictures, !mode.deck && !mode.desk);
@@ -76,7 +77,7 @@ export function Overlay({ store, mode, done, copy, inGame }: { store: Store; mod
 /** How wide the blueprint over the game can be. */
 const WIDTHS = [260, 360, 520];
 
-function Card({ id, game, store, state, moving }: { id: CardId; game: Game; store: Store; state: AppState; moving: boolean }) {
+export function Card({ id, game, store, state, moving }: { id: CardId; game: Game; store: Store; state: AppState; moving: boolean }) {
   const Float = FLOATS[id];
   const saved = state.settings.cards[id];
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
@@ -85,11 +86,12 @@ function Card({ id, game, store, state, moving }: { id: CardId; game: Game; stor
   const { works } = game.content;
   const place = (e: PointerEvent) => {
     const el = e.currentTarget as HTMLElement;
-    const box = el.parentElement!.getBoundingClientRect();
+    // As they are seen, because the cards can be made larger and Settings shows the whole screen in small.
+    const box = el.parentElement!.getBoundingClientRect(), own = el.getBoundingClientRect();
     const free = (size: number, own: number, at: number) => (size > own ? Math.min(1, Math.max(0, at / (size - own))) : 0);
     return {
-      x: free(box.width, el.offsetWidth, e.clientX - box.left - grab.current.dx),
-      y: free(box.height, el.offsetHeight, e.clientY - box.top - grab.current.dy),
+      x: free(box.width, own.width, e.clientX - box.left - grab.current.dx),
+      y: free(box.height, own.height, e.clientY - box.top - grab.current.dy),
     };
   };
   const by = (dx: number, dy: number) => store.do({ do: "card", card: id, change: { x: Math.min(1, Math.max(0, x + dx)), y: Math.min(1, Math.max(0, y + dy)) } });

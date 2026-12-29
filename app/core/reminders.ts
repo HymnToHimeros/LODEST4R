@@ -12,7 +12,7 @@ export interface Reminder { key: string; game: string; text: string }
 export function worthSaying(s: AppState, now: number): Reminder[] {
   const r = s.settings.reminders;
   if (!r.on) return [];
-  return Object.values(s.packs).filter((p) => p.enabled).flatMap(({ pack }) => {
+  return Object.values(s.packs).filter((p) => p.enabled && !r.muted?.includes(p.pack.id)).flatMap(({ pack }) => {
     const account = activeAccount(s, pack.id);
     if (!account) return [];
     const d = s.data[account.id] ?? emptyData();
@@ -50,10 +50,30 @@ export function worthSaying(s: AppState, now: number): Reminder[] {
   });
 }
 
+/** Whether it is one of the hours in which nothing is said, by this computer's clock. */
+export function isQuiet({ quiet }: AppState["settings"]["reminders"], now: number): boolean {
+  if (!quiet || quiet.from === quiet.to) return false;
+  const h = new Date(now).getHours();
+  return quiet.from < quiet.to ? h >= quiet.from && h < quiet.to : h >= quiet.from || h < quiet.to;
+}
+
+/** What would be said in the coming day if nobody did anything, each with the moment it is due. */
+export function ahead(s: AppState, now: number, hours = 24): (Reminder & { at: number })[] {
+  const r = s.settings.reminders, on = { ...s, settings: { ...s.settings, reminders: { ...r, on: true } } };
+  const seen = new Set<string>(), out: (Reminder & { at: number })[] = [];
+  for (let at = now; at <= now + hours * HOUR; at += HOUR / 2) {
+    if (isQuiet(r, at)) continue;
+    for (const x of worthSaying(on, at)) if (!seen.has(x.key)) { seen.add(x.key); out.push({ ...x, at }); }
+  }
+  return out;
+}
+
 /** What hasn't been said yet, one message for each game, and what to remember as said. */
 export function toSay(s: AppState, now: number): { messages: { title: string; text: string }[]; said: string[] } {
   const all = worthSaying(s, now);
   const old = new Set(s.told ?? []);
+  // What comes up in the quiet hours is said afterwards, if it is still true by then.
+  if (isQuiet(s.settings.reminders, now)) return { messages: [], said: all.map((r) => r.key).filter((k) => old.has(k)) };
   const fresh = new Map<string, string[]>();
   for (const r of all) if (!old.has(r.key)) fresh.set(r.game, [...(fresh.get(r.game) ?? []), r.text]);
   return { messages: [...fresh].map(([title, text]) => ({ title, text: text.join("\n") })), said: all.map((r) => r.key) };

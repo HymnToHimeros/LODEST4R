@@ -64,13 +64,13 @@ export function Doors({ id, label, doors }: { id: string; label: string; doors: 
 }
 
 /** A list of names on the left, and the one that is open on the right. */
-export function Book({ id, label, pages }: { id: string; label: string; pages: { id: string; name: string; leaf: () => ComponentChildren }[] }) {
+export function Book({ id, label, pages }: { id: string; label: string; pages: { id: string; name: string; /** How it stands, in a few words. */ note?: string; leaf: () => ComponentChildren }[] }) {
   const [at, open] = useKept(id, "");
   const here = pages.find((p) => p.id === at) ?? pages[0];
   if (!here) return null;
   return (
     <div class="book">
-      <nav class="parts" aria-label={label}>{pages.map((p) => <button key={p.id} type="button" aria-current={p === here ? "true" : undefined} onClick={() => move(() => open(p.id))}>{p.name}</button>)}</nav>
+      <nav class="parts" aria-label={label}>{pages.map((p) => <button key={p.id} type="button" aria-current={p === here ? "true" : undefined} onClick={() => p !== here && move(() => open(p.id))}><span>{p.name}{p.note && <small>{p.note}</small>}</span></button>)}</nav>
       <div class="leaf" key={here.id}>{here.leaf()}</div>
     </div>
   );

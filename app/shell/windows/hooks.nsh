@@ -10,6 +10,7 @@
 
 !macro NSIS_HOOK_PREUNINSTALL
   ${If} $UpdateMode <> 1
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "LODEST4R"
     !insertmacro LODEST4R_FORGET "lodest4r-traffic.exe"
     !insertmacro LODEST4R_FORGET "lodest4r-trafficstarrail.exe"
     !insertmacro LODEST4R_FORGET "lodest4r-trafficzenless.exe"

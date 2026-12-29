@@ -15,13 +15,6 @@
 .styles .look .limb { z-index: -1; left: 12%; height: 130%; top: -15%; } .app .styles .look[aria-checked="true"] { border-color: var(--metal); box-shadow: inset 0 0 0 1px var(--metal); }
 .marks { position: absolute; top: 18px; left: 20px; right: 20px; display: grid; grid-template-columns: repeat(3, 40px); gap: 10px; } .marks .pin { width: 26px; height: 26px; margin: 7px; } .marks .picture { width: 40px; height: 40px; border-radius: 10px; }
 
-.glance { display: grid; grid-template-columns: minmax(0, 620px) minmax(0, 1fr); align-items: end; gap: 34px; margin-bottom: 18px !important; }
-.glance > div { position: relative; overflow: hidden; aspect-ratio: 16 / 9; border: 1px solid var(--hair-2); border-radius: 14px; } .glance img { width: 100%; height: 100%; object-fit: cover; opacity: .75; }
-.glance figcaption { max-width: 38ch; padding-bottom: 12px; color: var(--soft); } .glance figcaption b { color: var(--ink); }
-.g-bar { position: absolute; top: 8px; left: 50%; width: 38%; height: 15px; translate: -50% 0; border-bottom: 2px solid var(--metal); border-radius: 4px; background: var(--glass); }
-.g-card { position: absolute; display: grid; place-items: center; width: 22%; height: 21%; border: 1px solid var(--hair-2); border-radius: 6px; background: var(--glass); font-size: 14px; color: var(--ink); }
-
-.keys { display: grid; gap: 0; justify-items: start; } .keys div { display: grid; grid-template-columns: minmax(0, 1fr) 150px; align-items: center; gap: 12px; width: 100%; padding: 10px 0; } .keys div + div { border-top: 1px solid var(--hair); } .app .keys > button { margin-top: 18px; }
 .app .key { padding: 16px; border: 1px solid var(--hair-2); border-radius: 10px; background: var(--field); overflow-wrap: anywhere; user-select: all; }
 .app .rows li > select { width: auto; }
 
@@ -38,7 +31,82 @@
 .sample { margin-top: 28px !important; color: var(--soft); }
 .owner { padding-top: 20px !important; font-size: 15px; }
 .across { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0 34px; } .float .across { display: block; }
-@container app (max-width: 900px) { .glance { grid-template-columns: minmax(0, 1fr); gap: 14px; } .choose { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(220px, 1fr); } }
+@container app (max-width: 900px) { .choose { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(220px, 1fr); } }
 @container app (max-width: 560px) { .choose { grid-template-columns: minmax(0, 1fr); grid-auto-rows: 88px; min-height: 0; } .app .pick { flex-direction: row; align-items: center; justify-content: flex-start; padding: 12px 64px 12px 14px; } .app .pick strong { min-height: 0; font-size: 20px; } .pick .yes { top: 27px; } .styles { grid-template-columns: 1fr 1fr; gap: 10px; } .styles .look .limb { left: -25%; } .app .styles .look { min-height: 150px; padding: 14px; font-size: 18px; } .marks { grid-template-columns: repeat(3, 30px); gap: 8px; top: 14px; left: 14px; } .marks .picture { width: 30px; height: 30px; } }
-
 .app .together { margin: 0 0 18px; }
+
+/* ---- Settings: ten subjects, each saying how it stands, and one of them open ---- */
+.settings .page-head { margin-bottom: 26px; }
+.app .settings .book { grid-template-columns: 236px minmax(0, 860px); gap: clamp(36px, 6cqw, 110px); } .settings .leaf > section:last-child { margin-bottom: 20px !important; }
+.app .settings .book > .parts { top: 0; } .app .settings .parts button { min-height: 0; padding: 7px 0 7px 26px; font-size: 20px; line-height: 1.15; } .settings .parts small { display: block; margin-top: 2px; font: 450 14.5px/1.25 var(--text); }
+.app .settings .leaf h2 { font-size: 30px; margin-bottom: 20px; } .app .settings .leaf section:not(.slot, .of-game) { margin-bottom: 54px !important; }
+.settings .leaf .rows li { gap: 10px 20px; min-height: 72px; padding: 16px 0; } .settings .leaf .rows li > span:first-of-type { flex: 1 1 0; } .settings .leaf .rows small { margin-top: 3px; } .settings .leaf .rows li:first-child { padding-top: 6px; }
+.settings .leaf .rows li.with-pick > span:first-child { flex: 1 1 240px; } .settings .leaf .rows .with-pick > .one-of-few { flex: 0 1 auto; } .settings .leaf .with-pick > .switch ~ .one-of-few { flex: 1 0 100%; }
+.settings .leaf .solid { padding: 18px 0; } .settings .solid label { font-size: 18px; } .settings .solid small { display: block; }
+.app .settings .leaf .note { margin-top: 14px; }
+
+/* One of a few: the light glides under the words */
+.one-of-few { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); padding: 3px; border: 1px solid var(--hair-2); border-radius: 11px; background: var(--field); }
+.one-of-few::before { content: ""; position: absolute; z-index: -1; inset: 3px auto 3px 3px; width: calc((100% - 6px) / var(--n)); transform: translateX(calc(var(--k) * 100%)); border-radius: 8px; corner-shape: scoop; background: color-mix(in srgb, var(--metal) 24%, var(--field)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--metal) 70%, transparent); transition: transform var(--calm) var(--settle); }
+.app .one-of-few button { min-height: 38px; padding: 6px 16px; border: 0; background: none; color: var(--soft); font-weight: 550; white-space: nowrap; } .app .one-of-few button[aria-checked="true"] { color: var(--ink); }
+@media (hover: hover) { .app .one-of-few button:hover { color: var(--ink); filter: none; } }
+
+/* Look */
+.app .settings .leaf .styles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; } .app .settings .leaf .styles .look { min-height: 176px; padding: 16px 18px; border-radius: 14px; font-size: 20px; } .settings .styles .look { transition: border-color .2s, box-shadow .2s, scale .22s var(--settle); }
+.settings .styles .limb { left: 4%; } .settings .marks { grid-template-columns: repeat(3, 34px); gap: 7px; top: 16px; left: 16px; } .settings .marks .picture { width: 34px; height: 34px; border-radius: 9px; }
+.moving-choice { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); align-items: center; gap: 12px 34px; } .app .moving-choice .note { margin: 0 !important; }
+.moving-choice .shows { grid-column: 1 / -1; position: relative; height: 26px; } .shows::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: linear-gradient(90deg, transparent, var(--hair-2) 8% 92%, transparent); }
+.shows .star { position: absolute; left: calc(100% - 26px); top: 0; width: 26px; height: 26px; } .shows.is-full .star { animation: travel 1.1s var(--sweep) both; } .shows.is-calm .star { animation: come .7s ease-out both !important; }
+@keyframes travel { from { transform: translateX(calc(-1 * min(100cqw - 380px, 830px))) rotate(-180deg); opacity: 0; } 20% { opacity: 1; } }
+.app .settings .sample.stage { --tall: 230px; --side: 34px; --clock: 158px; --bg: color-mix(in oklab, #100c15 87%, var(--light)); min-height: 0; height: 230px; margin: 22px 0 6px; padding: 0 34px; display: grid; align-items: center; grid-template-rows: minmax(0, 1fr); border: 1px solid var(--hair); border-radius: 18px; }
+.app[data-style="porcelain"] .sample.stage { --bg: #efe9ea; } .app[data-style="emerald"] .sample.stage { --bg: #0a1714; }
+.app .settings .sample .hall { display: block; } .app .settings .sample .hall > .dial { width: 158px; view-transition-name: none; } .settings .sample .dial-text > b { font-size: 50px !important; } .settings .sample .dial-text > .glyph { --size: 30px !important; } .settings .sample .dial-text > span:not(.glyph) { font-size: 14px; } .settings .sample .dial-text > b.long { font-size: 38px !important; }
+.app .settings .sample.stage .art-at.framed > .art { --at-x: 72; --at-y: 40; --face: 17; } .app .settings .sample.stage::after { background: linear-gradient(90deg, var(--bg) 20%, transparent 62%); }
+
+/* Starting up */
+.opens-on { display: grid; grid-template-columns: repeat(auto-fit, minmax(82px, 1fr)); gap: 4px; }
+.app .opens-on button { display: grid; justify-items: center; align-content: start; gap: 12px; min-height: 136px; padding: 18px 4px 12px; border: 1px solid transparent; border-radius: 14px; background: none; color: var(--soft); font-size: 15px; line-height: 1.2; white-space: normal; text-wrap: balance; }
+.app .opens-on .glyph { border-radius: 17px; overflow: hidden; opacity: .7; transition: opacity .2s; } .opens-on .all { --size: 64px; display: grid; background: radial-gradient(circle at 50% 35%, var(--glow), var(--field)); } .opens-on .all .star { width: 34px; height: 34px; }
+.app .opens-on button:is([aria-checked="true"], :hover) { color: var(--ink); filter: none; } .opens-on button:is([aria-checked="true"], :hover) .glyph { opacity: 1; } .app .opens-on button[aria-checked="true"] { border-color: var(--metal); background: color-mix(in srgb, var(--metal) 9%, transparent); }
+
+/* Over the game: the real bar and the real cards on a screen in small */
+.screen { container: screen / inline-size; margin-bottom: 20px !important; } .screen .glass { position: relative; overflow: hidden; aspect-ratio: 16 / 9; border: 1px solid var(--hair-2); border-radius: 16px; background: var(--field); } .screen .glass > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.screen .overlay { inset: 0 auto auto 0; width: 1500px; height: 843.75px; transform-origin: 0 0; scale: tan(atan2(100cqw, 1500px)); } .screen .overlay .card { border-width: 2px; } .screen .overlay .card:hover { border-color: var(--metal-a); } .screen .overlay .card:active { cursor: grabbing; }
+.screen figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; min-height: 44px; margin-top: 12px; color: var(--soft); } .screen figcaption p { flex: 1 1 260px; } .screen figcaption b { color: var(--ink); }
+.which { display: flex; gap: 4px; } .app .which button { min-height: 0; padding: 5px; border: 0; border-radius: 12px; corner-shape: round; background: none; opacity: .45; filter: saturate(.4); } .which .glyph { border-radius: 8px; overflow: hidden; } .app .which button:is([aria-pressed="true"], :hover) { opacity: 1; filter: none; } .which:not(.large) button[aria-pressed="true"] { box-shadow: 0 0 0 1.5px var(--metal); }
+.which.large { gap: 10px; } .which.large .glyph { border-radius: 11px; }
+.app .settings .chips.many { margin: 0; gap: 8px; }
+
+/* Shortcuts */
+.caps { display: inline-flex; gap: 6px; } .caps kbd { display: grid; place-items: center; min-width: 40px; height: 38px; padding: 0 11px; border: 1px solid var(--hair-2); border-bottom-width: 3px; border-radius: 8px; background: linear-gradient(var(--raise), var(--field)); color: var(--ink); font: 600 16px/1 var(--text); }
+.app .press { padding: 5px 6px; border: 0; background: none; color: var(--metal); } .app .press.asking { min-width: 170px; min-height: 48px; border: 1px solid var(--metal); border-radius: 9px; } .keys em { font-style: normal; color: var(--hot); }
+@media (hover: hover) { .app .press:hover { filter: none; } .press:hover kbd { border-color: var(--metal); } }
+
+/* Reminders: what is about to be said, as Windows shows it */
+.toasts { margin-top: 14px; padding: 20px 24px 12px; border: 1px solid var(--hair); border-radius: 18px; background: linear-gradient(170deg, var(--glow), var(--raise) 170px); transition: opacity var(--calm); } .toasts.asleep { opacity: .72; }
+.toasts header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 6px; } .app .toasts h3 { font: 400 20px/1.2 var(--display); }
+.toasts ol > li { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 11px 0; } .toasts li + li { border-top: 1px solid var(--hair); } .toasts .glyph { border-radius: 10px; overflow: hidden; } .toasts p span { display: block; color: var(--soft); white-space: pre-line; } .toasts time { font: 400 20px/1.1 var(--display); color: var(--metal); } .app .toasts .note { margin: 6px 0 12px; }
+.from-to { display: flex; align-items: center; gap: 8px; color: var(--soft); } .app .from-to select { width: 96px; } .settings .leaf .rows li > .from-to { flex: none; font-size: 16px; }
+
+/* Games and accounts, one line each */
+.app .settings .leaf .slot { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 16px; padding: 18px 0; } .settings .slot > header { grid-column: 1 / -1; } .app .settings .slot > header h2 { font-size: 22px; margin: 0; } .app .settings .slot .badge { width: 56px; height: 56px; } .settings .slot header .badge { border-radius: 14px; }
+.app .settings .leaf .slot .can { margin: 0 0 0 74px; font-size: 15px; } .app .settings .leaf .slot .buttons { margin: 0; } .app .settings .slot .buttons button { min-height: 36px; padding: 6px 12px; border-color: transparent; background: none; color: var(--soft); font-size: 15px; } .app .settings .slot .buttons button:hover { color: var(--ink); border-color: var(--hair-2); }
+.app .settings .leaf .slots-in { margin-bottom: 44px; } .app .settings .leaf .shelf > h2 { font-size: 24px; }
+.app .settings .leaf .of-game { margin-bottom: 26px !important; } .of-game > header { display: flex; align-items: center; gap: 14px; padding-bottom: 8px; border-bottom: 1px solid var(--hair-2); } .of-game .glyph { border-radius: 11px; overflow: hidden; } .app .of-game h3 { flex: 1; font: 400 21px/1.2 var(--display); } .settings .leaf .of-game .rows li { padding: 12px 0 12px 58px; min-height: 0; }
+
+/* Other apps */
+.may-read { margin-top: 44px; } .app .may-read h3 { font: 400 20px/1.2 var(--display); margin-bottom: 8px; } .may-read ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 0 40px; } .may-read li { padding: 13px 0; border-top: 1px solid var(--hair); } .may-read :is(strong, span) { display: block; } .may-read strong { font-weight: 550; } .may-read span { color: var(--soft); font-size: 15.5px; }
+
+/* Your data, and about */
+.facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px 0; } .facts > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 6px; padding-inline: 20px; border-inline-start: 1px solid var(--hair); } .facts > div:first-child { padding-inline-start: 0; border: 0; } .app .facts dd { font: 400 38px/1 var(--display); white-space: nowrap; } .facts dt { color: var(--soft); font-size: 15px; line-height: 1.3; }
+.settings .rows .glyph { border-radius: 9px; overflow: hidden; } .settings .leaf .rows li > .glyph:first-child { flex: none; } .settings .leaf .rows li > .glyph + span { flex: 1 1 0; } .toasts header button { white-space: nowrap; }
+.colophon { display: grid; justify-items: center; gap: 10px; padding: 26px 0 6px !important; text-align: center; } .app .settings .colophon h2 { margin: 12px 0 0; font-size: 40px; letter-spacing: .08em; } .colophon p { color: var(--soft); } .colophon .buttons { margin-top: 14px; justify-content: center; }
+.sign { position: relative; display: grid; place-items: center; width: 132px; height: 132px; border-radius: 50%; border: 1.5px solid var(--metal); background: radial-gradient(circle, var(--glow), transparent 68%); } .sign i { position: absolute; inset: 9px; border-radius: 50%; border: 1px solid var(--hair-2); } .sign .star { width: 62px; height: 62px; }
+
+@container app (max-width: 1020px) { .app .settings .book { grid-template-columns: 196px minmax(0, 1fr); gap: 34px; } .app .settings .parts button { font-size: 18px; } .app .settings .leaf .styles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .app .settings .leaf .styles .look { min-height: 140px; } .facts { grid-template-columns: 1fr 1fr; } .facts > div:nth-child(3) { padding-inline-start: 0; border: 0; } .moving-choice { grid-template-columns: minmax(0, 1fr); } .opens-on { grid-template-columns: repeat(4, minmax(0, 1fr)); } .app .opens-on button { min-height: 0; } }
+@media (max-height: 760px) { .settings .page-head { margin-bottom: 16px; } .app .settings .parts button { padding-block: 5px; font-size: 18.5px; } }
+@media (max-height: 690px) { .settings .parts small { display: none; } }
+@container app (max-width: 760px) {
+  .app .settings .book { grid-template-columns: minmax(0, 1fr); gap: 20px; } .app .settings .parts button { padding: 6px 0; } .settings .parts small { display: none; } .app .settings .leaf .slot .can { margin-inline-start: 0; } .settings .leaf .of-game .rows li { padding-inline-start: 0; }
+  .app .settings .leaf .styles { grid-template-columns: 1fr 1fr; } .settings .leaf .rows .with-pick > .one-of-few { flex: 1 0 100%; } .app .one-of-few button { padding-inline: 4px; font-size: 14.5px; } @keyframes travel { from { transform: translateX(-70cqw); opacity: 0; } }
+}

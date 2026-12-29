@@ -547,9 +547,16 @@ export interface Settings {
   /** How solid things are, in percent: what lies behind the bar and the cards, and the artwork on the pages. */
   solid: { over: number; art: number };
   /** Messages from Windows. `hours` is how long before the stamina is full. */
-  reminders: { on: boolean; stamina: boolean; hours: number; daily: boolean; ending: boolean; /** Somebody is probably playing, but not on this computer. */ away: boolean };
+  reminders: { on: boolean; stamina: boolean; hours: number; daily: boolean; ending: boolean; /** Somebody is probably playing, but not on this computer. */ away: boolean; /** Nothing is said between these two hours of the day. */ quiet?: { from: number; to: number }; /** Games that say nothing. */ muted?: string[] };
   /** Position as a share of the game window, 0 to 1. */
   cards: Record<CardId, { on: boolean; x: number; y: number }>;
+  /** How large the bar and the cards are, and everything in the app window, in percent. */
+  size: { over: number; app: number };
+  /** full: things glide to their place. calm: they only fade. still: they just change. Windows' own setting for less movement always counts. */
+  motion: "full" | "calm" | "still";
+  /** Whether the star draws its orbit with every start, and what the app opens on: "home" or the id of a game. */
+  opening: boolean;
+  start: string;
   /** Show the overlay on the desktop too, when no game is in front. */
   onDesktop: boolean;
   hotkeys: { deck: string; overlay: string; move: string; map: string; desk: string };

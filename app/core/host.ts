@@ -70,6 +70,13 @@ export interface Host {
   allowHelper?(name: string, on: boolean): Promise<void>;
   /** The games whose window is open, by title, and then every time that changes. */
   onOpen?(cb: (titles: string[]) => void): void;
+  /** How large everything in the app window is, 1 being the usual. */
+  zoom?(share: number): Promise<void>;
+  /** Whether Windows starts LODEST4R by itself, and the way to change that. It then waits in the tray. */
+  startsAlong?(): Promise<boolean>;
+  startAlong?(on: boolean): Promise<void>;
+  /** Puts a backup into the person's own Documents folder, and gives back where. */
+  saveBackup?(text: string, name: string): Promise<string>;
   /** Shows a message in the corner of the screen, the way Windows does for every program. */
   remind(title: string, text: string): Promise<void>;
   /** What approved apps may read, by the fingerprint of their key. */

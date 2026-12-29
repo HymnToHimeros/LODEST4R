@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod along;
 mod front;
 mod hand;
 mod helper;
@@ -149,6 +150,33 @@ async fn save_image(app: AppHandle, window: WebviewWindow, request: tauri::ipc::
     let folder = app.path().picture_dir().map_err(|e| e.to_string())?.join("LODEST4R");
     let bytes = bytes.clone();
     tauri::async_runtime::spawn_blocking(move || own::hand_out(&folder, &name, &bytes)).await.map_err(|e| e.to_string())?.map(|n| format!(r"Pictures\LODEST4R\{n}"))
+}
+
+/// Puts a backup into Documents\LODEST4R and says where. It never writes over one that is there.
+#[tauri::command]
+async fn save_backup(app: AppHandle, window: WebviewWindow, text: String, name: String) -> Result<String, String> {
+    from_main(&window)?;
+    let folder = app.path().document_dir().map_err(|e| e.to_string())?.join("LODEST4R");
+    tauri::async_runtime::spawn_blocking(move || own::write_new(&folder, &name, "json", text.as_bytes())).await.map_err(|e| e.to_string())?.map(|n| format!(r"Documents\LODEST4R\{n}"))
+}
+
+/// How large everything in the app window is. The overlay has a size of its own.
+#[tauri::command]
+fn zoom(window: WebviewWindow, share: f64) -> Result<(), String> {
+    from_main(&window)?;
+    window.set_zoom(if share.is_finite() { share.clamp(0.8, 1.4) } else { 1.0 }).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn starts_along(window: WebviewWindow) -> Result<bool, String> {
+    from_main(&window)?;
+    Ok(along::is_on())
+}
+
+#[tauri::command]
+fn start_along(window: WebviewWindow, on: bool) -> Result<(), String> {
+    from_main(&window)?;
+    along::set(on)
 }
 
 /// Only when the person presses the button for it.
@@ -509,7 +537,7 @@ fn main() {
         .manage(helper::Shared::default())
         .manage(Mutex::new(link::Link::default()))
         .invoke_handler(tauri::generate_handler![
-            load_state, save_state, set_titles, set_hotkeys, games_seen, overlay_mode_now, overlay_done, overlay_hold, kept, picture, own_picture, own_picture_drop, save_image, wallpaper, copy_text, open_page, find_history,
+            load_state, save_state, set_titles, set_hotkeys, games_seen, overlay_mode_now, overlay_done, overlay_hold, kept, picture, own_picture, own_picture_drop, save_image, save_backup, zoom, starts_along, start_along, wallpaper, copy_text, open_page, find_history,
             look::look_map, look::look_follow, look::look_collect,
             login_open, login_look, login_close, login_ask, login_typed, login_forget, browser_forget,
             remind::remind, open_ask, helper_start, helper_look, helper_stop, helper_ready, helper_permitted, helper_permit, games_open, link_set
@@ -524,6 +552,12 @@ fn main() {
             }
         })
         .setup(|app| {
+            // Started by Windows, it waits in the tray. The window is made hidden, so it never flashes up.
+            if !along::quietly() {
+                if let Some(w) = app.get_webview_window("main") {
+                    w.show()?;
+                }
+            }
             login::sweep(&store::dir(app.handle())?);
             let over = WebviewWindowBuilder::new(app, overlay::LABEL, WebviewUrl::App("overlay.html".into()))
                 .title("LODEST4R overlay")

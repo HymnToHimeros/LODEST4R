@@ -21,6 +21,13 @@ export function solid(x: Partial<AppState["settings"]["solid"]>) {
   for (const [k, v] of Object.entries(x)) document.documentElement.style.setProperty(`--solid-${k}`, String(v / 100));
 }
 
+/** Tells the page how much may move and how large the bar and the cards are. */
+export function wear({ motion, size }: Pick<AppState["settings"], "motion" | "size">) {
+  const root = document.documentElement;
+  root.dataset.motion = motion;
+  root.style.setProperty("--over-size", String(size.over / 100));
+}
+
 /** The colours to wear: the chosen look, or each game's own on top of Midnight. */
 export const dress = (state: AppState, game?: Game) => ({
   "data-style": state.settings.style === "own" ? "midnight" : state.settings.style,

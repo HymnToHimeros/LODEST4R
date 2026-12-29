@@ -41,9 +41,10 @@ export function newState(): AppState {
         stamina: { on: true, x: 0.02, y: 0.14 },
         checklist: { on: true, x: 0.02, y: 0.66 },
         resets: { on: true, x: 0.98, y: 0.14 },
-        pulls: { on: false, x: 0.98, y: 0.55 },
+        pulls: { on: false, x: 0.98, y: 0.72 },
         print: { on: true, x: 0.98, y: 0.94 },
       },
+      size: { over: 100, app: 100 }, motion: "full", opening: true, start: "home",
       onDesktop: false,
       reminders: { on: false, stamina: true, hours: 1, daily: true, ending: true, away: false },
       pictures: true,
@@ -993,7 +994,9 @@ export function readState(text: string): AppState | null {
     const cards = { ...fresh.settings.cards, ...v.settings.cards };
     // Where it stood before 1.5, two kinds of stamina reached into it.
     if (cards.checklist.x === 0.02 && cards.checklist.y === 0.48) cards.checklist = { ...cards.checklist, y: fresh.settings.cards.checklist.y };
-    return { ...fresh, ...v, packs, data, settings: { ...fresh.settings, ...v.settings, style, reminders: { ...fresh.settings.reminders, ...v.settings.reminders }, hotkeys: { ...fresh.settings.hotkeys, ...v.settings.hotkeys }, solid: { ...fresh.settings.solid, ...v.settings.solid }, cards } };
+    // And before 2.0, a long list of resets lay under it.
+    if (cards.pulls.x === 0.98 && cards.pulls.y === 0.55) cards.pulls = { ...cards.pulls, y: fresh.settings.cards.pulls.y };
+    return { ...fresh, ...v, packs, data, settings: { ...fresh.settings, ...v.settings, style, reminders: { ...fresh.settings.reminders, ...v.settings.reminders }, hotkeys: { ...fresh.settings.hotkeys, ...v.settings.hotkeys }, solid: { ...fresh.settings.solid, ...v.settings.solid }, size: { ...fresh.settings.size, ...v.settings.size }, cards } };
   } catch {
     return null;
   }

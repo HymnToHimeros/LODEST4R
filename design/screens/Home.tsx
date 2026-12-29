@@ -4,7 +4,7 @@ import { ChangeArt } from "./ArtPicker";
 import { Away } from "./Away";
 import { FirstHome, openTodos } from "./First";
 import { Icon } from "./Icons";
-import { move } from "./move";
+import { calm, move } from "./move";
 import { Star } from "./Orbit";
 import { Clock, Cover, Glyph, Scene, useKept, useWarm } from "./parts";
 import type { AwayView, Energy, Game, GameContent } from "./types";
@@ -80,7 +80,7 @@ export function Home({ games, day, date, open: enter, route, away, read, childre
           })}
         </div>
         <NextDay all={next.slice(0, ON_PATH)} light={light} open={(to) => show(to)}>
-          {first ? <button type="button" class="first-line" onClick={() => document.getElementById("first")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}><Glyph game={first.game} of="game" size={30} /><span>First <strong>{first.name}</strong></span><Icon of="on" /></button> : <p>Everything is done</p>}
+          {first ? <button type="button" class="first-line" onClick={() => document.getElementById("first")?.scrollIntoView({ behavior: calm() ? "auto" : "smooth" })}><Glyph game={first.game} of="game" size={30} /><span>First <strong>{first.name}</strong></span><Icon of="on" /></button> : <p>Everything is done</p>}
         </NextDay>
       </div>
       {children}

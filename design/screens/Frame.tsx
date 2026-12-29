@@ -16,8 +16,8 @@ export interface Spot { game?: string; page: string }
  * `whole` are the pages of all games together, the opening page (`home`) first.
  * `account` is whatever picks the account, `mine` are pages the app adds for this game, `end` comes last on the line.
  */
-export function Frame({ games, at, go, account, mine = [], whole = [], settings, find, end, look, style, children }: {
-  games: Game[]; at: Spot; go: (to: Spot) => void; account?: ComponentChildren; mine?: { id: string; name: string }[]; whole?: { id: string; name: string }[]; settings?: boolean; /** Opens the search over everything. */ find?: () => void; end?: ComponentChildren; look: string; style: string; children: ComponentChildren;
+export function Frame({ games, at, go, account, mine = [], whole = [], settings, opening = true, find, end, look, style, children }: {
+  games: Game[]; at: Spot; go: (to: Spot) => void; account?: ComponentChildren; mine?: { id: string; name: string }[]; whole?: { id: string; name: string }[]; settings?: boolean; /** Whether the star draws its orbit at the start. */ opening?: boolean; /** Opens the search over everything. */ find?: () => void; end?: ComponentChildren; look: string; style: string; children: ComponentChildren;
 }) {
   const game = games.find((g) => g.content.id === at.game);
   /** Where a page stands: the games from top to bottom, the pages of one from left to right. The new one comes from there. */
@@ -65,7 +65,7 @@ export function Frame({ games, at, go, account, mine = [], whole = [], settings,
         )}
         <main key={`${at.game} ${at.page}`}>{children}</main>
       </div>
-      {settings && games.length > 0 && <Opening games={games} />}
+      {settings && games.length > 0 && <Opening games={games} wanted={opening} />}
     </div>
   );
 }
