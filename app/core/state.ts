@@ -60,7 +60,7 @@ export type Action =
   | { do: "removePack"; packId: string; data: "keep" | "delete" }
   | { do: "addAccount"; account: Account }
   | { do: "useAccount"; packId: string; accountId: string }
-  | { do: "editAccount"; accountId: string; name: string; server: string; uid?: string; level?: number }
+  | { do: "editAccount"; accountId: string; name: string; server: string; uid?: string; level?: number; heardAs?: string }
   /** What the game itself says about whose account it is. */
   | { do: "importWho"; accountId: string; who: { uid?: string; name?: string; level?: number } }
   | { do: "removeAccount"; accountId: string }
@@ -248,6 +248,7 @@ export function act(old: AppState, a: Action, now: number): AppState {
       acc.name = a.name;
       acc.server = a.server;
       if (a.uid !== undefined) acc.uid = a.uid;
+      if (a.heardAs !== undefined) acc.heardAs = a.heardAs;
       if (a.level !== undefined) acc.level = a.level || undefined;
       break;
     }

@@ -24,26 +24,18 @@ jobs:
           path: |
             ~/.cargo/registry
             app/shell/target
-            connections/traffic/listener/target
-            connections/star-rail/listener/target
-            connections/zod/listener/target
-          key: windows-${{ hashFiles('app/shell/Cargo.lock', 'connections/*/listener/Cargo.lock') }}
+          key: windows-${{ hashFiles('app/shell/Cargo.lock') }}
       - run: npm ci
       - run: npm test
       - run: npm run build
       - run: cargo test --locked
         working-directory: app/shell
-      # The listeners are programs of their own, so that LODEST4R never needs administrator rights.
-      # One for each game that has one: an update of one game can't break another's.
-      - run: |
-          mkdir -p app/shell/binaries
-          (cd connections/traffic/shared && cargo test --locked -- --include-ignored --nocapture)
-          for listener in traffic:traffic star-rail:trafficstarrail zod:trafficzenless; do
-            (cd "connections/${listener%%:*}/listener" && cargo test --release --locked && cargo build --release --locked)
-            cp "connections/${listener%%:*}/listener/target/release/lodest4r-${listener##*:}.exe" "app/shell/binaries/lodest4r-${listener##*:}-x86_64-pc-windows-msvc.exe"
-          done
-        shell: bash
-      - run: npm run tauri -- build --config app/shell/tauri.release.conf.json
+      # The listeners are parts of the program. Only one that it starts of itself, to listen, gets administrator rights.
+      - run: cargo test --locked -p lodest4r-ears -p lodest4r-traffic -p lodest4r-trafficstarrail -p lodest4r-trafficzenless
+        working-directory: app/shell
+      - run: cargo test --locked -p lodest4r-ear -- --include-ignored --nocapture
+        working-directory: app/shell
+      - run: npm run tauri -- build
       - uses: actions/upload-artifact@v4
         with:
           name: LODEST4R-installer

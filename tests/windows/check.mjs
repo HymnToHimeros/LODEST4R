@@ -206,37 +206,48 @@ try {
 
   // This machine says yes to administrator rights by itself. There is no game, so the helper only gets as far as listening.
   const call = (name, args) => main.evaluate(([name, args]) => window.__TAURI_INTERNALS__.invoke(name, args), [name, args]);
-  for (const name of ["traffic", "trafficstarrail", "trafficzenless"]) {
-    check(`the helper ${name} is installed`, existsSync(join(dirname(exe), `lodest4r-${name}.exe`)));
-    const running = () => execFileSync("tasklist", ["/FI", `IMAGENAME eq lodest4r-${name}.exe`, "/NH"], { encoding: "utf8" }).includes(`lodest4r-${name}`.slice(0, 20));
-    const listens = async (quietly) => {
-      await call("helper_start", { name, quietly });
-      let heard;
-      for (let i = 0; i < 180; i++, await wait(500)) { heard = await call("helper_look", { known: 0 }); if (["listening", "failed", "done"].includes(heard.state)) break; }
-      return heard;
-    };
-    const stops = async () => { await call("helper_stop"); for (let i = 0; i < 20 && running(); i++) await wait(500); return !running(); };
-    const first = await listens(false);
-    check(`the helper ${name} listens`, first.state === "listening", JSON.stringify(first).slice(0, 300));
+  const list = readdirSync(dirname(exe)).filter((f) => f.endsWith(".exe")).sort();
+  check("the folder holds only LODEST4R and its uninstaller", list.join(" ") === "lodest4r.exe uninstall.exe", list.join(" "));
+  // The one with the window is always there. A second one listens, or its copy that Windows has the permission for.
+  const count = (file) => execFileSync("tasklist", ["/FI", `IMAGENAME eq ${file}`, "/NH"], { encoding: "utf8" }).split(file.slice(0, 20)).length - 1;
+  const running = () => count("lodest4r.exe") + count("lodest4r-listening.exe") > 1;
+  const listens = async (name, quietly) => {
+    await call("helper_start", { name, quietly });
+    let heard;
+    for (let i = 0; i < 180; i++, await wait(500)) { heard = await call("helper_look", { known: 0 }); if (["listening", "failed", "done"].includes(heard.state)) break; }
+    return heard;
+  };
+  const stops = async () => { await call("helper_stop"); for (let i = 0; i < 20 && running(); i++) await wait(500); return !running(); };
+  const permitted = () => call("helper_permitted");
+  const permit = (on) => call("helper_permit", { on }).then(() => "done", (e) => `refused: ${e}`);
+  const names = ["traffic", "trafficstarrail", "trafficzenless"];
+  // run.ps1 left behind what version 1.5.1 leaves.
+  check("the permission of the version before counts as old", (await permitted()) === "old", await permitted());
+  for (const name of names) {
+    const first = await listens(name, false);
+    check(`${name} listens`, first.state === "listening" && running(), JSON.stringify(first).slice(0, 300));
     await wait(3000);
-    const path = (await call("helper_look", { known: 0 })).path;
-    check(`${name} listens in the way that keeps big pieces`, path?.way === "whole", JSON.stringify(path));
-    check(`${name} keeps listening`, (await call("helper_look", { known: 0 })).state === "listening" && running());
+    const look = await call("helper_look", { known: 0 });
+    check(`${name} listens in the way that keeps big pieces`, look.path?.way === "whole", JSON.stringify(look.path));
+    check(`${name} keeps listening`, look.state === "listening" && running());
     check(`${name} is gone after stopping`, await stops());
-    // The permission: given once, then it starts without Windows asking.
-    const permitted = () => call("helper_permitted", { name });
-    check(`${name} has no permission before it is given`, (await permitted()) === "no");
-    const gave = await call("helper_permit", { name, on: true }).then(() => "given", (e) => `refused: ${e}`);
-    check(`the permission for ${name} is given`, gave === "given" && (await permitted()) === "yes", gave);
-    const quiet = await listens(true);
-    check(`${name} starts by itself with the permission`, quiet.state === "listening" && running(), JSON.stringify(quiet).slice(0, 300));
-    check(`${name} is gone after stopping again`, await stops());
-    // The last one keeps its permission, so that taking the program off has something to take back.
-    if (name !== "trafficzenless") {
-      const took = await call("helper_permit", { name, on: false }).then(() => "taken", (e) => `refused: ${e}`);
-      check(`the permission for ${name} is taken back`, took === "taken" && (await permitted()) === "no", took);
-    }
   }
+  // The permission: given once for all games, then each starts without Windows asking.
+  const place = join(process.env.ProgramFiles, "LODEST4R listening");
+  const gave = await permit(true);
+  check("the permission is given", gave === "done" && (await permitted()) === "yes", gave);
+  check("nothing of the version before is left there", readdirSync(place).sort().join(" ") === "lodest4r-listening.exe version.txt", readdirSync(place).join(" "));
+  const inWindows = execFileSync("powershell", ["-NoProfile", "-Command", "(Get-ScheduledTask | ? TaskPath -like '*LODEST4R*').TaskName -join ' '"], { encoding: "utf8" }).trim();
+  check("Windows holds one permission for all games", inWindows === "lodest4r-listening", inWindows);
+  for (const name of names) {
+    const quiet = await listens(name, true);
+    check(`${name} starts by itself with the permission`, quiet.state === "listening" && count("lodest4r-listening.exe") === 1, JSON.stringify(quiet).slice(0, 300));
+    check(`${name} is gone after stopping again`, await stops());
+  }
+  const took = await permit(false);
+  check("the permission is taken back", took === "done" && (await permitted()) === "no" && !existsSync(place), took);
+  // Given once more, so that taking the program off has something to take back.
+  check("the permission can be given again", (await permit(true)) === "done" && (await permitted()) === "yes");
 
   await checkPrints({ main, over: pages().find((p) => p.url().includes("overlay")), home, out, desk, args, shot, check, wait, windows });
   await checkMaps({ main, over: pages().find((p) => p.url().includes("overlay")), out, desk, args, shot, check, wait, windows });
@@ -254,7 +265,7 @@ try {
 await wait(2000);
 try { await checkQuietStart({ exe, desk, check, shot, wait }); } catch (e) { log(e); problems.push("the quiet start could not be checked"); }
 
-// Taking the program off this computer takes the permission along that one listener still has.
+// Taking the program off this computer takes the permission to listen along.
 const folder = join(process.env.ProgramFiles, "LODEST4R listening");
 check("a permission is still there before taking the program off", existsSync(folder));
 await wait(2000);

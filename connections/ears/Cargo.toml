@@ -1,0 +1,12 @@
+[package]
+name = "lodest4r-ears"
+version = "0.1.0"
+edition = "2024"
+description = "Every listener of LODEST4R in one place, so the program itself needs to know none of them"
+workspace = "../../app/shell"
+
+[dependencies]
+lodest4r-ear = { path = "../traffic/shared" }
+lodest4r-traffic = { path = "../traffic/listener" }
+lodest4r-trafficstarrail = { path = "../star-rail/listener" }
+lodest4r-trafficzenless = { path = "../zod/listener" }

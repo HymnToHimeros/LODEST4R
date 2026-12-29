@@ -3,8 +3,7 @@ name = "lodest4r-ear"
 version = "0.1.0"
 edition = "2024"
 description = "What every listener of LODEST4R has in common: Windows' packet monitor, the line to the app, and saying what goes wrong"
-
-[workspace]
+workspace = "../../../app/shell"
 
 [dependencies]
 anyhow = "1"

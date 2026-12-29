@@ -1,7 +1,7 @@
 import type { Host, Store } from "../core/host";
 import { comesBack, isHeard } from "../core/calc";
 import { codesToTry } from "../core/codes";
-import { NeedsPerson, type Connection, type Job, type LoginPlan, type Reading } from "../core/connection";
+import { NeedsPerson, whoIn, type Connection, type Job, type LiveWho, type LoginPlan, type Reading } from "../core/connection";
 import type { Watch } from "../core/plays";
 import { emptyData, isOn } from "../core/state";
 import type { Account, AppState, GamePack } from "../core/types";
@@ -106,7 +106,7 @@ export class Connector {
     this.wrong(account, id, null);
     this.next.delete(`${account.id}/${id}`);
     if (c.needs && !isOn(this.store.state, account.id, c.needs)) await this.turnOn(pack, account, c.needs);
-    if (c.helper) await this.allow(pack, id).catch((e: Error) => this.store.say(`It is on, but it can't start by itself yet. ${e.message}`));
+    if (c.helper) await this.allow().catch((e: Error) => this.store.say(`It is on, but it can't start by itself yet. ${e.message}`));
     // What it lives from comes first.
     if (c.needs) await this.run(pack, account, c.needs).catch(() => {});
   }
@@ -183,10 +183,11 @@ export class Connector {
     if (login && !this.sharing(state, pack, account, id, "id")) await this.host.forgetBrowser(loginKey(account, login.id));
     await this.store.do({ do: "disconnect", accountId: account.id, connectionId: id });
     this.wrong(account, id, null);
-    // Without anybody using it, the permission goes too.
-    if (helper && !this.store.state.accounts.some((a) => isOn(this.store.state, a.id, id))) {
-      await this.lookAllowed(pack);
-      if ((this.allowed.get(helper) ?? "no") !== "no") await this.allow(pack, id, false).catch((e: Error) => { throw new Error(`It is off, but Windows still has the permission. ${e.message}`); });
+    if (this.question?.id === id && this.question.account.id === account.id) this.question = null;
+    // Without anybody listening to any game, the permission goes too.
+    if (helper && !this.listens().length) {
+      await this.lookAllowed();
+      if (this.allowed !== "no") await this.allow(false).catch((e: Error) => { throw new Error(`It is off, but Windows still has the permission. ${e.message}`); });
     }
   }
 
@@ -280,19 +281,61 @@ export class Connector {
     }
   }
 
-  /** The account the game is signed in to. It may be another one than was thought. */
-  private whose(pack: GamePack, account: Account, id: string, uid: string): Account {
+  /** Something was heard, and only the person can say which account it belongs to. Nothing of it is saved until then. */
+  question: { pack: GamePack; account: Account; id: string; uid?: string; name?: string; level?: number; live: unknown; file?: unknown } | null = null;
+
+  /** The account the game is signed in to, or nothing if only the person can tell. */
+  private whose(pack: GamePack, account: Account, id: string, who: LiveWho | undefined): Account | undefined {
     const mine = this.store.state.accounts.filter((a) => a.packId === pack.id);
     const now = mine.find((a) => a.id === account.id) ?? account;
-    if (now.uid === uid) return now;
-    const right = mine.find((a) => a.uid === uid);
-    if (right) {
-      if (!isOn(this.store.state, right.id, id)) throw new Error(`The game is signed in to ${right.name}, and listening is switched off for that account. Nothing was changed.`);
-      return right;
+    // This game never says it.
+    if (!who) return now;
+    const uid = who.uid ? String(who.uid) : undefined;
+    if (!uid) return mine.length < 2 ? now : undefined;
+    const right = mine.find((a) => a.uid?.trim() === uid) ?? mine.find((a) => a.heardAs === uid);
+    if (right) return right.id === now.id || isOn(this.store.state, right.id, id) ? right : undefined;
+    return now.uid || mine.length > 1 ? undefined : now;
+  }
+
+  /** The person says whose account was heard: one that is there, or a new one. What was heard so far is saved then, and listening goes on. */
+  async settle(accountId: string | null) {
+    const q = this.question, { state } = this.store;
+    if (!q) return;
+    const c = this.find(q.id);
+    let to = state.accounts.find((a) => a.id === accountId);
+    if (accountId && !to) return;
+    if (!to) {
+      const names = state.accounts.filter((a) => a.packId === q.pack.id).map((a) => a.name), name = q.name && !names.includes(q.name) ? q.name : `UID ${q.uid ?? names.length + 1}`;
+      to = { id: `${q.pack.id}-${Date.now().toString(36)}`, packId: q.pack.id, name, server: q.account.server, ...(q.uid && { uid: q.uid }), ...(q.level && { level: q.level }) };
+      await this.store.do({ do: "addAccount", account: to });
+    } else if (q.uid && to.uid?.trim() !== q.uid) {
+      // The UID that stands there stays. It is only remembered what the game calls this account, so nobody is asked twice.
+      await this.store.do({ do: "editAccount", accountId: to.id, name: to.name, server: to.server, ...(to.uid ? { heardAs: q.uid } : { uid: q.uid }) });
     }
-    if (now.uid) throw new Error(`The game is signed in to the account with UID ${uid}, not to ${now.name}. Nothing was changed. Add that account next to the game's name to follow it too.`);
-    if (mine.length > 1) throw new Error(`You have several accounts for ${pack.shortName ?? pack.name}, and nobody can tell which of them has UID ${uid}. Type the UIDs in next to the game's name.`);
-    return now;
+    // The warning for this was accepted already, and the button says that it is listened for.
+    if (!isOn(this.store.state, to.id, q.id)) await this.store.do({ do: "connect", accountId: to.id, connectionId: q.id, warningAccepted: true });
+    this.answer = { uid: q.uid, accountId: to.id };
+    this.question = null;
+    this.store.refresh();
+    if (c) await this.takeLive(q.pack, to, c, q.live);
+    if (c?.readFile && q.file) await this.takeFile(q.pack, to, c, q.file);
+    this.store.say(`Saved for ${to.name}.`);
+  }
+  /** What the person said, for as long as this listening goes on. */
+  private answer: { uid?: string; accountId: string } | null = null;
+  private saidFor(uid?: string) {
+    const a = this.answer;
+    return a && a.uid === uid ? this.store.state.accounts.find((x) => x.id === a.accountId) : undefined;
+  }
+
+  private async takeLive(pack: GamePack, account: Account, c: Connection, live: unknown) {
+    const got = c.readLive?.(live, this.job(pack, account, c)) ?? {};
+    await this.keep(pack, account, c.id, got);
+    await this.store.do({ do: "heard", accountId: account.id, lost: got.lost });
+  }
+  private async takeFile(pack: GamePack, account: Account, c: Connection, file: unknown) {
+    await this.keep(pack, account, c.id, await c.readFile!(JSON.stringify(file), this.job(pack, account, c)));
+    await this.store.do({ do: "heard", accountId: account.id });
   }
 
   private hear(text: string) {
@@ -312,39 +355,47 @@ export class Connector {
     // What was told the last time says nothing about now.
     this.memos.delete(loginKey(account, c.id));
     this.wrong(account, id, null);
-    let files = 0, live = "", there = false, gone = 0, understood = false;
+    this.answer = null;
+    let files = 0, live = "", heard: unknown, waiting: unknown, there = false, gone = 0, understood = false;
     try {
       await this.host.startHelper(c.helper, quietly);
       for (;;) {
         const look = await this.host.lookHelper(files);
         if (look.state === "off") return understood;
         if (look.state === "failed") throw new Error(look.text);
-        // Whose account it is stands here, so this comes before everything else.
-        const small = JSON.stringify(look.live ?? null);
-        if (look.live && small !== live) {
-          live = small;
-          const got = c.readLive?.(look.live, this.job(pack, account, c)) ?? {};
-          if (got.who?.uid) {
-            const right = this.whose(pack, account, id, got.who.uid);
-            if (right.id !== account.id) {
-              this.listening = `${right.id}/${id}`;
-              account = right;
-            }
+        if (look.live) heard = look.live;
+        const who = whoIn(heard), uid = who?.uid ? String(who.uid) : undefined;
+        const right = this.saidFor(uid) ?? this.whose(pack, account, id, who);
+        if (look.file) waiting = look.file;
+        if (right) {
+          if (this.question?.pack.id === pack.id) { this.question = null; this.store.refresh(); }
+          if (right.id !== account.id) {
+            this.listening = `${right.id}/${id}`;
+            account = right;
           }
-          await this.keep(pack, account, id, got);
-          await this.store.do({ do: "heard", accountId: account.id, lost: got.lost });
+          const small = JSON.stringify(heard ?? null);
+          if (heard && small !== live) {
+            live = small;
+            await this.takeLive(pack, account, c, heard);
+          }
+          if (waiting) {
+            const file = waiting;
+            waiting = undefined;
+            understood = true;
+            // One list that can't be read is no reason to miss the rest of the session.
+            await this.takeFile(pack, account, c, file).then(() => this.wrong(account, id, null), (e: Error) => this.wrong(account, id, { text: `What you own couldn't be saved. ${e.message}`, signIn: false }));
+          }
+        } else if (heard) {
+          const q = this.question;
+          this.question = { pack, account, id, uid, ...(who?.name && { name: who.name }), ...(who?.level && { level: who.level }), live: heard, file: waiting };
+          if (q?.uid !== uid || !q || q.name !== this.question.name) this.store.refresh();
         }
-        if (look.file && look.files !== files) {
-          files = look.files;
-          await this.keep(pack, account, id, await c.readFile(JSON.stringify(look.file), this.job(pack, account, c)));
-          await this.store.do({ do: "heard", accountId: account.id });
-          understood = true;
-        }
+        if (look.file) files = look.files;
         const on = look.state === "on", n = look.path;
         const soFar = n?.understood ? `${n.understood.toLocaleString("en-GB")} messages read${n.holes === null ? "" : n.holes ? `, with ${n.holes.toLocaleString("en-GB")} ${n.holes === 1 ? "gap" : "gaps"}` : " without a gap"}.` : "";
         if (soFar !== this.heardSoFar) { this.heardSoFar = soFar; this.store.refresh(); }
         const game = pack.shortName ?? pack.name;
-        this.hear(look.text || ({ preparing: "Getting ready. This can take a minute the first time.", asking: quietly ? "Starting." : "Windows asks for your permission. Say yes to go on." }[look.state]
+        this.hear(look.text || (this.question?.pack.id === pack.id ? "Listening. Say whose account this is, and everything it heard is saved." : undefined) || ({ preparing: "Getting ready. This can take a minute the first time.", asking: quietly ? "Starting." : "Windows asks for your permission. Say yes to go on." }[look.state]
           ?? (on ? `Listening. Everything ${game} tells is written down as you play.` : understood || look.file ? "It found part of your account. The rest comes in a moment." : this.isOpen(pack) ? `Listening. Enter the game, and your account comes along.` : `Listening. Start ${game} now and enter the game.`)));
         // The game was there and is closed now. A window that is only being rebuilt comes back at once.
         if (this.isOpen(pack)) [there, gone] = [true, 0];
@@ -360,23 +411,29 @@ export class Connector {
     }
   }
 
-  /** Whether a game may be listened to without Windows asking, by helper. Looked up when it is needed. */
-  readonly allowed = new Map<string, "yes" | "no" | "old">();
-  async lookAllowed(pack: GamePack) {
-    for (const def of pack.connections) {
-      const { helper } = this.find(def.id) ?? {};
-      if (!helper || !this.host.helperAllowed) continue;
-      const is = await this.host.helperAllowed(helper).catch(() => "no" as const);
-      if (this.allowed.get(helper) === is) continue;
-      this.allowed.set(helper, is);
-      this.store.refresh();
-    }
+  /** Every listening that is switched on, in any game. */
+  private listens() {
+    const { state } = this.store;
+    return Object.values(state.packs).flatMap(({ pack, enabled }) => pack.connections.flatMap((d) => {
+      const helper = this.find(d.id)?.helper;
+      return enabled && helper && state.accounts.some((a) => a.packId === pack.id && isOn(state, a.id, d.id)) ? [helper] : [];
+    }));
+  }
+
+  /** Whether games may be listened to without Windows asking. One permission is for all of them. Looked up when it is needed. */
+  allowed: "yes" | "no" | "old" = "no";
+  async lookAllowed() {
+    const is = (await this.host.helperAllowed?.().catch(() => "no" as const)) ?? "no";
+    if (this.allowed === is) return;
+    this.allowed = is;
+    this.store.refresh();
   }
   /** Asks Windows once, so that listening can start by itself from now on. */
-  async allow(pack: GamePack, id: string, on = true) {
-    const { helper } = this.find(id) ?? {};
-    if (!helper || !this.host.allowHelper) return;
-    try { await this.host.allowHelper(helper, on); } finally { await this.lookAllowed(pack); }
+  async allow(on = true) {
+    if (!this.host.allowHelper) return;
+    // Given already, for another game.
+    if (on) { await this.lookAllowed(); if (this.allowed === "yes") return; }
+    try { await this.host.allowHelper(on); } finally { await this.lookAllowed(); }
   }
 
   /** The games whose window is there. Missing until Windows said so for the first time. */
@@ -427,9 +484,9 @@ export class Connector {
       const ready = this.store.state.accounts.filter((a) => a.packId === packId && isOn(this.store.state, a.id, def.id));
       const account = ready.find((a) => a.id === this.store.state.active[packId]) ?? ready[0];
       if (!account) continue;
-      await this.lookAllowed(pack);
+      await this.lookAllowed();
       // Windows must not put a question in front of a game that is just starting.
-      if (this.allowed.get(this.find(def.id)!.helper!) !== "yes") continue;
+      if (this.allowed !== "yes") continue;
       await this.listen(pack, account, def.id, true).catch((e: Error) => this.wrong(account, def.id, { text: e.message, signIn: false }));
       return this.nextGame();
     }
@@ -437,12 +494,15 @@ export class Connector {
 
   /** Lets the helpers in use fetch their lists, so a game that starts finds them ready. */
   async prepare() {
-    for (const { pack, enabled } of Object.values(this.store.state.packs)) {
-      const def = pack.connections.find((d) => this.find(d.id)?.helper);
-      if (!enabled || !def || !this.store.state.accounts.some((a) => a.packId === pack.id && isOn(this.store.state, a.id, def.id))) continue;
-      await this.lookAllowed(pack);
-      await this.host.readyHelper?.(this.find(def.id)!.helper!).catch(() => {});
+    const all = this.listens();
+    if (!all.length) return;
+    await this.lookAllowed();
+    // After an update Windows has to allow the new version. That is asked right away, but never in front of a game.
+    if (this.allowed === "old" && !this.open?.length) {
+      this.store.say("LODEST4R is new, so Windows asks once more whether it may listen. Say yes, and it starts with your games again.");
+      await this.allow().catch((e: Error) => this.store.say(`Listening can't start by itself yet. ${e.message}`));
     }
+    for (const helper of all) await this.host.readyHelper?.(helper).catch(() => {});
   }
 
   private dataOf = (account: Account) => this.store.state.data[account.id] ?? emptyData();

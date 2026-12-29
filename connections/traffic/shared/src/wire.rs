@@ -19,18 +19,12 @@ impl<'a> Message<'a> {
     /// Nothing if a single byte doesn't fit.
     pub fn read(mut b: &'a [u8]) -> Option<Self> {
         let mut out = vec![];
-        while !b.is_empty() {
-            let tag = number(&mut b)?;
-            let field = u32::try_from(tag >> 3).ok().filter(|f| *f > 0)?;
-            out.push((field, match tag & 7 {
-                0 => Val::Num(number(&mut b)?),
-                1 => { take(&mut b, 8)?; Val::Other }
-                2 => { let n = number(&mut b)?; Val::Run(take(&mut b, n)?) }
-                5 => Val::Real(f32::from_le_bytes(take(&mut b, 4)?.try_into().ok()?)),
-                _ => return None,
-            }));
-        }
+        while !b.is_empty() { out.push(one(&mut b)?); }
         Some(Self(out))
+    }
+    /// As far as it can be read. Some messages have a signature behind them.
+    pub fn beginning(mut b: &'a [u8]) -> Self {
+        Self(std::iter::from_fn(|| one(&mut b)).collect())
     }
     pub fn num(&self, field: u32) -> u64 {
         self.0.iter().find_map(|(f, v)| match v { Val::Num(n) if *f == field => Some(*n), _ => None }).unwrap_or_default()
@@ -58,6 +52,18 @@ impl<'a> Message<'a> {
         }
         out
     }
+}
+
+fn one<'a>(b: &mut &'a [u8]) -> Option<(u32, Val<'a>)> {
+    let tag = number(b)?;
+    let field = u32::try_from(tag >> 3).ok().filter(|f| *f > 0)?;
+    Some((field, match tag & 7 {
+        0 => Val::Num(number(b)?),
+        1 => { take(b, 8)?; Val::Other }
+        2 => { let n = number(b)?; Val::Run(take(b, n)?) }
+        5 => Val::Real(f32::from_le_bytes(take(b, 4)?.try_into().ok()?)),
+        _ => return None,
+    }))
 }
 
 fn take<'a>(b: &mut &'a [u8], n: u64) -> Option<&'a [u8]> {

@@ -308,6 +308,8 @@ export interface Account {
   uid?: string;
   /** The account's own level, as the game counts it. */
   level?: number;
+  /** What the game's traffic calls this account, if the person said that it is this one although the UID is another. */
+  heardAs?: string;
 }
 
 export interface StaminaEntry {

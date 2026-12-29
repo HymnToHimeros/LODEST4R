@@ -1,4 +1,3 @@
-#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 //! Listens while Zenless Zone Zero runs, after the person switched it on and said yes to Windows' own prompt.
 //! Everything around it is in `connections/traffic/shared`.
 //! Reading the traffic is the work of Hollow Archive (MIT or Apache-2.0) and zzz_packet_capture (MIT).
@@ -32,9 +31,7 @@ const NAMES: &str = "https://static.nanoka.cc";
 /// The bag's materials come apart from the rest. After this long without them, the rest goes on alone.
 const PATIENCE: Duration = Duration::from_secs(8);
 
-fn main() {
-    lodest4r_ear::run(Game { mend: None, ports: &[GAME_PORT], prepare, start });
-}
+pub const GAME: Game = Game { mend: None, ports: &[GAME_PORT], prepare, start };
 
 #[derive(Serialize, Deserialize)]
 struct Ready {

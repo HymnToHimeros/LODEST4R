@@ -22,7 +22,9 @@ pub struct Account {
     items: BTreeMap<u64, Item>,
     /// Which character wears what.
     worn: HashMap<u64, u32>,
-    uid: u64,
+    /// What the numbers of this account's things begin with. It looks like a UID, but it needn't be the one the game shows.
+    owner: u64,
+    uid: Option<u64>,
     name: Option<String>,
     /// The game's own numbers for the player, such as Primogems and Resin.
     numbers: BTreeMap<u64, u64>,
@@ -36,7 +38,25 @@ const OWNER: u32 = 32;
 
 impl Account {
     pub fn new(words: AnimeGameData, stars: HashMap<u32, u32>) -> Self {
-        Self { words, stars, characters: vec![], items: BTreeMap::new(), worn: HashMap::new(), uid: 0, name: None, numbers: BTreeMap::new(), wishes: vec![], trips: None }
+        Self { words, stars, characters: vec![], items: BTreeMap::new(), worn: HashMap::new(), owner: 0, uid: None, name: None, numbers: BTreeMap::new(), wishes: vec![], trips: None }
+    }
+
+    /// Somebody signed in. If it is somebody else, nothing of the one before stays.
+    pub fn sign_in(&mut self, uid: u64) {
+        if self.uid == Some(uid) { return }
+        self.forget();
+        self.uid = Some(uid);
+    }
+    /// Somebody signed in without saying who. The bag will tell whether it is somebody else.
+    pub fn nobody(&mut self) { self.uid = None; }
+    fn forget(&mut self) {
+        self.owner = 0;
+        self.items.clear();
+        self.characters.clear();
+        self.worn.clear();
+        self.numbers.clear();
+        self.wishes.clear();
+        (self.name, self.trips) = (None, None);
     }
 
     /// Keeps what matters and drops everything else unread. `now` is in milliseconds.
@@ -44,16 +64,10 @@ impl Account {
         let mut h = Heard { understood: true, ..Default::default() };
         let body = c.proto_data.get(usize::from(c.header_len)..).unwrap_or_default();
         if let Some(all) = matches_item_packet(c).or_else(|| self.items.is_empty().then(|| self.bag(body)).flatten()) {
-            let uid = all.first().map(|i| i.guid >> OWNER).unwrap_or_default();
-            if self.uid != 0 && self.uid != uid {
-                // Somebody else signed in.
-                self.characters.clear();
-                self.worn.clear();
-                self.numbers.clear();
-                self.wishes.clear();
-                (self.name, self.trips) = (None, None);
-            }
-            self.uid = uid;
+            let owner = all.first().map(|i| i.guid >> OWNER).unwrap_or_default();
+            // Things of somebody else, though it isn't known who signed in. If it is known, those numbers prove nothing.
+            if self.uid.is_none() && self.owner != 0 && self.owner != owner { self.forget(); }
+            self.owner = owner;
             self.items = all.into_iter().map(|i| (i.guid, i)).collect();
             (h.file, h.live) = (true, true);
             return h;
@@ -73,7 +87,7 @@ impl Account {
             self.wishes.push(w);
             h.live = true;
         }
-        if self.uid != 0 {
+        if self.owner != 0 {
             if let Some(trips) = live::trips(&m, now / 1000, |guid| self.characters.iter().any(|a| a.guid == guid)) {
                 h.live |= self.trips.replace(trips.clone()) != Some(trips);
             }
@@ -105,7 +119,7 @@ impl Account {
             let mut fresh = vec![];
             for b in &list {
                 match Item::parse_from_bytes(b) {
-                    Ok(i) if i.guid >> OWNER == self.uid && (i.has_material() || i.has_equip()) && self.knows(&i) => fresh.push(i),
+                    Ok(i) if i.guid >> OWNER == self.owner && (i.has_material() || i.has_equip()) && self.knows(&i) => fresh.push(i),
                     _ => { fresh.clear(); break }
                 }
             }
@@ -135,7 +149,7 @@ impl Account {
         let number = |k: u64| self.numbers.get(&k);
         let count = |id: u32| (!self.items.is_empty()).then(|| self.items.values().filter(|i| i.item_id == id).map(|i| i.material().count).sum::<u32>());
         json!({
-            "who": { "uid": (self.uid != 0).then(|| self.uid.to_string()), "name": self.name, "level": number(10013) },
+            "who": { "uid": self.uid.map(|u| u.to_string()), "name": self.name, "level": number(10013) },
             "primogems": number(10015), "resin": number(10020), "intertwined": count(223), "acquaint": count(224),
             "wishes": self.wishes, "trips": self.trips,
         })

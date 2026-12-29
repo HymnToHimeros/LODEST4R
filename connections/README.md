@@ -10,7 +10,7 @@ One folder for each place numbers can come from by themselves. Every connection 
 - **nanoka:** works out what a Zenless goal still costs, from tables a fan website publishes. No login, and only the live version of the game. It also says where Zenless' pictures are.
 - **names:** not a connection. The words several of them share for the same game.
 - **star-rail:** Star Rail without HoYoLAB: the characters on display, a file from Reliquary Archiver or HSR Scanner, and what goals still cost. `words.ts` holds the names HoYoLAB's part uses too.
-- **traffic:** Genshin's listener, and in `shared` what every listener has in common. Star Rail's is in `star-rail/listener`, Zenless' in `zod/listener`. Each is its own small program, and they are the only parts that ever ask for administrator rights.
+- **traffic:** Genshin's listener, and in `shared` what every listener has in common. Star Rail's is in `star-rail/listener`, Zenless' in `zod/listener`. `ears` joins them, and they are built into LODEST4R's own program: to listen, it starts itself a second time without a window, and only that one ever gets administrator rights.
 - **skport:** Endfield through SKPORT: Sanity, the daily sign-in, operators, areas, trials, the pull history and what was collected on the map. `site.ts` knows how SKPORT is asked, `index.ts` what the answers mean.
 - **akedata:** Endfield's recipes, machines, gear, Essences, what goals need, the game's handbook and pictures, from tables a fan website publishes. No login.
 - **talos:** looks for factory blueprints players share on Talos Pioneers, only when asked. No login. Not a switch of its own: the Blueprints tab uses it.

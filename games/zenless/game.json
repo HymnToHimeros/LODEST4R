@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "zenless",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "name": "Zenless Zone Zero",
   "shortName": "Zenless",
   "badge": "ZZ",
@@ -630,7 +630,7 @@
       "name": "Whole account from the game",
       "short": "Savings and the whole bag, for as long as you play.",
       "risk": "high",
-      "uses": "What your own game and its server say to each other. A small extra program copies it with Windows' own network monitor, for as long as the game is open. Windows asks you once, when you turn this on. Your yes covers only that small program, never LODEST4R. It only listens: it never touches the game, never changes anything and sends nothing to the game or its servers. Turning this off takes the permission away again.",
+      "uses": "What your own game and its server say to each other. LODEST4R copies it with Windows' own network monitor, for as long as the game is open. Windows asks you once for all games, when you turn this on, and again after an update that changes how it listens. Your yes covers only the listening part, which runs without a window, never the rest of LODEST4R. It only listens: it never touches the game, never changes anything and sends nothing to the game or its servers. Turning it off in every game takes the permission away again.",
       "sentTo": "Nowhere. It is read on this computer. The lists for reading the traffic and the names are downloaded from GitHub and Nanoka (static.nanoka.cc).",
       "couldGoWrong": "HoYoverse doesn't approve of tools like this, so your account is at your own risk. Nobody can promise that it stays without consequences. After a game update it can stop working until fans have renewed those lists, and says so. Antivirus programs may complain about it.",
       "gives": "Once Zenless is open: every Agent, Drive Disc, W-Engine and material. While you play: your Polychromes, tapes and Boopons. It can't tell which channel a Signal Search was on, so your searches, name and Battery come from HoYoLAB. Nobody has tried it on a real account yet.",

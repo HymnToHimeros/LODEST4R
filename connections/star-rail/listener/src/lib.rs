@@ -1,4 +1,3 @@
-#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 //! Listens while Honkai: Star Rail runs. Everything around it is in `connections/traffic/shared`.
 
 mod account;
@@ -20,9 +19,7 @@ const TABLES: &str = "https://raw.githubusercontent.com/DimbreathBot/TurnBasedGa
 /// The names. Only the version that is live, never a test version.
 const NAMES: &str = "https://static.nanoka.cc";
 
-fn main() {
-    lodest4r_ear::run(Game { mend: Some(0), ports: &[23301, 23302], prepare, start });
-}
+pub const GAME: Game = Game { mend: Some(0), ports: &[23301, 23302], prepare, start };
 
 fn prepare(folder: &Path) -> Result<()> {
     let ready = folder.join("ready.json");
