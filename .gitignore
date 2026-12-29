@@ -11,3 +11,4 @@ tests/windows/package*.json
 connections/*/listener/target/
 connections/traffic/shared/target/
 app/shell/binaries/
+screens-out/
