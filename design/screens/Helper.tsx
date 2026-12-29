@@ -30,8 +30,9 @@ function Terms({ id, now, change }: { id: string; now: Time; change: (x: Partial
         if (begin) change({ begin, ...(now.until && now.until < begin && { until: lastOf(begin, Math.max(1, count)) }) });
       }} /></div>
       <div class="short"><label for={`${id}-days`}>Days</label><input key={count} id={`${id}-days`} type="number" inputMode="numeric" min="1" max="1500" placeholder="open" defaultValue={count > 0 ? count : ""} onChange={(e) => {
-        const x = Math.round(Number(e.currentTarget.value));
-        if (!e.currentTarget.value) change({ until: "" }); else if (x >= 1 && x <= 1500 && now.begin) change({ until: lastOf(now.begin, x) });
+        const box = e.currentTarget, x = Math.round(Number(box.value));
+        if (!box.value) return change({ until: "" });
+        if (x >= 1 && x <= 1500 && now.begin) { box.value = String(x); change({ until: lastOf(now.begin, x) }); } else box.value = count > 0 ? String(count) : "";
       }} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} /></div>
       <div><label for={`${id}-until`}>Last day</label><input id={`${id}-until`} type="date" min={now.begin} value={now.until} onChange={(e) => { const until = e.currentTarget.value; if (!until || until >= now.begin) change({ until }); }} /></div>
     </>
@@ -61,7 +62,9 @@ const Progress = ({ of: s }: { of: ServiceView }) => (
 function Earlier({ game, helper: h }: { game: Game; helper: HelperView }) {
   const { act } = game;
   const [adding, add] = useState<Time | null>(null);
-  const good = adding && adding.begin && adding.until && adding.until < h.today;
+  // Two can't look after the same days.
+  const other = adding?.begin && adding.until && [...(h.service ? [h.service] : []), ...h.earlier].find((s) => s.begin <= adding.until && adding.begin <= (s.until || "9999"));
+  const good = adding && adding.begin && adding.until && adding.until < h.today && !other;
   return (
     <section class="panel earlier">
       <header class="panel-head"><h2>Earlier services</h2>{h.earlier.length > 0 && <span>{h.earlier.length === 1 ? "One" : n(h.earlier.length)}, {n(h.earlier.reduce((x, s) => x + (s.total ?? 0), 0))} days in all</span>}</header>
@@ -69,7 +72,7 @@ function Earlier({ game, helper: h }: { game: Game; helper: HelperView }) {
         <li key={s.from}>
           <span>{s.who ?? "Somebody"}<small>{s.days}</small></span>
           <b>{n(s.total ?? 0)} {days(s.total ?? 0)}</b>
-          <small class="seen-line">{s.seen.done + s.seen.missed > 0 ? `${n(s.seen.done)} seen done, ${n(s.seen.missed)} still open at the end, ${n(s.seen.unknown)} not looked at` : "Typed in, nobody looked"}</small>
+          <small class="seen-line">{s.seen.done + s.seen.missed > 0 ? `${n(s.seen.done)} seen done, ${n(s.seen.missed)} still open at the end, ${n(s.seen.unknown)} not looked at` : "Nobody looked whether it got done"}</small>
           <button type="button" class="link" aria-label={`Remove ${s.who ?? "the service"}, ${s.days}`} onClick={() => act.pastHelper?.(s.from, null)}>Remove</button>
         </li>
       ))}</ul>}
@@ -77,6 +80,7 @@ function Earlier({ game, helper: h }: { game: Game; helper: HelperView }) {
         <form class="wallet" onSubmit={(e) => { e.preventDefault(); if (good) { act.pastHelper?.(undefined, { ...adding, does: h.does }); add(null); } }}>
           <Terms id="earlier" now={adding} change={(x) => add({ ...adding, ...x })} />
           <div class="buttons"><button type="submit" disabled={!good}>Write it down</button><button type="button" class="quiet" onClick={() => add(null)}>Cancel</button></div>
+          {other && adding.until < h.today && <p class="note" role="alert">{other.who ?? "Somebody"} already looks after some of these days ({other.days}). Choose other days, or change that service first.</p>}
           {adding.until >= h.today && <p class="note">An earlier service ends before today. One that is still going on belongs further up.</p>}
         </form>
       ) : <button type="button" class="quiet" onClick={() => add({ who: h.who, begin: "", until: "" })}>{h.earlier.length ? "Add another" : "Add one from before"}</button>}

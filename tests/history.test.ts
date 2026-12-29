@@ -3,7 +3,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Ask } from "../app/core/connection";
 import { Store, type Host } from "../app/core/host";
-import type { GamePack } from "../app/core/types";
+import { mergePulls } from "../app/core/calc";
+import type { GamePack, PullRecord } from "../app/core/types";
 import { Connector } from "../app/ui/connections";
 import modules from "../connections/hoyolab";
 import { findKeys } from "../connections/hoyolab/history";
@@ -112,5 +113,18 @@ describe("Endfield without a login", () => {
   it("says when the link has run out", async () => {
     const t = await setup("endfield", "asia", () => web, () => ({ code: 40100, msg: "Token is invalid" }));
     await expect(t.read()).rejects.toThrow("has run out");
+  });
+});
+
+describe("the same pulls under other numbers", () => {
+  const list = (numbers: string, ...what: [number, string][]): PullRecord[] => what.map(([at, name], i) => [`${numbers}${i}`, at, name, 3]);
+  it("count once, each as often as it was read", () => {
+    const old = list("a", [1, "Before"], [5, "x"], [5, "x"], [5, "y"], [9, "z"]), read = list("b", [5, "x"], [5, "x"], [5, "x"], [5, "y"], [9, "z"], [12, "new"]);
+    expect(mergePulls(old, read).map((r) => r[0])).toEqual(["a0", "b0", "b1", "b2", "b3", "b4", "b5"]);
+  });
+  it("leaves the next piece of the same list as it is", () => {
+    const old = list("a", [5, "x"], [9, "z"]);
+    expect(mergePulls(old, list("b", [9, "z"], [12, "x"]))).toHaveLength(4);
+    expect(mergePulls(old, [...old, ...list("b", [5, "x"])])).toHaveLength(3);
   });
 });

@@ -1,5 +1,5 @@
 import { nextReset } from "./calc";
-import { helpEnds, resetOf } from "./flow";
+import { helpEnds, helpOver, resetOf } from "./flow";
 import { standing } from "./rounds";
 import type { AccountData, GamePack, Help } from "./types";
 import { gameDate } from "./waste";
@@ -44,12 +44,17 @@ export function chains(list: Help[] = []): Help[][] {
   return out;
 }
 
+/** The service that already covers some of this time. `apart` is left out: the one that is being changed. */
+export function clash(pack: GamePack, offset: number, d: AccountData, from: number, to: number, now: number, apart?: number): Service | undefined {
+  return servicesOf(pack, offset, d, now).find((s, i) => s.from !== apart && s.from < to && from < helpEnds(pack, offset, chains(d.help)[i]!.at(-1)!));
+}
+
 export function servicesOf(pack: GamePack, offset: number, d: AccountData, now: number): Service[] {
   return chains(d.help).map((parts): Service => {
     const first = parts[0]!, last = parts.at(-1)!, ends = helpEnds(pack, offset, last);
     const begin = gameDate(pack, offset, first.from), today = gameDate(pack, offset, now);
     const until = last.to !== undefined && last.to <= ends ? gameDate(pack, offset, Math.max(first.from, last.to - 1)) : last.until;
-    const state = first.from > now ? "ahead" : now < ends ? "now" : "over";
+    const state = helpOver(pack, offset, last, now) ? "over" : first.from > now ? "ahead" : "now";
     const total = until ? Math.max(1, daysOf(begin, until)) : undefined;
     const done = state === "ahead" ? 0 : state === "over" ? total! : daysOf(begin, today) - 1;
     const seen = { done: 0, missed: 0, unknown: 0 };

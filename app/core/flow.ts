@@ -27,11 +27,14 @@ export function helpEnds(pack: GamePack, offset: number, h: Help): number {
   return Math.min(last, h.to ?? Infinity);
 }
 
+/** Whether it is over. Pages look at the clock only now and then, so one that was just ended may seem to end a moment from now. */
+export const helpOver = (pack: GamePack, offset: number, h: Help, now: number) => now >= helpEnds(pack, offset, h) || (h.to !== undefined && h.to <= now + 5 * 60_000);
+
 /** Whoever looks after the account right now. */
 export function helpNow(pack: GamePack, offset: number, d: AccountData, now: number): Help | undefined {
   const h = d.help?.at(-1);
   // Pages look at the clock only now and then, so one that was just turned on may seem to begin a moment from now.
-  return h && h.from <= now + 5 * 60_000 && now < helpEnds(pack, offset, h) ? h : undefined;
+  return h && h.from <= now + 5 * 60_000 && !helpOver(pack, offset, h, now) ? h : undefined;
 }
 export const helps = (pack: GamePack, offset: number, d: AccountData, id: string, now: number) => helpNow(pack, offset, d, now)?.does.includes(id) ?? false;
 

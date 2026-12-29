@@ -158,8 +158,23 @@ export const isHeard = (r: PullRecord) => r[0].startsWith("heard-");
 /** Pull numbers are too long for ordinary numbers, but a longer one is always later. What was only heard is newer than any of them. */
 const later = (a: PullRecord, b: PullRecord) => (isHeard(a) || isHeard(b) ? Number(isHeard(a)) - Number(isHeard(b)) || a[1] - b[1] : 0) || a[0].length - b[0].length || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
 
+/** The same pulls under numbers from another source: whatever stands in both is left out of the old ones, each as often as it was read. */
+function otherNumbers(old: PullRecord[], more: PullRecord[]): PullRecord[] {
+  const known = new Set(old.map((r) => r[0])), newest = Math.max(0, ...old.filter((r) => !isHeard(r)).map((r) => r[1]));
+  // One number in common, or nothing from the same days, and it is simply the next piece of the same list.
+  if (more.some((r) => known.has(r[0])) || !more.some((r) => r[1] < newest)) return old;
+  const key = (r: PullRecord) => `${r[1]} ${r[2]}`, again = new Map<string, number>();
+  for (const r of more) again.set(key(r), (again.get(key(r)) ?? 0) + 1);
+  return old.filter((r) => {
+    const n = isHeard(r) ? 0 : again.get(key(r)) ?? 0;
+    if (n) again.set(key(r), n - 1);
+    return !n;
+  });
+}
+
 /** Adds new pulls to the old ones without counting any twice, oldest first. */
-export function mergePulls(old: PullRecord[], more: PullRecord[]): PullRecord[] {
+export function mergePulls(before: PullRecord[], more: PullRecord[]): PullRecord[] {
+  const old = otherNumbers(before, more);
   return [...new Map([...old, ...more].map((r) => [r[0], r])).values()].sort(later);
 }
 

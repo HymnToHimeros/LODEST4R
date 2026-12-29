@@ -1,8 +1,8 @@
 import { comesBack, dropHeard, isHeard, nextReset, countOf, mergePulls, runKey, runOf, staminaNow, staminaOf, withCaps } from "./calc";
 import { changeMap, withFreshCounts, withoutAuto, type MapChange } from "./map";
 import { dayOf } from "./days";
-import { chains, dayStart, isDay } from "./services";
-import { addGains, amountsIn, eventGains, flowOf, helpEnds, offsetOf, recordGains, resetOf } from "./flow";
+import { chains, clash, dayStart, isDay } from "./services";
+import { addGains, amountsIn, eventGains, flowOf, helpEnds, helpOver, offsetOf, recordGains, resetOf } from "./flow";
 import { gainsOf, lookNow, play, settled } from "./journal";
 import { plainName } from "./names";
 import { checkPack, isNewer } from "./pack";
@@ -688,7 +688,7 @@ export function act(old: AppState, a: Action, now: number): AppState {
       if (!pack || !acc) return old;
       const offset = offsetOf(pack, acc), last = d.help?.at(-1);
       const list = [...(d.help ?? [])];
-      const going = last && now < helpEnds(pack, offset, last);
+      const going = last && !helpOver(pack, offset, last, now);
       const daily = pack.resets.find((r) => r.every === "day");
       const { begin, ...help } = a.help ?? { until: "", does: [] };
       if (going) {
@@ -699,15 +699,23 @@ export function act(old: AppState, a: Action, now: number): AppState {
         list.pop();
         if (!fresh && !same) list.push({ ...last, to: now });
         if (a.help) list.push({ ...help, from: fresh || same ? last.from : now });
-      } else if (a.help) list.push({ ...help, from: now });
+      } else if (a.help) {
+        // Begun again with the first day the last one had, it is the same service going on.
+        const again = last && begin !== undefined && begin < gameDate(pack, offset, now) && begin === gameDate(pack, offset, chains(list).at(-1)![0]!.from);
+        const from = again ? Math.min(now, helpEnds(pack, offset, last)) : now;
+        if (again) list[list.length - 1] = { ...last, to: from };
+        list.push({ ...help, from });
+      }
       // Another first day moves the beginning of the whole service.
       const own = a.help && chains(list).at(-1);
       if (own && begin && isDay(begin) && begin !== gameDate(pack, offset, own[0]!.from)) {
-        const from = dayStart(pack, offset, begin);
+        const from = dayStart(pack, offset, begin), end = own.at(-1)!;
+        // Two can't look after the same days.
+        if (clash(pack, offset, d, from, helpEnds(pack, offset, end), now, going ? own[0]!.from : undefined)) return old;
         const rest = own.filter((h) => h === own.at(-1) || h.to! > from);
         list.splice(list.length - own.length, own.length, { ...rest[0]!, from }, ...rest.slice(1));
       }
-      d.help = list;
+      d.help = list.sort((x, y) => x.from - y.from);
       break;
     }
     case "pastHelp": {
@@ -719,7 +727,7 @@ export function act(old: AppState, a: Action, now: number): AppState {
         const { begin, ...help } = a.help;
         if (!isDay(begin) || !isDay(help.until) || begin > help.until) return old;
         const h: Help = { ...help, from: dayStart(pack, offset, begin) };
-        if (helpEnds(pack, offset, h) > now) return old;
+        if (helpEnds(pack, offset, h) > now || clash(pack, offset, d, h.from, helpEnds(pack, offset, h), now, a.was)) return old;
         list.push(h);
       }
       d.help = list.sort((x, y) => x.from - y.from);

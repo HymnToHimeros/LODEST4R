@@ -66,4 +66,27 @@ describe("how long somebody looks after an account", () => {
     s = run(s, now, { do: "pastHelp", accountId: id, was: all(s, now + 1000)[0]!.from, help: null });
     expect(all(s, now + 1000)).toHaveLength(1);
   });
+  it("never lets two services cover the same days", () => {
+    const s = run(fresh, now, help("2026-11-08", "2027-01-06"), past(undefined, "2026-10-01", "2026-10-20"));
+    for (const [from, to] of [["2026-12-01", "2026-12-10"], ["2026-11-01", "2026-11-08"], ["2026-10-20", "2026-10-25"]] as const) expect(all(run(s, now, past(undefined, from, to)), now)).toEqual(all(s, now));
+    // Days that only touch each other are fine.
+    expect(all(run(s, now, past(undefined, "2026-10-21", "2026-11-07")), now)).toHaveLength(3);
+    // Nor may the first day be moved into the one before.
+    expect(all(run(s, now, help("2026-10-15", "2027-01-06")), now)).toEqual(all(s, now));
+    expect(page(run(s, now, past(undefined, "2026-12-01", "2026-12-10")), now).on).toBe(true);
+  });
+  it("goes on as the same service when it is begun again with the same first day", () => {
+    const end: Action = { do: "setHelp", accountId: id, help: null };
+    let s = run(fresh, now, help("2026-11-08", "2027-01-06"), end);
+    // The page looks at the clock only now and then, but sees at once that it is over.
+    expect(page(s, now - 2000)).toMatchObject({ on: false, earlier: [{ until: "2026-12-29" }] });
+    s = run(s, now + 60_000, help("2026-11-08", "2027-01-06"));
+    expect(all(s, now + 60_000)).toMatchObject([{ state: "now", begin: "2026-11-08", total: 60, done: 51 }]);
+    // Begun again as of today, it is a new one, and taking the old one away leaves it alone.
+    s = run(run(s, now + 120_000, end), now + 180_000, help("2026-12-29", "2027-01-06"));
+    const [old, going] = all(s, now + 180_000);
+    expect([old!.state, going!.state, going!.total]).toEqual(["over", "now", 9]);
+    s = run(s, now + 180_000, { do: "pastHelp", accountId: id, was: old!.from, help: null });
+    expect(all(s, now + 180_000)).toMatchObject([{ state: "now", total: 9 }]);
+  });
 });

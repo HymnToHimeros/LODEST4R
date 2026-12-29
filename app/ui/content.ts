@@ -14,7 +14,7 @@ import { gameDate } from "../core/waste";
 import { flowOf, givesOf, helpEnds, helpLines, helpNow, offsetOf, resetOf, type Line } from "../core/flow";
 import { when as seenAt } from "../core/days";
 import { standing } from "../core/rounds";
-import { emptyData, isOn, plainName, visibleLeaks } from "../core/state";
+import { emptyData, isOn, plainName, visibleLeaks , type Action } from "../core/state";
 import { choicesOf, needsOf, ownPages, printOfLine } from "./own";
 import { aimable, comesLater, curveOf, savedBy, wishesOf } from "../core/goal";
 import { firstViews, plusActions, wayView } from "./plus";
@@ -602,6 +602,11 @@ export function actionsFor(store: Store, pack: GamePack, accountId: string, pics
   const own = (key: string, value: number) => ({ do: "own" as const, accountId, key, value });
   const drop = (list: string, id: string) => ({ do: "drop" as const, accountId, list, id });
   const placed = (id: string) => Object.keys(data().own).filter((k) => k.startsWith(`print/${id}/`)).map((k) => own(k, 0));
+  /** Whoever looks after the account can't do so together with somebody else. Then nothing is saved, and the person hears why. */
+  const unlessClash = (what: Extract<Action, { do: "setHelp" | "pastHelp" }>) => {
+    const before = JSON.stringify(data().help ?? []);
+    void store.do(what).then(() => { if (what.help && JSON.stringify(data().help ?? []) === before) store.say("Nothing was changed. Another service already covers some of these days. Choose other days, or change that one first."); });
+  };
   return {
     rehearse: (key) => {
       const c = counter(key), b = pack.banners.find((x) => x.id === bannerOf(key)), d = data();
@@ -693,8 +698,8 @@ export function actionsFor(store: Store, pack: GamePack, accountId: string, pics
     gotOne: (key, featured) => void store.do({ do: "hit", accountId, key, featured }),
     setSure: (key, on) => void store.do({ do: "setGuarantee", accountId, key, on }),
     settleSaved: (currency, take) => void store.do({ do: "settleWallet", accountId, currency, take }),
-    setHelper: (help) => void store.do({ do: "setHelp", accountId, help }),
-    pastHelper: (was, help) => void store.do({ do: "pastHelp", accountId, was, help }),
+    setHelper: (help) => unlessClash({ do: "setHelp", accountId, help }),
+    pastHelper: (was, help) => unlessClash({ do: "pastHelp", accountId, was, help }),
     keepCount: (on) => void store.do({ do: "keepCount", accountId, on }),
     already: (itemId, on) => void store.do({ do: "check", accountId, itemId, count: on ? pack.checklist.find((c) => c.id === itemId)?.times ?? 1 : 0, had: true }),
     save: (currency, n) => void store.do({ do: "setWallet", accountId, currency, amount: n }),
