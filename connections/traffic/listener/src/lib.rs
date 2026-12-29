@@ -24,28 +24,44 @@ const PEOPLE: &str = "https://gitlab.com/Dimbreath/animegamedata2/-/raw/HEAD/Exc
 /// Fetches the game's word list and the keys for reading its traffic, unless they are already here and current.
 #[tokio::main(flavor = "current_thread")]
 async fn prepare(folder: &Path) -> Result<()> {
+    // The stars come first: the word list is so big that the website may answer nothing more for a moment after it.
+    let stars = again(fetch_stars).await;
     let words = folder.join("words.json");
     let mut data = AnimeGameData::new_with_cache(&words);
-    if let Err(e) = data.update().await {
+    let mut got = data.update().await;
+    if got.is_err() && !data.has_data() {
+        tokio::time::sleep(Duration::from_secs(60)).await;
+        got = data.update().await;
+    }
+    if let Err(e) = got {
         // An older list still knows nearly everything.
         if !data.has_data() {
             return Err(e.context("The game's word list couldn't be fetched"));
         }
     }
     let kept = folder.join("keys.json");
-    let keys = match fetch_keys().await {
+    let keys = match again(fetch_keys).await {
         Ok(k) => { fs::write(&kept, &k)?; k }
         Err(e) => fs::read_to_string(&kept).map_err(|_| e)?,
     };
     let kept = folder.join("stars.json");
     // Without them listening works all the same.
-    let stars = match fetch_stars().await {
+    let stars = match stars {
         Ok(s) => { let s = serde_json::to_string(&s)?; fs::write(&kept, &s)?; s }
         Err(_) => fs::read_to_string(&kept).unwrap_or_else(|_| "{}".into()),
     };
     let words: Value = serde_json::from_slice(&fs::read(&words)?)?;
     fs::write(folder.join("ready.json"), json!({ "words": words, "keys": serde_json::from_str::<Value>(&keys)?, "stars": serde_json::from_str::<Value>(&stars)? }).to_string())?;
     Ok(())
+}
+
+/// Asks once more, and then once more, if a website is too busy to answer.
+async fn again<T, F: Future<Output = Result<T>>>(ask: impl Fn() -> F) -> Result<T> {
+    for wait in [2, 10] {
+        if let Ok(x) = ask().await { return Ok(x) }
+        tokio::time::sleep(Duration::from_secs(wait)).await;
+    }
+    ask().await
 }
 
 async fn fetch_keys() -> Result<String> {
@@ -137,6 +153,7 @@ impl Ear for Listener {
     fn complete(&self) -> bool { self.account.complete() }
     fn file(&self) -> Value { self.account.export() }
     fn live(&self) -> Value { self.account.live() }
+    fn notes(&self) -> Value { self.account.notes() }
 }
 
 #[cfg(test)]

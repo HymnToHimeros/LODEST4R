@@ -7,6 +7,7 @@ import { Book, Head } from "../../design/screens/parts";
 import type { Connector } from "../ui/connections";
 import { Dialog, Switch } from "../ui/parts";
 import { when } from "../core/days";
+import { wentWell } from "../ui/listened";
 
 interface Props { store: Store; state: AppState; connector: Connector; host: Host; pack: GamePack; account: Account }
 
@@ -120,7 +121,12 @@ function Ear({ state, connector, pack, account, def }: Props & { def: Connection
     : may === "yes" ? `Starts by itself when you open ${game}.`
     : may === "old" ? "LODEST4R is newer than the permission you gave Windows, so Windows has to allow it once more."
     : `Allow it once, and it starts by itself whenever you open ${game}. Until then, press "Listen now" before you start the game.`;
-  return <p class="ear" role="status" data-now={now}>{now ? connector.hearing : waits}{now && connector.heardSoFar ? <small>{connector.heardSoFar}</small> : null}{at ? <small>Last read {when(at)}.</small> : null}</p>;
+  const missed = connector.went.get(pack.id)?.path.notes?.missed ?? 0;
+  const [copied, setCopied] = useState("");
+  const copy = () => navigator.clipboard.writeText(connector.report(pack) ?? "").then(() => setCopied("Copied"), () => setCopied("Copying was blocked here"));
+  return <><p class="ear" role="status" data-now={now}>{now ? connector.hearing : waits}{now && connector.heardSoFar ? <small>{connector.heardSoFar}</small> : null}{at ? <small>Last read {when(at)}.</small> : null}</p>
+    {connector.went.has(pack.id) && <p class="ear-went">{wentWell(pack, connector.went.get(pack.id)!)}{missed > 0 && ` Open the ${pack.pullWords[0]} history in the game once, and LODEST4R fetches what is missing from there.`} <button type="button" class="link" onClick={copy}>{copied || "Copy a report"}</button></p>}
+  </>;
 }
 
 /** Everything that can fill this account by itself, grouped by where it comes from. */

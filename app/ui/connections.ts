@@ -6,6 +6,7 @@ import type { Watch } from "../core/plays";
 import { emptyData, isOn } from "../core/state";
 import type { Account, AppState, GamePack } from "../core/types";
 import { connectionModule } from "./catalog";
+import { listenReport, type Went } from "./listened";
 
 type Find = (id: string) => Connection | undefined;
 const loginKey = (account: Account, loginId: string) => `${account.id}_${loginId}`;
@@ -25,6 +26,8 @@ export class Connector {
   hearing = "";
   /** What came in so far, in numbers. */
   heardSoFar = "";
+  /** How the last listening to each game went, and what became of reading its history again. */
+  readonly went = new Map<string, Went>();
   private signingIn = false;
   private store: Store;
   /** The goals each connection last worked with. */
@@ -332,6 +335,37 @@ export class Connector {
     const got = c.readLive?.(live, this.job(pack, account, c)) ?? {};
     await this.keep(pack, account, c.id, got);
     await this.store.do({ do: "heard", accountId: account.id, lost: got.lost });
+    this.lookAgain(account, Math.max(got.pulled ?? 0, ...Object.values(got.heard ?? {}).flat().map((p) => p.at), ...(got.lost ?? []).map((p) => p.at)));
+  }
+
+  /** When the history of an account is read again because somebody pulled, and the pull that was for. */
+  private again = new Map<string, { pull: number; at: number[] }>();
+  /** Somebody pulled. The game's own history knows best what came out, but only after a while, so it is read soon and once more an hour later. */
+  private lookAgain(account: Account, pull: number) {
+    if (!pull || (this.again.get(account.id)?.pull ?? 0) >= pull) return;
+    this.again.set(account.id, { pull, at: [pull + 2 * 60_000, pull + 65 * 60_000] });
+  }
+  /** Reads the histories that are due. Without a link that still works nothing happens, and what was heard stays as it is. */
+  private async readAgain(now: number) {
+    for (const [accountId, due] of this.again) {
+      const account = this.store.state.accounts.find((a) => a.id === accountId), pack = account && this.store.state.packs[account.packId]?.pack;
+      if (!account || !pack) { this.again.delete(accountId); continue; }
+      if (!due.at.some((t) => t <= now) || this.reading) continue;
+      due.at = due.at.filter((t) => t > now);
+      const def = pack.connections.find((d) => this.find(d.id)?.trail && isOn(this.store.state, account.id, d.id));
+      const went = this.went.get(pack.id);
+      const say = (again: string) => { if (went) went.again = again; this.store.refresh(); };
+      if (!def) { say(`The ${pack.pullWords[0]} history is switched off.`); continue; }
+      await this.readTrail(pack, account, def.id).then((n) => {
+        say("The history was read.");
+        if (n) this.store.say(`${n} new ${pack.pullWords[n === 1 ? 0 : 1]} from the ${pack.shortName ?? pack.name} history.`);
+      }, (e: Error) => say(e.message));
+    }
+  }
+  /** What can be handed on when listening doesn't work as it should. */
+  report(pack: GamePack) {
+    const w = this.went.get(pack.id);
+    return w && listenReport(pack, w);
   }
   private async takeFile(pack: GamePack, account: Account, c: Connection, file: unknown) {
     await this.keep(pack, account, c.id, await c.readFile!(JSON.stringify(file), this.job(pack, account, c)));
@@ -392,6 +426,7 @@ export class Connector {
         }
         if (look.file) files = look.files;
         const on = look.state === "on", n = look.path;
+        if (n) this.went.set(pack.id, { again: this.went.get(pack.id)?.again, path: n, at: Date.now(), text: look.text });
         const soFar = n?.understood ? `${n.understood.toLocaleString("en-GB")} messages read${n.holes === null ? "" : n.holes ? `, with ${n.holes.toLocaleString("en-GB")} ${n.holes === 1 ? "gap" : "gaps"}` : " without a gap"}.` : "";
         if (soFar !== this.heardSoFar) { this.heardSoFar = soFar; this.store.refresh(); }
         const game = pack.shortName ?? pack.name;
@@ -586,6 +621,7 @@ export class Connector {
 
   /** Runs whatever is due. Called again and again while the app is open. */
   async tick(now = Date.now()) {
+    await this.readAgain(now);
     const { state } = this.store;
     const missed: { text: string; off: boolean }[] = [];
     for (const { pack, enabled } of Object.values(state.packs)) {

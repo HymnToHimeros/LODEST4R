@@ -14,7 +14,9 @@ export interface OverlayMode {
   desk: boolean;
 }
 
-export interface HelperLook { state: string; text: string; /** The whole account. */ file?: unknown; files: number; /** The small numbers that change while playing. */ live?: unknown; /** How the listening itself goes. */ path?: { way: string; packets: number; understood: number; holes: number | null; biggest: number } | null }
+/** How well a listener understands its game. Says nothing about who is playing. */
+export interface HeardNotes { signedIn: boolean; bag: number; characters: number; /** What was paid for pulls, and how many pulls were understood. */ spent: number; pulls: number; missed: number; /** How the messages around a missed one were built. */ messages: string[] }
+export interface HelperLook { state: string; text: string; /** The whole account. */ file?: unknown; files: number; /** The small numbers that change while playing. */ live?: unknown; /** How the listening itself goes. */ path?: { way: string; packets: number; understood: number; holes: number | null; biggest: number; /** Missing if this listener doesn't say. */ notes?: HeardNotes | null } | null }
 
 /** Where a game is on this PC. `by` says what starts it: the file the person chose, a shop, the game itself or its makers' launcher. */
 export interface FoundGame { by: "chosen" | "steam" | "epic" | "game" | "maker" | null; path: string; /** The launcher's name, if it is there. */ maker: string | null; version: string | null; photos: boolean }

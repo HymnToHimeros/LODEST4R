@@ -36,24 +36,54 @@ pub fn signed_in(body: &[u8]) -> Option<Option<u64>> {
     Some(match all[..] { [uid] => Some(uid), _ => Some(m.num(9)).filter(long) })
 }
 
+/// Whether a number is one of those the game gives to what a wish can bring: a character's card or a weapon.
+/// Characters up to number 99 have the cards 1002 to 1099, all later ones 4100 and up. The 1100s are constellations.
+fn may_be_prize(id: u64) -> bool { matches!(id, 1002..1100 | 4100..5000 | 11_000..16_000) }
+
 /// The answer to a wish holds what it cost, on which kind of banner, and one entry for each prize.
-pub fn wish(m: &Message, now: u64, prize: impl Fn(u32) -> Option<(String, u32)>) -> Option<Wish> {
+/// If it is clearly one, but brought something nobody here knows, it gives back how many prizes it had.
+pub fn wish(m: &Message, now: u64, prize: impl Fn(u32) -> Option<(String, u32)>) -> Option<Result<Wish, usize>> {
     let paid = m.nums().find(|n| [INTERTWINED, ACQUAINT].contains(n))?;
-    let one = |b: &[u8]| -> Option<(String, u32)> {
+    // Beside the prize stand its constellation and the starglitter or stardust, which are no prizes.
+    let one = |b: &[u8]| -> Option<Option<(String, u32)>> {
         let entry = Message::read(b)?;
-        let mut found = entry.runs().filter_map(|(_, x)| Message::read(x)).filter_map(|x| x.nums().find_map(|n| prize(u32::try_from(n).ok()?)));
-        let first = found.next()?;
-        found.next().is_none().then_some(first)
+        let ids: Vec<u64> = entry.runs().filter_map(|(_, x)| Message::read(x)).filter_map(|x| x.nums().find(|n| may_be_prize(*n))).collect();
+        match ids[..] { [id] => Some(prize(u32::try_from(id).ok()?)), _ => None }
     };
-    let got = m.lists().into_iter().filter(|(_, l)| [1, 10].contains(&l.len())).find_map(|(_, l)| l.into_iter().map(one).collect::<Option<Vec<_>>>())?;
-    let mut kinds: Vec<u64> = m.nums().filter(|n| BANNERS.contains(n)).collect();
+    let all = m.lists().into_iter().filter(|(_, l)| [1, 10].contains(&l.len())).find_map(|(_, l)| l.into_iter().map(one).collect::<Option<Vec<_>>>())?;
+    let count = all.len();
+    let Some(got) = all.into_iter().collect::<Option<Vec<_>>>() else { return Some(Err(count)) };
+    // How often somebody wished today stands there too, and can look like a banner. Only this one takes the other kind of fate.
+    let mut kinds: Vec<u64> = m.nums().filter(|n| BANNERS.contains(n) && (*n > STANDARD) == (paid == INTERTWINED)).collect();
+    kinds.sort_unstable();
     kinds.dedup();
     let banner = match kinds[..] {
         [one] => one,
         _ if paid == ACQUAINT => STANDARD,
         _ => 0,
     };
-    Some(Wish { at: now, banner, got })
+    Some(Ok(Wish { at: now, banner, got }))
+}
+
+/// How a message is built, for a report: which fields it has and what kind of thing stands in them. Of numbers only small ones
+/// are written out, such as those of items, so it says neither who is playing nor when.
+pub fn shape(m: &Message, deep: u32) -> String {
+    let mut parts: Vec<String> = m.0.iter().filter_map(|(f, v)| match v {
+        Val::Num(n) if *n < 20_000 => Some(format!("{f}={n}")),
+        Val::Num(_) => Some(format!("{f}=big")),
+        Val::Real(_) | Val::Other => Some(format!("{f}=real")),
+        Val::Run(_) => None,
+    }).collect();
+    for (f, l) in m.lists() {
+        let text = |b: &[u8]| b.len() > 3 && std::str::from_utf8(b).is_ok_and(|t| !t.chars().any(char::is_control));
+        let of = l.iter().take(10).map(|b| match Message::read(b) {
+            _ if text(b) => "text".into(),
+            Some(x) if deep > 0 => shape(&x, deep - 1),
+            _ => format!("{} bytes", b.len()),
+        }).collect::<Vec<_>>().join(" | ");
+        parts.push(format!("{f}={}x({of})", l.len()));
+    }
+    parts.join(" ")
 }
 
 /// The player's own numbers stand in a list where every entry says twice which number it is. Gives back the list's field too.
@@ -100,7 +130,7 @@ mod tests {
 
     const NOW: u64 = 1_798_000_000;
     fn prize(id: u32) -> Option<(String, u32)> {
-        match id { 11301 => Some(("Cool Steel".into(), 3)), 1046 => Some(("Hu Tao".into(), 5)), _ => None }
+        match id { 11301 => Some(("Cool Steel".into(), 3)), 1046 => Some(("Hu Tao".into(), 5)), 1023 => Some(("Xiangling".into(), 4)), 4121 => Some(("Aino".into(), 4)), _ => None }
     }
     /// A prize as the game sends it: the thing itself, and the starglitter or stardust that comes with it.
     fn entry(id: u64) -> Vec<u8> {
@@ -125,21 +155,44 @@ mod tests {
     #[test]
     fn a_wish_is_known_by_what_is_in_it() {
         let ten = [vec![num(3, 10), num(8, 223), num(12, 301), num(6, 2147483647)], vec![entry(11301); 9], vec![entry(1046)]].concat().concat();
-        let w = wish(&Message::read(&ten).unwrap(), 5, prize).unwrap();
+        let w = wish(&Message::read(&ten).unwrap(), 5, prize).unwrap().unwrap();
         assert_eq!((w.banner, w.got.len(), w.got[9].0.as_str(), w.got[9].1), (301, 10, "Hu Tao", 5));
         // Paid with the other kind, only one banner is possible.
         let one = [num(3, 1), num(8, 224), entry(11301)].concat();
-        assert_eq!(wish(&Message::read(&one).unwrap(), 5, prize).unwrap().banner, 200);
+        assert_eq!(wish(&Message::read(&one).unwrap(), 5, prize).unwrap().unwrap().banner, 200);
         // It isn't said which banner: that is no reason to guess.
         let odd = [num(8, 223), entry(11301)].concat();
-        assert_eq!(wish(&Message::read(&odd).unwrap(), 5, prize).unwrap().banner, 0);
+        assert_eq!(wish(&Message::read(&odd).unwrap(), 5, prize).unwrap().unwrap().banner, 0);
     }
 
     #[test]
     fn what_only_looks_like_a_wish_is_left_alone() {
-        for b in [[num(3, 1), entry(11301)].concat(), [num(8, 223), entry(99)].concat(), [num(8, 223), entry(11301), entry(11301)].concat(), [num(8, 223), num(1, 11301)].concat()] {
+        for b in [[num(3, 1), entry(11301)].concat(), [num(8, 223), entry(99)].concat(), [num(8, 223), entry(11301), entry(11301)].concat(), [num(8, 223), entry(1121)].concat(), [num(8, 223), num(1, 11301)].concat()] {
             assert_eq!(wish(&Message::read(&b).unwrap(), 5, prize), None);
         }
+    }
+
+    /// Laid out as fans wrote it down for version 7.3, with a character who was there already and one of the newer ones.
+    #[test]
+    fn a_wish_in_version_7_3() {
+        let thing = |f, id, n| run(f, [num(1, id), num(2, n)].concat());
+        let again = |card, constellation| run(13, [run(6, [thing(4, constellation, 1), num(5, 1)].concat()), run(6, thing(4, 221, 2)), thing(11, constellation, 1), thing(11, 221, 2), thing(15, card, 1)].concat());
+        let sword = run(13, [thing(11, 222, 15), thing(15, 11301, 1)].concat());
+        let end = [num(1, 2147483647), num(2, 2147483647), num(4, 223), num(5, 10), num(6, 223), num(8, 10), num(9, 1_234_567), num(10, 12_345), num(12, 1), num(15, 301), num(1648, 200), num(1753, 20)].concat();
+        let ten = [vec![again(1023, 1123), again(4121, 5121)], vec![sword; 8], vec![end]].concat().concat();
+        let w = wish(&Message::read(&ten).unwrap(), 5, prize).unwrap().unwrap();
+        assert_eq!((w.banner, w.got.len(), w.got[0].0.as_str(), w.got[1].0.as_str()), (301, 10, "Xiangling", "Aino"));
+        // Somebody so new that no list has them yet: it is still known that there was a wish.
+        let one = [again(4999, 5999), num(4, 223), num(15, 301)].concat();
+        assert_eq!(wish(&Message::read(&one).unwrap(), 5, prize), Some(Err(1)));
+    }
+
+    #[test]
+    fn a_report_tells_the_shape_and_nobody() {
+        let b = [num(4, 223), num(9, 700_000_001), run(2, "Aether"), entry(4121)].concat();
+        let said = shape(&Message::read(&b).unwrap(), 2);
+        assert!(said.contains("4=223") && said.contains("1=4121") && said.contains("9=big"), "{said}");
+        assert!(!said.contains("700000001") && !said.contains("Aether"), "{said}");
     }
 
     fn number(k: u64, v: u64) -> Vec<u8> {

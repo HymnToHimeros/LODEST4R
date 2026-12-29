@@ -436,6 +436,31 @@ describe("files, the listener and public profiles", () => {
     await connector.opened([title]);
     expect(log).toEqual([]);
   });
+  it("reads the history again after a wish, soon and an hour later, and says how listening went without saying who plays", async () => {
+    const { store, connector, account, log, data } = await setup();
+    await store.do({ do: "connect", accountId: id, connectionId: "traffic", warningAccepted: true }, { do: "connect", accountId: id, connectionId: "genshin-history", warningAccepted: true });
+    const at = Date.now(), notes = { signedIn: true, bag: 900, characters: 60, spent: 10, pulls: 0, missed: 10, messages: ["24736: 4=223 9=700000001"] };
+    const path = { way: "whole", packets: 900, understood: 800, holes: 0, biggest: 9000, notes };
+    // The wish itself wasn't understood, but the fates are gone.
+    helper.push({ state: "on", text: "", files: 0, live: { who: { uid: "700000001", name: "Aether" }, wished: at }, path });
+    await connector.listen(pack, account, "traffic");
+    const looks = () => log.filter((x) => x.startsWith("look ")).length;
+    await connector.tick(at + 60_000);
+    expect(looks()).toBe(0);
+    await connector.tick(at + 3 * 60_000);
+    expect(looks()).toBe(1);
+    expect(data().pulls.character!.length).toBe(made);
+    await connector.tick(at + 30 * 60_000);
+    expect(looks()).toBe(1);
+    await connector.tick(at + 66 * 60_000);
+    await connector.tick(at + 200 * 60_000);
+    expect(looks()).toBe(2);
+    const said = connector.report(pack)!;
+    expect(said).toContain("missed 10");
+    expect(said).toContain("24736: 4=223");
+    expect(said).not.toMatch(/700000001|Aether|authkey|https/);
+  });
+
   it("never writes one account's numbers into another", async () => {
     allowed = "yes";
     const { connector, account, store } = await setup();

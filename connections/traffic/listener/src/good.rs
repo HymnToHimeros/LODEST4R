@@ -1,7 +1,7 @@
 //! Turns what the game sends into GOOD, the file format that Genshin Optimizer and most scanners share.
 //! The steps follow Irminsul's player_data.rs (MIT, Copyright (c) 2025 Erik Gilling).
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, VecDeque};
 
 use anime_game_data::{AnimeGameData, Property, SkillType};
 use auto_artifactarium::{
@@ -29,6 +29,14 @@ pub struct Account {
     /// The game's own numbers for the player, such as Primogems and Resin.
     numbers: BTreeMap<u64, u64>,
     wishes: Vec<Wish>,
+    /// When there was a sign of a wish last, understood or not, in milliseconds.
+    wished: Option<u64>,
+    /// How many fates left the bag, and how many prizes were in answers with something unknown in them.
+    spent: u32,
+    unknown: usize,
+    /// The last few messages, and the ones around a wish that wasn't understood, for the report.
+    recent: VecDeque<(u16, Vec<u8>)>,
+    odd: Vec<String>,
     /// When each expedition is back, in seconds.
     trips: Option<Vec<u64>>,
 }
@@ -38,7 +46,7 @@ const OWNER: u32 = 32;
 
 impl Account {
     pub fn new(words: AnimeGameData, stars: HashMap<u32, u32>) -> Self {
-        Self { words, stars, characters: vec![], items: BTreeMap::new(), worn: HashMap::new(), owner: 0, uid: None, name: None, numbers: BTreeMap::new(), wishes: vec![], trips: None }
+        Self { words, stars, characters: vec![], items: BTreeMap::new(), worn: HashMap::new(), owner: 0, uid: None, name: None, numbers: BTreeMap::new(), wishes: vec![], wished: None, spent: 0, unknown: 0, recent: VecDeque::new(), odd: vec![], trips: None }
     }
 
     /// Somebody signed in. If it is somebody else, nothing of the one before stays.
@@ -56,6 +64,9 @@ impl Account {
         self.worn.clear();
         self.numbers.clear();
         self.wishes.clear();
+        self.recent.clear();
+        self.odd.clear();
+        (self.wished, self.spent, self.unknown) = (None, 0, 0);
         (self.name, self.trips) = (None, None);
     }
 
@@ -78,22 +89,65 @@ impl Account {
             h.file = true;
             return h;
         }
-        let Some(m) = Message::read(body) else { return h };
+        // Some messages have a signature behind them that is no message.
+        let m = Message::beginning(body);
+        if m.0.is_empty() { return h }
+        if (30..6000).contains(&body.len()) {
+            if self.recent.len() >= 12 { self.recent.pop_front(); }
+            self.recent.push_back((c.command_id, body.to_vec()));
+        }
         if let Some((field, numbers)) = live::numbers(&m) {
             if let Some(name) = live::name(&m, field) { h.live |= self.name.replace(name.clone()) != Some(name); }
             for (k, n) in numbers { h.live |= self.numbers.insert(k, n) != Some(n); }
         }
         if let Some(w) = live::wish(&m, now, |id| self.prize(id)) {
-            self.wishes.push(w);
-            h.live = true;
+            match w {
+                Ok(w) => self.wishes.push(w),
+                Err(n) => { self.unknown += n; self.remember(); }
+            }
+            (self.wished, h.live) = (Some(now), true);
         }
+        let had = self.fates();
         if self.owner != 0 {
             if let Some(trips) = live::trips(&m, now / 1000, |guid| self.characters.iter().any(|a| a.guid == guid)) {
                 h.live |= self.trips.replace(trips.clone()) != Some(trips);
             }
             if self.changed(&m) { (h.file, h.live) = (true, true); }
         }
+        // Fates only ever go into wishes. So this shows a wish even if its own message wasn't recognised.
+        let gone = had.saturating_sub(self.fates());
+        if gone > 0 {
+            self.spent += gone;
+            self.wished = Some(now);
+            // The answer may come a moment before or after the bag changes, so it isn't sure yet that it was missed.
+            self.remember();
+        }
         h
+    }
+
+    fn fates(&self) -> u32 {
+        self.items.values().filter(|i| [223, 224].contains(&i.item_id)).map(|i| i.material().count).sum()
+    }
+    /// How many prizes were understood.
+    fn pulls(&self) -> usize { self.wishes.iter().map(|w| w.got.len()).sum() }
+
+    /// Writes down how the last messages were built, unless the wishes so far are all there.
+    fn remember(&mut self) {
+        if self.pulls() >= self.spent as usize + self.unknown && self.unknown == 0 { return }
+        self.odd = self.recent.iter().map(|(id, b)| {
+            let said = live::shape(&Message::beginning(b), 3);
+            format!("{id}: {}", said.chars().take(700).collect::<String>())
+        }).collect();
+    }
+
+    /// How listening went, for the page and for a report. It says nothing about who is playing.
+    pub fn notes(&self) -> Value {
+        let missed = (self.spent as usize).saturating_sub(self.pulls()).max(self.unknown);
+        json!({
+            "signedIn": self.uid.is_some(), "bag": self.items.len(), "characters": self.characters.len(),
+            "spent": self.spent, "pulls": self.pulls(), "missed": missed,
+            "messages": if missed > 0 { &self.odd[..] } else { &[] },
+        })
     }
 
     /// The whole bag, in case an update of the game gave its message another number.
@@ -135,14 +189,16 @@ impl Account {
         any
     }
 
-    /// What can come out of a wish: its name and how rare it is. Characters come as a card, numbered after them.
+    /// What can come out of a wish: its name and how rare it is. Characters come as a card, which has the character's name.
+    /// A constellation has a name of its own, so it is never taken for a character.
     fn prize(&self, id: u32) -> Option<(String, u32)> {
         if let Ok(w) = self.words.get_weapon(id) {
             return Some((w.name.clone(), w.rarity));
         }
-        let who = (1002..2000).contains(&id).then(|| id - 1000 + 10_000_000).unwrap_or(id);
-        // Nobody knows the stars of one: the app has a list of its own to look in.
-        self.words.get_character(who).ok().map(|n| (n.clone(), self.stars.get(&who).copied().unwrap_or_default()))
+        let card = self.words.get_material(id).ok();
+        let who = 10_000_000 + id % 1000;
+        let name = self.words.get_character(who).ok().filter(|n| card.is_none_or(|c| c == *n))?;
+        Some((name.clone(), self.stars.get(&who).copied().unwrap_or_default()))
     }
 
     pub fn live(&self) -> Value {
@@ -151,7 +207,7 @@ impl Account {
         json!({
             "who": { "uid": self.uid.map(|u| u.to_string()), "name": self.name, "level": number(10013) },
             "primogems": number(10015), "resin": number(10020), "intertwined": count(223), "acquaint": count(224),
-            "wishes": self.wishes, "trips": self.trips,
+            "wishes": self.wishes, "wished": self.wished, "trips": self.trips,
         })
     }
 

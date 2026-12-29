@@ -50,6 +50,8 @@ pub trait Ear {
     fn file(&self) -> Value;
     /// What can change from one moment to the next: who is playing, savings, stamina, what was pulled. Everything since the start.
     fn live(&self) -> Value;
+    /// How well it understands the game, for a report the person can hand on. It must say nothing about who is playing.
+    fn notes(&self) -> Value { Value::Null }
 }
 
 pub struct Game {
@@ -167,7 +169,7 @@ fn hear(game: &Game, ready: &[u8], line: &mut Line) -> Result<()> {
         if told.is_none_or(|t| t.elapsed() > Duration::from_secs(5)) {
             told = Some(Instant::now());
             let c = mender.as_ref().map(|m| m.count).unwrap_or_default();
-            line.say(json!({ "path": { "way": packets.way(), "packets": doubt.packets, "understood": messages, "holes": mender.as_ref().map(|m| m.count.holes), "biggest": c.biggest } }))?;
+            line.say(json!({ "path": { "way": packets.way(), "packets": doubt.packets, "understood": messages, "holes": mender.as_ref().map(|m| m.count.holes), "biggest": c.biggest, "notes": ear.notes() } }))?;
         }
     }
     Ok(())

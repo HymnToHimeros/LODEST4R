@@ -66,6 +66,8 @@ export interface Reading {
   heard?: Record<string, { at: number; name: string; rarity: number }[]>;
   /** Pulls seen whose banner nobody can tell. */
   lost?: { at: number }[];
+  /** When there was a sign of a pull last, understood or not. */
+  pulled?: number;
   /** Whose account it is. */
   who?: { uid?: string; name?: string; level?: number };
   /** What is saved up, by currency. */
