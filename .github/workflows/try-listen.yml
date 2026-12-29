@@ -1,0 +1,27 @@
+name: Try listening
+on:
+  push:
+    paths: ["tests/try-listen/**", ".github/workflows/try-listen.yml"]
+permissions:
+  contents: read
+jobs:
+  try:
+    strategy:
+      fail-fast: false
+      matrix: { os: [windows-2025, windows-2022] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cargo build
+          $env:RUST_LOG = "warn"
+          [Environment]::OSVersion.Version
+          Get-NetAdapter | Format-Table Name, InterfaceDescription, Status
+          Get-NetAdapterRsc | Format-List
+          netsh interface udp show global
+          $e = "target\debug\try-listen.exe"
+          & $e realtime; $env:CUT = "8900"; & $e realtime-8900; $env:OLD = "1"; & $e old; & $e raw
+          exit 0
+        working-directory: tests/try-listen
+        shell: pwsh
