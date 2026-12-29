@@ -9,6 +9,7 @@
 //!
 //! How to listen was learned from Irminsul (MIT, Copyright (c) 2025 Erik Gilling), and it uses the same MIT parts.
 
+pub mod mend;
 mod permit;
 pub mod wire;
 
@@ -39,6 +40,8 @@ pub struct Heard {
 pub trait Ear {
     /// Takes one packet, starting with its Ethernet header.
     fn hear(&mut self, packet: &[u8]) -> Heard;
+    /// The conversation the next packet belongs to begins from its start again.
+    fn forget(&mut self, _packet: &[u8]) {}
     /// The whole account is known.
     fn complete(&self) -> bool;
     /// Everything the account holds, in a file format the game's fans share.
@@ -48,6 +51,8 @@ pub trait Ear {
 }
 
 pub struct Game {
+    /// How many bytes this game puts between the header of a piece and the piece itself. None if its reader copes with missing pieces alone.
+    pub mend: Option<usize>,
     /// The only ports the game talks on. Nothing else on this computer is looked at.
     pub ports: &'static [u16],
     /// Leaves a `ready.json` in the folder. LODEST4R hands its contents to `start`.
@@ -122,18 +127,31 @@ fn hear(game: &Game, ready: &[u8], line: &mut Line) -> Result<()> {
     let mut packets = Packets::new(game.ports)?;
     let mut doubt = Doubt::default();
     let mut news = News::default();
+    let mut mender = game.mend.map(mend::Mender::new);
+    let (mut messages, mut told) = (0u64, None::<Instant>);
     line.say(json!({ "state": "listening" }))?;
     while line.open() {
         let packet = packets.next(Duration::from_millis(500))?;
         let mut warn = None;
         if let Some(packet) = packet {
-            let h = ear.hear(&packet);
-            if let Some(why) = h.hopeless {
-                bail!("{why}");
+            let now = Instant::now();
+            let whole = match &mut mender {
+                Some(m) => m.mend(game.ports, &packet, now),
+                None => vec![mend::Whole { packet, fresh: false }],
+            };
+            let mut h = Heard::default();
+            for w in &whole {
+                if w.fresh { ear.forget(&w.packet); }
+                let x = ear.hear(&w.packet);
+                if let Some(why) = x.hopeless {
+                    bail!("{why}");
+                }
+                messages += u64::from(x.understood);
+                h = Heard { understood: h.understood | x.understood, file: h.file | x.file, live: h.live | x.live, hopeless: None };
             }
             news.file |= h.file;
             news.live |= h.live;
-            warn = doubt.think(&h, ear.complete(), Instant::now());
+            warn = doubt.think(&h, ear.complete(), now);
         }
         let (file, live) = news.due(ear.complete(), Instant::now());
         if file || live || warn.is_some() {
@@ -142,6 +160,12 @@ fn hear(game: &Game, ready: &[u8], line: &mut Line) -> Result<()> {
             if live { row["live"] = ear.live(); }
             row["text"] = doubt.said.unwrap_or_default().into();
             line.say(row)?;
+        }
+        // What really happened, for the page to show. Nothing about the account is in it.
+        if told.is_none_or(|t| t.elapsed() > Duration::from_secs(5)) {
+            told = Some(Instant::now());
+            let c = mender.as_ref().map(|m| m.count).unwrap_or_default();
+            line.say(json!({ "path": { "way": packets.way(), "packets": doubt.packets, "understood": messages, "holes": mender.as_ref().map(|m| m.count.holes), "biggest": c.biggest } }))?;
         }
     }
     Ok(())
@@ -170,15 +194,16 @@ impl News {
 }
 
 const MISSED: &str = "The game is talking, but its login was missed, and without that nothing can be read. Close the game completely and start it again. This keeps listening.";
-const LOST: &str = "The login was heard, but a piece after it got lost on the way. Close the game completely and start it again. If it happens every time: in Windows' Device Manager, open your network adapter, choose Advanced, and switch off everything called \"Recv Segment Coalescing\" or \"UDP Receive Segment Coalescing\" while you do this.";
+const LOST: &str = "The login was heard, but since then nothing the game says can be read. Close the game completely and start it again while LODEST4R is open. This keeps listening.";
+const PART: &str = "The game can be read, but the list of everything you own didn't come along. The game sends it only while you enter. What you do from now on is still written down. To get the whole list too, close the game completely and start it again while LODEST4R is open.";
 
-/// Notices when listening can't work any more, so the person isn't left waiting. The game sends its packets in a fixed
-/// order, so after one lost piece nothing behind it can be read, although packets keep coming.
+/// Notices when listening doesn't get anywhere, so the person isn't left waiting. It only says what was really seen.
 #[derive(Default)]
 struct Doubt {
     first: Option<Instant>,
-    /// When something useful last came.
-    last: Option<Instant>,
+    /// When something could be read last, and when the first time.
+    read: Option<Instant>,
+    since: Option<Instant>,
     packets: u32,
     said: Option<&'static str>,
 }
@@ -187,43 +212,60 @@ impl Doubt {
     fn think(&mut self, h: &Heard, complete: bool, now: Instant) -> Option<&'static str> {
         self.packets += 1;
         let first = *self.first.get_or_insert(now);
-        // Once everything came, the game talks about other things most of the time, and being able to read them is enough.
-        if h.file || h.live || (h.understood && (complete || self.last.is_none())) {
-            self.last = Some(now);
-            // Whatever was wrong is over.
-            return self.said.take().map(|_| "");
+        if h.understood || h.file || h.live {
+            // Reading works again after a long silence: most likely the game was started again.
+            if self.said.is_some_and(|t| t != PART) || self.read.is_none() { self.since = Some(now); }
+            self.read = Some(now);
         }
-        let text = match self.last {
-            None if self.packets > 30 && now - first > Duration::from_secs(20) => MISSED,
-            Some(last) if now - last > Duration::from_secs(60) => LOST,
-            _ => return None,
+        let long = |t: Option<Instant>, s| t.is_some_and(|t| now - t > Duration::from_secs(s));
+        let text = match self.read {
+            None if self.packets > 30 && long(Some(first), 20) => Some(MISSED),
+            Some(t) if long(Some(t), 60) => Some(LOST),
+            // Entering the game can take a while, and the list comes only then.
+            Some(_) if !complete && long(self.since, 180) => Some(PART),
+            _ => None,
         };
-        (self.said.replace(text) != Some(text)).then_some(text)
+        if text == self.said { return None }
+        self.said = text;
+        Some(text.unwrap_or(""))
     }
 }
 
 #[cfg(windows)]
-struct Packets(pktmon::Capture);
+struct Packets(Option<pktmon::Capture>);
 
 #[cfg(windows)]
 impl Packets {
-    fn new(ports: &[u16]) -> Result<Self> {
-        use pktmon::filter::{PktMonFilter, TransportProtocol};
+    fn new(ports: &[u16]) -> Result<Self> { Self::of(ports, pktmon::filter::TransportProtocol::UDP) }
+    fn of(ports: &[u16], kind: pktmon::filter::TransportProtocol) -> Result<Self> {
+        use pktmon::filter::PktMonFilter;
         let mut c = pktmon::Capture::new().context("Windows' packet monitor didn't start")?;
         for port in ports {
-            c.add_filter(PktMonFilter { name: "LODEST4R".into(), transport_protocol: Some(TransportProtocol::UDP), port: (*port).into(), ..Default::default() })?;
+            c.add_filter(PktMonFilter { name: "LODEST4R".into(), transport_protocol: Some(kind.clone()), port: (*port).into(), ..Default::default() })?;
         }
         c.start().context("Windows' packet monitor didn't start")?;
-        Ok(Self(c))
+        Ok(Self(Some(c)))
     }
     fn next(&mut self, wait: Duration) -> Result<Option<Vec<u8>>> {
         use pktmon::PacketPayload::{Ethernet, IP, Unknown};
-        Ok(self.0.next_packet_timeout(wait).ok().and_then(|p| match p.payload {
+        Ok(self.0.as_ref().and_then(|c| c.next_packet_timeout(wait).ok()).and_then(|p| match p.payload {
             Ethernet(b) | Unknown(b) => Some(b),
             // Some network adapters, mostly Wi-Fi and VPNs, hand packets on without the outermost layer.
             IP(b) => with_ethernet(&b),
             _ => None,
         }))
+    }
+    /// Which of Windows' two ways it listens with. Only the older one hands on packets of any size.
+    fn way(&self) -> &'static str {
+        if self.0.as_ref().is_some_and(|c| c.whole()) { "whole" } else { "cut" }
+    }
+}
+
+/// Windows goes on watching the ports until somebody tells it to stop.
+#[cfg(windows)]
+impl Drop for Packets {
+    fn drop(&mut self) {
+        if let Some(c) = self.0.take() { let _ = c.unload(); }
     }
 }
 
@@ -249,6 +291,7 @@ impl Packets {
     fn next(&mut self, _: Duration) -> Result<Option<Vec<u8>>> {
         Ok(None)
     }
+    fn way(&self) -> &'static str { "none" }
 }
 
 #[cfg(test)]
@@ -272,12 +315,24 @@ mod tests {
     }
 
     #[test]
-    fn says_when_something_got_lost_after_the_login() {
+    fn says_when_nothing_can_be_read_any_more() {
         let (mut d, t) = (Doubt::default(), Instant::now());
         assert_eq!(d.think(&heard(true, false), false, t), None);
-        assert_eq!(d.think(&heard(true, false), false, t + Duration::from_secs(50)), None);
-        assert_eq!(d.think(&heard(true, false), false, t + Duration::from_secs(61)), Some(LOST));
+        assert_eq!(d.think(&heard(false, false), false, t + Duration::from_secs(50)), None);
+        assert_eq!(d.think(&heard(false, false), false, t + Duration::from_secs(61)), Some(LOST));
         assert_eq!(d.think(&heard(true, true), false, t + Duration::from_secs(70)), Some(""));
+    }
+
+    #[test]
+    fn says_what_is_missing_while_the_rest_can_be_read() {
+        let (mut d, t) = (Doubt::default(), Instant::now());
+        for s in 0..=180 {
+            assert_eq!(d.think(&heard(true, false), false, t + Duration::from_secs(s)), None);
+        }
+        assert_eq!(d.think(&heard(true, false), false, t + Duration::from_secs(181)), Some(PART));
+        assert_eq!(d.think(&heard(true, true), false, t + Duration::from_secs(182)), None);
+        // The whole list came after all.
+        assert_eq!(d.think(&heard(true, true), true, t + Duration::from_secs(183)), Some(""));
     }
 
     #[test]
@@ -307,5 +362,26 @@ mod tests {
         assert_eq!(with_ethernet(&[0x45, 1]).unwrap()[12..], [8, 0, 0x45, 1]);
         assert_eq!(with_ethernet(&[0x60]).unwrap()[12..], [0x86, 0xdd, 0x60]);
         assert!(with_ethernet(&[0]).is_none());
+    }
+
+    /// Needs administrator rights and the internet. Windows glues the packets of a download into ones far beyond 9000 bytes,
+    /// and with its newer way of listening most of them are lost. That is what kept Genshin's bag from arriving.
+    #[cfg(windows)]
+    #[test]
+    #[ignore]
+    fn hears_a_whole_download_however_windows_glues_it() {
+        let mut p = Packets::of(&[443], pktmon::filter::TransportProtocol::TCP).unwrap();
+        assert_eq!(p.way(), "whole");
+        std::thread::sleep(Duration::from_secs(1));
+        let out = std::process::Command::new("curl.exe").args(["-sL", "-o", "NUL", "-w", "%{size_download}", "https://codeload.github.com/git/git/zip/refs/tags/v2.50.0"]).output().unwrap();
+        let size: usize = String::from_utf8_lossy(&out.stdout).parse().unwrap();
+        let (mut heard, mut biggest, mut seen) = (0, 0, std::collections::HashSet::new());
+        while let Some(b) = p.next(Duration::from_secs(4)).unwrap() {
+            // From a server, and each one once, though several parts of Windows show it.
+            if b.len() > 54 && b[34..36] == 443u16.to_be_bytes() && seen.insert(b[38..42].to_vec()) { heard += b.len() - 54; }
+            biggest = biggest.max(b.len());
+        }
+        println!("downloaded {size}, heard {heard}, biggest packet {biggest}");
+        assert!(size > 1_000_000 && heard >= size, "downloaded {size}, heard only {heard}");
     }
 }

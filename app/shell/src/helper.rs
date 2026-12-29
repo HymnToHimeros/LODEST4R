@@ -28,6 +28,8 @@ pub struct Said {
     files: u64,
     /// What changes from moment to moment.
     live: Option<serde_json::Value>,
+    /// How the listening itself goes: numbers of packets, nothing of what is in them.
+    path: Option<serde_json::Value>,
 }
 
 #[derive(Default)]
@@ -166,11 +168,13 @@ fn run(shared: &Shared, turn: u64, exe: &Path, folder: &Path, permitted: bool, q
 
     #[derive(serde::Deserialize)]
     struct Row {
-        state: String,
+        /// Nothing means that it stays as it was.
+        state: Option<String>,
         #[serde(default)]
         text: String,
         file: Option<serde_json::Value>,
         live: Option<serde_json::Value>,
+        path: Option<serde_json::Value>,
     }
     for row in BufReader::new(&line).lines() {
         let Ok(row) = row else { break };
@@ -180,7 +184,12 @@ fn run(shared: &Shared, turn: u64, exe: &Path, folder: &Path, permitted: bool, q
             break;
         }
         let said = &mut h.said;
-        (said.state, said.text) = (r.state, r.text);
+        if let Some(state) = r.state { (said.state, said.text) = (state, r.text); }
+        if let Some(p) = r.path {
+            // Kept on this PC, so that a problem can still be looked into after the game was closed.
+            let _ = std::fs::write(folder.join("last-time.json"), p.to_string());
+            said.path = Some(p);
+        }
         if let Some(f) = r.file { (said.file, said.files) = (Some(Arc::new(f)), said.files + 1); }
         said.live = r.live.or(said.live.take());
     }

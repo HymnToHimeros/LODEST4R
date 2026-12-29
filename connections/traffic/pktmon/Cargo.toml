@@ -1,0 +1,26 @@
+[package]
+name = "pktmon"
+version = "0.6.2"
+edition = "2024"
+license = "MIT"
+authors = ["emmachase <me@its-em.ma>"]
+repository = "https://github.com/emmachase/pktmon"
+description = "Captures network packets with the packet monitor every Windows has. Changed for LODEST4R, see src/lib.rs"
+
+[dependencies]
+cidr = "0.2.3"
+log = "0.4.25"
+
+[dependencies.windows]
+version = "0.48"
+features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_Services",
+    "Win32_Storage_FileSystem",
+    "Win32_System_IO",
+    "Win32_System_Time",
+    "Win32_System_Console",
+    "Win32_System_Diagnostics_Etw",
+    "Win32_System_LibraryLoader",
+]

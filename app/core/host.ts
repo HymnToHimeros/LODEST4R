@@ -14,7 +14,7 @@ export interface OverlayMode {
   desk: boolean;
 }
 
-export interface HelperLook { state: string; text: string; /** The whole account. */ file?: unknown; files: number; /** The small numbers that change while playing. */ live?: unknown }
+export interface HelperLook { state: string; text: string; /** The whole account. */ file?: unknown; files: number; /** The small numbers that change while playing. */ live?: unknown; /** How the listening itself goes. */ path?: { way: string; packets: number; understood: number; holes: number | null; biggest: number } | null }
 
 /** What the screens need from whatever they run in: the Windows shell or a plain web page. */
 export interface Host {

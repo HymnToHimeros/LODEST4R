@@ -1,12 +1,10 @@
 use std::{
     ffi::c_void,
-    path::Path,
     sync::{
         Arc, RwLock,
         mpsc::{self, Receiver, Sender},
     },
     thread::{self, JoinHandle},
-    time::Duration,
 };
 
 use crate::{Packet, PacketPayload, util::s_with_len};
@@ -87,7 +85,10 @@ impl Default for SessionProperties {
 
         session.properties.LogFileMode =
             EVENT_TRACE_INDEPENDENT_SESSION_MODE | EVENT_TRACE_REAL_TIME_MODE;
-        session.properties.BufferSize = 512; session.properties.MinimumBuffers = 64; session.properties.MaximumBuffers = 128;
+        // CHANGED: it was one buffer of 16 MB for each processor, twice. This is 32 MB in all, 64 MB at most, and one event never exceeds 64 KB.
+        session.properties.BufferSize = 512;
+        session.properties.MinimumBuffers = 64;
+        session.properties.MaximumBuffers = 128;
         session.properties.FlushTimer = 1; // 1 second
 
         session.properties.LoggerNameOffset = std::mem::offset_of!(Self, logger_name) as u32;
@@ -235,8 +236,6 @@ struct ConsumerContext {
 
     sender: Sender<Packet>,
 
-    #[cfg(feature = "tokio")]
-    notify: Option<std::sync::Weak<tokio::sync::Notify>>,
 }
 pub struct EtwConsumer {
     process_handle: PROCESSTRACE_HANDLE,
@@ -250,7 +249,6 @@ pub struct EtwConsumer {
 
 impl EtwConsumer {
     pub fn new(
-        #[cfg(feature = "tokio")] notify: Option<std::sync::Arc<tokio::sync::Notify>>,
     ) -> win::Result<(Self, Receiver<Packet>)> {
         let mut trace = EVENT_TRACE_LOGFILEA::default();
         trace.LoggerName = PSTR::from_raw(LOGGER_NAME.0 as *mut u8);
@@ -266,8 +264,6 @@ impl EtwConsumer {
             running: true,
             sender,
 
-            #[cfg(feature = "tokio")]
-            notify: notify.map(|n| std::sync::Arc::downgrade(&n)),
         }));
         let context_ptr = &mut *boxed as *mut RwLock<ConsumerContext>; // Really yucky
 
@@ -352,7 +348,8 @@ impl EtwConsumer {
                     }
                 };
 
-                if packet_type != 1 {
+                // CHANGED: 3 is a packet without the outermost layer, as VPNs hand them on.
+                if packet_type != 1 && packet_type != 3 {
                     debug!("Received non-ethernet packet of type: {:?}", packet_type);
                     return;
                 }
@@ -366,7 +363,6 @@ impl EtwConsumer {
                         }
                     };
 
-                if let Ok(o) = get_event_property_value_u32(event_record, w!("OriginalPayloadSize")) { if o != original_payload_size { log::warn!("cut: {o} -> {original_payload_size}"); } }
                 let payload = match get_event_property_value_bytes(
                     event_record,
                     w!("Payload"),
@@ -395,19 +391,13 @@ impl EtwConsumer {
                             component_id,
                             payload: match packet_type {
                                 1 => PacketPayload::Ethernet(payload),
-                                2 => PacketPayload::WiFi(payload),
+                                3 => PacketPayload::IP(payload),
                                 _ => PacketPayload::Unknown(payload),
                             },
                         }) {
                             error!("Failed to send packet to channel: {:#?}", e);
                         }
 
-                        #[cfg(feature = "tokio")]
-                        if let Some(ref notify) = ctx.notify {
-                            if let Some(notify) = notify.upgrade() {
-                                notify.notify_one();
-                            }
-                        }
                     }
                     Err(e) => error!("Failed to acquire read lock: {:#?}", e),
                 }
@@ -437,223 +427,6 @@ impl Drop for EtwConsumer {
     fn drop(&mut self) {
         if let Err(e) = self.stop() {
             error!("Failed to stop EtwConsumer: {:#?}", e);
-        }
-    }
-}
-
-/// A consumer for ETL (Event Trace Log) files that extracts packet data.
-///
-/// The `EtlConsumer` struct provides a way to process previously captured ETL files
-/// and extract network packets from them. This is useful for analyzing packet captures
-/// offline or for processing captures from other systems.
-///
-/// # Examples
-///
-/// ```no_run
-/// use pktmon::etw::EtlConsumer;
-/// use std::path::Path;
-///
-/// // Create a new ETL consumer
-/// let mut etl_consumer = EtlConsumer::new("C:\\path\\to\\capture.etl").unwrap();
-///
-/// // Process the file (blocks until complete)
-/// etl_consumer.process().unwrap();
-///
-/// // Now access the collected packets
-/// for packet in etl_consumer.packets() {
-///     println!("Packet payload size: {}", packet.payload.len());
-/// }
-/// ```
-pub struct EtlConsumer {
-    etl_path: String,
-    process_handle: PROCESSTRACE_HANDLE,
-    context: Arc<Box<RwLock<ConsumerContext>>>,
-    thread: Option<JoinHandle<()>>,
-    pub receiver: Receiver<Packet>,
-    stopped: bool,
-}
-
-impl EtlConsumer {
-    /// Create a new ETL consumer for the specified ETL file.
-    ///
-    /// This function prepares to read from the ETL file but doesn't start processing it yet.
-    /// Call [`process()`](EtlConsumer::process) to start processing the file.
-    ///
-    /// # Arguments
-    ///
-    /// * `etl_path` - Path to the ETL file to process
-    ///
-    /// # Returns
-    ///
-    /// A result containing the `EtlConsumer` or a Windows error.
-    pub fn new<P: AsRef<Path>>(etl_path: P) -> win::Result<Self> {
-        let etl_path_str = etl_path.as_ref().to_string_lossy().to_string();
-        debug!("Creating ETL consumer for file: {}", etl_path_str);
-
-        let (sender, receiver) = mpsc::channel();
-
-        let mut boxed = Box::new(RwLock::new(ConsumerContext {
-            running: true,
-            sender,
-
-            #[cfg(feature = "tokio")]
-            notify: None,
-        }));
-        let context_ptr = &mut *boxed as *mut RwLock<ConsumerContext>;
-
-        let mut trace = EVENT_TRACE_LOGFILEA::default();
-
-        // Convert path to wide string
-        let mut wide_path = etl_path_str.as_bytes().to_vec(); //.encode_utf16().collect::<Vec<_>>();
-        wide_path.push(0); // Null terminate
-
-        // Set the log file name
-        let wide_path_ptr = wide_path.as_ptr();
-        trace.LogFileName.0 = wide_path_ptr as *mut u8;
-
-        // Configure trace to process the file
-        trace.Anonymous1.ProcessTraceMode = PROCESS_TRACE_MODE_EVENT_RECORD;
-
-        // Set callbacks
-        trace.Anonymous2.EventRecordCallback = Some(EtwConsumer::event_record_callback);
-
-        let mut this = Self {
-            etl_path: etl_path_str,
-            process_handle: PROCESSTRACE_HANDLE::default(),
-            context: Arc::new(boxed),
-            thread: None,
-            receiver,
-            stopped: false,
-        };
-
-        unsafe {
-            trace.Context = context_ptr as *mut c_void;
-
-            let handle = OpenTraceA(&mut trace);
-            if handle.0 == INVALID_HANDLE_VALUE.0 as u64 {
-                return Err(GetLastError().into());
-            }
-
-            this.process_handle = handle;
-        }
-
-        debug!("ETL consumer created successfully");
-
-        Ok(this)
-    }
-
-    /// Process the ETL file.
-    ///
-    /// This function blocks until the entire file has been processed or an error occurs.
-    /// Packets are sent to the channel as they are processed and can be retrieved using
-    /// the [`receiver`](EtlConsumer::receiver) field or the [`packets()`](EtlConsumer::packets) method.
-    ///
-    /// # Returns
-    ///
-    /// A result indicating success or a Windows error.
-    pub fn process(&mut self) -> win::Result<()> {
-        if self.thread.is_some() {
-            debug!("ETL file is already being processed");
-            return Ok(());
-        }
-
-        debug!("Starting to process ETL file: {}", self.etl_path);
-
-        let process_handle = self.process_handle;
-
-        let context = self.context.clone();
-        self.thread = Some(thread::spawn(move || unsafe {
-            ProcessTrace(&[process_handle], None, None);
-            debug!("ETL processing complete, closing trace");
-            CloseTrace(process_handle);
-            debug!("ETL trace closed");
-            context.write().unwrap().running = false;
-        }));
-
-        debug!("ETL processing started in background thread");
-
-        Ok(())
-    }
-
-    /// Process the ETL file synchronously.
-    ///
-    /// This function blocks until the entire file has been processed or an error occurs.
-    /// All packets are collected and returned in a vector.
-    ///
-    /// # Returns
-    ///
-    /// A result containing a vector of packets or a Windows error.
-    pub fn process_sync(&mut self) -> win::Result<Vec<Packet>> {
-        self.process()?;
-
-        let mut packets = Vec::new();
-
-        loop {
-            while let Ok(packet) = self.receiver.recv_timeout(Duration::from_millis(50)) {
-                packets.push(packet);
-            }
-
-            if !self.context.read().unwrap().running {
-                break;
-            }
-        }
-
-        // Join the thread to ensure processing is complete
-        if let Some(thread) = self.thread.take() {
-            thread.join().unwrap();
-        }
-
-        self.stopped = true;
-
-        debug!(
-            "ETL processing complete, collected {} packets",
-            packets.len()
-        );
-
-        Ok(packets)
-    }
-
-    /// Stop processing the ETL file.
-    ///
-    /// This function stops any ongoing processing and releases resources.
-    ///
-    /// # Returns
-    ///
-    /// A result indicating success or a Windows error.
-    pub fn stop(&mut self) -> win::Result<()> {
-        if self.stopped {
-            return Ok(());
-        }
-
-        debug!("Stopping ETL processing");
-
-        self.stopped = true;
-
-        {
-            let mut context = self.context.write().unwrap();
-            context.running = false;
-        }
-
-        // Force the trace to close
-        unsafe {
-            CloseTrace(self.process_handle);
-        }
-
-        // Join the thread
-        if let Some(thread) = self.thread.take() {
-            thread.join().unwrap();
-        }
-
-        debug!("ETL processing stopped");
-
-        Ok(())
-    }
-}
-
-impl Drop for EtlConsumer {
-    fn drop(&mut self) {
-        if let Err(e) = self.stop() {
-            error!("Failed to stop ETL consumer: {:#?}", e);
         }
     }
 }

@@ -37,7 +37,7 @@ jobs:
       # One for each game that has one: an update of one game can't break another's.
       - run: |
           mkdir -p app/shell/binaries
-          (cd connections/traffic/shared && cargo test --locked)
+          (cd connections/traffic/shared && cargo test --locked -- --include-ignored --nocapture)
           for listener in traffic:traffic star-rail:trafficstarrail zod:trafficzenless; do
             (cd "connections/${listener%%:*}/listener" && cargo test --release --locked && cargo build --release --locked)
             cp "connections/${listener%%:*}/listener/target/release/lodest4r-${listener##*:}.exe" "app/shell/binaries/lodest4r-${listener##*:}-x86_64-pc-windows-msvc.exe"

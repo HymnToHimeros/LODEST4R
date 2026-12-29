@@ -33,7 +33,7 @@ const NAMES: &str = "https://static.nanoka.cc";
 const PATIENCE: Duration = Duration::from_secs(8);
 
 fn main() {
-    lodest4r_ear::run(Game { ports: &[GAME_PORT], prepare, start });
+    lodest4r_ear::run(Game { mend: None, ports: &[GAME_PORT], prepare, start });
 }
 
 #[derive(Serialize, Deserialize)]

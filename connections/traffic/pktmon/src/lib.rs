@@ -1,5 +1,9 @@
 //! # PktMon
 //!
+//! This is pktmon 0.6.2 by emmachase (https://github.com/emmachase/pktmon, MIT, see LICENSE), without what LODEST4R doesn't use.
+//! What was changed is marked with "CHANGED". Why: docs of `Capture::new`.
+//!
+//!
 //! PktMon is a library for capturing network packets on Windows using the
 //! PktMon driver, which is included by default with Windows 10 and later.
 //!
@@ -10,7 +14,6 @@
 //!
 //! - Easy-to-use high-level interface for packet capture
 //! - Filter support for protocol, ports, IP addresses, and more
-//! - Support for reading packets from ETL files
 //!
 //! ## Requirements
 //!
@@ -19,7 +22,7 @@
 //!
 //! ## Usage
 //!
-//! See [Capture] for more information on live capture and [EtlCapture] for working with ETL files.
+//! See [Capture].
 //!
 //! ```no_run
 //! use pktmon::{Capture, filter::{PktMonFilter, TransportProtocol}};
@@ -53,13 +56,12 @@
 //! ```
 
 use filter::PktMonFilter;
-use legacy::{EtlConsumer, LegacyBackend};
+use legacy::LegacyBackend;
 use log::{debug, info};
 use realtime::RealTimeBackend;
 use std::{
     fmt::Debug,
     io,
-    path::Path,
     sync::mpsc::{RecvError, RecvTimeoutError, TryRecvError},
     time::Duration,
 };
@@ -68,7 +70,6 @@ mod ctypes;
 pub mod filter;
 mod legacy;
 mod realtime;
-pub mod stream;
 mod util;
 
 #[derive(Debug, Clone, Hash, PartialEq, Eq)]
@@ -124,8 +125,6 @@ pub(crate) trait CaptureBackend: Debug + Send {
     fn next_packet_timeout(&self, timeout: Duration) -> Result<Packet, RecvTimeoutError>;
     fn try_next_packet(&self) -> Result<Packet, TryRecvError>;
 
-    #[cfg(feature = "tokio")]
-    fn notify(&self) -> Option<std::sync::Arc<tokio::sync::Notify>>;
 }
 
 #[derive(Debug)]
@@ -172,10 +171,6 @@ impl CaptureBackend for DispatchCaptureBackend {
         dispatch!(self, try_next_packet())
     }
 
-    #[cfg(feature = "tokio")]
-    fn notify(&self) -> Option<std::sync::Arc<tokio::sync::Notify>> {
-        dispatch!(self, notify())
-    }
 }
 
 /// A packet capture instance that uses the Windows PktMon driver to capture network traffic.
@@ -255,20 +250,25 @@ impl Debug for Capture {
 impl Capture {
     /// Create a new capture instance.
     pub fn new() -> io::Result<Self> {
-        // Try to use the RealTimeBackend first (Windows 11+)
-        // Fall back to LegacyBackend if RealTimeBackend is not available
-        if std::env::var("OLD").is_ok() {
-            return Ok(Self { backend: DispatchCaptureBackend::Legacy(LegacyBackend::new()?), running: false });
-        }
-        let backend = match RealTimeBackend::new() {
-            Ok(backend) => DispatchCaptureBackend::RealTime(backend),
-            Err(_) => DispatchCaptureBackend::Legacy(LegacyBackend::new()?),
+        // CHANGED for LODEST4R: the older interface comes first. The newer one can't hand on anything larger than 9000 bytes,
+        // and Windows glues several packets of the same sender into one of up to 65535 before anybody sees them.
+        let backend = match LegacyBackend::new() {
+            Ok(backend) => DispatchCaptureBackend::Legacy(backend),
+            Err(e) => {
+                log::warn!("The older interface didn't start: {e}");
+                DispatchCaptureBackend::RealTime(RealTimeBackend::new()?)
+            }
         };
 
         Ok(Self {
             backend,
             running: false,
         })
+    }
+
+    /// CHANGED: whether packets of any size come through as they are.
+    pub fn whole(&self) -> bool {
+        matches!(self.backend, DispatchCaptureBackend::Legacy(_))
     }
 
     /// Start the capture.
@@ -357,129 +357,6 @@ impl Drop for Capture {
             if let Err(e) = self.stop() {
                 debug!("Failed to stop capture: {:?}", e);
             }
-        }
-    }
-}
-
-/// A packet capture reader that processes packets from an ETL file.
-///
-/// The `EtlCapture` struct provides a high-level interface for reading network packets
-/// from an Event Trace Log (ETL) file. This is useful for offline analysis of packets
-/// captured using the PktMon driver or other ETW-based packet capture tools.
-///
-/// # Examples
-///
-/// ```no_run
-/// use pktmon::EtlCapture;
-/// use std::path::Path;
-///
-/// // Create a new ETL capture reader
-/// let mut etl_capture = EtlCapture::new("C:\\path\\to\\capture.etl").unwrap();
-///
-/// // Get all packets from the file
-/// let packets = etl_capture.packets().unwrap();
-/// println!("Read {} packets from ETL file", packets.len());
-///
-/// // Process each packet
-/// for packet in packets {
-///     println!("Packet payload size: {}", packet.payload.len());
-/// }
-/// ```
-///
-/// # Resource Cleanup
-///
-/// The `EtlCapture` struct implements `Drop` to ensure proper cleanup of resources.
-/// However, it's recommended to explicitly stop processing when done to handle any
-/// potential errors.
-pub struct EtlCapture {
-    consumer: EtlConsumer,
-}
-
-impl Debug for EtlCapture {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "PktMon ETL Capture")
-    }
-}
-
-impl EtlCapture {
-    /// Create a new ETL capture reader for the specified ETL file.
-    ///
-    /// # Arguments
-    ///
-    /// * `etl_path` - Path to the ETL file to process
-    ///
-    /// # Returns
-    ///
-    /// A result containing the `EtlCapture` or an error.
-    pub fn new<P: AsRef<Path>>(etl_path: P) -> io::Result<Self> {
-        let consumer = match EtlConsumer::new(etl_path) {
-            Ok(consumer) => consumer,
-            Err(e) => return Err(io::Error::new(io::ErrorKind::Other, e)),
-        };
-
-        Ok(Self { consumer })
-    }
-
-    /// Start processing the ETL file.
-    ///
-    /// This function starts processing the ETL file in a background thread.
-    /// Packets can be retrieved using the `next_packet()` method.
-    ///
-    /// # Returns
-    ///
-    /// A result indicating success or an error.
-    pub fn start(&mut self) -> io::Result<()> {
-        match self.consumer.process() {
-            Ok(()) => Ok(()),
-            Err(e) => Err(io::Error::new(io::ErrorKind::Other, e)),
-        }
-    }
-
-    /// Stop processing the ETL file.
-    ///
-    /// This function stops any ongoing processing and releases resources.
-    ///
-    /// # Returns
-    ///
-    /// A result indicating success or an error.
-    pub fn stop(&mut self) -> io::Result<()> {
-        match self.consumer.stop() {
-            Ok(()) => Ok(()),
-            Err(e) => Err(io::Error::new(io::ErrorKind::Other, e)),
-        }
-    }
-
-    /// Get the next packet from the ETL file.
-    ///
-    /// Returns an error if processing hasn't been started or if there are no more packets.
-    ///
-    /// # Returns
-    ///
-    /// A result containing the next packet or an error.
-    pub fn next_packet(&self) -> Result<Packet, RecvError> {
-        self.consumer.receiver.recv()
-    }
-
-    /// Process the ETL file synchronously and return all packets.
-    ///
-    /// This function blocks until the entire file has been processed or an error occurs.
-    /// All packets are collected and returned in a vector.
-    ///
-    /// # Returns
-    ///
-    /// A result containing a vector of packets or an error.
-    pub fn packets(&mut self) -> io::Result<Vec<Packet>> {
-        match self.consumer.process_sync() {
-            Ok(packets) => Ok(packets),
-            Err(e) => Err(io::Error::new(io::ErrorKind::Other, e)),
-        }
-    }
-}
-
-impl Drop for EtlCapture {
-    fn drop(&mut self) {
-        if let Err(e) = self.consumer.stop() {
-            debug!("Failed to stop ETL capture: {:?}", e);
         }
     }
 }

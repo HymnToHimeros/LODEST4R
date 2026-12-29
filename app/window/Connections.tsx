@@ -101,7 +101,7 @@ function Ear({ state, connector, pack, account, def }: Props & { def: Connection
     : may === "yes" ? `Starts by itself when you open ${game}.`
     : may === "old" ? "LODEST4R is newer than the permission you gave Windows, so Windows has to allow it once more."
     : `Allow it once, and it starts by itself whenever you open ${game}. Until then, press "Listen now" before you start the game.`;
-  return <p class="ear" role="status" data-now={now}>{now ? connector.hearing : waits}{at ? <small>Last read {when(at)}.</small> : null}</p>;
+  return <p class="ear" role="status" data-now={now}>{now ? connector.hearing : waits}{now && connector.heardSoFar ? <small>{connector.heardSoFar}</small> : null}{at ? <small>Last read {when(at)}.</small> : null}</p>;
 }
 
 /** Everything that can fill this account by itself, grouped by where it comes from. */

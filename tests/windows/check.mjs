@@ -213,6 +213,8 @@ try {
     const first = await listens(false);
     check(`the helper ${name} listens`, first.state === "listening", JSON.stringify(first).slice(0, 300));
     await wait(3000);
+    const path = (await call("helper_look", { known: 0 })).path;
+    check(`${name} listens in the way that keeps big pieces`, path?.way === "whole", JSON.stringify(path));
     check(`${name} keeps listening`, (await call("helper_look", { known: 0 })).state === "listening" && running());
     check(`${name} is gone after stopping`, await stops());
     // The permission: given once, then it starts without Windows asking.

@@ -4,19 +4,19 @@
 mod good;
 mod live;
 
-use std::{collections::HashMap, fs, path::Path, time::{SystemTime, UNIX_EPOCH}};
+use std::{collections::HashMap, fs, path::Path, time::{Duration, Instant, SystemTime, UNIX_EPOCH}};
 
 use anime_game_data::AnimeGameData;
 use anyhow::{Context, Result};
 use auto_artifactarium::{GamePacket, GameSniffer};
 use base64::prelude::*;
-use lodest4r_ear::{Ear, Game, Heard};
+use lodest4r_ear::{Ear, Game, Heard, mend::talk_of};
 use serde_json::{Value, json};
 
 const KEYS: &str = "https://raw.githubusercontent.com/konkers/irminsul/main/keys/gi.json";
 
 fn main() {
-    lodest4r_ear::run(Game { ports: &[22101, 22102], prepare, start });
+    lodest4r_ear::run(Game { mend: Some(4), ports: &[22101, 22102], prepare, start });
 }
 
 /// The same tables the word list comes from. They also say how many stars a character has.
@@ -72,21 +72,38 @@ struct Ready {
 }
 
 struct Listener {
-    sniffer: GameSniffer,
+    keys: HashMap<u16, Vec<u8>>,
+    /// One for each conversation, because the game may open another while the first goes on. The newest is last.
+    talks: Vec<(u32, Talk)>,
     account: good::Account,
+}
+
+struct Talk {
+    sniffer: GameSniffer,
+    /// Looking for the key takes the processor a while. If it is never found, looking again for each message would cost the game time.
+    tries: u32,
 }
 
 fn start(ready: &[u8]) -> Result<Box<dyn Ear>> {
     let ready: Ready = serde_json::from_slice(ready)?;
     let words = AnimeGameData::new_from_reader(ready.words.to_string().as_bytes())?;
     let keys = ready.keys.iter().map(|(k, v)| Ok((*k, BASE64_STANDARD.decode(v)?))).collect::<Result<HashMap<_, _>>>()?;
-    Ok(Box::new(Listener { sniffer: GameSniffer::new().set_initial_keys(keys), account: good::Account::new(words, ready.stars) }))
+    Ok(Box::new(Listener { keys, talks: vec![], account: good::Account::new(words, ready.stars) }))
 }
 
 impl Ear for Listener {
     fn hear(&mut self, packet: &[u8]) -> Heard {
         let mut h = Heard::default();
-        let Some(GamePacket::Commands(commands)) = self.sniffer.receive_packet(packet.to_vec()) else { return h };
+        let Some(talk) = talk_of(packet) else { return h };
+        if !self.talks.iter().any(|(t, _)| *t == talk) {
+            if self.talks.len() > 3 { self.talks.remove(0); }
+            self.talks.push((talk, Talk { sniffer: GameSniffer::new().set_initial_keys(self.keys.clone()), tries: 0 }));
+        }
+        let Some((_, t)) = self.talks.iter_mut().find(|(t, _)| *t == talk) else { return h };
+        if t.tries >= 12 { return h }
+        let clock = Instant::now();
+        let Some(GamePacket::Commands(commands)) = t.sniffer.receive_packet(packet.to_vec()) else { return h };
+        if !commands.is_empty() { t.tries = 0; } else if clock.elapsed() > Duration::from_millis(150) { t.tries += 1; }
         let now = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or_default();
         for c in &commands {
             let x = self.account.take(c, now);
@@ -94,7 +111,56 @@ impl Ear for Listener {
         }
         h
     }
+    fn forget(&mut self, packet: &[u8]) {
+        let talk = talk_of(packet);
+        self.talks.retain(|(t, _)| Some(*t) != talk);
+    }
     fn complete(&self) -> bool { self.account.complete() }
     fn file(&self) -> Value { self.account.export() }
     fn live(&self) -> Value { self.account.live() }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use lodest4r_ear::mend::Mender;
+
+    /// One message as the game sends it: scrambled, cut into pieces of 1200 bytes and numbered.
+    fn pieces(key: &[u8], number: &mut u32, body: &[u8]) -> Vec<Vec<u8>> {
+        let mut m = [&[0x45, 0x67, 0x12, 0x34, 0, 0][..], &(body.len() as u32).to_be_bytes(), body, &[0x89, 0xab]].concat();
+        m.iter_mut().enumerate().for_each(|(i, b)| *b ^= key[i % key.len()]);
+        let count = m.chunks(1200).count();
+        m.chunks(1200).enumerate().map(|(i, part)| {
+            let mut p = [&7u32.to_le_bytes()[..], &9u32.to_le_bytes(), &[81, (count - 1 - i) as u8, 0, 1, 0, 0, 0, 0]].concat();
+            for n in [*number, 0, part.len() as u32] { p.extend(n.to_le_bytes()); }
+            *number += 1;
+            [p, vec![1, 2, 3, 4], part.to_vec()].concat()
+        }).collect()
+    }
+    fn packet(inside: &[u8]) -> Vec<u8> {
+        let long = |n: usize| (n as u16).to_be_bytes();
+        [&[0; 12][..], &[8, 0, 0x45, 0], &long(inside.len() + 28), &[0, 0, 0, 0, 64, 17, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2], &22101u16.to_be_bytes(), &long(5000), &long(inside.len() + 8), &[0, 0], inside].concat()
+    }
+
+    #[test]
+    fn reads_on_after_a_lost_piece_and_through_glued_packets() {
+        let key: Vec<u8> = (0..4096u32).map(|i| (i * 7 + i / 256 + 3) as u8).collect();
+        let keys = [(u16::from_be_bytes([key[0], key[1]]), key.clone())].into();
+        let words = AnimeGameData::new_from_reader(&br#"{"version":1,"git_hash":"","affix_map":{},"artifact_map":{},"character_map":{},"material_map":{},"property_map":{},"set_map":{},"skill_type_map":{},"skill_element_map":{},"weapon_map":{}}"#[..]).unwrap();
+        let mut l = Listener { keys, talks: vec![], account: good::Account::new(words, HashMap::new()) };
+        let (mut m, mut n, t) = (Mender::new(4), 0, Instant::now());
+        let mut hear = |inside: &[u8], after: u64| m.mend(&[22101], &packet(inside), t + Duration::from_secs(after)).iter().filter(|w| l.hear(&w.packet).understood).count();
+
+        assert_eq!(hear(&pieces(&key, &mut n, b"hello").concat(), 0), 1);
+        // The big one with everything in it, glued together by Windows.
+        let big = pieces(&key, &mut n, &vec![0; 55_000]);
+        assert!(big.len() > 40 && big.concat().len() > 50_000);
+        assert_eq!(hear(&big.concat(), 0), 1);
+        assert_eq!(hear(&big.concat(), 0), 0);
+        let mut broken = pieces(&key, &mut n, &[0; 5000]);
+        broken.remove(2);
+        assert_eq!(hear(&broken.concat(), 1), 0);
+        assert_eq!(hear(&pieces(&key, &mut n, b"later").concat(), 2), 0);
+        assert_eq!(hear(&pieces(&key, &mut n, b"much later").concat(), 30), 2);
+    }
 }

@@ -23,6 +23,8 @@ export class Connector {
   /** The connection whose helper is running, and how that is going. */
   listening = "";
   hearing = "";
+  /** What came in so far, in numbers. */
+  heardSoFar = "";
   private signingIn = false;
   private store: Store;
   /** The goals each connection last worked with. */
@@ -316,7 +318,9 @@ export class Connector {
           await this.store.do({ do: "heard", accountId: account.id });
           understood = true;
         }
-        const on = look.state === "on";
+        const on = look.state === "on", n = look.path;
+        const soFar = n?.understood ? `${n.understood.toLocaleString("en-GB")} messages read${n.holes === null ? "" : n.holes ? `, with ${n.holes.toLocaleString("en-GB")} ${n.holes === 1 ? "gap" : "gaps"}` : " without a gap"}.` : "";
+        if (soFar !== this.heardSoFar) { this.heardSoFar = soFar; this.store.refresh(); }
         const game = pack.shortName ?? pack.name;
         this.hear(look.text || ({ preparing: "Getting ready. This can take a minute the first time.", asking: quietly ? "Starting." : "Windows asks for your permission. Say yes to go on." }[look.state]
           ?? (on ? `Listening. Everything ${game} tells is written down as you play.` : understood || look.file ? "It found part of your account. The rest comes in a moment." : this.isOpen(pack) ? `Listening. Enter the game, and your account comes along.` : `Listening. Start ${game} now and enter the game.`)));
@@ -326,7 +330,7 @@ export class Connector {
         await this.pause(on ? 3000 : 1000);
       }
     } finally {
-      this.listening = "";
+      this.listening = this.heardSoFar = "";
       this.hear("");
       await this.host.stopHelper();
       // A game that was started meanwhile is next.

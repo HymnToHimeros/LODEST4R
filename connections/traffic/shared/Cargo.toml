@@ -12,7 +12,7 @@ reqwest = { version = "0.12", features = ["blocking", "gzip"] }
 serde_json = "1"
 
 [target.'cfg(windows)'.dependencies]
-pktmon = "0.6.2"
+pktmon = { path = "../pktmon" }
 windows = { version = "0.62", features = [
   "Win32_Foundation",
   "Win32_Security_Authentication_Identity",

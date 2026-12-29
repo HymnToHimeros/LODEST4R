@@ -21,7 +21,7 @@ const TABLES: &str = "https://raw.githubusercontent.com/DimbreathBot/TurnBasedGa
 const NAMES: &str = "https://static.nanoka.cc";
 
 fn main() {
-    lodest4r_ear::run(Game { ports: &[23301, 23302], prepare, start });
+    lodest4r_ear::run(Game { mend: Some(0), ports: &[23301, 23302], prepare, start });
 }
 
 fn prepare(folder: &Path) -> Result<()> {
