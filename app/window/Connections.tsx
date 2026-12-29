@@ -98,7 +98,7 @@ function Whose({ store, state, connector, pack }: Props) {
   const game = pack.shortName ?? pack.name, who = [q.name, q.uid && `UID ${q.uid}`].filter(Boolean).join(", ");
   const settle = (id: string | null) => void connector.settle(id).catch((e: Error) => store.say(`It wasn't saved yet. ${e.message}`));
   return (
-    <aside class="offer whose" aria-label="Whose account is this?">
+    <aside class="offer owner-ask" aria-label="Whose account is this?">
       <p><strong>Whose account is this?</strong> {who ? `${game} says ${who}. ${mine.length === 1 && mine[0]!.uid ? `${mine[0]!.name} has UID ${mine[0]!.uid} here.` : "None of your accounts here has that UID."}` : `${game} didn't say which of your accounts is playing.`} Everything it heard is kept until you choose.</p>
       <div class="buttons">
         {mine.map((a) => <button type="button" key={a.id} onClick={() => settle(a.id)}>Save it to {a.name}</button>)}
