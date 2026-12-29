@@ -245,11 +245,11 @@ async fn kept(app: AppHandle, name: String, url: String, days: u64, form: Option
     kept::get(&store::dir(&app)?, &name, &url, days, form.unwrap_or(false)).await.map(tauri::ipc::Response::new)
 }
 
-/// The links to the pull history that a game left on this PC. Only when the person asked for it.
+/// The links to the pull history that a game left on this PC. Only for a game whose history the person switched on.
 #[tauri::command]
-async fn find_history(window: WebviewWindow, game: String) -> Result<String, String> {
+async fn find_history(window: WebviewWindow, game: String, quick: Option<bool>) -> Result<String, String> {
     from_main(&window)?;
-    tauri::async_runtime::spawn_blocking(move || trail::find(&game)).await.map_err(|e| e.to_string())?
+    tauri::async_runtime::spawn_blocking(move || trail::find(&game, quick.unwrap_or(false))).await.map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
@@ -447,6 +447,13 @@ async fn helper_ready(app: AppHandle, window: WebviewWindow, name: String) -> Re
     from_main(&window)?;
     let dir = store::dir(&app)?;
     aside(move || helper::ready(&dir, &name)).await
+}
+
+/// How the last listening to a game went.
+#[tauri::command]
+fn helper_last(app: AppHandle, window: WebviewWindow, name: String) -> Result<Option<serde_json::Value>, String> {
+    from_main(&window)?;
+    helper::last(&store::dir(&app)?, &name)
 }
 
 /// May the helper start without Windows asking? "yes", "no", or "old" after an update.
@@ -657,7 +664,7 @@ fn main() {
             load_state, save_state, set_titles, set_hotkeys, games_seen, overlay_mode_now, overlay_done, overlay_hold, kept, picture, own_picture, own_picture_drop, save_image, save_backup, zoom, starts_along, start_along, wallpaper, copy_text, open_page, find_history,
             look::look_map, look::look_follow, look::look_collect,
             login_open, login_look, login_close, login_ask, login_typed, login_forget, browser_forget,
-            remind::remind, open_ask, helper_start, helper_look, helper_stop, helper_ready, helper_permitted, helper_permit, games_open, link_set,
+            remind::remind, open_ask, helper_start, helper_look, helper_stop, helper_ready, helper_last, helper_permitted, helper_permit, games_open, link_set,
             game_look, game_start, game_choose, game_unchoose, game_newest, game_photos, photo_wallpaper, set_tray
         ])
         .on_window_event(|w, e| {

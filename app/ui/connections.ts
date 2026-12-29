@@ -1,7 +1,7 @@
 import type { Host, Store } from "../core/host";
 import { comesBack, isHeard } from "../core/calc";
 import { codesToTry } from "../core/codes";
-import { NeedsPerson, whoIn, type Connection, type Job, type LiveWho, type LoginPlan, type Reading } from "../core/connection";
+import { LinkOver, NeedsPerson, OtherAccount, whoIn, type Connection, type Job, type LiveWho, type LoginPlan, type Reading } from "../core/connection";
 import type { Watch } from "../core/plays";
 import { emptyData, isOn } from "../core/state";
 import type { Account, AppState, GamePack } from "../core/types";
@@ -12,6 +12,22 @@ type Find = (id: string) => Connection | undefined;
 const loginKey = (account: Account, loginId: string) => `${account.id}_${loginId}`;
 /** The Windows side ends its message like this when nothing answered at all. */
 const offline = (e: Error) => e.message.endsWith("Are you online?");
+const MINUTE = 60_000;
+/** The newest pulls can take an hour to show up in a game's own history. */
+const LATE = 65 * MINUTE;
+interface Past {
+  begun?: true;
+  /** When it is read again, whatever else happens. */
+  due: number[];
+  /** Every link that was found so far. A new one means that the person opened the history in the game. */
+  seen: Set<string>;
+  /** When to look for a new link again, and when the website was asked last. */
+  look: number; asked: number;
+  /** Whether the link works. "none" if the game never left one, "" as long as nobody knows. */
+  link: "" | "good" | "over" | "other" | "none";
+  read?: number;
+  trouble?: string;
+}
 const wait = (ms: number) => new Promise<unknown>((r) => setTimeout(r, ms));
 
 /** Runs the connections a person switched on. It knows no game and no website by name. */
@@ -265,7 +281,7 @@ export class Connector {
   /** The account whose history is being read right now, and through what. */
   reading = "";
   /** Finds the link to the pull history that the game left on this PC, and reads the history behind it. Gives back how many pulls are new. */
-  async readTrail(pack: GamePack, account: Account, id: string): Promise<number> {
+  async readTrail(pack: GamePack, account: Account, id: string, text?: string): Promise<number> {
     const c = this.find(id);
     if (!c?.trail || !isOn(this.store.state, account.id, id)) throw new Error("It is switched off.");
     if (!this.host.findHistory) throw new Error("This only works in the Windows app.");
@@ -274,10 +290,16 @@ export class Connector {
     const before = count();
     this.reading = `${account.id}/${id}`;
     this.store.refresh();
+    const p = this.pastOf(pack.id);
+    p.asked = Date.now();
     try {
-      await this.readFile(pack, account, id, await this.host.findHistory(c.trail));
+      await this.readFile(pack, account, id, text ?? await this.host.findHistory(c.trail));
+      [p.link, p.read, p.trouble] = ["good", Date.now(), undefined];
       this.wrong(account, id, null);
       return count() - before;
+    } catch (e) {
+      if (e instanceof LinkOver || e instanceof OtherAccount) [p.link, p.trouble] = [e instanceof LinkOver ? "over" : "other", e.message];
+      throw e;
     } finally {
       this.reading = "";
       this.store.refresh();
@@ -338,28 +360,70 @@ export class Connector {
     this.lookAgain(account, Math.max(got.pulled ?? 0, ...Object.values(got.heard ?? {}).flat().map((p) => p.at), ...(got.lost ?? []).map((p) => p.at)));
   }
 
-  /** When the history of an account is read again because somebody pulled, and the pull that was for. */
-  private again = new Map<string, { pull: number; at: number[] }>();
+  /** The last pull the history was read again for. */
+  private lastPull = new Map<string, number>();
   /** Somebody pulled. The game's own history knows best what came out, but only after a while, so it is read soon and once more an hour later. */
   private lookAgain(account: Account, pull: number) {
-    if (!pull || (this.again.get(account.id)?.pull ?? 0) >= pull) return;
-    this.again.set(account.id, { pull, at: [pull + 2 * 60_000, pull + 65 * 60_000] });
+    if (!pull || (this.lastPull.get(account.id) ?? 0) >= pull) return;
+    this.lastPull.set(account.id, pull);
+    this.pastOf(account.packId).due.push(pull + 2 * MINUTE, pull + LATE);
   }
-  /** Reads the histories that are due. Without a link that still works nothing happens, and what was heard stays as it is. */
-  private async readAgain(now: number) {
-    for (const [accountId, due] of this.again) {
-      const account = this.store.state.accounts.find((a) => a.id === accountId), pack = account && this.store.state.packs[account.packId]?.pack;
-      if (!account || !pack) { this.again.delete(accountId); continue; }
-      if (!due.at.some((t) => t <= now) || this.reading) continue;
-      due.at = due.at.filter((t) => t > now);
-      const def = pack.connections.find((d) => this.find(d.id)?.trail && isOn(this.store.state, account.id, d.id));
+
+  /** What is known about the pull history of each game. */
+  private pasts = new Map<string, Past>();
+  private pastOf(packId: string) {
+    let p = this.pasts.get(packId);
+    if (!p) this.pasts.set(packId, (p = { due: [], seen: new Set(), look: 0, asked: 0, link: "" }));
+    return p;
+  }
+  /** How the pull history of a game is doing: when it was read last, and whether the person has to open it in the game for a new link. */
+  past(pack: GamePack): Readonly<Pick<Past, "link" | "read" | "trouble">> { return this.pastOf(pack.id); }
+
+  /** Reads the pull history of every game by itself, for as long as the link the game left still works: when LODEST4R opens, when the person opens the
+   *  history in the game, now and then while the game runs, when it is closed, and an hour after that, because the newest pulls arrive late there. */
+  private async histories(now: number) {
+    if (!this.host.findHistory || this.looking) return;
+    this.looking = true;
+    try { await this.lookAtHistories(now); } finally { this.looking = false; }
+  }
+  private looking = false;
+  private async lookAtHistories(now: number) {
+    for (const { pack, enabled } of Object.values(this.store.state.packs)) {
+      const def = enabled ? pack.connections.find((d) => this.find(d.id)?.trail && this.store.state.accounts.some((a) => a.packId === pack.id && isOn(this.store.state, a.id, d.id))) : undefined;
+      if (!def || this.reading) continue;
+      const p = this.pastOf(pack.id);
+      if (!p.begun) { p.begun = true; p.due.push(now, now + LATE); }
+      const due = p.due.some((t) => t <= now), open = this.isOpen(pack);
+      if (!due && !(open && now >= p.look)) continue;
+      p.look = now + 2 * MINUTE;
+      let text: string;
+      try { text = await this.host.findHistory!(this.find(def.id)!.trail!, !due); } catch (e) {
+        // Between two looks a file may just be busy. Only a real look says that there is nothing.
+        if (due) { p.due = p.due.filter((t) => t > now); if (p.link !== "good") { p.link = "none"; p.trouble = (e as Error).message; } this.store.refresh(); }
+        continue;
+      }
+      const lines = text.split("\n"), fresh = lines.some((l) => !p.seen.has(l));
+      for (const l of lines) p.seen.add(l);
+      p.due = p.due.filter((t) => t > now);
+      if (!fresh && (p.link === "over" || p.link === "other" || !(due || now - p.asked >= 10 * MINUTE))) continue;
+      const ready = this.store.state.accounts.filter((a) => a.packId === pack.id && isOn(this.store.state, a.id, def.id));
+      let account = ready.find((a) => a.id === this.store.state.active[pack.id]) ?? ready[0]!;
       const went = this.went.get(pack.id);
-      const say = (again: string) => { if (went) went.again = again; this.store.refresh(); };
-      if (!def) { say(`The ${pack.pullWords[0]} history is switched off.`); continue; }
-      await this.readTrail(pack, account, def.id).then((n) => {
-        say("The history was read.");
-        if (n) this.store.say(`${n} new ${pack.pullWords[n === 1 ? 0 : 1]} from the ${pack.shortName ?? pack.name} history.`);
-      }, (e: Error) => say(e.message));
+      for (let turn = 0; turn < 2; turn++) {
+        try {
+          const n = await this.readTrail(pack, account, def.id, text);
+          if (went) went.again = "The history was read.";
+          if (n) this.store.say(`${n.toLocaleString("en-GB")} new ${pack.pullWords[n === 1 ? 0 : 1]} from the ${pack.shortName ?? pack.name} history.`);
+        } catch (e) {
+          if (went) went.again = (e as Error).message;
+          // The person plays with another account of theirs than the one they look at.
+          const right = e instanceof OtherAccount ? ready.find((a) => a.uid?.trim() === e.uid && a.id !== account.id) : undefined;
+          if (right && !turn) { account = right; continue; }
+          // The website may be down for a moment. The link is still good then.
+          if (!(e instanceof LinkOver || e instanceof OtherAccount)) p.due.push(now + (offline(e as Error) ? 5 : 30) * MINUTE);
+        }
+        break;
+      }
     }
   }
   /** What can be handed on when listening doesn't work as it should. */
@@ -481,11 +545,12 @@ export class Connector {
   /** A game was started or closed. What is switched on for it starts to listen by itself. */
   async opened(titles: string[]) {
     const before = this.open;
+    let closed = false;
     this.open = titles;
     for (const { pack, enabled } of Object.values(this.store.state.packs)) {
       const was = before?.some((t) => pack.windowTitles.includes(t)) ?? false;
       if (!this.isOpen(pack)) {
-        if (was && enabled) this.lookBack(pack);
+        if (was && enabled) { const now = Date.now(); this.pastOf(pack.id).due.push(now, now + LATE); closed = true; }
         this.waiting.delete(pack.id);
         if (this.late.delete(pack.id)) this.store.refresh();
       } else if (!was && enabled) {
@@ -493,15 +558,8 @@ export class Connector {
         else this.late.add(pack.id);
       }
     }
+    if (closed) void this.histories(Date.now());
     await this.follow();
-  }
-
-  /** After playing, the pull history may have been opened. If there is nothing new to read, nobody has to hear about it. */
-  private lookBack(pack: GamePack) {
-    const def = pack.connections.find((d) => this.find(d.id)?.trail);
-    const ready = def ? this.store.state.accounts.filter((a) => a.packId === pack.id && isOn(this.store.state, a.id, def.id)) : [];
-    const account = ready.find((a) => a.id === this.store.state.active[pack.id]) ?? ready[0];
-    if (def && account) void this.readTrail(pack, account, def.id).then((n) => { if (n) this.store.say(`${n} new ${pack.pullWords[n === 1 ? 0 : 1]} from the ${pack.shortName ?? pack.name} history.`); }).catch(() => {});
   }
 
   private following = false;
@@ -529,6 +587,11 @@ export class Connector {
 
   /** Lets the helpers in use fetch their lists, so a game that starts finds them ready. */
   async prepare() {
+    for (const { pack } of Object.values(this.store.state.packs)) {
+      const helper = pack.connections.flatMap((d) => this.find(d.id)?.helper ?? [])[0];
+      const last = helper && (await this.host.lastHelper?.(helper).catch(() => null));
+      if (last && !this.went.has(pack.id)) this.went.set(pack.id, { ...last, text: "" });
+    }
     const all = this.listens();
     if (!all.length) return;
     await this.lookAllowed();
@@ -621,7 +684,7 @@ export class Connector {
 
   /** Runs whatever is due. Called again and again while the app is open. */
   async tick(now = Date.now()) {
-    await this.readAgain(now);
+    await this.histories(now);
     const { state } = this.store;
     const missed: { text: string; off: boolean }[] = [];
     for (const { pack, enabled } of Object.values(state.packs)) {

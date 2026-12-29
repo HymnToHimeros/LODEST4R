@@ -111,6 +111,15 @@ pub fn ready(dir: &Path, name: &str) -> Result<(), String> {
     prepare(name, &dir.join("helpers").join(name))
 }
 
+/// How the last listening went, and when that was, in milliseconds. It is kept for a report, also after LODEST4R was closed.
+pub fn last(dir: &Path, name: &str) -> Result<Option<serde_json::Value>, String> {
+    known(name)?;
+    let file = dir.join("helpers").join(name).join("last-time.json");
+    let at = std::fs::metadata(&file).and_then(|m| m.modified()).ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_millis() as u64);
+    let path = std::fs::read(&file).ok().and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok());
+    Ok(at.zip(path).map(|(at, path)| serde_json::json!({ "at": at, "path": path })))
+}
+
 fn prepare(name: &str, folder: &Path) -> Result<(), String> {
     let exe = program()?;
     // One from an older version may lack something.

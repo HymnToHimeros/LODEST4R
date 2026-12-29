@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "endfield",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "name": "Arknights: Endfield",
   "shortName": "Endfield",
   "badge": "EF",
@@ -910,12 +910,12 @@
     {
       "id": "endfield-history",
       "name": "Headhunting history, by the game's link",
-      "short": "Every pull Gryphline still shows, in one press. Open the headhunting history in the game once, then read it here. No login.",
+      "short": "Every pull Gryphline still shows. Open the headhunting history in the game once, and it is read by itself. No login.",
       "pages": [
         "pulls"
       ],
       "risk": "medium",
-      "uses": "A link to your headhunting history. The game writes it into a file on this PC when you open the history in it. LODEST4R reads that one link and changes nothing. After you close the game it looks once more by itself.",
+      "uses": "A link to your headhunting history. The game writes it into a file on this PC when you open the history in it. LODEST4R reads that one link and changes nothing. It does this by itself: when LODEST4R opens, when you open the history in the game, about every ten minutes while you play, when you close the game, and once more an hour later.",
       "sentTo": "Only Gryphline's own servers (gryphline.com).",
       "couldGoWrong": "In March 2026 Gryphline told players not to sign in through unofficial tools. This needs no sign-in, but it isn't an official way in either. One tool reports that newer versions of the game no longer write the link down, while others still read it, so it may find nothing. The link shows your pulls to anyone who has it. LODEST4R doesn't keep it.",
       "gives": "Every pull Gryphline still remembers. LODEST4R keeps them after that, so nothing gets lost. All your counters are then set from it, with the pulls from free ten-pulls left out.",

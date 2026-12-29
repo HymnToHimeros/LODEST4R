@@ -129,6 +129,15 @@ function Ear({ state, connector, pack, account, def }: Props & { def: Connection
   </>;
 }
 
+/** Where the pull history stands: it keeps itself up to date, or the game has to leave a new link first. */
+function pastOf(connector: Connector, pack: GamePack) {
+  const p = connector.past(pack), game = pack.shortName ?? pack.name, word = pack.pullWords[0];
+  if (p.link === "other") return p.trouble;
+  if (p.link === "over") return `The link to your history has run out. Open the ${word} history in ${game} once, and it is read by itself.`;
+  if (p.link === "good") return `Your ${word} history keeps itself up to date. Last read ${when(p.read!)}. New ${pack.pullWords[1]} can take an hour to show up.`;
+  return `Open the ${word} history in ${game} once. LODEST4R notices and reads it by itself.`;
+}
+
 /** Everything that can fill this account by itself, grouped by where it comes from. */
 export function Connections(props: Props) {
   const { state, connector, pack, account } = props;
@@ -152,6 +161,7 @@ export function Connections(props: Props) {
       <li class="connection" key={def.id} data-on={on}>
         <div>
           <strong>{def.name}</strong><p>{def.short ?? def.gives}</p>
+          {kind.trail && on && <p class="ear">{pastOf(connector, pack)}</p>}
           {kind.helper && on && <Ear {...props} def={def} />}
           {wrong && <p class="wrong" role="alert">{wrong.text}</p>}
         </div>
@@ -240,8 +250,8 @@ export function Offer({ page, all, ...props }: Props & { page: string; all: () =
   const back = page === "pulls" ? fits.find((c) => props.connector.kind(c.id).trail && isOn(props.state, props.account.id, c.id)) : undefined;
   if (back) return (
     <aside class="offer">
-      <p><strong>Up to date in one press.</strong> Open the {props.pack.pullWords[0]} history in the game once, then press this.</p>
-      <div class="buttons"><button type="button" disabled={props.connector.reading !== ""} onClick={() => w.trail(back)}>{props.connector.reading ? "Reading…" : `Read my ${props.pack.pullWords[1]}`}</button></div>
+      <p>{pastOf(props.connector, props.pack)}</p>
+      <div class="buttons"><button type="button" disabled={props.connector.reading !== ""} onClick={() => w.trail(back)}>{props.connector.reading ? "Reading…" : "Read now"}</button></div>
     </aside>
   );
   // Where there is something already, nothing pushes it down.

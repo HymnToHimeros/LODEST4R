@@ -405,9 +405,11 @@ export function act(old: AppState, a: Action, now: number): AppState {
       const fresh = a.pulls.filter((p) => p.at > last);
       if (!banner || !fresh.length) return old;
       const had = d.pulls[banner.id] ?? [];
-      const more = fresh.map((p, i): PullRecord => [`heard-${p.at}-${i}`, p.at, p.name, p.rarity]);
-      const all = (d.pulls[banner.id] = mergePulls(had, more));
-      const at = more.at(-1)![1];
+      const told = fresh.map((p, i): PullRecord => [`heard-${p.at}-${i}`, p.at, p.name, p.rarity]);
+      // The history may have been read before this was told. What it has already isn't counted again.
+      const all = (d.pulls[banner.id] = dropHeard(mergePulls(had, told), now)), left = new Set(all);
+      const more = told.filter((r) => left.has(r));
+      const at = told.at(-1)![1];
       d.heard = { ...d.heard, at: now, pulls: { ...d.heard?.pulls, [banner.id]: at } };
       d.plays = addPlay(d.plays, at, at, "something was pulled", a.watch);
       const known = had.some((r) => !isHeard(r));

@@ -15,7 +15,7 @@ export interface OverlayMode {
 }
 
 /** How well a listener understands its game. Says nothing about who is playing. */
-export interface HeardNotes { signedIn: boolean; bag: number; characters: number; /** What was paid for pulls, and how many pulls were understood. */ spent: number; pulls: number; missed: number; /** How the messages around a missed one were built. */ messages: string[] }
+export interface HeardNotes { signedIn: boolean; bag: number; characters: number; /** What was paid for pulls, and how many pulls were understood. */ spent: number; pulls: number; missed: number; /** How the messages around a missed one were built. */ messages: string[]; /** Messages that have something of a pull and weren't recognised. */ like?: string[]; /** What came once the bag was known, in numbers: changed things, changed numbers of the player, messages packed or cut, messages that couldn't be read, conversations, things with another beginning, and each kind of message. */ after?: { things: number; own: number; packed: number; unread: number; talks: number; strange: number; dust: number; kinds: string } }
 export interface HelperLook { state: string; text: string; /** The whole account. */ file?: unknown; files: number; /** The small numbers that change while playing. */ live?: unknown; /** How the listening itself goes. */ path?: { way: string; packets: number; understood: number; holes: number | null; biggest: number; /** Missing if this listener doesn't say. */ notes?: HeardNotes | null } | null }
 
 /** Where a game is on this PC. `by` says what starts it: the file the person chose, a shop, the game itself or its makers' launcher. */
@@ -64,13 +64,15 @@ export interface Host {
   /** Shows a website in the person's own browser. */
   openPage(url: string): Promise<void>;
   /** The links to the pull history that a game left on this PC, newest first. It only reads the files the game wrote. */
-  findHistory?(game: string): Promise<string>;
+  findHistory?(game: string, quick?: boolean): Promise<string>;
   /** Starts LODEST4R a second time, only to listen to one game. Windows asks the person first for more rights. With `quietly` it only starts if Windows doesn't have to ask. */
   startHelper(name: string, quietly?: boolean): Promise<void>;
   /** How it is going. `file` comes only if there is a newer one than number `known`. */
   lookHelper(known: number): Promise<HelperLook>;
   stopHelper(): Promise<void>;
   /** Lets it fetch its lists ahead, so it can listen at once later. */
+  /** How the last listening went, also if LODEST4R was closed since. */
+  lastHelper?(name: string): Promise<{ at: number; path: NonNullable<HelperLook["path"]> } | null>;
   readyHelper?(name: string): Promise<void>;
   /** Whether Windows lets it start without asking. "old" if that was allowed for an earlier version. */
   helperAllowed?(): Promise<"yes" | "no" | "old">;

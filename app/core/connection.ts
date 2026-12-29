@@ -171,6 +171,14 @@ export interface LiveWho { uid?: string | number | null; name?: string | null; l
 export const whoIn = (live: unknown): LiveWho | undefined => (live as { who?: LiveWho | null } | null | undefined)?.who ?? undefined;
 export const readWho = (w?: LiveWho): Pick<Reading, "who"> => (w?.uid || w?.name || w?.level ? { who: { ...(w.uid && { uid: String(w.uid) }), ...(w.name && { name: w.name }), ...(w.level && { level: w.level }) } } : {});
 
+/** The link to a pull history no longer works. Only opening the history in the game makes a new one. */
+export class LinkOver extends Error {}
+/** The link works, but it is somebody else's history. */
+export class OtherAccount extends Error {
+  readonly uid: string;
+  constructor(message: string, uid: string) { super(message); this.uid = uid; }
+}
+
 /** Only the person can fix this. Trying again by itself would not help. */
 export class NeedsPerson extends Error {
   /** "sign in" when the login stopped working, "website" when something has to be done on the website. */

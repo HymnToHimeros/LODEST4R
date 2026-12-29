@@ -1,4 +1,4 @@
-import { NeedsPerson, type Connection, type Job, type Reading } from "../../app/core/connection";
+import { LinkOver, NeedsPerson, type Connection, type Job, type Reading } from "../../app/core/connection";
 import type { About, Area, Owned, Piece, PullRecord } from "../../app/core/types";
 import { calendar } from "./notices";
 import { get, HISTORY, history, historyKey, login, mine, SERVERS } from "./site";
@@ -288,7 +288,7 @@ const byLink: Connection = {
     // The history wants to hear first which server the key is for. If that fails, it says so itself.
     await job.ask({ method: "POST", url: "https://u8.gryphline.com/game/role/v1/confirm_server", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: who.token, serverId: who.server_id }) }).catch(() => {});
     const there = Object.keys(SERVERS).find((id) => SERVERS[id] === who.server_id);
-    const found = await allPulls(job, who).catch((e: Error) => { throw /40100|token/i.test(e.message) ? new Error("The link was found, but it has run out. Open the headhunting history in the game once more, then press the button again.") : e; });
+    const found = await allPulls(job, who).catch((e: Error) => { throw /40100|token/i.test(e.message) ? new LinkOver("The link was found, but it has run out. Open the headhunting history in the game once more, and it is read by itself.") : e; });
     return { pulls: found, ...(there && there !== job.server && { server: there }) };
   },
 };

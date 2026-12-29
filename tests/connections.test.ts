@@ -439,8 +439,11 @@ describe("files, the listener and public profiles", () => {
   it("reads the history again after a wish, soon and an hour later, and says how listening went without saying who plays", async () => {
     const { store, connector, account, log, data } = await setup();
     await store.do({ do: "connect", accountId: id, connectionId: "traffic", warningAccepted: true }, { do: "connect", accountId: id, connectionId: "genshin-history", warningAccepted: true });
-    const at = Date.now(), notes = { signedIn: true, bag: 900, characters: 60, spent: 10, pulls: 0, missed: 10, messages: ["24736: 4=223 9=700000001"] };
+    const at = Date.now(), notes = { signedIn: true, bag: 900, characters: 60, spent: 10, pulls: 0, missed: 10, messages: ["24736: 4=223 9=700000001"], after: { things: 3, own: 2, packed: 0, unread: 1, talks: 1, strange: 7, dust: 28, kinds: "21789x3 24736x1" } };
     const path = { way: "whole", packets: 900, understood: 800, holes: 0, biggest: 9000, notes };
+    await connector.tick(at - 2 * 3_600_000);
+    await connector.tick(at - 50 * 60_000);
+    log.length = 0;
     // The wish itself wasn't understood, but the fates are gone.
     helper.push({ state: "on", text: "", files: 0, live: { who: { uid: "700000001", name: "Aether" }, wished: at }, path });
     await connector.listen(pack, account, "traffic");
@@ -458,7 +461,74 @@ describe("files, the listener and public profiles", () => {
     const said = connector.report(pack)!;
     expect(said).toContain("missed 10");
     expect(said).toContain("24736: 4=223");
+    expect(said).toContain("the bag changed 3 times");
+    expect(said).toContain("21789x3 24736x1");
     expect(said).not.toMatch(/700000001|Aether|authkey|https/);
+  });
+
+  it("keeps the history up to date by itself, whether or not anything listens", async () => {
+    [made, trail] = [45, link("first")];
+    const { store, connector, asked, data } = await setup();
+    await store.do({ do: "connect", accountId: id, connectionId: "genshin-history", warningAccepted: true });
+    const t = Date.now(), min = 60_000, reads = () => { const n = asked.filter((a) => a.url.includes("getGachaLog")).length; asked.length = 0; return n > 0; };
+    // When LODEST4R opens, and once more an hour later.
+    await connector.tick(t);
+    expect([reads(), data().pulls.character!.length, connector.past(pack).link]).toEqual([true, 45, "good"]);
+    await connector.tick(t + 5 * min);
+    expect(reads()).toBe(false);
+    made = 46;
+    await connector.tick(t + 66 * min);
+    expect([reads(), data().pulls.character!.length]).toEqual([true, 46]);
+    // While the game runs, with the same link: now and then, not all the time.
+    await connector.opened([pack.windowTitles[0]!]);
+    await connector.tick(t + 1 * min);
+    expect(reads()).toBe(false);
+    made = 47;
+    await connector.tick(t + 80 * min);
+    expect([reads(), data().pulls.character!.length]).toEqual([true, 47]);
+    // The person opens the history in the game: a new link, read at the next look.
+    trail = `${link("second")}\n${link("first")}`;
+    made = 48;
+    await connector.tick(t + 83 * min);
+    expect([reads(), data().pulls.character!.length]).toEqual([true, 48]);
+    // The game is closed.
+    made = 49;
+    await connector.opened([]);
+    await new Promise((r) => setTimeout(r, 50));
+    expect([reads(), data().pulls.character!.length]).toEqual([true, 49]);
+    [made, trail] = [45, link("made+up")];
+  });
+  it("asks a link that has run out only once, and says what to do", async () => {
+    trail = link("old");
+    const { store, connector, asked, data } = await setup();
+    await store.do({ do: "connect", accountId: id, connectionId: "genshin-history", warningAccepted: true });
+    const t = Date.now(), min = 60_000, asks = () => { const n = asked.filter((a) => a.url.includes("getGachaLog")).length; asked.length = 0; return n; };
+    await connector.opened([pack.windowTitles[0]!]);
+    await connector.tick(t);
+    expect([asks(), connector.past(pack).link]).toEqual([1, "over"]);
+    for (const m of [3, 12, 30, 66, 90]) await connector.tick(t + m * min);
+    expect(asks()).toBe(0);
+    trail = link("made+up");
+    await connector.tick(t + 93 * min);
+    expect([asks() > 0, connector.past(pack).link, data().pulls.character!.length]).toEqual([true, "good", made]);
+  });
+  it("counts a wish once, whether it is heard first or read first", async () => {
+    made = 45;
+    const { store, connector, account, data } = await setup();
+    await store.do({ do: "connect", accountId: id, connectionId: "traffic", warningAccepted: true }, { do: "connect", accountId: id, connectionId: "genshin-history", warningAccepted: true });
+    await connector.readTrail(pack, account, "genshin-history");
+    const at = Date.UTC(2026, 11, 20, 11), before = data().counters["character/five"];
+    // The listener tells late about what the history has already.
+    helper.push({ state: "on", text: "", files: 0, live: { who: { uid: "700000001" }, wishes: [{ at: at + 5000, banner: 301, got: [["Filler", 3]] }], wished: at + 5000 } });
+    await connector.listen(pack, account, "traffic");
+    expect([data().pulls.character!.length, data().counters["character/five"]]).toEqual([45, before]);
+    // One that is new is heard first and read later.
+    made = 46;
+    helper.push({ state: "on", text: "", files: 0, live: { who: { uid: "700000001" }, wishes: [{ at: at + 5000, banner: 301, got: [["Filler", 3]] }, { at: at + 9000, banner: 301, got: [["Filler", 3]] }], wished: at + 9000 } });
+    await connector.listen(pack, account, "traffic");
+    await connector.readTrail(pack, account, "genshin-history");
+    expect(data().pulls.character!.length).toBe(46);
+    made = 45;
   });
 
   it("never writes one account's numbers into another", async () => {

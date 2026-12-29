@@ -1,9 +1,9 @@
-import type { Connection } from "../../app/core/connection";
+import { LinkOver, type Connection } from "../../app/core/connection";
 import type { PullRecord } from "../../app/core/types";
 import { everFeatured, featuredOn, HOST, SCHEDULE, type Schedule } from "./schedule";
 
 // The Convene history of Wuthering Waves. The game writes the link to it into its own log file when the person opens the history.
-// LODEST4R looks for that file when the person presses the button, or takes it or the link from their hand.
+// LODEST4R looks for that file by itself, or takes it or the link from their hand.
 
 const SERVER = "gmserver-api.aki-game2.net";
 const LINK = /https:\/\/aki-gm-resources-oversea\.aki-game\.net\/aki\/gacha\/index\.html#\/record\?[\w%&=.~+-]+/g;
@@ -48,7 +48,7 @@ export function readRows(rows: Row[], offset: number, sign: (name: string, at: n
   }).reverse();
 }
 
-const TOO_OLD = "This link has run out. Open the Convene history in the game once more, then press the button again.";
+const TOO_OLD = "This link has run out. Open the Convene history in the game once more, and it is read by itself.";
 
 export const history: Connection = {
   id: "wuthering-history",
@@ -75,12 +75,12 @@ export const history: Connection = {
         method: "POST", url: `https://${SERVER}/gacha/record/query`, headers: { "content-type": "application/json" },
         body: JSON.stringify({ playerId: part("player_id"), cardPoolId: part("resources_id"), cardPoolType: type, serverId: part("svr_id"), languageCode: "en", recordId: part("record_id") }),
       })) as { code?: number; message?: string; data?: Row[] | null };
-      if (answer.code === -1) throw new Error(TOO_OLD);
+      if (answer.code === -1) throw new LinkOver(TOO_OLD);
       if (answer.code !== 0) throw new Error(`The Convene history answered with a problem (${answer.code}${answer.message ? `, ${answer.message}` : ""}).`);
       pulls[banner] = readRows(answer.data ?? [], offset, banner === "character" ? sign : undefined);
     }
     // A link that was cut short gets an answer too, only with nothing in it.
-    if (!Object.values(pulls).some((rows) => rows.length)) throw new Error(`There is nothing in this history. ${TOO_OLD}`);
+    if (!Object.values(pulls).some((rows) => rows.length)) throw new LinkOver(`There is nothing in this history. ${TOO_OLD}`);
     return { pulls, ...(there !== server && { server: there }) };
   },
 };

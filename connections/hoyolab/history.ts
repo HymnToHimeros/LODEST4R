@@ -1,4 +1,4 @@
-import type { Connection, Job } from "../../app/core/connection";
+import { LinkOver, OtherAccount, type Connection, type Job } from "../../app/core/connection";
 import type { GamePack, PullRecord } from "../../app/core/types";
 import { site as genshin } from "./genshin";
 import { trouble, type Answer, type Site } from "./site";
@@ -85,7 +85,7 @@ export const historyBy = (way: Way): Connection => ({
   replaces: { ...way.before, browser: "hoyolab" },
   paste: "Or paste the link, if you have it",
   async readFile(text, job) {
-    const { pack, server, uid, ask, pause, newest } = job;
+    const { pack, server, uid, ask, pause, newest, memo } = job;
     if (text.trimStart().startsWith("{")) return readShared(text, way, job);
     const keys = findKeys(text, way.site.biz);
     if (!keys.length) throw new Error(`There is no link to a ${pack.shortName ?? pack.name} ${words(pack)} in it.`);
@@ -108,7 +108,12 @@ export const historyBy = (way: Way): Connection => ({
 
     // The game leaves older links lying around, so the first one that still works counts.
     let other = "";
-    for (const key of keys) {
+    // What was found out about each is remembered while LODEST4R runs, so nobody is asked about a dead one again and again.
+    const about = (q: URLSearchParams) => memo.get(`link ${q.get("authkey")}`), note = (q: URLSearchParams, what: string) => memo.set(`link ${q.get("authkey")}`, what);
+    for (const key of keys.toSorted((a, b) => Number(about(b) === "good") - Number(about(a) === "good"))) {
+      const known = about(key);
+      if (known === "over") continue;
+      if (known && known !== "good" && uid && known !== uid) { other = known; continue; }
       const pulls: Record<string, PullRecord[]> = {};
       let there: string | undefined, mine: string | undefined, over = false;
       for (const banner of Object.keys(way.banners)) {
@@ -118,11 +123,11 @@ export const historyBy = (way: Way): Connection => ({
         // 1,000 pages are 20,000 pulls. It only stops an endless loop.
         for (let n = 0; n < 1000; n++) {
           const answer = await page(key, banner, end);
-          if (dead(answer)) { over = true; break; }
+          if (dead(answer)) { note(key, "over"); over = true; break; }
           const list = answer.data?.list ?? [];
           there ??= Object.keys(way.site.regions).find((id) => way.site.regions[id] === (answer.data?.region || key.get("region")));
           mine ??= list[0]?.uid;
-          if (mine && uid && mine !== uid) { other = mine; over = true; break; }
+          if (mine && uid && mine !== uid) { note(key, mine); other = mine; over = true; break; }
           const old = known === undefined ? -1 : list.findIndex((r) => r.id === known);
           rows.push(...(old < 0 ? list : list.slice(0, old)));
           if (list.length < 20 || old >= 0) break;
@@ -133,12 +138,13 @@ export const historyBy = (way: Way): Connection => ({
         pulls[banner] = rows.map((r) => toRecord(r, offset, way.lift ?? 0));
       }
       if (over) continue;
+      note(key, "good");
       // Told about the wrong banner, they would count there.
       for (const [rerun, first] of Object.entries(way.reruns ?? {})) if (pulls[rerun]?.some((r) => pulls[first]?.some((x) => x[0] === r[0]))) delete pulls[rerun];
       return { pulls, ...(mine && { who: { uid: mine } }), ...(there && there !== server && { server: there }) };
     }
-    if (other) throw new Error(`The history that was opened last belongs to the account with UID ${other}, not to this one (${uid}). Nothing was changed. Open the history with this account, or change the UID next to the game's name.`);
-    throw new Error(`The link was found, but it has run out. It works for about a day. Open the ${words(pack)} in the game once more, then press the button again.`);
+    if (other) throw new OtherAccount(`The history that was opened last belongs to the account with UID ${other}, not to this one (${uid}). Nothing was changed. Open the history with this account, or change the UID next to the game's name.`, other);
+    throw new LinkOver(`The link was found, but it has run out. It works for about a day. Open the ${words(pack)} in the game once more, and it is read by itself.`);
   },
 });
 

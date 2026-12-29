@@ -14,6 +14,8 @@ const HEAD: u64 = 1 << 20;
 const MOST: u64 = 80 << 20;
 /// Old links pile up. The newest few are enough.
 const LINKS: usize = 12;
+/// How much of a log is looked through while the game runs. A link that was just written stands at its end.
+const LATELY: u64 = 8 << 20;
 
 /// Where one game leaves its link.
 #[derive(Default, serde::Deserialize)]
@@ -44,18 +46,18 @@ fn trail(game: &str) -> Option<Trail> {
 
 const OPEN_IT: &str = "Open the pull history in the game once, wait until the list is there, then try again.";
 
-/// The links, newest first, one on each line.
-pub fn find(game: &str) -> Result<String, String> {
+/// The links, newest first, one on each line. `quick` only looks where a new one would be, because that is done again and again while the game runs.
+pub fn find(game: &str, quick: bool) -> Result<String, String> {
     let home = std::env::var_os("USERPROFILE").map(PathBuf::from).ok_or("Windows didn't say where your files are.")?.join("AppData").join("LocalLow");
     let game = trail(game).ok_or("LODEST4R doesn't know how this game keeps its history.")?;
     let links = match &game.data {
-        Some(data) => in_cache(&game, data, &home)?,
-        None => in_logs(&game, places(&game, &home))?,
+        Some(data) => in_cache(&game, data, &home, quick)?,
+        None => in_logs(&game, places(&game, &home), if quick { LATELY } else { MOST })?,
     };
     Ok(links.join("\n"))
 }
 
-fn in_cache(game: &Trail, data: &str, home: &Path) -> Result<Vec<String>, String> {
+fn in_cache(game: &Trail, data: &str, home: &Path, quick: bool) -> Result<Vec<String>, String> {
     let mut folders: Vec<PathBuf> = newest_first(game.logs.iter().map(|n| home.join(n)).collect())
         .iter()
         .filter_map(|log| folder_in(&String::from_utf8_lossy(&read(log, HEAD).ok()?), data))
@@ -65,7 +67,8 @@ fn in_cache(game: &Trail, data: &str, home: &Path) -> Result<Vec<String>, String
     if folders.is_empty() {
         return Err(format!("LODEST4R couldn't find where the game is installed. {OPEN_IT}"));
     }
-    let caches = newest_first(folders.iter().flat_map(|f| caches(&f.join("webCaches"))).collect());
+    let mut caches = newest_first(folders.iter().flat_map(|f| caches(&f.join("webCaches"))).collect());
+    if quick { caches.truncate(1); }
     if caches.is_empty() {
         return Err(format!("The game was found, but its history was never opened on this PC. {OPEN_IT}"));
     }
@@ -94,14 +97,14 @@ fn in_cache(game: &Trail, data: &str, home: &Path) -> Result<Vec<String>, String
     }
 }
 
-fn in_logs(game: &Trail, places: Vec<PathBuf>) -> Result<Vec<String>, String> {
+fn in_logs(game: &Trail, places: Vec<PathBuf>, most: u64) -> Result<Vec<String>, String> {
     let Trail { name, start, .. } = game;
     let logs = newest_first(places);
     if logs.is_empty() {
         return Err(format!("LODEST4R couldn't find the file {name} writes its link into. {OPEN_IT}"));
     }
     for log in logs {
-        let mut bytes = read_end(&log, MOST).map_err(|e| format!("The file {name} writes its link into couldn't be read. {e}"))?;
+        let mut bytes = read_end(&log, most).map_err(|e| format!("The file {name} writes its link into couldn't be read. {e}"))?;
         let mut found = links(&bytes, start);
         if found.is_empty() {
             // Some games write it so that it can't be read as it is. Whether a byte is odd says how it was changed.
@@ -309,7 +312,7 @@ mod tests {
             fs::create_dir_all(file.parent().unwrap()).unwrap();
             fs::write(file, text).unwrap();
         };
-        let look = || in_cache(&made_up(), "Game_Data", &home);
+        let look = || in_cache(&made_up(), "Game_Data", &home, false);
         assert!(look().unwrap_err().contains("where the game is installed"));
         put(home.join("Maker/Game/Player.log"), format!("Loading player data from {}/data.unity3d", data.display()));
         // On Windows the temporary folder has a drive. Elsewhere there is none, so the folder isn't found.
@@ -318,6 +321,13 @@ mod tests {
             assert!(look().unwrap_err().contains("never opened"));
             put(data.join("webCaches/2.1.0.0/Cache/Cache_Data/data_2"), format!("\0\u{1}1/0/{}\0\0{}\0{}\0", link("old", "mine"), link("new", "mine"), link("other", "yours")));
             assert_eq!(look().unwrap(), [link("new", "mine"), link("old", "mine")]);
+            // While the game runs only the newest cache is looked at, though the game holds it open.
+            let held = fs::OpenOptions::new().write(true).open(data.join("webCaches/2.1.0.0/Cache/Cache_Data/data_2")).unwrap();
+            put(data.join("webCaches/2.0.0.0/Cache/Cache_Data/data_2"), link("older", "mine"));
+            fs::OpenOptions::new().write(true).open(data.join("webCaches/2.0.0.0/Cache/Cache_Data/data_2")).unwrap().set_modified(SystemTime::UNIX_EPOCH).unwrap();
+            assert_eq!(in_cache(&made_up(), "Game_Data", &home, true).unwrap().len(), 2);
+            assert_eq!(look().unwrap().len(), 3);
+            drop(held);
         }
         let _ = fs::remove_dir_all(&home);
     }
@@ -332,12 +342,12 @@ mod tests {
         let (one, two) = (format!("{start}#/record?player_id=1"), format!("{start}#/record?player_id=2"));
         for bytes in [plain.clone().into_bytes(), hidden] {
             fs::write(&file, bytes).unwrap();
-            assert_eq!(in_logs(&game(true), vec![file.clone()]).unwrap(), [one.clone(), two.clone()]);
-            assert_eq!(in_logs(&game(false), vec![file.clone()]).unwrap(), [two.clone(), one.clone()]);
+            assert_eq!(in_logs(&game(true), vec![file.clone()], MOST).unwrap(), [one.clone(), two.clone()]);
+            assert_eq!(in_logs(&game(false), vec![file.clone()], MOST).unwrap(), [two.clone(), one.clone()]);
         }
         fs::write(&file, "nothing").unwrap();
-        assert!(in_logs(&game(false), vec![file.clone()]).unwrap_err().contains("no link"));
+        assert!(in_logs(&game(false), vec![file.clone()], MOST).unwrap_err().contains("no link"));
         let _ = fs::remove_file(&file);
-        assert!(in_logs(&game(false), vec![file]).unwrap_err().contains("couldn't find"));
+        assert!(in_logs(&game(false), vec![file], MOST).unwrap_err().contains("couldn't find"));
     }
 }

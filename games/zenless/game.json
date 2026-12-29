@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "zenless",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "name": "Zenless Zone Zero",
   "shortName": "Zenless",
   "badge": "ZZ",
@@ -561,14 +561,14 @@
     {
       "id": "zenless-history",
       "name": "Search history",
-      "short": "Every search the game still shows, in one press. Open the history in the game once (Signal Search, then History), then read it here. No login.",
+      "short": "Every search the game still shows. Open the history in the game once (Signal Search, then History), and it is read by itself. No login.",
       "pages": [
         "pulls"
       ],
       "risk": "medium",
-      "uses": "A link to your search history. The game saves it on this PC when you open the history in it. LODEST4R looks up where the game is installed, reads that one link and changes nothing. After you close the game it looks once more by itself.",
+      "uses": "A link to your search history. The game saves it on this PC when you open the history in it. LODEST4R looks up where the game is installed, reads that one link and changes nothing. It does this by itself: when LODEST4R opens, when you open the history in the game, about every ten minutes while you play, when you close the game, and once more an hour later.",
       "sentTo": "Only HoYoverse's own server for this history (hoyoverse.com), the same one the game asks.",
-      "couldGoWrong": "Most search trackers read it this way, but it isn't an official way in, so an update can break it and HoYoverse could object to it. The link shows your searches to anyone who has it, for about a day. LODEST4R doesn't keep it.",
+      "couldGoWrong": "Most search trackers read it this way, but it isn't an official way in, so an update can break it and HoYoverse could object to it. The link shows your searches to anyone who has it, for about a day. After that, open the history in the game once more. LODEST4R doesn't keep it.",
       "gives": "Every search the game still shows. LODEST4R keeps them after that, so nothing gets lost. Your counters and guarantee are then set from it. A file from another tracker in the UIGF format can be read here too, for older searches.",
       "instead": "Type in how many searches it has been since your last S-rank, and what you have saved."
     },

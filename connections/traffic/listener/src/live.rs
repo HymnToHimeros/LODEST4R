@@ -40,29 +40,48 @@ pub fn signed_in(body: &[u8]) -> Option<Option<u64>> {
 /// Characters up to number 99 have the cards 1002 to 1099, all later ones 4100 and up. The 1100s are constellations.
 fn may_be_prize(id: u64) -> bool { matches!(id, 1002..1100 | 4100..5000 | 11_000..16_000) }
 
+/// Starglitter and stardust. Only wishes bring them, so they show one even if its price can't be found.
+pub const DUST: [u64; 2] = [221, 222];
+
 /// The answer to a wish holds what it cost, on which kind of banner, and one entry for each prize.
 /// If it is clearly one, but brought something nobody here knows, it gives back how many prizes it had.
 pub fn wish(m: &Message, now: u64, prize: impl Fn(u32) -> Option<(String, u32)>) -> Option<Result<Wish, usize>> {
-    let paid = m.nums().find(|n| [INTERTWINED, ACQUAINT].contains(n))?;
+    let inside = |b: &[u8]| Message::read(b).map(|x| x.nums().collect::<Vec<_>>()).unwrap_or_default();
+    let fate = |n: &u64| [INTERTWINED, ACQUAINT].contains(n);
+    let paid = m.nums().find(fate).or_else(|| m.runs().flat_map(|(_, b)| inside(b)).find(fate));
     // Beside the prize stand its constellation and the starglitter or stardust, which are no prizes.
     let one = |b: &[u8]| -> Option<Option<(String, u32)>> {
         let entry = Message::read(b)?;
-        let ids: Vec<u64> = entry.runs().filter_map(|(_, x)| Message::read(x)).filter_map(|x| x.nums().find(|n| may_be_prize(*n))).collect();
+        let all: Vec<Vec<u64>> = entry.runs().map(|(_, x)| inside(x)).collect();
+        if paid.is_none() && !all.iter().flatten().any(|n| DUST.contains(n)) { return None }
+        let mut ids: Vec<u64> = all.iter().filter_map(|x| x.iter().copied().find(|n| may_be_prize(*n))).collect();
+        ids.sort_unstable();
+        ids.dedup();
         match ids[..] { [id] => Some(prize(u32::try_from(id).ok()?)), _ => None }
     };
     let all = m.lists().into_iter().filter(|(_, l)| [1, 10].contains(&l.len())).find_map(|(_, l)| l.into_iter().map(one).collect::<Option<Vec<_>>>())?;
     let count = all.len();
     let Some(got) = all.into_iter().collect::<Option<Vec<_>>>() else { return Some(Err(count)) };
     // How often somebody wished today stands there too, and can look like a banner. Only this one takes the other kind of fate.
-    let mut kinds: Vec<u64> = m.nums().filter(|n| BANNERS.contains(n) && (*n > STANDARD) == (paid == INTERTWINED)).collect();
+    let mut kinds: Vec<u64> = m.nums().filter(|n| BANNERS.contains(n) && (*n > STANDARD) == (paid != Some(ACQUAINT))).collect();
     kinds.sort_unstable();
     kinds.dedup();
     let banner = match kinds[..] {
         [one] => one,
-        _ if paid == ACQUAINT => STANDARD,
+        _ if paid == Some(ACQUAINT) => STANDARD,
         _ => 0,
     };
     Some(Ok(Wish { at: now, banner, got }))
+}
+
+/// Whether something in a message could belong to a wish, though it wasn't recognised as one: the price in fates, or ten things that can be prizes.
+pub fn like_a_wish(m: &Message, deep: u32) -> bool {
+    fn prize_in(b: &[u8], deep: u32) -> bool {
+        Message::read(b).is_some_and(|m| m.nums().any(may_be_prize) || (deep > 0 && m.runs().any(|(_, x)| prize_in(x, deep - 1))))
+    }
+    m.nums().any(|n| [INTERTWINED, ACQUAINT].contains(&n))
+        || m.lists().iter().any(|(_, l)| l.len() == 10 && l.iter().all(|b| prize_in(b, 2)))
+        || (deep > 0 && m.runs().any(|(_, b)| Message::read(b).is_some_and(|x| like_a_wish(&x, deep - 1))))
 }
 
 /// How a message is built, for a report: which fields it has and what kind of thing stands in them. Of numbers only small ones
@@ -167,7 +186,7 @@ mod tests {
 
     #[test]
     fn what_only_looks_like_a_wish_is_left_alone() {
-        for b in [[num(3, 1), entry(11301)].concat(), [num(8, 223), entry(99)].concat(), [num(8, 223), entry(11301), entry(11301)].concat(), [num(8, 223), entry(1121)].concat(), [num(8, 223), num(1, 11301)].concat()] {
+        for b in [[num(3, 1), run(15, run(9, num(1, 11301)))].concat(), [num(8, 223), entry(99)].concat(), [num(8, 223), entry(11301), entry(11301)].concat(), [num(8, 223), entry(1121)].concat(), [num(8, 223), num(1, 11301)].concat()] {
             assert_eq!(wish(&Message::read(&b).unwrap(), 5, prize), None);
         }
     }
@@ -185,6 +204,22 @@ mod tests {
         // Somebody so new that no list has them yet: it is still known that there was a wish.
         let one = [again(4999, 5999), num(4, 223), num(15, 301)].concat();
         assert_eq!(wish(&Message::read(&one).unwrap(), 5, prize), Some(Err(1)));
+    }
+
+    #[test]
+    fn a_wish_is_known_even_if_its_price_stands_elsewhere() {
+        let deeper = [run(3, num(1, 223)), num(12, 302), entry(11301)].concat();
+        assert_eq!(wish(&Message::read(&deeper).unwrap(), 5, prize).unwrap().unwrap().banner, 302);
+        let nowhere = [num(12, 301), entry(11301)].concat();
+        assert_eq!(wish(&Message::read(&nowhere).unwrap(), 5, prize).unwrap().unwrap().got[0].0, "Cool Steel");
+    }
+
+    #[test]
+    fn something_like_a_wish_is_noticed_even_if_it_is_built_differently() {
+        let deeper = |id| run(3, run(2, run(7, num(1, id))));
+        let ten = (0..10).flat_map(|_| deeper(11301)).collect::<Vec<u8>>();
+        for b in [[num(8, 223), num(1, 7)].concat(), ten.clone(), run(5, ten)] { assert!(like_a_wish(&Message::read(&b).unwrap(), 1)); }
+        for b in [num(8, 222), deeper(11301), (0..10).flat_map(|_| deeper(100)).collect()] { assert!(!like_a_wish(&Message::read(&b).unwrap(), 1)); }
     }
 
     #[test]
