@@ -281,7 +281,7 @@
 .world .scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -3; opacity: .6; } .world:has(.art.ready) .scene { opacity: .22; }
 .world .art { z-index: -2; } .world .art-at.placed > .art { position: absolute; inset: 0; width: 100%; height: 100%; } .world .art-at.placed img { object-fit: cover !important; scale: 1 !important; }
 .world::after { content: ""; position: absolute; inset: 30% 0 0; z-index: -1; background: linear-gradient(transparent, color-mix(in oklab, var(--bg), var(--light) 8%) 72%); }
-.world-text { display: grid; gap: 4px; width: var(--s); padding: 0 clamp(14px, 1.8cqw, 26px) 26px; font-weight: 500; line-height: 1.35; color: var(--soft); } .world-text strong { color: var(--ink); } .app .world-text .now-full { color: var(--hot); }
+.world-text { display: grid; gap: 4px; width: var(--s); padding: 0 clamp(14px, 1.8cqw, 26px) 26px; font-weight: 500; line-height: 1.35; color: var(--soft); } .world-text strong { color: var(--ink); white-space: nowrap; } .app .world-text .now-full { color: var(--hot); }
 .world-name { font: 400 clamp(20px, 2.1cqw, 28px)/1.1 var(--display); color: var(--ink); margin-bottom: 8px; text-wrap: balance; }
 .world-now { display: flex; align-items: center; color: var(--ink); } .world-now .glyph { margin-inline-end: 8px; } .app .world-now b { font: 400 clamp(38px, 4.300cqw, 58px)/1 var(--display); font-variant-numeric: lining-nums; } .world-now i { align-self: flex-end; margin: 0 0 6px 4px; font: 400 18px/1 var(--display); color: var(--soft); }
 .world-more { display: grid; min-height: 2.7em; align-content: start; }

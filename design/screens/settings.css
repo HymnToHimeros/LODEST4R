@@ -88,9 +88,10 @@
 .toasts ol > li { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 11px 0; } .toasts li + li { border-top: 1px solid var(--hair); } .toasts .glyph { border-radius: 10px; overflow: hidden; } .toasts p span { display: block; color: var(--soft); white-space: pre-line; } .toasts time { font: 400 20px/1.1 var(--display); color: var(--metal); } .app .toasts .note { margin: 6px 0 12px; }
 .from-to { display: flex; align-items: center; gap: 8px; color: var(--soft); } .app .from-to select { width: 96px; } .settings .leaf .rows li > .from-to { flex: none; font-size: 16px; }
 
-/* Games and accounts, one line each */
-.app .settings .leaf .slot { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 16px; padding: 18px 0; } .settings .slot > header { grid-column: 1 / -1; } .app .settings .slot > header h2 { font-size: 22px; margin: 0; } .app .settings .slot .badge { width: 56px; height: 56px; } .settings .slot header .badge { border-radius: 14px; }
-.app .settings .leaf .slot .can { margin: 0 0 0 74px; font-size: 15px; } .app .settings .leaf .slot .buttons { margin: 0; } .app .settings .slot .buttons button { min-height: 36px; padding: 6px 12px; border-color: transparent; background: none; color: var(--soft); font-size: 15px; } .app .settings .slot .buttons button:hover { color: var(--ink); border-color: var(--hair-2); }
+/* Games: which one, how much of it, and where it is */
+.app .settings .leaf .slot { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 16px; padding: 22px 0; } .settings .slot > :is(header, .can, .tempo) { grid-column: 1 / -1; } .app .settings .slot > header h2 { font-size: 22px; margin: 0; } .app .settings .slot .badge { width: 56px; height: 56px; } .settings .slot header .badge { border-radius: 14px; }
+.app .settings .leaf .slot > :is(.can, .tempo, .place) { margin: 14px 0 0 74px !important; font-size: 16px; } .app .settings .leaf .slot > .can { margin-top: 6px !important; font-size: 15px; } .app .settings .slot .place { gap: 0 16px; } .app .settings .slot .place > span { flex: 0 1 auto; }
+.app .settings .leaf .slot .buttons { grid-column: 2; margin: 14px -12px 0 0; flex-wrap: nowrap; } .app .settings .slot .buttons button { min-height: 36px; padding: 6px 12px; border-color: transparent; background: none; color: var(--soft); font-size: 15px; } .app .settings .slot .buttons button:hover { color: var(--ink); border-color: var(--hair-2); }
 .app .settings .leaf .slots-in { margin-bottom: 44px; } .app .settings .leaf .shelf > h2 { font-size: 24px; }
 .app .settings .leaf .of-game { margin-bottom: 26px !important; } .of-game > header { display: flex; align-items: center; gap: 14px; padding-bottom: 8px; border-bottom: 1px solid var(--hair-2); } .of-game .glyph { border-radius: 11px; overflow: hidden; } .app .of-game h3 { flex: 1; font: 400 21px/1.2 var(--display); } .settings .leaf .of-game .rows li { padding: 12px 0 12px 58px; min-height: 0; }
 
@@ -107,6 +108,6 @@
 @media (max-height: 760px) { .settings .page-head { margin-bottom: 16px; } .app .settings .parts button { padding-block: 5px; font-size: 18.5px; } }
 @media (max-height: 690px) { .settings .parts small { display: none; } }
 @container app (max-width: 760px) {
-  .app .settings .book { grid-template-columns: minmax(0, 1fr); gap: 20px; } .app .settings .parts button { padding: 6px 0; } .settings .parts small { display: none; } .app .settings .leaf .slot .can { margin-inline-start: 0; } .settings .leaf .of-game .rows li { padding-inline-start: 0; }
+  .app .settings .book { grid-template-columns: minmax(0, 1fr); gap: 20px; } .app .settings .parts button { padding: 6px 0; } .settings .parts small { display: none; } .app .settings .leaf .slot > :is(.can, .tempo, .place) { margin-inline-start: 0 !important; } .settings .leaf .of-game .rows li { padding-inline-start: 0; }
   .app .settings .leaf .styles { grid-template-columns: 1fr 1fr; } .settings .leaf .rows .with-pick > .one-of-few { flex: 1 0 100%; } .app .one-of-few button { padding-inline: 4px; font-size: 14.5px; } @keyframes travel { from { transform: translateX(-70cqw); opacity: 0; } }
 }
