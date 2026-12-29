@@ -49,6 +49,10 @@ describe("how long somebody looks after an account", () => {
     s = run(s, now, help("2026-11-01", "2027-01-10", ["commissions", "bosses"], "Ren"));
     expect(all(s, now)).toMatchObject([{ begin: "2026-11-01", total: 71 }]);
   });
+  it("runs from the press on, also on a page that was drawn a blink before it", () => {
+    const s = run(fresh, now, help(undefined, "2027-01-06"));
+    expect(all(s, now - 40)).toMatchObject([{ state: "now", total: 9, done: 0, left: 9 }]);
+  });
   it("can be planned, and called off", () => {
     const s = run(fresh, now, help("2027-01-10", "2027-01-19"));
     expect(all(s, now)).toMatchObject([{ state: "ahead", total: 10, done: 0, left: 10 }]);
