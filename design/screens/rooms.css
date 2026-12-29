@@ -131,7 +131,7 @@
 .choice footer { display: grid; gap: 14px; padding-top: 18px; border-top: 1px solid var(--hair); }
 
 /* ---- The land behind the pages that have no artwork: far away, at the foot of the window, and it stays while the page moves over it ---- */
-.room > .scene { z-index: 0; pointer-events: none; opacity: calc(.24 * var(--solid-art, 1)); mask: linear-gradient(transparent 22%, #000 88%); } .room > :is(main, .top) { z-index: 1; } .room > main { position: relative; } .room > .top { z-index: 3; } .room:has(:is(.wires, .manager)) > .scene { opacity: calc(.15 * var(--solid-art, 1)); }
+.room > .scene { z-index: 0; pointer-events: none; opacity: calc(.24 * var(--solid-art, 1)); mask: linear-gradient(transparent 22%, #000 88%); } .room > :is(main, .top) { z-index: 1; } .room > main { position: relative; } .room > .top { z-index: 3; } .room:has(.helper, main > .book) > .scene { opacity: calc(.15 * var(--solid-art, 1)); }
 [data-style="porcelain"] .room > .scene { opacity: calc(.26 * var(--solid-art, 1)); }
 
 /* ---- Movement: what stays glides to its new place, the rest makes way ----
