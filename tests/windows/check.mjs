@@ -129,7 +129,9 @@ try {
   shot("8-sign-in");
   log(sites().map((p) => p.url().slice(0, 90)), await main.locator(".notice").allTextContents());
   check("the sign-in window opens", sites().some((p) => p.url().includes("hoyolab.com")));
-  const form = sites()[0].frames().find((f) => f.url().includes("login-platform"));
+  // HoYoLAB takes its time on some days.
+  let form;
+  for (let i = 0; i < 60 && !form; i++, await wait(500)) form = sites()[0]?.frames().find((f) => f.url().includes("login-platform"));
   check("it asks to sign in straight away", form);
   if (form) {
     await form.click(".hyv-third-party-button.google");
