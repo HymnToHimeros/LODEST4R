@@ -140,6 +140,8 @@ fn answer(head: &[String], body: &str, views: &HashMap<String, String>, starts: 
             }
             Reply::Start(game)
         }
+        // The read address takes no writes; only starting has its own write address.
+        Some([_, "/v1"]) => no("405 Method Not Allowed", "The numbers can only be read."),
         Some(["GET", _]) => no("404 Not Found", "Ask for /v1."),
         Some(["POST", _]) => no("404 Not Found", "Ask for /v1/start."),
         _ => no("405 Method Not Allowed", "Only reading and starting a game are possible."),
@@ -169,8 +171,9 @@ mod tests {
         assert_eq!(ask(&["GET /v1 HTTP/1.1", host]), "401");
         assert_eq!(ask(&["GET /v1 HTTP/1.1", host, "Authorization: Bearer key", "Origin: https://example.com"]), "403");
         assert_eq!(ask(&["GET /v1 HTTP/1.1", "Host: example.com", "Authorization: Bearer key"]), "403");
-        assert_eq!(ask(&["POST /v1 HTTP/1.1", host, "Authorization: Bearer key"]), "404");
+        assert_eq!(ask(&["POST /v1 HTTP/1.1", host, "Authorization: Bearer key"]), "405");
         assert_eq!(ask(&["GET / HTTP/1.1", host, "Authorization: Bearer key"]), "404");
+        assert_eq!(ask(&["POST /v1/other HTTP/1.1", host, "Authorization: Bearer key"]), "404");
         assert_eq!(ask(&[]), "403");
     }
 
