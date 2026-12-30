@@ -110,7 +110,7 @@ export async function checkWhole({ main, check, shot, wait }) {
   const kill = async () => { if (running()) execFileSync("taskkill", ["/im", "GenshinImpact.exe", "/f"], { stdio: "ignore" }); await wait(1500); };
   const runs = async (n) => { for (let i = 0; i < 20 && running() !== n; i++) await wait(500); return running() === n; };
   check("the first start leaves the permission behind", (await invoke("game_look", { game: "genshin" })).rights === "given", existsSync(place) ? readdirSync(place).join(" ") : "no folder");
-  const may = ps(`(Get-Acl '${place}').Access | ? { $_.AccessControlType -eq 'Allow' -and ($_.IdentityReference -like '*\\Users' -or $_.IdentityReference -like '*Everyone') -and ($_.FileSystemRights -match 'Write|Modify|FullControl') } | % { $_.IdentityReference.Value }`);
+  const may = ps(`(New-Object IO.DirectoryInfo '${place}').GetAccessControl().Access | ? { $_.AccessControlType -eq 'Allow' -and ($_.IdentityReference -like '*\\Users' -or $_.IdentityReference -like '*Everyone') -and ($_.FileSystemRights -match 'Write|Modify|FullControl') } | % { $_.IdentityReference.Value }`);
   check("no ordinary program can change what it starts", may === "", may);
   const info = () => ps("$t = Get-ScheduledTask -TaskPath '\\LODEST4R starting\\' | Get-ScheduledTaskInfo; \"$($t.LastRunTime.Ticks) $($t.LastTaskResult)\"").split(" ");
   const [ago] = info();
