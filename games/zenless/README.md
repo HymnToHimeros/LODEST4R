@@ -57,7 +57,7 @@ For savings that keep count (`rewards`). Errands 60, Membership 90, bounties 160
 
 ## What a piece of gear is worth
 
-For "Gear at a glance" (`collection.panel`). The sizes and the main stats from [the Japanese wiki](https://wikiwiki.jp/zenless/) and [GachaCalculator](https://gachacalculator.com/games/zenless-zone-zero). **Assumed, nobody has published it:** every sub stat is equally likely, and one disc in five starts with four of them. Looked up on 30 December 2026. What comes out of it is an estimate.
+For "Gear at a glance" (`collection.panel`). The sizes and the main stats from [the Japanese wiki](https://wikiwiki.jp/zenless/) and [GachaCalculator](https://gachacalculator.com/games/zenless-zone-zero). **Assumed, nobody has published it:** every sub stat is equally likely, and one disc in five starts with four of them. Looked up on 30 December 2026. What comes out of it is shown as a rule of thumb.
 
 ## Redeeming codes
 

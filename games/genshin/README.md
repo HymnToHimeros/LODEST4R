@@ -35,7 +35,7 @@ For savings that keep count (`rewards`). Commissions 60, Blessing 90, Spiral Aby
 
 ## What a piece of gear is worth
 
-For "Gear at a glance" (`collection.panel`). The chances of each main and sub stat and the four sizes a roll can have, from [the wiki](https://genshin-impact.fandom.com/wiki/Artifact/Distribution) and [KQM](https://keqingmains.com/)'s artifact guide. Looked up on 30 December 2026. What comes out of it is an estimate.
+For "Gear at a glance" (`collection.panel`). The chances of each main and sub stat and the four sizes a roll can have, from [the wiki](https://genshin-impact.fandom.com/wiki/Artifact/Distribution) and [KQM](https://keqingmains.com/)'s artifact guide. Looked up on 30 December 2026. What comes out of it is shown as a rule of thumb.
 
 ## Redeeming codes
 
