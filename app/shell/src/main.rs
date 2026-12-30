@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod along;
+mod direct;
 mod front;
 mod hand;
 mod helper;
@@ -500,6 +501,14 @@ async fn games_disallow(window: WebviewWindow) -> Result<(), String> {
     aside(play::take_back).await
 }
 
+/// Turns on or off starting a game without its launcher. Off by default; only works for a game that checks its own launcher.
+#[tauri::command]
+async fn game_direct(app: AppHandle, window: WebviewWindow, game: String, on: bool) -> Result<(), String> {
+    from_main(&window)?;
+    let dir = store::dir(&app)?;
+    aside(move || start::set_direct(&dir, &game, on)).await
+}
+
 /// The person picks the file in a window of Windows. The app itself can never name one.
 #[tauri::command]
 async fn game_choose(app: AppHandle, window: WebviewWindow, game: String) -> Result<bool, String> {
@@ -664,6 +673,10 @@ fn main() {
     if args.first().is_some_and(|a| a == "play") {
         std::process::exit(play::run(&args[1..]));
     }
+    // Started again with Windows' yes, only to start one game that needs those rights, without its launcher.
+    if let ["direct", id] = args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
+        std::process::exit(if start::direct(id, false).is_ok() { 0 } else { 1 });
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show_main(app)))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
@@ -677,7 +690,7 @@ fn main() {
             look::look_map, look::look_follow, look::look_collect,
             login_open, login_look, login_close, login_ask, login_typed, login_forget, browser_forget,
             remind::remind, open_ask, helper_start, helper_look, helper_stop, helper_ready, helper_last, helper_permitted, helper_permit, games_open, link_set,
-            game_look, game_start, games_disallow, game_choose, game_unchoose, game_newest, game_photos, photo_wallpaper, set_tray
+            game_look, game_start, games_disallow, game_direct, game_choose, game_unchoose, game_newest, game_photos, photo_wallpaper, set_tray
         ])
         .on_window_event(|w, e| {
             // Closing the app window keeps the overlay and timers going from the tray.

@@ -19,7 +19,7 @@ export interface HeardNotes { signedIn: boolean; bag: number; characters: number
 export interface HelperLook { state: string; text: string; /** The whole account. */ file?: unknown; files: number; /** The small numbers that change while playing. */ live?: unknown; /** How the listening itself goes. */ path?: { way: string; packets: number; understood: number; holes: number | null; biggest: number; /** Missing if this listener doesn't say. */ notes?: HeardNotes | null } | null }
 
 /** Where a game is on this PC. `by` says what starts it: the file the person chose, a shop, the game itself or its makers' launcher. */
-export interface FoundGame { by: "chosen" | "steam" | "epic" | "game" | "maker" | null; path: string; /** The launcher's name, if it is there. */ maker: string | null; version: string | null; photos: boolean; /** It wants administrator rights: "given" if Windows was told yes for good, "once" if it still has to ask. */ rights?: "given" | "once" | null }
+export interface FoundGame { by: "chosen" | "steam" | "epic" | "game" | "maker" | null; path: string; /** The launcher's name, if it is there. */ maker: string | null; version: string | null; photos: boolean; /** It wants administrator rights: "given" if Windows was told yes for good, "once" if it still has to ask. */ rights?: "given" | "once" | null; /** This game can be started without its launcher: true when that is switched on, false when off. Missing when it can't. */ direct?: boolean | null }
 /** The newest version, and the next one while it can be downloaded ahead. */
 export interface Versions { now: string; soon: string | null }
 
@@ -95,6 +95,8 @@ export interface Host {
   unchooseGame?(id: string): Promise<void>;
   /** From then on Windows asks again at every start. */
   askAgain?(): Promise<void>;
+  /** Turns on or off starting this game without its launcher. Only some games can; off by default. */
+  setDirect?(id: string, on: boolean): Promise<void>;
   /** Nothing if nobody can tell for this game. */
   newestGame?(id: string): Promise<Versions | null>;
   /** The pictures taken in a game since then, by name, oldest first. */

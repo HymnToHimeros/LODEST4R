@@ -45,6 +45,7 @@ export const shellHost: Host = {
   chooseGame: (game) => invoke<boolean>("game_choose", { game }).catch(fail),
   unchooseGame: (game) => invoke<void>("game_unchoose", { game }).catch(fail),
   askAgain: () => invoke<void>("games_disallow").catch(fail),
+  setDirect: (game, on) => invoke<void>("game_direct", { game, on }).catch(fail),
   newestGame: (game) => invoke<Versions | null>("game_newest", { game }).catch(fail),
   photosOf: (game, since) => invoke<{ name: string; at: number }[]>("game_photos", { game, since: Math.max(0, Math.round(since)) }).catch(fail),
   photoWallpaper: (game, name) => invoke<void>("photo_wallpaper", { game, name }).catch(fail),
