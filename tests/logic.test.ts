@@ -1,0 +1,79 @@
+import { describe, expect, it } from "vitest";
+import { bestPair, rank, worth } from "../logic/core/rank";
+import { load } from "../logic/genshin/data";
+import { buildsFor, rate, same, teamsFor, usual, type Data } from "../logic/genshin/index";
+
+const t = (members: string, value: number) => ({ members: members.split(""), value, detail: 0 });
+const people = (["abcd", "efgh"].join("") + "x").split("").map((id) => ({ id, name: id.toUpperCase(), rarity: id === "x" ? 5 : 4, stays: id === "d" ? 2 : 0, how: id === "d" ? ("heals" as const) : undefined }));
+const from = ["https://a.example/1", "https://a.example/2", "https://a.example/3"];
+const small: Data = {
+  people,
+  known: [{ team: ["a", "b", "c", "d"], from }, { team: ["a", "b", "c", "e"], from }, { team: ["x", "f", "g", "h"], from }],
+  strengths: [["abcd", 90], ["abce", 100], ["xfgh", 100]].map(([m, dps]) => ({ team: (m as string).split(""), dps: dps as number, lead: "a", share: [0.7, 0.1, 0.1, 0.1], by: "played" as const, gear: m === "xfgh" ? {} : { a: [m === "abcd" ? "Sword" : "Spear", "Set", ["atk"]] } })),
+  steps: { x: { "0": 1, "2": 1.5 }, a: { "0": 0.5, "4": 0.8, "6": 1 } },
+};
+const all = Object.fromEntries(people.map((p) => [p.id, usual(p)]));
+
+describe("ranking", () => {
+  it("puts the best first, once per team, and groups what is too close to call", () => {
+    const r = rank([t("abcd", 50), t("dcba", 95), t("efgh", 100), t("abef", 80)]);
+    expect(r.map((x) => [x.score, x.group])).toEqual([[1, 0], [0.95, 0], [0.8, 1]]);
+  });
+  it("finds the best two teams that share nobody", () => {
+    const p = bestPair([t("abcd", 100), t("abef", 90), t("aefg", 85), t("efgh", 60)]);
+    expect(p!.map((x) => x.members.join(""))).toEqual(["abcd", "efgh"]);
+    expect(bestPair([t("abcd", 100), t("abef", 90)])).toBeUndefined();
+  });
+  it("says what a missing character adds to an account", () => {
+    const w = worth([t("abcd", 100), t("abce", 150), t("fghi", 10)], ["a", "b", "c", "d"], ["d", "e", "f"]);
+    expect(w[0]).toMatchObject({ id: "e", one: 0.5, two: 0.5, with: ["a", "b", "c"] });
+    expect(w[1]).toMatchObject({ id: "f", one: 0, two: 0, with: [] });
+  });
+});
+
+describe("an account", () => {
+  it("only gets teams it can play", () => {
+    expect(teamsFor(small, { a: 6, b: 6, c: 6, d: 6 }).map((x) => x.members.join(""))).toEqual(["abcd"]);
+    expect(teamsFor(small, {})).toEqual([]);
+  });
+  it("counts staying alive: the healer's team beats a stronger one without", () => {
+    const [first, second] = teamsFor(small, all).filter((x) => x.members.includes("a"));
+    expect(first!.members).toContain("d");
+    expect(second!.detail.weak.join()).toContain("Nobody heals");
+  });
+  it("counts constellations, and an unknown one as the nearest below", () => {
+    const value = (x: object) => rate(small, { ...all, ...x }).find((r) => r.members.includes("x"))!.value;
+    expect(value({ x: 2 }) / value({ x: 0 })).toBeCloseTo(1.5);
+    expect(value({ x: 3 })).toBe(value({ x: 2 }));
+    expect(value({ x: 1 })).toBe(value({ x: 0 }));
+    const a = (c: number) => rate(small, { ...all, a: c }).find((r) => r.members.includes("d"))!.value;
+    expect(a(3) / a(6)).toBeCloseTo(0.5);
+  });
+  it("keeps several builds and ties them to partners", () => {
+    const b = buildsFor(small, "a");
+    expect(b.map((x) => [x.weapon, x.with])).toEqual([["Sword", ["d"]], ["Spear", ["e"]]]);
+  });
+});
+
+describe("Genshin's own data", () => {
+  const d = load(), ids = new Set(d.people.map((p) => p.id));
+  it("holds four different known people in every team, with a source", () => {
+    for (const k of d.known) {
+      expect(new Set(k.team.map(same)).size, k.team.join()).toBe(4);
+      expect(k.team.every((id) => ids.has(id)), k.team.join()).toBe(true);
+      expect(k.from.length).toBeGreaterThan(0);
+    }
+  });
+  it("has a strength only for known teams, and says how it was found", () => {
+    const known = new Set(d.known.map((k) => [...k.team].sort().join()));
+    for (const s of d.strengths) {
+      expect(known.has([...s.team].sort().join()), s.team.join()).toBe(true);
+      expect(["played", "guess"]).toContain(s.by);
+      if (s.by === "played") expect(Math.abs(s.share.reduce((a, b) => a + b, 0) - 1)).toBeLessThan(0.04);
+    }
+  });
+  it("gives a full account two teams", () => {
+    const r = teamsFor(d, Object.fromEntries(d.people.map((p) => [p.id, usual(p)])));
+    expect(bestPair(r, same)).toBeDefined();
+  });
+});

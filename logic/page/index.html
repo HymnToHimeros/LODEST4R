@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Your best Genshin teams</title>
+<meta name="claude:search" content="Ranks known Genshin Impact teams for the characters someone owns, with a percentage, the reasons, builds and who would help the account most. A dark plum team builder and team ranking tool.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant:wght@400;500;600&family=Hanken+Grotesk:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#120e18;--glow:#3a2338;--raise:#1d1725;--ink:#f3ebe7;--soft:#b7a8b1;--hair:#f0cdbf2b;--hair2:#f0cdbf66;--metal:#e9bfab;--hot:#f3a59a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(90% 620px at 75% 0,var(--glow),transparent) var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",sans-serif;overflow-x:clip}
+main{max-width:1180px;margin:auto;padding:44px 24px 80px}
+h1,h2,h3{font-family:Cormorant,serif;font-weight:500;line-height:1.08;margin:0}
+h1{font-size:clamp(36px,6vw,54px);font-weight:400}h2{font-size:32px}h3{font-size:22px}
+p{margin:0}.soft,small{color:var(--soft)}small{font-size:14px}
+.lead{max-width:62ch;margin-top:10px;color:var(--soft)}
+section{border-top:1px solid var(--hair);padding:34px 0 0;margin-top:40px}
+button,select,input{font:500 15px/1.2 "Hanken Grotesk",sans-serif;color:var(--ink);background:transparent;border:1px solid var(--hair);min-height:40px;padding:8px 14px;border-radius:99px}
+button{cursor:pointer}button:hover{border-color:var(--hair2)}
+:focus-visible{outline:2px solid var(--metal);outline-offset:3px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}.tools input{width:220px}
+details{margin-top:18px}summary{cursor:pointer;font:500 22px/1.2 Cormorant,serif;color:var(--metal);padding:8px 0}
+.el{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--hair)}
+.el>span{color:var(--c);padding-top:9px;text-transform:capitalize}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.who{display:inline-flex;align-items:center;border:1px solid var(--hair);border-radius:99px;opacity:.55}
+.who[data-on="1"]{opacity:1;border-color:var(--c)}
+.who button{border:0;min-height:36px;padding:6px 12px;font-weight:400}
+.who select{border:0;border-left:1px solid var(--hair);border-radius:0;min-height:36px;padding:0 8px;color:var(--c);background:var(--bg)}
+.hero{display:grid;grid-template-columns:200px minmax(0,1fr);gap:40px;align-items:center}
+.dial{position:relative;width:200px;aspect-ratio:1}.dial svg{width:100%;height:100%}
+.dial div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.dial b{font:400 66px/.9 Cormorant,serif;font-variant-numeric:lining-nums}.dial span{color:var(--soft);font-size:14px}
+ul{list-style:none;margin:14px 0 0;padding:0}.why li{padding-left:22px;position:relative;margin:6px 0}
+.why li::before{content:"";position:absolute;left:2px;top:9px;width:7px;height:7px;transform:rotate(45deg);background:var(--metal)}
+.why .weak::before{background:none;border:1px solid var(--hot)}.why .weak{color:var(--hot)}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px;margin-top:32px}
+.four>div{border-top:2px solid var(--c);padding-top:14px}.four small{display:block;margin-top:6px}
+.bar{height:3px;background:var(--hair);margin:10px 0 4px}.bar u{display:block;height:100%;background:var(--c,var(--metal))}
+.from{margin-top:20px}a{color:var(--metal)}
+.list{margin-top:12px}.list button{display:grid;grid-template-columns:62px minmax(0,1fr) 150px;gap:16px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--hair);border-radius:0;padding:14px 6px;font-weight:400}
+.list button:hover,.list button[aria-current=true]{background:var(--raise)}
+.list strong,.worth strong{font:500 25px/1 Cormorant,serif;font-variant-numeric:lining-nums;color:var(--metal)}
+.list em{font-style:normal;color:var(--soft);font-size:14px;text-align:right}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:16px}.pair>div{border-left:1px solid var(--hair2);padding-left:18px}
+.worth{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}.worth li{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;padding:14px 0;border-bottom:1px solid var(--hair);align-items:baseline}
+.builds{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px 30px;margin:22px 0 10px}.builds div{border-top:2px solid var(--c);padding-top:10px}.builds small{display:block;margin-top:4px}
+.plain li{margin:7px 0;padding-left:16px;position:relative;max-width:80ch}.plain li::before{content:"";position:absolute;left:0;top:12px;width:7px;height:1px;background:var(--metal)}
+@media(max-width:760px){.hero{grid-template-columns:1fr;gap:20px;justify-items:center}.four{grid-template-columns:1fr 1fr}.pair,.worth{grid-template-columns:1fr}.list button{grid-template-columns:54px minmax(0,1fr)}.list em{grid-column:2;text-align:left}.el{grid-template-columns:1fr;gap:4px}}
+</style></head><body><main>
+<h1>Your best Genshin teams</h1>
+<p class="lead">Only teams that players know and guides list. We played each one out under the same conditions, then ranked them for the characters you own. Every percentage is an estimate.</p>
+<details id="mine"><summary>Your characters</summary>
+<div class="tools"><button id="all">I own everyone</button><button id="none">Start from nobody</button><input id="find" type="search" placeholder="Find a character" aria-label="Find a character"><small id="count"></small></div>
+<div id="who"></div></details>
+<section id="top" aria-live="polite"></section>
+<section><h2>Your teams, best first</h2><p class="soft">Teams that sit close together are about equal. Tap one to see why it is there.</p>
+<div class="tools"><select id="with" aria-label="Only teams with"></select></div><div id="builds"></div><div class="list" id="list"></div><div class="tools"><button id="more">Show more</button></div></section>
+<section><h2>Two teams at once</h2><p class="soft">The strongest pair for the Spiral Abyss, with nobody used twice.</p><div class="pair" id="pair"></div></section>
+<section><h2>Who would help your account most</h2><div id="worth"></div></section>
+<section><h2>How far to trust this</h2><ul class="plain" id="trust"></ul>
+<p class="soft" style="margin-top:22px"><small>Known teams from <a href="https://keqingmains.com">KeqingMains</a> and <a href="https://www.prydwen.gg">Prydwen Institute</a>. Played out with <a href="https://gcsim.app">gcsim</a>. Free, non-commercial and unofficial. Genshin Impact and its characters belong to HoYoverse.</small></p></section>
+</main>
+<script>{
+/*CORE*/
+/*DATA*/
+const C={pyro:"#e9785a",hydro:"#5aaee0",electro:"#a98be6",dendro:"#8fc25c",anemo:"#66cdb0",geo:"#dcb558",cryo:"#a5dbe8"};
+const $=i=>document.getElementById(i),P=Object.fromEntries(DATA.people.map(p=>[p.id,p])),people=DATA.people.filter(p=>!p.unreleased);
+const full=()=>Object.fromEntries(people.map(p=>[p.id,usual(p)]));
+let own;try{own=JSON.parse(localStorage.getItem("logic-own"))}catch{}own=own||full();
+let shown=null,limit=12,only="";
+const col=id=>C[P[id].element],names=l=>l.map(m=>P[m].name).join(", "),k=t=>[...t].sort().join("+"),pc=x=>Math.round(x*100)+"%";
+const STAT={atk:"ATK",hp:"HP",def:"DEF",em:"Elemental Mastery",er:"Energy Recharge",cr:"CRIT Rate",cd:"CRIT DMG",heal:"Healing",phys:"Physical"};
+const mains=l=>l.map(x=>STAT[x]||x[0].toUpperCase()+x.slice(1)+" DMG").join(", ");
+const save=()=>{try{localStorage.setItem("logic-own",JSON.stringify(own))}catch{}};
+function who(){
+  const q=$("find").value.trim().toLowerCase();
+  $("count").textContent=`${Object.keys(own).length} of ${people.length} owned`;
+  $("who").innerHTML=Object.keys(C).map(e=>{const l=people.filter(p=>p.element===e&&p.name.toLowerCase().includes(q)).sort((a,b)=>b.rarity-a.rarity||a.name.localeCompare(b.name));
+    return l.length?`<div class="el" style="--c:${C[e]}"><span>${e}</span><div class="chips">${l.map(p=>{const c=own[p.id];return `<span class="who" data-on="${c===undefined?0:1}"><button data-id="${p.id}" aria-pressed="${c!==undefined}">${p.name}</button>${c===undefined?"":`<select data-c="${p.id}" aria-label="${p.name}, constellation">${[0,1,2,3,4,5,6].map(n=>`<option value="${n}"${n===c?" selected":""}>C${n}</option>`).join("")}</select>`}</span>`}).join("")}</div></div>`:""}).join("");
+}
+function draw(){
+  const mine=teamsFor(DATA,own),list=only?mine.filter(t=>t.members.includes(only)):mine,t=mine.find(x=>k(x.members)===shown)||list[0]||mine[0];
+  $("with").innerHTML=`<option value="">Teams with anyone</option>`+people.filter(p=>own[p.id]!==undefined).sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${p.id}"${p.id===only?" selected":""}>Teams with ${p.name}</option>`).join("");
+  if(!t){$("top").innerHTML="<h2>No known team yet</h2><p class=soft>Add more of your characters above.</p>";$("list").innerHTML=$("pair").innerHTML="";$("more").hidden=true;worthy();return}
+  const s=t.detail.strength,d=t.detail;
+  $("top").innerHTML=`<div class="hero"><div class="dial"><svg viewBox="0 0 200 200" fill="none"><circle cx="100" cy="100" r="92" stroke="var(--hair)"/><circle cx="100" cy="100" r="92" stroke="var(--metal)" stroke-width="2" stroke-dasharray="${578*t.score} 600" transform="rotate(-90 100 100)"/></svg><div><b>${Math.round(t.score*100)}</b><span>percent of your best</span></div></div><div><h2>${names(s.team)}</h2><ul class="why">${d.good.map(x=>`<li>${x}</li>`).join("")}${d.weak.map(x=>`<li class="weak">${x}</li>`).join("")}</ul></div></div>
+  <div class="four">${s.team.map((m,i)=>`<div style="--c:${col(m)}"><h3>${P[m].name}</h3>${s.share.length?`<div class="bar"><u style="width:${Math.min(100,s.share[i]*100)}%"></u></div><small>${pc(s.share[i])} of the damage</small>`:""}${s.gear?.[m]?`<small>${s.gear[m][0]}<br>${s.gear[m][1]}, 4 pieces<br>${mains(s.gear[m][2])}</small>`:""}</div>`).join("")}</div>
+  ${s.order?`<p class="from soft">Order of play: ${s.order.map(m=>P[m].name).join(", then ")}.</p>`:""}
+  <p class="from soft">Listed by: ${d.from.map(f=>`<a href="${f}" target="_blank" rel="noopener">${f.includes("prydwen")?"Prydwen":"KQM"}, ${decodeURIComponent(f.split("/").filter(Boolean).pop()).replace("-quickguide","").replaceAll("-"," ")}</a>`).join(", ")}</p>`;
+  $("list").innerHTML=list.slice(0,limit).map(x=>`<button data-t="${k(x.members)}" aria-current="${x===t}"><strong>${pc(x.score)}</strong><span>${names(x.detail.strength.team)}</span><em>${x.detail.strength.by==="guess"?"strength is a guess":["no healing or shield","some protection","safe"][x.detail.stays]}</em></button>`).join("");
+  $("more").hidden=list.length<=limit;
+  const b=only?buildsFor(DATA,only).slice(0,6):[];
+  $("builds").innerHTML=b.length?`<div class="builds" style="--c:${col(only)}">${b.map(x=>`<div><b>${x.weapon}</b><small>${x.set}, 4 pieces<br>${mains(x.main)}</small><small>${x.with.length?"Goes with "+names(x.with.slice(0,3))+". ":""}Used in ${x.teams} known team${x.teams===1?"":"s"}.</small></div>`).join("")}</div>`:"";
+  const pair=bestPair(mine,same);
+  $("pair").innerHTML=pair?pair.map((x,i)=>`<div><h3>Team ${i+1}</h3><p>${names(x.detail.strength.team)}</p><small>${pc(x.value/mine[0].value)} of your best</small></div>`).join(""):"<p>Not enough characters for two known teams.</p>";
+  worthy();
+}
+function worthy(){
+  const miss=people.filter(p=>own[p.id]===undefined).map(p=>p.id);
+  if(!miss.length){$("worth").innerHTML="<p class=soft>Switch off the characters you don't own, and this shows what each of them would add.</p>";return}
+  const all=rate(DATA,{...full(),...own}),w=worth(all,Object.keys(own),miss,same).filter(x=>x.with.length).slice(0,16),plus=n=>n===Infinity?"New":n<.005?"+0%":`+${Math.round(n*100)}%`;
+  $("worth").innerHTML=`<p class="soft">How much stronger your best two teams get together, with the character freshly pulled. Estimated.</p><ul class="worth">${w.map(x=>`<li><strong>${plus(x.two)}</strong><span><b>${P[x.id].name}</b>, best with ${names(x.with)}.${x.opens>1?` Opens ${x.opens} strong teams.`:""}</span></li>`).join("")}</ul>`;
+}
+$("who").onclick=e=>{const b=e.target.closest("button");if(!b)return;const x=b.dataset.id;own[x]===undefined?own[x]=usual(P[x]):delete own[x];shown=null;save();who();draw()};
+$("who").onchange=e=>{const x=e.target.dataset.c;if(x){own[x]=Number(e.target.value);save();draw()}};
+$("find").oninput=who;$("all").onclick=()=>{own=full();save();who();draw()};$("none").onclick=()=>{own={};save();who();draw()};
+$("with").onchange=e=>{only=e.target.value;shown=null;limit=12;draw()};$("more").onclick=()=>{limit+=24;draw()};
+$("list").onclick=e=>{const b=e.target.closest("button");if(!b)return;shown=b.dataset.t;draw();$("top").scrollIntoView({behavior:"smooth"})};
+$("trust").innerHTML=["One enemy that stands still, level 100, 10% resistance. Groups of enemies favour other teams.","Everybody is level 90 with talents at 9, 4-star weapons and the same amount of good artifact rolls. Your own weapons and artifacts aren't counted yet.","Teams with a character who is too new for the calculator only have a guess, the middle of similar teams.","Each round is played the ordinary way, about 20 seconds, not the way a speedrunner would.","The losses for teams without healing or shields, and for teams that only one guide lists, are our own rules of thumb.","Nobody tested these numbers in the game itself."].map(x=>`<li>${x}</li>`).join("");
+who();draw();
+}</script></body></html>
