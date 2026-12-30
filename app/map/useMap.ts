@@ -195,10 +195,10 @@ export function useMap(store: Store, state: AppState, accountId: string, source:
 }
 
 /** Counts the maps nobody has opened yet, one after the other, so that the list of maps can say what is on each. */
-export function useCounts(store: Store, accountId: string, source: MapSource, sheets: Sheet[]) {
+export function useCounts(store: Store, accountId: string, source: MapSource, sheets: Sheet[], on = true) {
   useEffect(() => {
     const { count } = source;
-    if (!count) return;
+    if (!count || !on) return;
     let here = true;
     const marks = () => ({ ...noMarks(), ...store.state.data[accountId]?.map });
     void (async () => {
@@ -221,5 +221,5 @@ export function useCounts(store: Store, accountId: string, source: MapSource, sh
       save();
     })();
     return () => { here = false; };
-  }, [store, accountId, source, sheets]);
+  }, [store, accountId, source, sheets, on]);
 }

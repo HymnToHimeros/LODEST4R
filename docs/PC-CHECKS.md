@@ -171,6 +171,12 @@ Q. **Movement.** Open a poster, then go through the pages of one game quickly. G
 R. **The overlay from Settings.** Settings, Over the game: drag a card somewhere else, then start the game. Good: the card lies where you put it.
 S. **Start with Windows.** Settings, Starting up: switch it on and restart the computer. Good: the star is in the tray, and no window opened.
 
+## New in this version
+
+T. **Gear at a glance.** Open a piece of gear in the bag of Genshin, Star Rail, Zenless or Wuthering Waves, with the game in English, and press Alt+6. Good: within a second or two a card beside it names the same lines as the game and says what it is worth. Click another piece: the card follows. Alt+6 puts it away, and the game never notices.
+U. **Your phone.** Settings, Your phone: switch it on, allow private networks if Windows asks, and point the phone's camera at the code. Good: your games appear on the phone. If the page doesn't open, note what the phone says.
+V. **Beside the game.** Leave the phone lying there and start a game. Good: the phone opens that game by itself. Press what you spent on the phone: the bar over the game shows it too.
+
 ## Exploration map
 
 Have Genshin open in borderless window mode. The build on GitHub tries the shortcut, the mouse, following and marking over a picture that stands in for the game. The real game is up to you.

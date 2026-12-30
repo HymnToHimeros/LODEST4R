@@ -111,3 +111,7 @@
   .app .settings .book { grid-template-columns: minmax(0, 1fr); gap: 20px; } .app .settings .parts button { padding: 6px 0; } .settings .parts small { display: none; } .app .settings .leaf .slot > :is(.can, .tempo, .place) { margin-inline-start: 0 !important; } .settings .leaf .of-game .rows li { padding-inline-start: 0; }
   .app .settings .leaf .styles { grid-template-columns: 1fr 1fr; } .settings .leaf .rows .with-pick > .one-of-few { flex: 1 0 100%; } .app .one-of-few button { padding-inline: 4px; font-size: 14.5px; } @keyframes travel { from { transform: translateX(-70cqw); opacity: 0; } }
 }
+/* ---- Your phone ---- */
+.phone-code { display: block; width: min(270px, 70vw); margin: 6px auto 0; border-radius: 16px; }
+.phone-link { text-align: center; user-select: all; color: var(--soft); }
+.app .plain-list { display: grid; gap: 12px; padding: 0; margin: 0; list-style: none; } .plain-list li { position: relative; padding-inline-start: 26px; } .plain-list li::before { content: ""; position: absolute; left: 2px; top: .5em; width: 7px; height: 7px; rotate: 45deg; background: var(--metal); }

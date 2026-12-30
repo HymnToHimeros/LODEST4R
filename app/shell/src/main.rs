@@ -11,6 +11,7 @@ mod look;
 mod overlay;
 mod own;
 mod permit;
+mod phone;
 mod picture;
 mod play;
 mod remind;
@@ -132,14 +133,17 @@ fn overlay_done(app: AppHandle, shell: Shared) {
 /// A picture from the web, cut to the size it is shown at.
 #[tauri::command]
 async fn picture(app: AppHandle, url: String, width: u32, height: u32) -> Result<tauri::ipc::Response, String> {
-    let dir = store::dir(&app)?;
+    picture_of(store::dir(&app)?, url, width, height).await.map(tauri::ipc::Response::new)
+}
+
+async fn picture_of(dir: std::path::PathBuf, url: String, width: u32, height: u32) -> Result<Vec<u8>, String> {
     if let Some((game, name)) = url.strip_prefix("photo:").and_then(|p| p.split_once('/')) {
         let (game, name) = (game.to_string(), name.to_string());
-        return picture::shrink(move || start::photo(&game, &name), width, height).await.map(tauri::ipc::Response::new);
+        return picture::shrink(move || start::photo(&game, &name), width, height).await;
     }
     match url.strip_prefix("own:") {
-        Some(name) => own::read(&dir, name).map(tauri::ipc::Response::new),
-        None => picture::get(&dir, &url, width, height).await.map(tauri::ipc::Response::new),
+        Some(name) => own::read(&dir, name),
+        None => picture::get(&dir, &url, width, height).await,
     }
 }
 
@@ -596,6 +600,42 @@ fn link_set(app: AppHandle, window: WebviewWindow, link: State<Mutex<link::Link>
     link.lock().unwrap().set(on, dir, views, starts)
 }
 
+/// Opens or shuts the door for the person's phone, and says what the phone has to open.
+#[tauri::command]
+async fn phone_set(app: AppHandle, window: WebviewWindow, phone: State<'_, phone::Phone>, on: bool) -> Result<phone::Here, String> {
+    from_main(&window)?;
+    phone.set(&app, store::dir(&app)?, on)
+}
+
+/// A new code. Phones with the old one are shut out.
+#[tauri::command]
+async fn phone_renew(app: AppHandle, window: WebviewWindow, phone: State<'_, phone::Phone>) -> Result<phone::Here, String> {
+    from_main(&window)?;
+    phone.renew(&store::dir(&app)?)
+}
+
+#[tauri::command]
+async fn phone_look(app: AppHandle, window: WebviewWindow, phone: State<'_, phone::Phone>) -> Result<phone::Here, String> {
+    from_main(&window)?;
+    phone.look(&store::dir(&app)?)
+}
+
+/// How things stand, for the phone.
+#[tauri::command]
+fn phone_tell(window: WebviewWindow, phone: State<phone::Phone>, text: String) -> Result<(), String> {
+    from_main(&window)?;
+    phone.tell(text);
+    Ok(())
+}
+
+/// What a phone asked for was done, or `error` says why not.
+#[tauri::command]
+fn phone_done(window: WebviewWindow, phone: State<phone::Phone>, id: u64, error: String) -> Result<(), String> {
+    from_main(&window)?;
+    phone.done(id, error);
+    Ok(())
+}
+
 fn show_main(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.unminimize();
@@ -662,6 +702,7 @@ fn watch_front(app: AppHandle) {
             });
         }
         refresh_overlay(&app);
+        app.state::<phone::Phone>().front(now.as_ref().map(|(t, _)| t.clone()));
         let _ = app.emit_to("main", "game-in-front", now.as_ref().map(|(t, _)| t.clone()));
         last = now;
     }
@@ -691,11 +732,12 @@ fn main() {
         .manage(look::Looking::default())
         .manage(helper::Shared::default())
         .manage(Mutex::new(link::Link::default()))
+        .manage(phone::Phone::default())
         .invoke_handler(tauri::generate_handler![
             load_state, save_state, set_titles, set_hotkeys, games_seen, overlay_mode_now, overlay_done, overlay_hold, kept, picture, own_picture, own_picture_drop, save_image, save_backup, zoom, starts_along, start_along, wallpaper, copy_text, open_page, find_history,
             look::look_map, look::look_follow, look::look_collect, look::glance::look_piece,
             login_open, login_look, login_close, login_ask, login_typed, login_forget, browser_forget,
-            remind::remind, open_ask, helper_start, helper_look, helper_stop, helper_ready, helper_last, helper_permitted, helper_permit, games_open, link_set,
+            remind::remind, open_ask, helper_start, helper_look, helper_stop, helper_ready, helper_last, helper_permitted, helper_permit, games_open, link_set, phone_set, phone_renew, phone_look, phone_tell, phone_done,
             game_look, game_start, games_disallow, game_choose, game_unchoose, game_newest, game_photos, photo_wallpaper, set_tray
         ])
         .on_window_event(|w, e| {

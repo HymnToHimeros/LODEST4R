@@ -11,7 +11,7 @@ const VIEWS: [Id, string, string][] = [
   ["move", "Move the cards", "Drag them, then press it again"],
   ["map", "Exploration map", "Over the game's own map"],
   ["desk", "Guide and blueprints", "Beside the running game"],
-  ["look", "Gear at a glance", "With a piece open in the game: what it is worth, and for whom"],
+  ["look", "Gear at a glance", "With a piece open in the game: what it is worth, and for whom. It takes the stamina along if it can see it"],
 ];
 
 /** A shortcut as keys to look at. */

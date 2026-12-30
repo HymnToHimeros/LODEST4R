@@ -570,6 +570,8 @@ export interface Settings {
   versions: boolean;
   /** Lets approved apps on this computer read what they were granted. */
   link: boolean;
+  /** Shows LODEST4R on the person's own phone, over their Wi-Fi. */
+  phone: boolean;
   bar: boolean;
   /** How solid things are, in percent: what lies behind the bar and the cards, and the artwork on the pages. */
   solid: { over: number; art: number };

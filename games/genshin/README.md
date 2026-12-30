@@ -33,6 +33,10 @@ Genshin Impact belongs to HoYoverse. This is free, non-commercial and unofficial
 
 For savings that keep count (`rewards`). Commissions 60, Blessing 90, Spiral Abyss 800, Imaginarium Theater 1,000, Stygian Onslaught 450 for its first three levels. From [the wiki](https://genshin-impact.fandom.com/wiki/Primogem) and [Insider Gaming](https://insider-gaming.com/primogem-count-genshin-impact-7-4/), looked up on 28 December 2026. For the endgame it is what a full clear pays, a rule of thumb.
 
+## What a piece of gear is worth
+
+For "Gear at a glance" (`collection.panel`). The chances of each main and sub stat and the four sizes a roll can have, from [the wiki](https://genshin-impact.fandom.com/wiki/Artifact/Distribution) and [KQM](https://keqingmains.com/)'s artifact guide. Looked up on 30 December 2026. What comes out of it is an estimate.
+
 ## Redeeming codes
 
 Through HoYoverse's own gift website, with the HoYoLAB sign-in (`connections/hoyolab/redeem.ts`). Learned from genshin.py 1.7.32. Never tried with a real login.

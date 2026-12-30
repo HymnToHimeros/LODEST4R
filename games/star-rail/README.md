@@ -37,6 +37,10 @@ Honkai: Star Rail belongs to HoYoverse. This is free, non-commercial and unoffic
 
 For savings that keep count (`rewards`). Daily Training 60, Supply Pass 90, weekly points 225, each endgame mode 800. From [Gamer Guide Books](https://gamerguidebooks.com/blog/honkai-star-rail-how-to-get-stellar-jade/) and [GachaCalculator](https://gachacalculator.com/games/honkai-star-rail/guides/stellar-jade-per-version). One [other guide](https://allthings.how/honkai-star-rail-4-8-pull-count/) says 900 for an endgame mode, which includes 100 for a mode few can clear, looked up on 28 December 2026. For the endgame it is what a full clear pays, a rule of thumb.
 
+## What a piece of gear is worth
+
+For "Gear at a glance" (`collection.panel`). The chances of each main and sub stat and the three sizes a roll can have, from [relic-odds](https://brandonfowler.me/relic-odds/), [Fribbels' optimizer](https://github.com/fribbels/hsr-optimizer) and [gacha-data](https://gacha-data.com). They come from players' counts, not from the makers. Looked up on 30 December 2026. What comes out of it is an estimate.
+
 ## Redeeming codes
 
 Through HoYoverse's own gift website, with the HoYoLAB sign-in (`connections/hoyolab/redeem.ts`). Learned from genshin.py 1.7.32. Never tried with a real login.

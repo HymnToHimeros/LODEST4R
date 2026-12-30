@@ -56,6 +56,10 @@ Kuro's rules for fan works leave out software, so this app has no permission fro
 
 For savings that keep count (`rewards`). Daily activity 60, Subscription 90, Thousand Gateways 160 a week, Tower and Wastes 800 each. From [GachaCalculator](https://gachacalculator.com/games/wuthering-waves/guides/astrite-per-version) and [tooltip.gg](https://tooltip.gg/wuthering-waves/endgame/), looked up on 28 December 2026. For the endgame it is what a full clear pays, a rule of thumb.
 
+## What a piece of gear is worth
+
+For "Gear at a glance" (`collection.panel`). The chances of each size are the makers' own, disclosed in Korean, from [the wiki](https://wutheringwaves.wiki.gg/wiki/Echo/Stats) and [wuwaecho.com](https://wuwaecho.com). The main stats are from [yuanaruru.com](https://yuanaruru.com). Looked up on 30 December 2026. What comes out of it is an estimate.
+
 ## Redeeming codes
 
 Kuro takes them only inside the game, so they can't be redeemed for you.

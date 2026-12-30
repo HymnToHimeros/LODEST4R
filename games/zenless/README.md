@@ -55,6 +55,10 @@ Zenless Zone Zero belongs to HoYoverse. This is free, non-commercial and unoffic
 
 For savings that keep count (`rewards`). Errands 60, Membership 90, bounties 160, Ridu Weekly 60, Shiyu Defense 780 (720 before it went from seven stages to five in version 2.5; checked again on 28 December 2026 with [GachaFans](https://gachafans.com/zzz/guides/shiyu-defense-guide)), Deadly Assault 300. From [GachaCalculator](https://gachacalculator.com/games/zenless-zone-zero/guides/polychrome-per-version) and [TimeSaver](https://timesaver.gg/blog/zzz-polychrome-farming), looked up on 28 December 2026. For the endgame it is what a full clear pays, a rule of thumb.
 
+## What a piece of gear is worth
+
+For "Gear at a glance" (`collection.panel`). The sizes and the main stats from [the Japanese wiki](https://wikiwiki.jp/zenless/) and [GachaCalculator](https://gachacalculator.com/games/zenless-zone-zero). **Assumed, nobody has published it:** every sub stat is equally likely, and one disc in five starts with four of them. Looked up on 30 December 2026. What comes out of it is an estimate.
+
 ## Redeeming codes
 
 Through HoYoverse's own gift website, with the HoYoLAB sign-in (`connections/hoyolab/redeem.ts`). Learned from genshin.py 1.7.32. Never tried with a real login.

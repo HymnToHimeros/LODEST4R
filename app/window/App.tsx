@@ -32,13 +32,14 @@ import { wholeOf } from "../ui/whole";
 import { Accounts } from "./Accounts";
 import { Connections, Offer } from "./Connections";
 import { SettingsPage } from "./Settings";
+import { useDoor } from "./door";
 import { Start } from "./Start";
 
 /** The pages of all games together. */
 const WHOLE = [{ id: "home", name: "Now" }, { id: "calendar", name: "Calendar" }, { id: "savings", name: "Savings" }, { id: "journal", name: "Journal" }, { id: "sky", name: "Sky" }];
 /** What of the app itself the search finds. */
 const FINDS = [...WHOLE.map((w) => ({ ...w, ...(w.id === "home" && { name: "All games", what: "Start page", icon: "sky" }) })), { id: "route", name: "I have 20 minutes", what: "What to do in the time you have" }, { id: "settings", name: "Settings", what: "LODEST4R" },
-  ...[["look", "Look, colours, movement and size"], ["start", "Starting up: opening page, start with Windows"], ["over", "Over the game: overlay, bar and cards"], ["keys", "Shortcuts"], ["remind", "Reminders and quiet hours"], ["games", "Add or remove games"], ["accounts", "Accounts and who looks after them"], ["apps", "Other apps"], ["backup", "Your data and backup"], ["about", "About, version and rights"]].map(([id, name]) => ({ id: "settings", name: name!, what: "Settings", opens: [["settings", id!]] as [string, string][] }))];
+  ...[["look", "Look, colours, movement and size"], ["start", "Starting up: opening page, start with Windows"], ["over", "Over the game: overlay, bar and cards"], ["keys", "Shortcuts"], ["remind", "Reminders and quiet hours"], ["games", "Add or remove games"], ["accounts", "Accounts and who looks after them"], ["phone", "Your phone: LODEST4R beside the game"], ["apps", "Other apps"], ["backup", "Your data and backup"], ["about", "About, version and rights"]].map(([id, name]) => ({ id: "settings", name: name!, what: "Settings", opens: [["settings", id!]] as [string, string][] }))];
 
 export function App({ store, host }: { store: Store; host: Host }) {
   const state = useStore(store);
@@ -148,6 +149,8 @@ export function App({ store, host }: { store: Store; host: Host }) {
     const starts = on ? Object.fromEntries(state.grants.filter((g) => g.mayStart).map((g) => [g.keyHash, g.packIds.filter((id) => state.packs[id]?.enabled)])) : {};
     void host.setLink(on, views, starts).catch((e: Error) => store.say(e.message));
   }, [host, store, state]);
+
+  useDoor(store, host, state);
 
   const shown = Object.keys(state.packs).filter((id) => state.packs[id]!.enabled);
   // Before there is a game, and where games are added, every game shows its icon.

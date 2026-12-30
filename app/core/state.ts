@@ -34,7 +34,7 @@ export function newState(): AppState {
     gallery: [],
     settings: {
       style: "own",
-      link: false, showLeaks: false,
+      link: false, phone: false, showLeaks: false,
       bar: true,
       solid: { over: 84, art: 100 },
       cards: {

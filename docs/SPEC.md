@@ -171,6 +171,15 @@ Chosen by us, no server and no team logic needed. No new page: everything stands
 
 Checked with a made-up game on Windows and made-up accounts. Not tried: a real game, the launchers' own answer to being opened for one game, and where Wuthering Waves keeps its pictures.
 
+### Step 13: gear at a glance, and the phone (built 31 December 2026, for the version after 2.0.3)
+
+Chosen by us. Both work without the server and without the team logic.
+
+- **Gear at a glance (Alt+6).** With a piece of gear open in the game, its worth stands beside it: how good its lines are for the person it suits best, compared with what that character wears. The picture of the game's window is read with Windows' own text reader (`app/shell/src/look/glance.rs`), the words become a piece in `app/core/panel.ts`, and `app/core/worth.ts` says how many of a hundred such pieces it beats, by playing them out. Each game's file says how its pieces are built (`collection.panel`); where from stands in the game's README. Genshin, Star Rail, Zenless and Wuthering Waves. Endfield and Silver Palace have fixed gear, so there is nothing to judge. The number is **estimated**. If the stamina stands at the top of the same picture, it is taken along as an import and never replaces a newer typed number without asking. Nothing is read before the keys are pressed, it ends with the same keys or after 30 seconds without a piece, the pictures aren't kept, and the game itself is never touched. The game has to be in English.
+- **LODEST4R on the phone.** Section 14a.
+
+Checked on Windows with real players' screenshots over a stand-in game, and with a phone-sized browser on the program's own address. Not tried: a real game, a real phone, and Windows' question about the network.
+
 ### 3.6 Feature declarations
 - A pack lists each feature as supported, manual only, or absent. The app shows only supported and manual ones.
 - The core must not assume HoYoLAB, one stamina type, a fixed refill rate, one daily reset, a 50/50 rule, one pity counter or one pull currency. Packs define all of these, including several counters at once: Endfield's limited character banners count to 80 and to 120, and the free ten-pull counts toward neither. A pack can also define several stamina pools: Silver Palace has two, Vitality and Free Time.
@@ -289,6 +298,15 @@ Checked with a made-up game on Windows and made-up accounts. Not tried: a real g
 - Never shared: login tokens, wish-record links, logs.
 - The link has its own version number, so app updates don't break connected apps without notice.
 - File export and import work without the link.
+
+## 14a. The phone (built 31 December 2026)
+- The same pages as in the app window, on the person's own phone over their own Wi-Fi. No app to install, no server and nothing over the internet. `app/shell/src/phone.rs` is the door (port 47115), `app/phone/` the page.
+- Off until switched on in Settings, Your phone, with a warning first. A pattern for the phone's camera holds the address and a random key. The key is kept locked by Windows like a login, never in the state or a backup. "New code" shuts out every phone at once.
+- It is separate from the app link (section 14), which stays reachable from this computer only.
+- Turned away: anything that doesn't come from a private address, websites, and everything without the key except the empty page. What goes over the Wi-Fi isn't encrypted, because a page at home can't have a certificate that phones trust; the warning says so.
+- The phone gets the state without other apps' permissions. It never gets a login. What it asks for is done by the app window, and only what is in the short list in `app/core/phone.ts`: things a person does while playing. Connections, settings, games, accounts, backups and imports stay with the PC.
+- The phone follows the game: when one comes to the front, its page opens, unless the phone was touched in the last 20 seconds.
+- Pictures and map pins come through the PC. What only the phone has fetched is kept under names of its own, so it never replaces what the app relies on.
 
 ## 14b. Optional server (wanted **later**, to be set up with the person, nothing built)
 - Purpose one: gather leaks and other live content (section 4) and hand them to the app. Read-only for the app, no login needed.

@@ -128,6 +128,11 @@ Leaks are tagged "leaked, unconfirmed" with their source and date. When somethin
 - How much you want to do in each game: everything, the essentials, or a rest until the next version
 - The pictures you take in a game, in your journal
 
+**Step 10: bigger new features**
+
+- Gear at a glance: open a piece of gear in the game, press Alt+6, and beside it stands what it is worth and for whom
+- LODEST4R on your phone, over your own Wi-Fi: lay it beside the keyboard as a second screen that opens whatever you are playing
+
 Connecting other apps opens once Genshin's everyday things work, so there is something to share.
 
 ## Where the game data comes from (proposed)

@@ -32,6 +32,9 @@ export interface FoundGame { by: "chosen" | "steam" | "epic" | "game" | "maker" 
 /** The newest version, and the next one while it can be downloaded ahead. */
 export interface Versions { now: string; soon: string | null }
 
+/** The door for the person's phone: what the phone has to open, and how many seconds ago one last asked. */
+export interface PhoneHere { on: boolean; links: string[]; seen: number | null }
+
 /** What the screens need from whatever they run in: the Windows shell or a plain web page. */
 export interface Host {
   load(): Promise<{ text: string | null; previous: string | null }>;
@@ -116,6 +119,17 @@ export interface Host {
   remind(title: string, text: string): Promise<void>;
   /** What approved apps may read, and which games each may start, by the fingerprint of their key. */
   setLink(on: boolean, views: Record<string, string>, starts: Record<string, string[]>): Promise<void>;
+  /** The page on the person's own phone. */
+  phone?: {
+    set(on: boolean): Promise<PhoneHere>;
+    /** A new code. The old one stops working. */
+    renew(): Promise<PhoneHere>;
+    look(): Promise<PhoneHere>;
+    tell(text: string): Promise<void>;
+    /** A phone asks for something to be done. `done` answers it, with why not if it wasn't. */
+    onAsk(cb: (id: number, text: string) => void): () => void;
+    done(id: number, error: string): Promise<void>;
+  };
 }
 
 /** Holds the current state, saves every change, and copes with two windows changing it at once. */
@@ -162,7 +176,7 @@ export class Store {
   restore(text: string): boolean {
     const next = readState(text);
     if (!next) return false;
-    void this.change((s) => ({ ...next, data: Object.fromEntries(Object.entries(next.data).map(([id, d]) => [id, withoutAuto(d)])), connections: {}, grants: [], rev: s.rev + 1 }));
+    void this.change((s) => ({ ...next, data: Object.fromEntries(Object.entries(next.data).map(([id, d]) => [id, withoutAuto(d)])), connections: {}, grants: [], settings: { ...next.settings, phone: false }, rev: s.rev + 1 }));
     return true;
   }
 
@@ -198,7 +212,7 @@ export class Store {
     this.tell();
   }
 
-  private tell() {
+  protected tell() {
     for (const l of this.listeners) l();
   }
 }

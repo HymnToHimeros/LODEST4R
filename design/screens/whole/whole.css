@@ -78,7 +78,7 @@
 @container app (max-width: 980px) {
   .app .hall.way, .weeks, .evenings { grid-template-columns: minmax(0, 1fr); } .time-given { position: static; } .weeks .dial { justify-self: center; }
   .app .saved-all button { grid-template-columns: 52px minmax(0, 1fr) auto; } .saved-change, .trend { display: none; } .in-out { grid-template-columns: repeat(2, minmax(0, 1fr)); } .came-from { grid-column: 1 / -1; } .saved-head .pairs { margin: 0; }
-  .sky-page > footer { grid-template-columns: minmax(0, 1fr); } .sky-key { display: none; } .sky-games { overflow-x: auto; } .lanes { overflow-x: auto; min-width: 0; } .lane, .lane-days { min-width: 900px; } .day-of { grid-template-columns: auto minmax(0, 1fr); }
+  .sky-page > footer { grid-template-columns: minmax(0, 1fr); } .sky-key { display: none; } .sky-games { overflow-x: auto; } .calendar-page { display: grid; grid-template-columns: minmax(0, 1fr); } .lanes { overflow-x: auto; min-width: 0; } .lane, .lane-days { min-width: 900px; } .day-of { grid-template-columns: auto minmax(0, 1fr); gap: 14px 18px; } .day-of > .round { width: 72px; } .day-of > .huge { grid-column: 1 / -1; }
 }
 @container app (max-width: 560px) { .steps-ahead > li { grid-template-columns: 44px minmax(0, 1fr) auto; } .steps-ahead .link { grid-column: 2; justify-self: start; } .in-out { grid-template-columns: minmax(0, 1fr); } .saved-head .pairs { grid-auto-flow: row; } .played th:nth-child(-n+8):not(:first-child), .played td:nth-child(-n+8) { display: none; } }
 

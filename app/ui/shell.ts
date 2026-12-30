@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { FoundGame, Glanced, HelperLook, Host, OverlayMode, Reader, Versions } from "../core/host";
+import type { FoundGame, Glanced, HelperLook, Host, OverlayMode, PhoneHere, Reader, Versions } from "../core/host";
 import { OWN } from "./pictures";
 
 const fail = (e: unknown) => {
@@ -57,6 +57,14 @@ export const shellHost: Host = {
   saveBackup: (text, name) => invoke<string>("save_backup", { text, name }).catch(fail),
   remind: (title, text) => invoke<void>("remind", { title, text }).catch(fail),
   setLink: (on, views, starts) => invoke<void>("link_set", { on, views, starts }).catch(fail),
+  phone: {
+    set: (on) => invoke<PhoneHere>("phone_set", { on }).catch(fail),
+    renew: () => invoke<PhoneHere>("phone_renew").catch(fail),
+    look: () => invoke<PhoneHere>("phone_look").catch(fail),
+    tell: (text) => invoke<void>("phone_tell", { text }).catch(fail),
+    onAsk: (cb) => { const off = listen<{ id: number; text: string }>("phone-asks", (e) => cb(e.payload.id, e.payload.text)); return () => void off.then((f) => f()); },
+    done: (id, error) => invoke<void>("phone_done", { id, error }).catch(fail),
+  },
   forgetBrowser: (browser) => invoke<void>("browser_forget", { browser }).catch(fail),
 };
 

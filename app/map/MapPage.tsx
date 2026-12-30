@@ -12,7 +12,7 @@ import { middle } from "./place";
 import { autosOf, type MapSource } from "./source";
 import { useCounts, useMap, useSheets } from "./useMap";
 
-interface Props { store: Store; state: AppState; accountId: string; source: MapSource; /** The regions of the game, as its file gives them. */ regions?: Region[] }
+interface Props { store: Store; state: AppState; accountId: string; source: MapSource; /** The regions of the game, as its file gives them. */ regions?: Region[]; /** Whether maps nobody has opened yet are counted too. That fetches every one of them. */ counts?: boolean; /** Whether the map can look at the game's own. Only the PC the game runs on can. */ autos?: boolean }
 
 /** The same pins and marks inside the app, on a map of its own. */
 export function MapPage(p: Props) {
@@ -25,9 +25,9 @@ export function MapPage(p: Props) {
   );
 }
 
-function Sheets({ store, state, accountId, source, regions, sheets, sheet, setSheet, fresh }: Props & { fresh: boolean; sheets: Sheet[]; sheet: string; setSheet: (id: string) => void }) {
+function Sheets({ store, state, accountId, source, regions, sheets, sheet, setSheet, fresh, counts = true, autos = true }: Props & { fresh: boolean; sheets: Sheet[]; sheet: string; setSheet: (id: string) => void }) {
   const map = useMap(store, state, accountId, source, sheets, sheet, regions);
-  useCounts(store, accountId, source, sheets);
+  useCounts(store, accountId, source, sheets, counts);
   const frame = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
@@ -39,7 +39,7 @@ function Sheets({ store, state, accountId, source, regions, sheets, sheet, setSh
   return (
     <div class="map-frame" ref={frame}>
       {lay && ground ? (
-        <MapView key={sheet} over={false} content={map.content} act={map.act} live={lay} sheets={sheets} sheet={sheet} setSheet={setSheet} choose={fresh} words={source.words} more={map.more} picture={map.picture} autos={autosOf(source.look)} ground={ground} />
+        <MapView key={sheet} over={false} content={map.content} act={map.act} live={lay} sheets={sheets} sheet={sheet} setSheet={setSheet} choose={fresh} words={source.words} more={map.more} picture={map.picture} autos={autos ? autosOf(source.look) : []} ground={ground} />
       ) : <Wait problem={map.problem} retry={map.retry} />}
       {bare && lay && <p class="map-trouble" role="status">The picture of this map isn't coming through from {source.website}. The pins are right all the same.</p>}
     </div>

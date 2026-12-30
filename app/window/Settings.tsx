@@ -15,6 +15,7 @@ import { OtherApps } from "./settings/OtherApps";
 import { OverGame } from "./settings/OverGame";
 import { Reminders } from "./settings/Reminders";
 import { Starting } from "./settings/Starting";
+import { YourPhone } from "./settings/YourPhone";
 import { YourData } from "./settings/YourData";
 
 /** Every subject says in its own line how it stands, so most questions are answered without opening one. */
@@ -37,6 +38,7 @@ export function SettingsPage({ host, store, state, connector, icons, games, mana
           {host.newestGame && <section><h2>Updates of your games</h2><ul class="rows"><li><span>Tell me before I start a game that needs an update<small>Asks the makers a few times a day which version is the newest, without a login. Not every game can be asked</small></span><Switch id="versions-on" on={s.versions} label="Tell me before I start a game that needs an update" onChange={(versions) => store.do({ do: "settings", change: { versions } })} /></li></ul></section>}
         </> },
         { id: "accounts", name: "Accounts", note: n(state.accounts.filter((a) => state.packs[a.packId]?.enabled).length, "account", "accounts"), leaf: () => <AccountList store={store} state={state} connector={connector} games={games} manage={manage} /> },
+        { id: "phone", name: "Your phone", note: s.phone ? "On" : "Off", leaf: () => <YourPhone host={host} store={store} state={state} /> },
         { id: "apps", name: "Other apps", note: !s.link ? "Shut out" : state.grants.length ? n(state.grants.length, "may read along", "may read along") : "None yet", leaf: () => <OtherApps store={store} state={state} /> },
         { id: "backup", name: "Your data", note: "On this computer only", leaf: () => <YourData host={host} store={store} state={state} games={games} wires={wires} /> },
         { id: "about", name: "About", note: `Version ${version}`, leaf: () => <About host={host} store={store} /> },
