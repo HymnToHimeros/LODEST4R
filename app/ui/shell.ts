@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { FoundGame, HelperLook, Host, OverlayMode, Versions } from "../core/host";
+import type { FoundGame, Glanced, HelperLook, Host, OverlayMode, Reader, Versions } from "../core/host";
 import { OWN } from "./pictures";
 
 const fail = (e: unknown) => {
@@ -64,4 +64,14 @@ export const overlayMode = {
   now: () => invoke<OverlayMode>("overlay_mode_now"),
   onChange: (cb: (m: OverlayMode) => void) => void listen<OverlayMode>("overlay-mode", (e) => cb(e.payload)),
   done: () => invoke<void>("overlay_done"),
+};
+
+/** Reads the piece that lies open in the game. */
+export const reader: Reader = {
+  get dots() { return devicePixelRatio; },
+  watch: (cb, failed) => {
+    const off = [listen<Glanced>("glance", (e) => cb(e.payload)), listen<string>("glance-trouble", (e) => failed(e.payload))];
+    return () => { for (const o of off) void o.then((f) => f()); };
+  },
+  at: (s) => void invoke("look_piece", { at: s && { x: Math.round(s.x), y: Math.round(s.y), width: Math.round(s.width), height: Math.round(s.height) } }),
 };

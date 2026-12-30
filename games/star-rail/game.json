@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "star-rail",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "name": "Honkai: Star Rail",
   "shortName": "Star Rail",
   "badge": "SR",
@@ -472,6 +472,14 @@
       "ATK": 21.16,
       "HP": 42.33,
       "DEF": 21.16
+    },
+    "panel": {
+      "mains": {"HP": 706, "ATK": 353, "HP%": 43.2, "ATK%": 43.2, "DEF%": 54, "SPD": 25.1, "CRIT Rate%": 32.4, "CRIT DMG%": 64.8, "Effect Hit Rate%": 43.2, "Outgoing Healing Boost%": 34.6, "Break Effect%": 64.8, "Energy Regeneration Rate%": 19.5, "* DMG Boost%": 38.9},
+      "from": 0.16,
+      "places": {"Head": "Head", "Hands": "Hands", "Body": "Body", "Feet": "Feet", "Planar Sphere": "Planar Sphere", "Link Rope": "Link Rope"},
+      "odds": {"HP": 10, "ATK": 10, "DEF": 10, "HP%": 10, "ATK%": 10, "DEF%": 10, "Effect Hit Rate%": 8, "Effect RES%": 8, "Break Effect%": 8, "CRIT Rate%": 6, "CRIT DMG%": 6, "SPD": 4},
+      "sizes": [[0.8, 1], [0.9, 1], [1, 1]],
+      "early": 0.2
     },
     "firstStats": [
       "CRIT Rate%",

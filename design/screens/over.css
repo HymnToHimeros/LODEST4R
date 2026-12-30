@@ -55,6 +55,25 @@
 .print-card { display: grid; gap: 9px; } .print-card .plan-sheet { opacity: var(--solid); } .print-card .plan-sheet .picture.whole img { max-height: 46vh; }
 .overlay .print-card h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } .print-card .left { color: var(--metal); } .print-card .left b { color: inherit; } .overlay .print-card .todo { margin: 0 !important; gap: 5px; }
 
+/* The worth of a piece, beside the piece itself. What counts for somebody shines, the rest steps back. */
+.overlay > .glance-at { position: absolute; width: 330px; zoom: var(--over-size, 1); }
+.glance { --behind: color-mix(in srgb, var(--bg) calc(var(--solid-over, .84) * 50% + 50%), transparent); display: grid; gap: 14px; padding: 20px 24px 16px; font-size: 16px; color: var(--soft); background: var(--behind); border: 1px solid var(--hair-2); border-radius: 14px; animation: glance-in .28s cubic-bezier(.2, .7, .2, 1); }
+.glance.is-good { border-color: var(--metal); } .glance.is-poor .dial { opacity: .55; }
+@keyframes glance-in { from { opacity: 0; translate: 10px 0; } }
+.glance header { display: flex; align-items: center; gap: 18px; } .glance header > div:last-child { min-width: 0; }
+.glance .dial { flex: none; width: 88px; } .glance .dial .ticks { display: none; } .glance .dial .arc { stroke-width: 6; } .glance .dial .track { stroke-width: 3; } .glance .dial .mark { transform: rotate(calc(var(--at) * 360deg)) translateY(-88px) rotate(calc(var(--at) * -360deg)) scale(1.7); }
+.overlay .glance .dial-text > b { font: 400 34px/1 var(--display) !important; color: var(--ink); }
+.overlay .glance h2 { font: 400 22px/1.15 var(--display); color: var(--ink); text-wrap: balance; } .glance header p { text-wrap: balance; margin-top: 6px; line-height: 1.35; }
+.glance .reach { position: relative; height: 6px; background: var(--hair-2); border-radius: 3px; } .glance .reach i { position: absolute; inset-block: 0; left: 0; border-radius: 3px; }
+.glance .reach .is { width: calc(var(--now) * 100%); background: linear-gradient(90deg, var(--metal-b), var(--metal-a)); } .glance .reach .may { width: calc(var(--likely) * 100%); background: color-mix(in srgb, var(--metal) 42%, transparent); }
+.glance .reach .worn { left: calc(var(--worn) * 100%); inset-block: -5px; width: 2px; translate: -1px 0; background: var(--ink); }
+.glance dl { display: flex; justify-content: space-between; gap: 14px; margin: -4px 0 0 !important; } .glance dt { font-size: 14px; } .glance dl > .worn { min-width: 0; text-align: end; } .glance .worn dt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .glance dd { margin: 2px 0 0; font: 400 20px/1.1 var(--display); color: var(--ink); }
+.glance .counts { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 15px; } .glance .counts span { opacity: .62; } .glance .counts .good { opacity: 1; color: var(--metal); }
+.glance :is(.warn, .also) { font-size: 15px; line-height: 1.4; } .glance .warn { color: var(--ink); } .glance .certain { justify-self: end; }
+.overlay > .glance-hint { width: max-content; text-align: center; text-wrap: balance; position: absolute; left: 50%; bottom: 9%; translate: -50% 0; max-width: min(560px, 90%); padding: 11px 22px; font-size: 16px; color: var(--ink); background: color-mix(in srgb, var(--bg) 92%, transparent); border: 1px solid var(--hair-2); border-radius: 11px; }
+.glance-hint kbd { margin-inline-start: 12px; font: 450 15px/1 var(--text); color: var(--soft); white-space: nowrap; }
+[data-motion="calm"] .glance { animation: none; }
+
 @container overlay (max-width: 600px) {
   .strip { gap: 0 14px; } .strip .more { display: none; }
   .overlay .card.float { padding: 10px 12px; font-size: 14px; } .overlay .small-clock { gap: 10px; } .overlay .float .dial { width: 56px; } .overlay .float .dial-text > b { font-size: 21px !important; } .overlay .float .small-clock h2 { font-size: 15px; } .small-clock p { font-size: 13px; }

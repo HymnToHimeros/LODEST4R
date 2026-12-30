@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "wuthering-waves",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "name": "Wuthering Waves",
   "shortName": "Wuthering",
   "badge": "WW",
@@ -573,6 +573,15 @@
       "ATK": 60,
       "HP": 580,
       "DEF": 70
+    },
+    "panel": {
+      "mains": {"HP%": 33, "ATK%": 33, "DEF%": 41.8, "Crit. Rate%": 22, "Crit. DMG%": 44, "Healing Bonus%": 26.4, "Energy Regen%": 32, "* DMG Bonus%": 30},
+      "from": 0.2,
+      "second": true,
+      "places": {"COST 4": "Cost 4", "COST 3": "Cost 3", "COST 1": "Cost 1"},
+      "odds": {"Crit. Rate%": 1, "Crit. DMG%": 1, "ATK%": 1, "HP%": 1, "DEF%": 1, "Energy Regen%": 1, "Basic Attack DMG Bonus%": 1, "Heavy Attack DMG Bonus%": 1, "Resonance Skill DMG Bonus%": 1, "Resonance Liberation DMG Bonus%": 1, "ATK": 1, "HP": 1, "DEF": 1},
+      "sizes": [[0.552, 7], [0.612, 8], [0.681, 21], [0.741, 25], [0.81, 18], [0.871, 15], [0.94, 6], [1, 3]],
+      "sizesOf": {"Crit. Rate%": [[0.6, 70], [0.657, 70], [0.714, 70], [0.771, 24], [0.829, 24], [0.886, 24], [0.943, 9], [1, 9]], "Crit. DMG%": [[0.6, 70], [0.657, 70], [0.714, 70], [0.771, 24], [0.829, 24], [0.886, 24], [0.943, 9], [1, 9]], "ATK": [[0.5, 7], [0.667, 54], [0.833, 39], [1, 3]], "DEF": [[0.571, 15], [0.714, 46], [0.857, 33], [1, 9]]}
     },
     "firstStats": [
       "Crit. Rate%",

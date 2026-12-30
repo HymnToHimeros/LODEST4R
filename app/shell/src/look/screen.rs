@@ -10,7 +10,35 @@ pub struct Picture {
     pub px: Vec<u8>,
 }
 
+/// A word and where it stands, in dots. `n` is the line it belongs to.
+#[derive(serde::Serialize, Clone)]
+pub struct Word {
+    pub t: String,
+    pub x: f32,
+    pub y: f32,
+    pub w: f32,
+    pub h: f32,
+    pub n: usize,
+}
+
 impl Picture {
+    /// Twice as large, with soft steps between the dots. Small lettering is read much better that way.
+    pub fn doubled(&self) -> Self {
+        let (w, h) = (self.w * 2, self.h * 2);
+        let mut px = vec![255u8; w * h * 4];
+        for y in 0..h {
+            let (a, b) = (y / 2, (y / 2 + y % 2).min(self.h - 1));
+            for x in 0..w {
+                let (c, d) = (x / 2, (x / 2 + x % 2).min(self.w - 1));
+                for k in 0..3 {
+                    let at = |x: usize, y: usize| u32::from(self.px[(y * self.w + x) * 4 + k]);
+                    px[(y * w + x) * 4 + k] = ((at(c, a) + at(d, a) + at(c, b) + at(d, b)) / 4) as u8;
+                }
+            }
+        }
+        Self { w, h, px }
+    }
+
     /// Leaves only what is nearly white, as black on white. Names in the game are white on whatever happens to be behind them.
     pub fn only_white(mut self) -> Self {
         const FROM: i32 = 150;
@@ -64,9 +92,9 @@ pub fn step_back() {
     let _ = unsafe { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL) };
 }
 
-/// Reads with the text reader that comes with Windows.
+/// The text reader that comes with Windows, set to English if it can.
 #[cfg(windows)]
-pub fn words(p: &Picture) -> Result<String, String> {
+fn recognize(p: &Picture) -> Result<windows::Media::Ocr::OcrResult, String> {
     use windows::{
         core::HSTRING,
         Globalization::Language,
@@ -74,14 +102,36 @@ pub fn words(p: &Picture) -> Result<String, String> {
         Media::Ocr::OcrEngine,
         Security::Cryptography::CryptographicBuffer,
     };
-    let read = || -> windows::core::Result<String> {
+    let read = || {
         let english = Language::CreateLanguage(&HSTRING::from("en-US")).and_then(|l| OcrEngine::TryCreateFromLanguage(&l));
         let engine = english.or_else(|_| OcrEngine::TryCreateFromUserProfileLanguages())?;
         let bytes = CryptographicBuffer::CreateFromByteArray(&p.px)?;
         let picture = SoftwareBitmap::CreateCopyFromBuffer(&bytes, BitmapPixelFormat::Bgra8, p.w as i32, p.h as i32)?;
-        Ok(engine.RecognizeAsync(&picture)?.join()?.Text()?.to_string())
+        engine.RecognizeAsync(&picture)?.join()
     };
-    read().map_err(|e| format!("Windows can't read text from the screen here. Its English text reader may be missing. ({})", e.code()))
+    read().map_err(|e: windows::core::Error| format!("Windows can't read text from the screen here. Its English text reader may be missing. ({})", e.code()))
+}
+
+#[cfg(windows)]
+pub fn words(p: &Picture) -> Result<String, String> {
+    recognize(p)?.Text().map(|t| t.to_string()).map_err(|e| e.to_string())
+}
+
+/// Every word with its place in the picture.
+#[cfg(windows)]
+pub fn placed(p: &Picture) -> Result<Vec<Word>, String> {
+    let all = recognize(p)?;
+    let read = || -> windows::core::Result<Vec<Word>> {
+        let mut out = Vec::new();
+        for (n, line) in all.Lines()?.into_iter().enumerate() {
+            for word in line.Words()? {
+                let b = word.BoundingRect()?;
+                out.push(Word { t: word.Text()?.to_string(), x: b.X, y: b.Y, w: b.Width, h: b.Height, n });
+            }
+        }
+        Ok(out)
+    };
+    read().map_err(|e| e.to_string())
 }
 
 #[cfg(not(windows))]
@@ -95,4 +145,23 @@ pub fn step_back() {}
 #[cfg(not(windows))]
 pub fn words(_: &Picture) -> Result<String, String> {
     Err("Reading text from the screen only works on Windows.".into())
+}
+
+#[cfg(not(windows))]
+pub fn placed(_: &Picture) -> Result<Vec<Word>, String> {
+    Err("Reading text from the screen only works on Windows.".into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Picture;
+
+    #[test]
+    fn twice_as_large_keeps_every_dot_and_softens_between() {
+        let p = Picture { w: 2, h: 1, px: vec![0, 0, 0, 0, 100, 200, 40, 0] };
+        let d = p.doubled();
+        assert_eq!((d.w, d.h, d.px.len()), (4, 2, 32));
+        assert_eq!([&d.px[0..3], &d.px[4..7], &d.px[8..11], &d.px[12..15]], [&[0, 0, 0], &[50, 100, 20], &[100, 200, 40], &[100, 200, 40]]);
+        assert_eq!(d.px[..16], d.px[16..]);
+    }
 }

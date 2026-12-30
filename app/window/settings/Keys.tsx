@@ -11,6 +11,7 @@ const VIEWS: [Id, string, string][] = [
   ["move", "Move the cards", "Drag them, then press it again"],
   ["map", "Exploration map", "Over the game's own map"],
   ["desk", "Guide and blueprints", "Beside the running game"],
+  ["look", "Gear at a glance", "With a piece open in the game: what it is worth, and for whom"],
 ];
 
 /** A shortcut as keys to look at. */
@@ -60,7 +61,7 @@ export function Keys({ host, store, state }: { host: Host; store: Store; state: 
           </li>
         ))}
       </ul>
-      {VIEWS.some(([id]) => hotkeys[id] !== first[id]) && <button type="button" class="link" onClick={() => set(first)}>Back to Alt+1 to Alt+5</button>}
+      {VIEWS.some(([id]) => hotkeys[id] !== first[id]) && <button type="button" class="link" onClick={() => set(first)}>Back to Alt+1 to Alt+6</button>}
       <p class="note">In this window, Ctrl+K searches everything.</p>
     </section>
   );

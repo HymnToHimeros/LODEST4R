@@ -118,6 +118,25 @@ export interface RunDef {
   carries?: true;
 }
 
+/** A piece as the game shows it, and how its extra stats come about. */
+export interface PanelDef {
+  /** The main stats with their value on a finished piece of the highest rarity. "* DMG Bonus%" stands for one with any word before it. */
+  mains: Record<string, number>;
+  /** The share of that value a new piece starts with. */
+  from: number;
+  /** A second main stat that is always the same stands under the first. */
+  second?: true;
+  /** What says on the screen where a piece goes, and the name of that place. */
+  places: Record<string, string>;
+  /** How often each extra stat comes up, compared with the others. */
+  odds: Record<string, number>;
+  /** How large one roll can be, as a share of the best one, and how often. */
+  sizes: [share: number, often: number][];
+  sizesOf?: Record<string, [share: number, often: number][]>;
+  /** The chance that a new piece already has all its extra stats, where more rolls land on them later. */
+  early?: number;
+}
+
 export interface CollectionDef {
   one: string;
   many: string;
@@ -149,6 +168,8 @@ export interface CollectionDef {
   fixed?: string[];
   /** The slots a typed piece can have, so pieces can be typed in by hand. */
   slots?: string[];
+  /** How a piece looks when the game shows it, so that it can be read from the screen. Missing where pieces are always the same. */
+  panel?: PanelDef;
   /** The ones that count until the person picks others. */
   firstStats: string[];
   /** What somebody who wears a main stat probably wants as extra stats. The first one whose `has` is in the name counts. */
@@ -565,7 +586,7 @@ export interface Settings {
   start: string;
   /** Show the overlay on the desktop too, when no game is in front. */
   onDesktop: boolean;
-  hotkeys: { deck: string; overlay: string; move: string; map: string; desk: string };
+  hotkeys: { deck: string; overlay: string; move: string; map: string; desk: string; /** The worth of the piece of gear on the screen. */ look: string };
 }
 
 export interface ArtAt { x: number; y: number; zoom: number }

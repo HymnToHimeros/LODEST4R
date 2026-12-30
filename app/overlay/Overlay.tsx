@@ -7,12 +7,13 @@ import { PictureLoader } from "../../design/screens/Picture";
 import { FLOATS, Strip } from "../../design/screens/Over";
 import { ToolsHere, type Tools } from "../../design/screens/Prints";
 import type { Game } from "../../design/screens/types";
-import type { OverlayMode, Store } from "../core/host";
+import type { OverlayMode, Reader, Store } from "../core/host";
 import { CARDS, type AppState, type CardId } from "../core/types";
 import { Collect } from "../map/Collect";
 import { MapOver } from "../map/MapOver";
 import { hold, mouse } from "../map/look";
 import { useApart } from "./apart";
+import { Glance } from "./Glance";
 import { mapFor } from "../map/source";
 import { dress, openGames, solid, wear } from "../ui/games";
 import { stepNow } from "../ui/whole";
@@ -20,7 +21,7 @@ import { useNow, useStore } from "../ui/hooks";
 import { loadOwn, loadPicture, usePictures } from "../ui/pictures";
 
 /** Draws nothing at all unless a slotted-in game is in front, or the person wants it on the desktop too. */
-export function Overlay({ store, mode, done, copy, inGame }: { store: Store; mode: OverlayMode; done: () => void; copy?: Tools["copy"]; /** On Windows. The preview page can't reach a map. */ inGame?: boolean }) {
+export function Overlay({ store, mode, done, copy, reader, inGame }: { store: Store; mode: OverlayMode; done: () => void; copy?: Tools["copy"]; /** Reads the screen. Missing where nothing can. */ reader?: Reader; /** On Windows. The preview page can't reach a map. */ inGame?: boolean }) {
   const state = useStore(store);
   const now = useNow(mode.game !== null);
   const [page, go] = useState("today");
@@ -71,11 +72,13 @@ export function Overlay({ store, mode, done, copy, inGame }: { store: Store; mod
   const desk = mode.desk && (works?.sharing || guide);
   const has = (c: CardId) => (c === "print" ? works?.pinned !== undefined : game.pack.features[c] !== "absent");
   // Beside the open panel only the blueprint stays, so nothing lies on top of anything.
-  const shown = CARDS.filter((c) => state.settings.cards[c].on && has(c) && (!desk || c === "print"));
+  // While gear is looked at, the cards make room for it.
+  const shown = CARDS.filter((c) => !mode.look && state.settings.cards[c].on && has(c) && (!desk || c === "print"));
   return (
     <div ref={cards} class={`overlay ${mode.moving ? "moving" : ""} ${look.class}`} data-style={look["data-style"]}>
       {collects}
       <PictureLoader.Provider value={load}><ToolsHere.Provider value={tools}>
+        {mode.look && reader && <Glance key={game.account.id} game={game} store={store} state={state} reader={reader} keys={state.settings.hotkeys.look} />}
         {state.settings.bar && !desk && <Strip game={game} step={step && (step.packId === game.pack.id ? step.name : `Next: ${step.game}`)} />}
         {shown.map((c) => <Card key={c} id={c} game={game} store={store} state={state} moving={mode.moving} />)}
         {desk && <Desk key={game.account.id} game={game} close={done} shortcut={state.settings.hotkeys.desk} {...(inGame && { mouse, hold })} />}

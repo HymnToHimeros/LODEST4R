@@ -39,6 +39,8 @@ struct Shell {
     map_open: bool,
     /// The blueprints and the guide are open beside the game.
     desk_open: bool,
+    /// The worth of the piece of gear on the screen is being shown.
+    look_on: bool,
     /// The mouse is on a pin or a button of the map layer, or on the open desk. Everywhere else it belongs to the game.
     map_holds: bool,
     /// Show the overlay on the empty desktop too, when no game is in front.
@@ -67,6 +69,7 @@ struct OverlayMode {
     moving: bool,
     map: bool,
     desk: bool,
+    look: bool,
 }
 
 #[derive(Clone, Deserialize)]
@@ -77,6 +80,7 @@ struct Hotkeys {
     move_cards: String,
     map: String,
     desk: String,
+    look: String,
 }
 
 type Shared<'a> = State<'a, Mutex<Shell>>;
@@ -86,8 +90,8 @@ fn from_main(w: &WebviewWindow) -> Result<(), String> {
 }
 
 fn overlay_mode(s: &Shell) -> OverlayMode {
-    let game = if s.hidden_by_person && !s.deck_open && !s.map_open && !s.desk_open { None } else { s.front.as_ref().map(|(t, _)| t.clone()) };
-    OverlayMode { deck: s.deck_open && game.is_some(), moving: s.moving && game.is_some(), map: s.map_open && game.is_some(), desk: s.desk_open && game.is_some(), game }
+    let game = if s.hidden_by_person && !s.deck_open && !s.map_open && !s.desk_open && !s.look_on { None } else { s.front.as_ref().map(|(t, _)| t.clone()) };
+    OverlayMode { deck: s.deck_open && game.is_some(), moving: s.moving && game.is_some(), map: s.map_open && game.is_some(), desk: s.desk_open && game.is_some(), look: s.look_on && game.as_ref().is_some_and(|t| !t.is_empty()), game }
 }
 
 /// Shows or hides the overlay and decides whether clicks pass through to the game.
@@ -98,7 +102,12 @@ fn refresh_overlay(app: &AppHandle) {
         (overlay_mode(&s), s.front.as_ref().map(|(_, r)| *r), s.map_holds)
     };
     overlay::place(app, at.filter(|_| mode.game.is_some()), mode.deck || mode.moving || ((mode.map || mode.desk) && map_holds));
+    let look = mode.look;
     let _ = app.emit_to(overlay::LABEL, "overlay-mode", mode);
+    look::glance::set(app, look, |app| {
+        app.state::<Mutex<Shell>>().lock().unwrap().look_on = false;
+        refresh_overlay(app);
+    });
 }
 
 #[tauri::command]
@@ -114,6 +123,7 @@ fn overlay_done(app: AppHandle, shell: Shared) {
         s.moving = false;
         s.map_open = false;
         s.desk_open = false;
+        s.look_on = false;
         s.map_holds = false;
     }
     refresh_overlay(&app);
@@ -286,7 +296,7 @@ fn games_seen(window: WebviewWindow, shell: Shared) -> Result<Seen, String> {
     Ok(shell.lock().unwrap().seen.clone())
 }
 
-/// Keeps all five shortcuts and tries them once, to say which one another program already uses. With nothing they are let go, so that Settings can hear those keys.
+/// Keeps all six shortcuts and tries them once, to say which one another program already uses. With nothing they are let go, so that Settings can hear those keys.
 #[tauri::command]
 fn set_hotkeys(app: AppHandle, window: WebviewWindow, keys: Option<Hotkeys>) -> Result<(), String> {
     from_main(&window)?;
@@ -311,7 +321,7 @@ fn hold_keys(app: &AppHandle, on: bool) -> Vec<String> {
     let keys = app.state::<Mutex<Shell>>().lock().unwrap().keys.clone();
     let Some(keys) = keys.filter(|_| on) else { return Vec::new() };
     let mut failed = Vec::new();
-    for (text, what) in [(keys.deck, 0u8), (keys.overlay, 1), (keys.move_cards, 2), (keys.map, 3), (keys.desk, 4)] {
+    for (text, what) in [(keys.deck, 0u8), (keys.overlay, 1), (keys.move_cards, 2), (keys.map, 3), (keys.desk, 4), (keys.look, 5)] {
         let set = Shortcut::from_str(&text).map_err(|e| e.to_string()).and_then(|k| {
             g.on_shortcut(k, move |app, _, e| {
                 if e.state != ShortcutState::Pressed {
@@ -322,6 +332,9 @@ fn hold_keys(app: &AppHandle, on: bool) -> Vec<String> {
                     let mut s = shell.lock().unwrap();
                     if s.front.is_none() {
                         return;
+                    }
+                    if what != 1 && what != 5 {
+                        s.look_on = false;
                     }
                     match what {
                         0 => {
@@ -344,6 +357,12 @@ fn hold_keys(app: &AppHandle, on: bool) -> Vec<String> {
                             s.moving = false;
                             s.deck_open = false;
                             s.map_open = false;
+                        }
+                        5 => {
+                            s.look_on = !s.look_on;
+                            s.moving = false;
+                            s.map_open = false;
+                            s.deck_open = false;
                         }
                         _ => {
                             s.moving = !s.moving;
@@ -674,7 +693,7 @@ fn main() {
         .manage(Mutex::new(link::Link::default()))
         .invoke_handler(tauri::generate_handler![
             load_state, save_state, set_titles, set_hotkeys, games_seen, overlay_mode_now, overlay_done, overlay_hold, kept, picture, own_picture, own_picture_drop, save_image, save_backup, zoom, starts_along, start_along, wallpaper, copy_text, open_page, find_history,
-            look::look_map, look::look_follow, look::look_collect,
+            look::look_map, look::look_follow, look::look_collect, look::glance::look_piece,
             login_open, login_look, login_close, login_ask, login_typed, login_forget, browser_forget,
             remind::remind, open_ask, helper_start, helper_look, helper_stop, helper_ready, helper_last, helper_permitted, helper_permit, games_open, link_set,
             game_look, game_start, games_disallow, game_choose, game_unchoose, game_newest, game_photos, photo_wallpaper, set_tray

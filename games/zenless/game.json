@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "zenless",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "name": "Zenless Zone Zero",
   "shortName": "Zenless",
   "badge": "ZZ",
@@ -460,6 +460,14 @@
       "ATK": 19,
       "HP": 112,
       "DEF": 15
+    },
+    "panel": {
+      "mains": {"HP": 2200, "ATK": 316, "DEF": 184, "HP%": 30, "ATK%": 30, "DEF%": 48, "CRIT Rate%": 24, "CRIT DMG%": 48, "Anomaly Proficiency": 92, "PEN Ratio%": 24, "Anomaly Mastery%": 30, "Impact%": 18, "Energy Regen%": 60, "* DMG Bonus%": 30},
+      "from": 0.25,
+      "places": {"[1]": "Slot 1", "[2]": "Slot 2", "[3]": "Slot 3", "[4]": "Slot 4", "[5]": "Slot 5", "[6]": "Slot 6"},
+      "odds": {"CRIT Rate%": 1, "CRIT DMG%": 1, "ATK%": 1, "HP%": 1, "DEF%": 1, "Anomaly Proficiency": 1, "PEN": 1, "ATK": 1, "HP": 1, "DEF": 1},
+      "sizes": [[1, 1]],
+      "early": 0.2
     },
     "firstStats": [
       "CRIT Rate%",

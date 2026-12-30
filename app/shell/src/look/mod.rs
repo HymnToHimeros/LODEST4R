@@ -3,6 +3,7 @@
 
 mod drag;
 mod find;
+pub mod glance;
 mod screen;
 
 use std::{
@@ -23,6 +24,9 @@ pub struct Looking {
     /// Goes up whenever an extra is started or stopped, which ends the one before.
     follow: AtomicU64,
     collect: AtomicU64,
+    glance: AtomicU64,
+    /// Where the overlay found the piece of gear.
+    piece: Mutex<Option<glance::Spot>>,
 }
 
 #[derive(Deserialize)]
@@ -68,7 +72,7 @@ fn front(app: &AppHandle) -> Option<Rect> {
 /// Keeps our own pins and cards out of the pictures, so the app never mistakes them for the game.
 fn unseen(app: &AppHandle) {
     let l = app.state::<Looking>();
-    let on = l.follow.load(Relaxed) % 2 == 1 || l.collect.load(Relaxed) % 2 == 1;
+    let on = [&l.follow, &l.collect, &l.glance].iter().any(|n| n.load(Relaxed) % 2 == 1);
     overlay::unseen(app, on);
 }
 

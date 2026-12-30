@@ -9,6 +9,7 @@ import { useStore } from "../ui/hooks";
 import { skinFor } from "../../design/skins";
 import { App } from "../window/App";
 import { STYLES } from "../window/settings/Look";
+import { pageReader, Piece } from "./Piece";
 import "./preview.css";
 
 // The same screens as the Windows app. Only saving is different: it stays in this browser.
@@ -70,10 +71,11 @@ function Preview() {
   const state = useStore(store);
   const [side, setSide] = useState<"app" | "game">("app");
   const [game, setGame] = useState("");
-  const [mode, setMode] = useState<"play" | "deck" | "move" | "desk">("play");
+  const [mode, setMode] = useState<"play" | "deck" | "move" | "desk" | "look">("play");
+  const [piece, setPiece] = useState(0);
   const on = Object.values(state.packs).filter((p) => p.enabled).map((p) => p.pack);
   const current = on.find((p) => p.id === game) ?? on[0];
-  const overlay: OverlayMode = { game: current?.windowTitles[0] ?? null, deck: mode === "deck", moving: mode === "move", map: false, desk: mode === "desk" };
+  const overlay: OverlayMode = { game: current?.windowTitles[0] ?? null, deck: mode === "deck", moving: mode === "move", map: false, desk: mode === "desk", look: mode === "look" };
   return (
     <div class="preview">
       <header>
@@ -91,12 +93,15 @@ function Preview() {
         <div class="play">
           <div class="monitor">
             <img src={skinFor(current?.id ?? "").scene} alt="A drawn scene, standing in for the running game" />
-            {current ? <Overlay store={store} mode={overlay} done={() => setMode("play")} copy={host.copy} /> : <p class="none">No game is switched on, so the overlay draws nothing. Add one in Settings, Games.</p>}
+            {mode === "look" && current?.collection?.panel && <Piece col={current.collection} at={piece} />}
+            {current ? <Overlay store={store} mode={overlay} done={() => setMode("play")} copy={host.copy} reader={pageReader} /> : <p class="none">No game is switched on, so the overlay draws nothing. Add one in Settings, Games.</p>}
           </div>
           <footer>
             <button type="button" disabled={!current} onClick={() => setMode(mode === "deck" ? "play" : "deck")}>Full-screen view</button>
             <button type="button" disabled={!current} onClick={() => setMode(mode === "move" ? "play" : "move")}>Move the cards</button>
             {current?.pages?.guide && <button type="button" onClick={() => setMode(mode === "desk" ? "play" : "desk")}>Guide</button>}
+            {current?.collection?.bag && <button type="button" onClick={() => setMode(mode === "look" ? "play" : "look")}>Look at gear</button>}
+            {mode === "look" && <button type="button" onClick={() => setPiece(1 - piece)}>Next piece</button>}
             {on.length > 1 && <button type="button" onClick={() => setGame(on[(on.indexOf(current!) + 1) % on.length]!.id)}>Switch game</button>}
           </footer>
         </div>

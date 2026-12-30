@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "genshin",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "name": "Genshin Impact",
   "shortName": "Genshin",
   "badge": "GI",
@@ -395,6 +395,14 @@
       "ATK": 19.45,
       "HP": 298.75,
       "DEF": 23.15
+    },
+    "panel": {
+      "mains": {"HP": 4780, "ATK": 311, "HP%": 46.6, "ATK%": 46.6, "DEF%": 58.3, "Elemental Mastery": 187, "Energy Recharge%": 51.8, "CRIT Rate%": 31.1, "CRIT DMG%": 62.2, "Healing Bonus%": 35.9, "Physical DMG Bonus%": 58.3, "* DMG Bonus%": 46.6},
+      "from": 0.15,
+      "places": {"Flower of Life": "Flower of Life", "Plume of Death": "Plume of Death", "Sands of Eon": "Sands of Eon", "Goblet of Eonothem": "Goblet of Eonothem", "Circlet of Logos": "Circlet of Logos"},
+      "odds": {"HP": 6, "ATK": 6, "DEF": 6, "HP%": 4, "ATK%": 4, "DEF%": 4, "Energy Recharge%": 4, "Elemental Mastery": 4, "CRIT Rate%": 3, "CRIT DMG%": 3},
+      "sizes": [[0.7, 1], [0.8, 1], [0.9, 1], [1, 1]],
+      "early": 0.2
     },
     "firstStats": [
       "CRIT Rate%",

@@ -7,11 +7,11 @@ import { expect, it } from "vitest";
 // Changed a game file? Raise its version, then run the tests with NEW_SUMS=1 and copy the line it prints.
 const KNOWN: Record<string, string> = {
   "endfield": "1.7.0 4d9e7e999b99",
-  "genshin": "1.13.0 b4004da16ae5",
+  "genshin": "1.14.0 99ec5dcf4246",
   "silver-palace": "1.4.0 1398cd9e642f",
-  "star-rail": "1.9.0 694d73eaabef",
-  "wuthering-waves": "1.7.0 8df6a9721c35",
-  "zenless": "1.9.0 1a031d5e7c00",
+  "star-rail": "1.10.0 1bbe402db837",
+  "wuthering-waves": "1.8.0 ce38f44fcfde",
+  "zenless": "1.10.0 a52832ff51a8",
 };
 it.each(["genshin", "star-rail", "zenless", "wuthering-waves", "endfield", "silver-palace"])("%s has a new version whenever its game file changed", (id) => {
   const pack = JSON.parse(readFileSync(join(__dirname, `../games/${id}/game.json`), "utf8")) as { version: string };

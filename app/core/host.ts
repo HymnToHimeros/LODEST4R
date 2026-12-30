@@ -1,5 +1,6 @@
 import { act, newState, readState, type Action } from "./state";
 import { withoutAuto } from "./map";
+import type { Word } from "./panel";
 import type { Ask, LoginPlan } from "./connection";
 import type { AppState, Settings } from "./types";
 
@@ -12,7 +13,15 @@ export interface OverlayMode {
   map: boolean;
   /** The blueprints and the guide are open beside the game. */
   desk: boolean;
+  /** The worth of the piece of gear on the screen is being shown. */
+  look: boolean;
 }
+
+/** What was read on the screen, in dots of the game's window. */
+export interface Glanced { words: Word[]; /** All of the window, and not only where the piece was. */ all: boolean; width: number; height: number }
+export interface Spot { x: number; y: number; width: number; height: number }
+/** Whatever reads the screen while a piece is looked at. */
+export interface Reader { /** Until the returned function is called. */ watch(cb: (g: Glanced) => void, failed: (why: string) => void): () => void; /** Where to look from now on. */ at(s: Spot | null): void; /** How many dots make one of the page's. */ dots: number }
 
 /** How well a listener understands its game. Says nothing about who is playing. */
 export interface HeardNotes { signedIn: boolean; bag: number; characters: number; /** What was paid for pulls, and how many pulls were understood. */ spent: number; pulls: number; missed: number; /** How the messages around a missed one were built. */ messages: string[]; /** Messages that have something of a pull and weren't recognised. */ like?: string[]; /** What came once the bag was known, in numbers: changed things, changed numbers of the player, messages packed or cut, messages that couldn't be read, conversations, things with another beginning, and each kind of message. */ after?: { things: number; own: number; packed: number; unread: number; talks: number; strange: number; dust: number; kinds: string } }

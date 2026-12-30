@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, wri
 import { request } from "node:http";
 import { dirname, join, resolve } from "node:path";
 import { chromium } from "playwright-core";
+import { checkGlance } from "./glance.mjs";
 import { checkMap } from "./map.mjs";
 import { checkMaps } from "./maps.mjs";
 import { checkPrints } from "./prints.mjs";
@@ -269,6 +270,7 @@ try {
 
   await checkPrints({ main, over: pages().find((p) => p.url().includes("overlay")), home, out, desk, args, shot, check, wait, windows });
   await checkMaps({ main, over: pages().find((p) => p.url().includes("overlay")), out, desk, args, shot, check, wait, windows });
+  await checkGlance({ main, over: pages().find((p) => p.url().includes("overlay")), home, out, desk, args, check, wait, log, windows });
   await checkWhole({ main, check, shot, wait });
   await checkSettings({ main, desk, windows, check, shot, wait });
 } catch (e) {
