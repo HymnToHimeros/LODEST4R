@@ -26,7 +26,9 @@ export async function checkGlance({ main, over, home, out, desk, args, check, wa
     if (at) bytes = Buffer.from((await main.evaluate(async ([picture, [x, y]]) => {
       const c = Object.assign(document.createElement("canvas"), { width: 1920, height: 1080 }), g = c.getContext("2d");
       g.fillStyle = "#4a5366"; g.fillRect(0, 0, 1920, 1080);
-      g.drawImage(await createImageBitmap(await (await fetch(`data:image/png;base64,${picture}`)).blob()), x, y);
+      const i = Object.assign(new Image(), { src: `data:image/png;base64,${picture}` });
+      await i.decode();
+      g.drawImage(i, x, y);
       return c.toDataURL("image/png").split(",")[1];
     }, [bytes.toString("base64"), at])), "base64");
     writeFileSync(`${file}.new`, bytes);

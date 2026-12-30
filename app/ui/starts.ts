@@ -102,6 +102,11 @@ export class Starts {
     await this.host.askAgain?.().catch((e: Error) => this.store.say(e.message));
     await this.look([...this.found.keys()]);
   }
+  /** Turns starting a game without its launcher on or off. */
+  async direct(id: string, on: boolean) {
+    await this.host.setDirect?.(id, on).catch((e: Error) => this.store.say(e.message));
+    await this.look([id]);
+  }
   private ids = (id: string) => [...new Set([...Object.values(this.store.state.packs).filter((p) => p.enabled).map((p) => p.pack.id), id])];
 
   /** Nothing where games can't be started, or before anybody looked. */

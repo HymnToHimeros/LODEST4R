@@ -271,8 +271,11 @@ try {
 
   await checkPrints({ main, over: pages().find((p) => p.url().includes("overlay")), home, out, desk, args, shot, check, wait, windows });
   await checkMaps({ main, over: pages().find((p) => p.url().includes("overlay")), out, desk, args, shot, check, wait, windows });
-  await checkGlance({ main, over: pages().find((p) => p.url().includes("overlay")), home, out, desk, args, check, wait, log, windows });
-  await checkPhone({ main, out, args, shot, check, wait, log });
+  // One that breaks shall not hide how the other went.
+  for (const [what, job] of [
+    ["gear at a glance", () => checkGlance({ main, over: pages().find((p) => p.url().includes("overlay")), home, out, desk, args, check, wait, log, windows })],
+    ["the phone", () => checkPhone({ main, out, args, shot, check, wait, log })],
+  ]) await job().catch((e) => { log(e); problems.push(`the check of ${what} broke`); try { shot("broken"); } catch { /* the error above says more */ } });
   await checkWhole({ main, check, shot, wait });
   await checkSettings({ main, desk, windows, check, shot, wait });
 } catch (e) {

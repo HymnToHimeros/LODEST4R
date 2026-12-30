@@ -414,13 +414,14 @@ mod real {
 }
 
 #[cfg(windows)]
-pub use real::{allowed, play, take_back};
+pub use real::{allowed, play, signed, take_back};
 
 #[cfg(not(windows))]
 mod elsewhere {
     use std::path::PathBuf;
     pub fn allowed(_: &str, _: &std::path::Path) -> bool { false }
     pub fn play(_: &[(String, PathBuf)]) -> Result<bool, String> { Err("This only works on Windows.".into()) }
+    pub fn signed(_: &std::path::Path) -> Option<String> { None }
     pub fn take_back() -> Result<(), String> { Ok(()) }
 }
 #[cfg(not(windows))]
