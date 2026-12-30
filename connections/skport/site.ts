@@ -22,6 +22,8 @@ export const login: LoginPlan = {
   part: "skport",
   name: "SKPORT",
   page: "https://game.skport.com/endfield/sign-in",
+  // SKPORT ties the login to this one address (seen in its own answer on 30 December 2026). No other page of it ever gets it.
+  at: "https://web-api.skport.com/cookie_store/account_token",
   hosts: [host(ACCOUNT)],
   open: [host(SKPORT), host(BINDING), host(HISTORY)],
   cookies: [["ACCOUNT_TOKEN"]],

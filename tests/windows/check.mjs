@@ -244,6 +244,22 @@ try {
     check(`${name} starts by itself with the permission`, quiet.state === "listening" && count("lodest4r-listening.exe") === 1, JSON.stringify(quiet).slice(0, 300));
     check(`${name} is gone after stopping again`, await stops());
   }
+  // SKPORT ties its login to one address of its own. A made-up one is put there, the way SKPORT does it, and has to be found.
+  const plan = { browser: "endfield-check_skport", key: "endfield-check_skport", hosts: ["as.gryphline.com"], open: [], cookies: [["ACCOUNT_TOKEN"]] };
+  await call("login_open", { browser: plan.browser, page: "https://game.skport.com/endfield/sign-in" });
+  const port = await connect(join(home, "logins", plan.key));
+  await wait(6000);
+  shot("8-skport");
+  await port.contexts()[0].addCookies([{ name: "ACCOUNT_TOKEN", value: "bWFkZSB1cA%3D%3D", domain: ".skport.com", path: "/cookie_store/account_token", secure: true, httpOnly: true, sameSite: "None" }]);
+  const seen = (page) => call("login_look", { ...plan, page }).catch((e) => `refused: ${e}`);
+  const before = await seen("https://game.skport.com/endfield/sign-in"), now = await seen("https://web-api.skport.com/cookie_store/account_token");
+  check("the SKPORT login is found where SKPORT keeps it", before === "waiting" && now === "new", `${before} ${now}`);
+  const grant = await call("login_ask", { key: plan.key, ask: { method: "POST", url: "https://as.gryphline.com/user/oauth2/v2/grant", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: "{{cookie:ACCOUNT_TOKEN}}", appCode: "6eb76d4e13aa36e6", type: 0 }) } }).catch((e) => `refused: ${e}`);
+  check("Gryphline answers about it", !grant.includes("base64") && /status|error 40/.test(grant), grant);
+  await call("login_close");
+  await wait(1500);
+  await call("login_forget", { key: plan.key });
+  await call("browser_forget", { browser: plan.key });
   const took = await permit(false);
   check("the permission is taken back", took === "done" && (await permitted()) === "no" && !existsSync(place), took);
   // Given once more, so that taking the program off has something to take back.
@@ -267,13 +283,14 @@ try { await checkQuietStart({ exe, desk, check, shot, wait }); } catch (e) { log
 
 // Taking the program off this computer takes the permission to listen along.
 const folder = join(process.env.ProgramFiles, "LODEST4R listening");
-check("a permission is still there before taking the program off", existsSync(folder));
+check("the permissions are still there before taking the program off", existsSync(folder) && existsSync(join(process.env.ProgramFiles, "LODEST4R starting")));
 await wait(2000);
 spawn(join(dirname(exe), "uninstall.exe"), ["/S"]);
 const gone = async (what) => { for (let i = 0; i < 90; i++, await wait(500)) if (!what()) return true; return false; };
 check("the program can be taken off", await gone(() => existsSync(exe)));
 check("Windows no longer starts it", startLine() === "", startLine());
-check("nothing is left in Program Files", await gone(() => existsSync(folder)), existsSync(folder) ? readdirSync(folder).join(" ") : "");
+const starting = join(process.env.ProgramFiles, "LODEST4R starting");
+check("nothing is left in Program Files", await gone(() => existsSync(folder) || existsSync(starting)), [folder, starting].filter(existsSync).map((f) => readdirSync(f).join(" ")).join(" "));
 const tasks = execFileSync("powershell", ["-NoProfile", "-Command", "(Get-ScheduledTask | ? TaskPath -like '*LODEST4R*').TaskName -join ' '"], { encoding: "utf8" }).trim();
 check("no permission is left in Windows", !tasks, tasks);
 

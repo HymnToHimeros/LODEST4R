@@ -78,6 +78,8 @@ export class Starts {
       begun.by = (await this.host.startGame(id, through)) as FoundGame["by"];
       if (!through) setTimeout(() => { if (this.begun.get(id) === begun) { this.begun.delete(id); this.store.refresh(); } }, LONGEST);
       this.store.refresh();
+      // With that first yes the others are allowed too.
+      if (this.found.get(id)?.rights === "once") void this.look([...this.found.keys()]);
     } catch (e) {
       this.begun.delete(id);
       this.store.say((e as Error).message);
@@ -95,6 +97,11 @@ export class Starts {
     await this.host.unchooseGame?.(id).catch((e: Error) => this.store.say(e.message));
     await this.look(this.ids(id));
   }
+  /** Takes back the yes to start games without being asked. */
+  async askAgain() {
+    await this.host.askAgain?.().catch((e: Error) => this.store.say(e.message));
+    await this.look([...this.found.keys()]);
+  }
   private ids = (id: string) => [...new Set([...Object.values(this.store.state.packs).filter((p) => p.enabled).map((p) => p.pack.id), id])];
 
   /** Nothing where games can't be started, or before anybody looked. */
@@ -103,7 +110,7 @@ export class Starts {
     if (!f) return undefined;
     const begun = this.begun.get(pack.id), through = () => void this.start(pack.id, true);
     if (this.isOpen(pack)) return { state: "open", label: "Running", go: () => {} };
-    if (begun && now - begun.at < LONGEST) return { state: "starting", label: "Starting", go: () => {}, ...(begun.by === "maker" && { note: `${upper(f.maker ?? "Its launcher")} is open. Press Start there.` }) };
+    if (begun && now - begun.at < LONGEST) return { state: "starting", label: "Starting", go: () => {}, ...(begun.by === "maker" && { note: `${upper(f.maker ?? "Its launcher")} is open. Press Start there.` }), ...(f.rights === "once" && begun.by === undefined && { note: "Windows asks for your yes, this one time." }) };
     if (!f.by) return { state: "missing", label: "Find the game", go: () => void this.choose(pack.id), note: `LODEST4R couldn't find ${name} on this PC. Choose the file you start it with, once.` };
     const n = this.store.state.settings.versions && f.version ? this.newest.get(pack.id) : undefined;
     const go = () => void this.start(pack.id);

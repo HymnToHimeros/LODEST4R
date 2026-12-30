@@ -108,6 +108,7 @@ function Place({ pack, starts }: { pack: GamePack; starts: Starts }) {
     <p class="place">
       <span>{f.by ? BY[f.by] : "Not found on this PC"}{f.by && f.version ? `, version ${f.version}` : ""}{f.path && <small title={f.path}>{f.path}</small>}</span>
       <button type="button" class="link" onClick={() => void starts.choose(pack.id)}>{f.by ? "Choose another file" : "Choose the file"}</button>
+      {f.rights === "given" && <button type="button" class="link" title="It starts without Windows asking. This takes that back for all games." onClick={() => void starts.askAgain()}>Let Windows ask again</button>}
       {f.by === "chosen" && <button type="button" class="link" onClick={() => void starts.forget(pack.id)}>Find it by itself</button>}
     </p>
   );

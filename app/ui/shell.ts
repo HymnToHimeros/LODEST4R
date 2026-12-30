@@ -16,7 +16,7 @@ export const shellHost: Host = {
   seen: () => invoke<{ since: number; titles: Record<string, number> }>("games_seen").catch(fail),
   onGame: (cb) => { let last: string | null = null; void listen<string | null>("game-in-front", (e) => { if (e.payload !== last) cb(last = e.payload); }); },
   openLogin: (browser, plan) => invoke<void>("login_open", { browser, page: plan.page }).catch(fail),
-  lookLogin: (browser, key, plan) => invoke<"closed" | "waiting" | "same" | "new">("login_look", { browser, key, page: plan.page, hosts: plan.hosts, open: plan.open ?? [], cookies: plan.cookies }).catch(fail),
+  lookLogin: (browser, key, plan) => invoke<"closed" | "waiting" | "same" | "new">("login_look", { browser, key, page: plan.at ?? plan.page, hosts: plan.hosts, open: plan.open ?? [], cookies: plan.cookies }).catch(fail),
   closeLogin: () => invoke<void>("login_close").catch(fail),
   ask: (key, a) => invoke<string>("login_ask", { key, ask: a }).catch(fail),
   signIn: (key, plan, values) => {
@@ -44,6 +44,7 @@ export const shellHost: Host = {
   startGame: (game, through) => invoke<string>("game_start", { game, through }).catch(fail),
   chooseGame: (game) => invoke<boolean>("game_choose", { game }).catch(fail),
   unchooseGame: (game) => invoke<void>("game_unchoose", { game }).catch(fail),
+  askAgain: () => invoke<void>("games_disallow").catch(fail),
   newestGame: (game) => invoke<Versions | null>("game_newest", { game }).catch(fail),
   photosOf: (game, since) => invoke<{ name: string; at: number }[]>("game_photos", { game, since: Math.max(0, Math.round(since)) }).catch(fail),
   photoWallpaper: (game, name) => invoke<void>("photo_wallpaper", { game, name }).catch(fail),

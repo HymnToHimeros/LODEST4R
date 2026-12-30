@@ -6,13 +6,16 @@
   Delete "$INSTDIR\lodest4r-trafficzenless.exe"
 !macroend
 
-; Taking LODEST4R off this computer also takes back the permission to listen, if it was given. LODEST4R does that itself, and
+; Taking LODEST4R off this computer also takes back the permissions to start games and to listen, if they were given. LODEST4R does that itself, and
 ; Windows asks once, because the permission belongs to the whole computer. An update keeps the permission.
 !macro NSIS_HOOK_PREUNINSTALL
   ${If} $UpdateMode <> 1
     DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "LODEST4R"
   ${EndIf}
   ${If} $UpdateMode <> 1
+  ${AndIf} ${FileExists} "$PROGRAMFILES64\LODEST4R starting\*.*"
+    ExecShellWait "runas" "$INSTDIR\${MAINBINARYNAME}.exe" "play forget all" SW_HIDE
+  ${ElseIf} $UpdateMode <> 1
   ${AndIf} ${FileExists} "$PROGRAMFILES64\LODEST4R listening\*.*"
     ExecShellWait "runas" "$INSTDIR\${MAINBINARYNAME}.exe" "hear forget" SW_HIDE
   ${EndIf}

@@ -12,6 +12,7 @@ mod overlay;
 mod own;
 mod permit;
 mod picture;
+mod play;
 mod remind;
 mod secrets;
 mod start;
@@ -492,6 +493,13 @@ async fn game_start(app: AppHandle, window: WebviewWindow, game: String, through
     aside(move || start::start(&dir, &game, through)).await
 }
 
+/// Takes back the permission to start games without Windows asking.
+#[tauri::command]
+async fn games_disallow(window: WebviewWindow) -> Result<(), String> {
+    from_main(&window)?;
+    aside(play::take_back).await
+}
+
 /// The person picks the file in a window of Windows. The app itself can never name one.
 #[tauri::command]
 async fn game_choose(app: AppHandle, window: WebviewWindow, game: String) -> Result<bool, String> {
@@ -652,6 +660,9 @@ fn main() {
     if args.first().is_some_and(|a| a == "hear") {
         std::process::exit(lodest4r_ears::run(&args[1..], permit::EARS));
     }
+    if args.first().is_some_and(|a| a == "play") {
+        std::process::exit(play::run(&args[1..]));
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show_main(app)))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
@@ -665,7 +676,7 @@ fn main() {
             look::look_map, look::look_follow, look::look_collect,
             login_open, login_look, login_close, login_ask, login_typed, login_forget, browser_forget,
             remind::remind, open_ask, helper_start, helper_look, helper_stop, helper_ready, helper_last, helper_permitted, helper_permit, games_open, link_set,
-            game_look, game_start, game_choose, game_unchoose, game_newest, game_photos, photo_wallpaper, set_tray
+            game_look, game_start, games_disallow, game_choose, game_unchoose, game_newest, game_photos, photo_wallpaper, set_tray
         ])
         .on_window_event(|w, e| {
             // Closing the app window keeps the overlay and timers going from the tray.

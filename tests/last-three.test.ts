@@ -189,6 +189,13 @@ describe("SKPORT for Endfield", () => {
     };
     return over[url.pathname]?.() ?? JSON.stringify(answers[url.pathname]);
   };
+  it("looks for the login at the one address SKPORT ties it to", () => {
+    // What SKPORT answered on 30 December 2026: ACCOUNT_TOKEN=...; Domain=.skport.com; Path=/cookie_store/account_token; HttpOnly; Secure
+    const at = new URL(all.find((c) => c.id === "endfield-notes")!.login!.at!);
+    expect(at.protocol).toBe("https:");
+    expect(at.host.endsWith(".skport.com")).toBe(true);
+    expect(at.pathname).toBe("/cookie_store/account_token");
+  });
   it("reads Sanity, finds the right server and never sends the login anywhere but to Gryphline", async () => {
     const t = await setup(endfield, "asia", site());
     await t.run("endfield-notes");

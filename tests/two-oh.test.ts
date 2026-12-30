@@ -48,6 +48,17 @@ describe("starting a game", () => {
     expect(starts.view(pack)!.state).toBe("ready");
   });
 
+  it("says beforehand that Windows asks this one time, and looks again afterwards", async () => {
+    let rights: "once" | "given" = "once", go = () => {};
+    const { starts } = await desk({ findGame: async () => found({ rights }), startGame: () => new Promise((r) => { go = () => { rights = "given"; r("game"); }; }) });
+    const begun = starts.start(pack.id);
+    expect(starts.view(pack)!.note).toBe("Windows asks for your yes, this one time.");
+    go();
+    await begun;
+    await vi.waitFor(() => expect(starts.found.get(pack.id)!.rights).toBe("given"));
+    expect(starts.view(pack)).not.toHaveProperty("note");
+  });
+
   it("says when an update waits, and opens the launcher for it", async () => {
     const { starts, startGame } = await desk({ newestGame: async () => ({ now: "7.4.0", soon: null }) });
     const v = starts.view(pack)!;

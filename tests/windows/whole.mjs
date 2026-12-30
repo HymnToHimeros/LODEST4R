@@ -1,6 +1,6 @@
 // The pages of all games together: they open, the route runs, the journal takes a note, and a finished picture lands in the Pictures folder.
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 export async function checkWhole({ main, check, shot, wait }) {
@@ -102,4 +102,44 @@ export async function checkWhole({ main, check, shot, wait }) {
   shot("6-launched");
   if (running()) execFileSync("taskkill", ["/im", "GenshinImpact.exe", "/f"], { stdio: "ignore" });
   check("and can start it again once it is closed", await main.waitForSelector(".worlds .world:has-text('Genshin') .launch:is(.is-ready, .is-update)", { timeout: 30000 }).then(() => true, () => false));
+
+  // That first press left the permission behind. From now on Windows' own task starts the game, and only that game as it was.
+  const invoke = (name, more = {}) => main.evaluate(([n, a]) => window.__TAURI_INTERNALS__.invoke(n, a).catch((e) => `refused: ${e}`), [name, more]);
+  const place = join(process.env.ProgramFiles, "LODEST4R starting"), copy = join(place, "lodest4r-starting.exe");
+  const ps = (line) => execFileSync("powershell", ["-NoProfile", "-Command", line], { encoding: "utf8" }).trim();
+  const kill = async () => { if (running()) execFileSync("taskkill", ["/im", "GenshinImpact.exe", "/f"], { stdio: "ignore" }); await wait(1500); };
+  const runs = async (n) => { for (let i = 0; i < 20 && running() !== n; i++) await wait(500); return running() === n; };
+  check("the first start leaves the permission behind", (await invoke("game_look", { game: "genshin" })).rights === "given", existsSync(place) ? readdirSync(place).join(" ") : "no folder");
+  const may = ps(`(Get-Acl '${place}').Access | ? { $_.AccessControlType -eq 'Allow' -and ($_.IdentityReference -like '*\\Users' -or $_.IdentityReference -like '*Everyone') -and ($_.FileSystemRights -match 'Write|Modify|FullControl') } | % { $_.IdentityReference.Value }`);
+  check("no ordinary program can change what it starts", may === "", may);
+  const info = () => ps("$t = Get-ScheduledTask -TaskPath '\\LODEST4R starting\\' | Get-ScheduledTaskInfo; \"$($t.LastRunTime.Ticks) $($t.LastTaskResult)\"").split(" ");
+  const [ago] = info();
+  const again = await invoke("game_start", { game: "genshin", through: false });
+  const one = await runs(1), [last, result] = info();
+  check("the next start goes through Windows' task without a question", again === "game" && one && last !== ago && result === "0", `${again} ${running()} ${ago} ${last} ${result}`);
+  await kill();
+  const go = (id) => { try { execFileSync(copy, ["play", "go", id, "check"], { stdio: "ignore", timeout: 60000 }); return 0; } catch (e) { return e.status; } };
+  const extra = "C:\\HoYoPlay\\games\\Genshin Impact game\\version.dll";
+  writeFileSync(extra, "put there by something else");
+  check("with something foreign in the game's folder it starts nothing", go("genshin") === 1 && running() === 0);
+  rmSync(extra);
+  check("and nothing that isn't on its list", go("notepad") === 1 && go("C:\\Windows\\notepad.exe") === 1);
+  check("without it, it starts again", go("genshin") === 0 && await runs(1));
+  await kill();
+  const back = await invoke("games_disallow");
+  check("the permission to start games can be taken back", !existsSync(place) && (await invoke("game_look", { game: "genshin" })).rights === "once", String(back));
+  // Given once more, so that taking the program off has something to take back.
+  await invoke("game_start", { game: "genshin", through: false });
+  check("and is given again with the next start", await runs(1) && existsSync(copy));
+  await kill();
+
+  // Wuthering Waves the way it lies on a PC: its own program is started, with the quality that is there, and not its launcher.
+  const waves = "C:\\Wuthering Waves\\Wuthering Waves Game", told = join(waves, "told.txt");
+  mkdirSync(join(waves, "launcherDownloadConfig"), { recursive: true });
+  writeFileSync(join(waves, "launcherDownloadConfig", "sd.json"), "{}");
+  writeFileSync(join(process.env.TEMP, "waves.cs"), 'public class P { public static void Main(string[] a) { System.IO.File.WriteAllText("told.txt", string.Join(" ", a)); } }');
+  execFileSync("C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe", ["/nologo", "/target:winexe", `/out:${join(waves, "Wuthering Waves.exe")}`, join(process.env.TEMP, "waves.cs")]);
+  const by = await invoke("game_start", { game: "wuthering-waves", through: false });
+  for (let i = 0; i < 20 && !existsSync(told); i++) await wait(500);
+  check("Wuthering Waves itself starts, told which quality is there", by === "game" && existsSync(told) && readFileSync(told, "utf8") === "-krqlv=sd", `${by} ${existsSync(told) ? readFileSync(told, "utf8") : "never started"}`);
 }

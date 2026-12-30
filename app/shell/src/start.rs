@@ -37,6 +37,10 @@ struct Game {
     photos: Vec<String>,
     have: Option<Place>,
     newest: Option<Newest>,
+    /// Its program wants administrator rights, so Windows would ask at every start.
+    rights: bool,
+    /// It has to be told which quality of its files is there, or it sends the person to its launcher.
+    quality: bool,
 }
 
 /// The launcher the makers of the game give out.
@@ -87,6 +91,8 @@ pub struct Found {
     /// The version that is installed, where that can be read.
     version: Option<String>,
     photos: bool,
+    /// It wants administrator rights: "given" if that yes is there, "once" if Windows still has to ask. Nothing where it doesn't matter.
+    rights: Option<&'static str>,
 }
 
 struct Way {
@@ -158,10 +164,61 @@ fn maker(m: &Maker) -> Option<PathBuf> {
     file_in(listed, &files).or_else(|| file_in(on_drives(&m.folders), &files))
 }
 
+/// Left behind when this Windows account can't give the permission. Then Windows asks each time, as it always did.
+const NEVER: &str = "starts-ask";
+
+fn own(p: PathBuf) -> Way {
+    Way { by: "game", with: String::new(), folder: p.parent().map(Path::to_path_buf), what: p.to_string_lossy().into_owned() }
+}
+
+/// Is this really a program of that game, by its name?
+pub fn belongs(id: &str, file: &Path) -> bool {
+    let Ok(g) = game(id) else { return false };
+    let name = |p: &Path| p.file_name().map(|n| n.to_string_lossy().to_lowercase());
+    file.is_absolute() && file.is_file() && g.game.iter().any(|x| name(Path::new(x)) == name(file))
+}
+
+/// What the game's own program is told when it starts. Worked out from its folder, so nobody can hand anything over.
+pub fn options(id: &str, file: &Path) -> Result<String, String> {
+    Ok(if game(id)?.quality && belongs(id, file) { format!("-krqlv={}", quality(file)) } else { String::new() })
+}
+/// Its launcher notes down which of the three it has loaded. "hd" is what it loads unless told otherwise.
+fn quality(file: &Path) -> &'static str {
+    const ALL: [&str; 3] = ["uhd", "hd", "sd"];
+    for folder in file.ancestors().skip(1).take(5) {
+        let noted = fs::read(folder.join("launcherDownloadConfig.json")).ok().and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok());
+        let there: Vec<&str> = noted.iter().filter_map(|n| n.get("bundles")?.as_object()).flat_map(|b| b.keys()).filter_map(|k| ALL.into_iter().find(|q| k.eq_ignore_ascii_case(q))).collect();
+        if let [one] = there[..] {
+            return one;
+        }
+        if let Some(q) = ALL.into_iter().find(|q| folder.join("launcherDownloadConfig").join(format!("{q}.json")).is_file()) {
+            return q;
+        }
+    }
+    "hd"
+}
+
+/// Every game on this PC that wants rights and is started by its own program, the wanted one first. One yes is enough for all of them.
+fn with_rights(dir: &Path, first: &str) -> Vec<(String, PathBuf)> {
+    let mut all: Vec<_> = games().into_iter().filter(|(_, g)| g.rights).filter_map(|(id, g)| {
+        let p = PathBuf::from(way(dir, &id, &g).filter(|w| w.by == "chosen" || w.by == "game")?.what);
+        belongs(&id, &p).then_some((id, p))
+    }).collect();
+    all.sort_by_key(|(id, _)| (id != first, id.clone()));
+    all
+}
+
 /// What the person chose comes first, then the shop it came from, then the game itself, then its launcher.
 fn way(dir: &Path, id: &str, g: &Game) -> Option<Way> {
     if let Some(p) = chosen(dir).remove(id).filter(|p| p.is_file()) {
         return Some(Way { by: "chosen", with: String::new(), folder: p.parent().map(Path::to_path_buf), what: p.to_string_lossy().into_owned() });
+    }
+    // A shop's copy that would open its launcher first is started by its own program instead.
+    if g.quality {
+        let steam = g.steam.map(|app| notes::entry(&format!("Steam App {app}"))).into_iter().flatten();
+        if let Some(p) = file_in(steam.chain(epic(&g.epic, &epic_notes()).map(|i| i.install_location.into())), &g.game[..1]) {
+            return Some(own(p));
+        }
     }
     if let Some(app) = g.steam {
         if let Some(folder) = notes::entry(&format!("Steam App {app}")).into_iter().find(|f| f.is_dir()) {
@@ -173,7 +230,7 @@ fn way(dir: &Path, id: &str, g: &Game) -> Option<Way> {
     }
     let listed = notes::launcher(&g.notes, &g.product).into_iter().chain((!g.installed.is_empty()).then(|| notes::installed(&g.installed)).into_iter().flatten());
     if let Some(p) = file_in(listed, &g.game).or_else(|| file_in(on_drives(&g.folders), &g.game)) {
-        return Some(Way { by: "game", with: String::new(), folder: p.parent().map(Path::to_path_buf), what: p.to_string_lossy().into_owned() });
+        return Some(own(p));
     }
     maker(&g.maker).map(|p| Way { by: "maker", with: g.maker.with.clone(), folder: None, what: p.to_string_lossy().into_owned() })
 }
@@ -214,6 +271,7 @@ pub fn look(dir: &Path, id: &str) -> Result<Found, String> {
         maker: maker(&g.maker).map(|_| g.maker.name.clone()),
         version: g.have.as_ref().and_then(|h| version(&folders, h)),
         photos: !photos.is_empty(),
+        rights: way.as_ref().filter(|w| g.rights && !dir.join(NEVER).exists() && belongs(id, Path::new(&w.what))).map(|w| if crate::play::allowed(id, Path::new(&w.what)) { "given" } else { "once" }),
     };
     PHOTOS.lock().unwrap().get_or_insert_default().insert(id.into(), photos);
     Ok(found)
@@ -224,8 +282,20 @@ pub fn start(dir: &Path, id: &str, through: bool) -> Result<&'static str, String
     let g = game(id)?;
     let missing = || format!("LODEST4R couldn't find {} on this PC. Choose the file you start it with.", g.name);
     let way = if through { maker(&g.maker).map(|p| Way { by: "maker", with: g.maker.with.clone(), folder: None, what: p.to_string_lossy().into_owned() }).ok_or(format!("LODEST4R couldn't find {} on this PC.", g.maker.name))? } else { way(dir, id, &g).ok_or_else(missing)? };
+    let options = options(id, Path::new(&way.what))?;
+    let never = dir.join(NEVER);
+    if g.rights && !through && !never.exists() {
+        let all = with_rights(dir, id);
+        if all.first().is_some_and(|(x, _)| x == id) {
+            if crate::play::play(&all).map_err(|e| format!("{} wasn't started. {e}", g.name))? {
+                return Ok(way.by);
+            }
+            let _ = fs::write(never, "");
+        }
+    }
+    let with = if options.is_empty() { &way.with } else { &options };
     let beside = if way.what.contains("://") { None } else { Path::new(&way.what).parent().map(Path::to_path_buf) };
-    imp::run(&way.what, &way.with, beside.as_deref()).map(|()| way.by).map_err(|e| format!("{} wasn't started. {e}", g.name))
+    imp::run(&way.what, with, beside.as_deref()).map(|()| way.by).map_err(|e| format!("{} wasn't started. {e}", g.name))
 }
 
 /// Lets the person pick the file in a window of Windows' own. False if they closed it.
@@ -406,6 +476,7 @@ mod tests {
                 assert_eq!(**word, word.to_lowercase(), "{id}");
             }
             assert_eq!(g.have.is_some(), g.newest.is_some(), "{id}");
+            assert!(!(g.rights || g.quality) || !g.game.is_empty(), "{id}");
             assert!(g.newest.as_ref().is_none_or(|n| n.url.starts_with("https://") && n.now.starts_with('/') && n.soon.starts_with('/')), "{id}");
         }
         assert!(game("nothing").is_err());
@@ -430,6 +501,28 @@ mod tests {
         assert_ne!(look(&d, &id).unwrap().by, Some("chosen"));
         unchoose(&d, &id).unwrap();
         assert!(chosen(&d).is_empty());
+        fs::remove_dir_all(d).unwrap();
+    }
+
+    #[test]
+    fn tells_the_game_which_quality_is_there() {
+        let (id, g) = games().into_iter().find(|(_, g)| g.quality).unwrap();
+        let d = folder("quality");
+        let exe = d.join(&g.game[0]);
+        let home = exe.parent().unwrap();
+        fs::create_dir_all(home.join("launcherDownloadConfig")).unwrap();
+        fs::write(&exe, b"").unwrap();
+        assert_eq!(options(&id, &exe).unwrap(), "-krqlv=hd");
+        fs::write(home.join("launcherDownloadConfig/common.json"), "{}").unwrap();
+        fs::write(home.join("launcherDownloadConfig/sd.json"), "{}").unwrap();
+        assert_eq!(options(&id, &exe).unwrap(), "-krqlv=sd");
+        fs::write(home.join("launcherDownloadConfig.json"), r#"{"version":"3.8.0","bundles":{"common":{},"UHD":{}}}"#).unwrap();
+        assert_eq!(options(&id, &exe).unwrap(), "-krqlv=uhd");
+        // Anything else gets no words along.
+        let other = home.join("Other.exe");
+        fs::write(&other, b"").unwrap();
+        assert!(!belongs(&id, &other) && !belongs("nothing", &exe) && !belongs(&id, &home.join("gone.exe")));
+        assert_eq!(options(&id, &other).unwrap(), "");
         fs::remove_dir_all(d).unwrap();
     }
 

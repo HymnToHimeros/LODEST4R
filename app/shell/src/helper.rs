@@ -226,7 +226,7 @@ fn meet(door: &TcpListener, word: &str) -> Result<TcpStream, String> {
 }
 
 /// A word nobody else can guess.
-fn word() -> Result<String, String> {
+pub fn word() -> Result<String, String> {
     let mut b = [0u8; 24];
     getrandom::fill(&mut b).map_err(|e| e.to_string())?;
     Ok(b.iter().map(|x| format!("{x:02x}")).collect())

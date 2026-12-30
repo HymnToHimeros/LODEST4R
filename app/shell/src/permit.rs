@@ -27,16 +27,14 @@ mod real {
         },
     };
 
-    use lodest4r_ears::{PLACE, TASK};
-
     /// The folder only administrators can change.
-    pub fn place() -> Option<PathBuf> {
+    pub fn place(name: &str) -> Option<PathBuf> {
         // SAFETY: Windows hands out a finished text and takes it back.
         unsafe {
             let p = SHGetKnownFolderPath(&FOLDERID_ProgramFiles, KF_FLAG_DEFAULT, None).ok()?;
             let path = PathBuf::from(OsString::from_wide(p.as_wide()));
             CoTaskMemFree(Some(p.0 as _));
-            Some(path.join(PLACE))
+            Some(path.join(name))
         }
     }
 
@@ -52,8 +50,8 @@ mod real {
     }
 
     /// Starts Windows' task with these words. Rights come from the task, not from here.
-    pub fn start(words: &str) -> Result<(), String> {
-        let words = words.to_string();
+    pub fn run(place: &str, task: &str, words: &str) -> Result<(), String> {
+        let (place, task, words) = (format!("\\{place}"), task.to_string(), words.to_string());
         // On a thread of its own, because this way of talking to Windows is set up for each thread.
         std::thread::spawn(move || unsafe {
             // SAFETY: plain calls to the task list, set up and closed on this thread only.
@@ -62,7 +60,7 @@ mod real {
                 let all: ITaskService = CoCreateInstance(&TaskScheduler, None, CLSCTX_INPROC_SERVER)?;
                 let none = VARIANT::default();
                 all.Connect(&none, &none, &none, &none)?;
-                all.GetFolder(&BSTR::from(format!("\\{PLACE}")))?.GetTask(&BSTR::from(TASK))?.Run(&VARIANT::from(BSTR::from(words)))?;
+                all.GetFolder(&BSTR::from(place))?.GetTask(&BSTR::from(task))?.Run(&VARIANT::from(BSTR::from(words)))?;
                 windows::core::Result::Ok(())
             })();
             CoUninitialize();
@@ -92,14 +90,17 @@ mod real {
 /// "yes", "no", or "old" when LODEST4R brought newer listeners than the ones the permission is for.
 #[cfg(windows)]
 pub fn state() -> &'static str {
-    let Some(place) = real::place().filter(|p| p.exists()) else { return "no" };
+    let Some(place) = real::place(lodest4r_ears::PLACE).filter(|p| p.exists()) else { return "no" };
     let right = std::fs::read_to_string(place.join("version.txt")).is_ok_and(|v| v == EARS) && place.join(lodest4r_ears::COPY).exists();
     if right { "yes" } else { "old" }
 }
 
 #[cfg(windows)]
+pub use real::{as_admin, me, place, run};
+
+#[cfg(windows)]
 pub fn start(words: &str) -> Result<(), String> {
-    real::start(words)
+    real::run(lodest4r_ears::PLACE, lodest4r_ears::TASK, words)
 }
 
 #[cfg(windows)]

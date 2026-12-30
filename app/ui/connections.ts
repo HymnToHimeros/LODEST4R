@@ -157,7 +157,7 @@ export class Connector {
       let good = false;
       // A saved login that no longer works must not count as signed in, so each one is tried on the website once.
       let tried = false;
-      let looks = 0;
+      let looks = 0, silent = 0;
       for (;;) {
         await this.pause(1500);
         const now = await this.host.lookLogin(browser, key, login);
@@ -168,7 +168,13 @@ export class Connector {
         try {
           good = await login.works((a) => this.host.ask(key, a));
           tried = true;
-        } catch { tried = false; /* No answer. Try again in a moment. */ continue; }
+          silent = 0;
+        } catch (e) {
+          // No answer. Try again in a moment, but don't leave the person guessing for long.
+          tried = false;
+          if (++silent === 3) this.store.say(`You are signed in, but ${login.name} doesn't answer LODEST4R yet. It keeps trying. ${(e as Error).message}`);
+          continue;
+        }
         if (!good && login.runsOut && !fresh) {
           fresh = true;
           tried = false;
@@ -177,7 +183,10 @@ export class Connector {
           await this.host.openLogin(browser, login);
           continue;
         }
-        if (!good) continue;
+        if (!good) {
+          this.store.say(`${login.name} doesn't accept this sign-in any more. Log out in that window and sign in again.`);
+          continue;
+        }
         // One sign-in is enough for everything that uses this website.
         for (const other of this.others(pack, account, login)) await this.host.lookLogin(browser, loginKey(account, other.part), other).catch(() => {});
         if (!stay) {

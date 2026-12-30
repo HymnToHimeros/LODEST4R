@@ -27,6 +27,8 @@ export interface LoginPlan {
   name: string;
   /** The company's own page. It asks people to sign in, and shows the settings that matter once they are. */
   page: string;
+  /** Where the browser hands out the login, if that isn't the page itself. Some websites tie it to one address only. */
+  at?: string;
   /** The only websites this login is ever sent to. */
   hosts: string[];
   /** Websites that may be asked without the login. */
