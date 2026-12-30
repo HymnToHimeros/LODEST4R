@@ -571,9 +571,10 @@ fn helper_stop(window: WebviewWindow, helper: State<helper::Shared>) -> Result<(
 }
 
 #[tauri::command]
-fn link_set(window: WebviewWindow, link: State<Mutex<link::Link>>, on: bool, views: HashMap<String, String>) -> Result<(), String> {
+fn link_set(app: AppHandle, window: WebviewWindow, link: State<Mutex<link::Link>>, on: bool, views: HashMap<String, String>, starts: HashMap<String, Vec<String>>) -> Result<(), String> {
     from_main(&window)?;
-    link.lock().unwrap().set(on, views)
+    let dir = store::dir(&app)?;
+    link.lock().unwrap().set(on, dir, views, starts)
 }
 
 fn show_main(app: &AppHandle) {

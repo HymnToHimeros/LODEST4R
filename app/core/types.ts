@@ -529,6 +529,8 @@ export interface LinkGrant {
   appName: string;
   packIds: string[];
   scopes: LinkScope[];
+  /** May ask LODEST4R to start the games above. Off unless the person turned it on for this app. */
+  mayStart?: boolean;
   /** A fingerprint of the key the app shows. The key itself is never kept. */
   keyHash: string;
 }

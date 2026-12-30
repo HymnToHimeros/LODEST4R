@@ -141,8 +141,13 @@ export function App({ store, host }: { store: Store; host: Host }) {
   const keys = JSON.stringify(state.settings.hotkeys);
   useEffect(() => void host.setHotkeys(JSON.parse(keys)).catch((e: Error) => store.say(e.message)), [host, store, keys]);
 
-  // Approved apps get a fresh copy of what they may read whenever something changes.
-  useEffect(() => void host.setLink(state.settings.link, state.settings.link ? Object.fromEntries(state.grants.map((g) => [g.keyHash, JSON.stringify(viewForApp(state, g.id))])) : {}).catch((e: Error) => store.say(e.message)), [host, store, state]);
+  // Approved apps get a fresh copy of what they may read, and of which games they may start, whenever something changes.
+  useEffect(() => {
+    const on = state.settings.link;
+    const views = on ? Object.fromEntries(state.grants.map((g) => [g.keyHash, JSON.stringify(viewForApp(state, g.id))])) : {};
+    const starts = on ? Object.fromEntries(state.grants.filter((g) => g.mayStart).map((g) => [g.keyHash, g.packIds.filter((id) => state.packs[id]?.enabled)])) : {};
+    void host.setLink(on, views, starts).catch((e: Error) => store.say(e.message));
+  }, [host, store, state]);
 
   const shown = Object.keys(state.packs).filter((id) => state.packs[id]!.enabled);
   // Before there is a game, and where games are added, every game shows its icon.

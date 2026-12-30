@@ -56,7 +56,7 @@ export const shellHost: Host = {
   startAlong: (on) => invoke<void>("start_along", { on }).catch(fail),
   saveBackup: (text, name) => invoke<string>("save_backup", { text, name }).catch(fail),
   remind: (title, text) => invoke<void>("remind", { title, text }).catch(fail),
-  setLink: (on, views) => invoke<void>("link_set", { on, views }).catch(fail),
+  setLink: (on, views, starts) => invoke<void>("link_set", { on, views, starts }).catch(fail),
   forgetBrowser: (browser) => invoke<void>("browser_forget", { browser }).catch(fail),
 };
 

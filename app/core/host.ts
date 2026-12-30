@@ -105,8 +105,8 @@ export interface Host {
   onTray?(cb: (id: string) => void): void;
   /** Shows a message in the corner of the screen, the way Windows does for every program. */
   remind(title: string, text: string): Promise<void>;
-  /** What approved apps may read, by the fingerprint of their key. */
-  setLink(on: boolean, views: Record<string, string>): Promise<void>;
+  /** What approved apps may read, and which games each may start, by the fingerprint of their key. */
+  setLink(on: boolean, views: Record<string, string>, starts: Record<string, string[]>): Promise<void>;
 }
 
 /** Holds the current state, saves every change, and copes with two windows changing it at once. */
