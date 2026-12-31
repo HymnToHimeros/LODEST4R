@@ -14,6 +14,8 @@ export function open(f: Files): Book {
   for (const [id, k] of all) {
     for (const name of ["intro", "outro", "echo"]) if (!k.moves.has(name)) k.moves.set(name, name === "outro" && !f.moves[id]?.o1 ? { ...PLAIN.moves.get("leaves")!, name } : PLAIN.moves.get(name)!);
     const u = k.moves.get("ult"); if (u && !u.cost) u.cost = k.energy.max ?? 0;
+    // Healers keep a team alive, a shield or a main fighter who heals on the side does it partly.
+    k.stays = /; heal/.test(k.text) && !k.flags.has("lead") ? 2 : /; (heal|shield)/.test(k.text) ? 1 : 0;
     k.use.unshift({ move: "echo" } as Kit["use"][number]);
   }
   return { kits: all, gear: kits(f.gear), base: f.base, moves: f.moves };

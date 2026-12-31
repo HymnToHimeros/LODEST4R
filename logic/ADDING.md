@@ -12,7 +12,7 @@ Most new characters are a twist on something that exists: other numbers, a new m
 
 ## A new character
 
-**A game on our own calculator (Star Rail, Zenless).** Write the kit in `<game>/kits.txt`, check its numbers against the ability text, add the line to `characters.json` and base values to `base.json`, then run the five commands in that game's `README.md`. That is all.
+**A game on our own calculator (Star Rail, Zenless, Wuthering Waves).** Write the kit in `<game>/kits.txt`, check its numbers against the ability text, add the line to `characters.json` and base values to `base.json`, then run the five commands in that game's `README.md`. That is all.
 
 **Genshin**, which still uses an outside simulator:
 

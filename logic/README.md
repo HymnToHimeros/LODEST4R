@@ -33,7 +33,7 @@ Three checks:
 | Genshin Impact | Working: 133 characters, 2,084 known teams and 582 of its own |
 | [Star Rail](star-rail/README.md) | Working with our own calculator: 96 characters, 1,109 known teams and its own |
 | [Zenless Zone Zero](zenless/README.md) | Working with our own calculator: 67 characters, 540 known teams and 164 of its own |
-| [Wuthering Waves](wuthering-waves/README.md) | Characters and known teams, no ranking yet |
+| [Wuthering Waves](wuthering-waves/README.md) | Working with our own calculator: 63 characters, 363 known teams and 160 of its own |
 | [Arknights: Endfield](endfield/README.md) | Characters and known teams, no ranking yet |
 | [Silver Palace](silver-palace/README.md) | Characters and known teams, no ranking yet |
 

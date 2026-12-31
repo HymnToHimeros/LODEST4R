@@ -37,3 +37,12 @@ Kinds: `atk hp def spd cr cd dmg res pen vuln be el eff err true final sb`, and 
 - Events: `on tick/2` every 2 seconds, `on ally-act/5` when a teammate attacks, at most every 5 seconds, `on anomaly`, `on disorder`, `on open` when the boss is stunned, `on dodge`, `on enter`.
 - Kinds: `imp` Impact, `ap am` anomaly, `daze bu` faster stun and build-up, `ano dis` stronger anomalies and Disorder, `stun` damage while stunned, `shred` defence, `sf sheer` Sheer Force, `lac` the second crit of Sharp agents.
 - Conditions: `open left opened anomalies is.fire wind extra front mine`.
+
+## Taking turns
+
+Wuthering Waves uses a few more words:
+
+- `intro`, `outro`, and `next 14s` for the one who comes in: it ends when they leave. `con 20` gives Concerto Energy.
+- `wait 25` is a cooldown. `hold` says when somebody won't leave yet.
+- `mark frazzle 3` puts a lasting status on the enemy, `mark frazzle 0-1` takes one away, `pop erosion 1` sets it off at once. `foe.frazzle` counts them, `on frazzle` answers when somebody puts one there.
+- Kinds: `amp` damage amplified, `tbb` Tune Break Boost, `bu` off-tune build-up. `tuned` is 1 while the enemy is off balance, `on tune` when it happens.

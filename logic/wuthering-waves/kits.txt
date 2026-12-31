@@ -237,7 +237,7 @@ hold: time<yin & fire>0
 outro: atk 795
 use: ult if qi<=100, raid if qi>=300, es, yang, basic
 
-# anna 1213 help rup cnc tuner unreleased e=125
+# anna 1213 help rup cnc tuner e=125
 start: rupt=(team.rup>1)
 intro: @i1; glut=min(100,glut+70); eclipse=0; blood=0
 es: @s1; @n4; glut=min(100,glut+30); wait 12
@@ -636,7 +636,7 @@ hold: algo>0 & en>=90
 outro: +amp 25 next 14s on=basic; +amp 20 each.hack 14s
 use: ult if deep>0, multi if algo>0 & root>=100, dead if tcp>=100 & algo==0, es if algo==0, basic
 
-# lily 1512 help heal hp er unreleased e=175
+# lily 1512 help heal hp er e=175
 intro: @i1 if cradle==0; +cr min(80,0.5*(er-100)) self now if cradle>0; +cd min(160,er-100) self now if cradle>0; @i2 if cradle>0; con 10; perf=min(300,perf+130*(cradle>0)); cradle=0; aro=0
 es: @s1; perf=min(300,perf+130); wait 13
 basic: @n1~4; perf=min(300,perf+80)

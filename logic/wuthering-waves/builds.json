@@ -16,7 +16,7 @@
 "chixia":{"cone":"solar-flame","set":"molten","two":"molten","six":"atk","four":"cd","five":"own","rolls":{"cr":5,"cd":5,"atkp":3,"skill":2,"er":1}},
 "ciaccona":{"cone":"romance-in-farewell","set":"windward","two":"gale","six":"atk","four":"cr","five":"own+er","rolls":{"cr":5,"cd":5,"atkp":3,"lib":2,"er":1}},
 "danjin":{"cone":"somnoire-anchor","set":"lingering","two":"eclipse","six":"atk","four":"cr","five":"own","rolls":{"cr":5,"cd":5,"atkp":3,"heavy":2,"er":1}},
-"denia":{"cone":"augment","set":"clawprint","two":"molten","six":"atk","four":"cr","five":"own+atk","rolls":{"cr":5,"cd":5,"atkp":3,"lib":2,"er":1}},
+"denia":{"cone":"augment","set":"moonlit","two":"molten","six":"atk","four":"cr","five":"own+er","rolls":{"cr":5,"cd":5,"atkp":3,"lib":2,"er":1}},
 "encore":{"cone":"radiant-dawn","set":"lingering","two":"molten","six":"atk","four":"cr","five":"own","rolls":{"cr":5,"cd":5,"atkp":3,"skill":2,"er":1}},
 "galbrena":{"cone":"relativistic-jet","set":"lingering","two":"molten","six":"atk","four":"cr","five":"own","rolls":{"cr":5,"cd":5,"atkp":3,"heavy":2,"er":1}},
 "hiyuki":{"cone":"commando-of-conviction","set":"freezing","two":"freezing","six":"atk","four":"cr","five":"own","rolls":{"cr":5,"cd":5,"atkp":3,"lib":2,"er":1}},

@@ -23,8 +23,8 @@ export function played(b: Book, builds: Record<string, Build>, names: Record<str
 
 export function data(e: Everything): Data & { book: Book } {
   const book = open(e), steps: Steps = {};
-  const people = e.people.filter((p) => book.kits.has(p.id)).map((p) => { const k = book.kits.get(p.id)!, how = /; heal/.test(k.text) && !k.flags.has("lead") ? "heals" as const : /; shield/.test(k.text) ? "protects" as const : undefined; return { ...p, element: p.element ?? book.base[p.id]!.element, ...(how ? { how } : {}) }; });
+  const people = e.people.filter((p) => book.kits.has(p.id)).map((p) => { const k = book.kits.get(p.id)!, how = k.stays === 2 ? "heals" as const : k.stays ? "protects" as const : undefined; return { ...p, stays: k.stays, ...(k.flags.has("unreleased") ? { unreleased: true } : {}), element: p.element ?? book.base[p.id]!.element, ...(how ? { how } : {}) }; });
   // Somebody who heals or protects makes a team much easier to play, but good players do without.
-  const rules: Rules = { letter: (p) => (book.kits.get(p.id)!.flags.has("lead") ? "a" : (p as { how?: string }).how === "heals" ? "h" : "u"), copies: "S", bare: "", alive: [0.9, 1, 1], play: (team) => played(book, e.builds, e.names, team) };
+  const rules: Rules = { letter: (p) => (book.kits.get(p.id)!.flags.has("lead") ? "a" : (p as { how?: string }).how === "heals" ? "h" : "u"), copies: "S", bare: "so every hit has to be dodged", alive: [0.9, 0.97, 1], play: (team) => played(book, e.builds, e.names, team) };
   return { people, known: e.known, strengths: e.strengths, steps, ...(e.learned ? { learned: e.learned } : {}), better: e.better ?? {}, rules, book };
 }

@@ -86,7 +86,7 @@ describe("Genshin's own data", () => {
     expect(teamsFor(d, account).some((t) => t.members.includes("pingmo"))).toBe(false);
     const with_ = chances(d, account, ["pingmo"]).filter((t) => t.members.includes("pingmo"));
     expect(with_.length).toBeGreaterThan(0);
-    expect(with_[0]!.detail.weak.join()).toContain("leaked");
+    expect(with_[0]!.detail.weak.join()).toContain("released yet");
   });
   it("says why a team works", () => expect(why(d, d.strengths.find((s) => s.by === "played" && s.lead === "cyno")!)[0]).toMatch(/would lose about \d+% without/));
   it("gives a full account two teams", () => {

@@ -67,12 +67,12 @@ export function rate(d: Data, account?: Account, all = d.strengths): Rated<Detai
     const heals = team.filter((p) => p.how === "heals").map((p) => p.name), guards = team.filter((p) => p.how === "protects").map((p) => p.name);
     if (heals.length) good.push(`${and(heals)} heal${heals.length > 1 ? "" : "s"}.`);
     if (guards.length) good.push(`${and(guards)} protect${guards.length > 1 ? "" : "s"} with a shield or by taking less damage.`);
-    if (stays === 0 && parts.alive < 1) weak.push(`Nobody heals or shields, ${d.rules.bare}. That costs it 20%.`);
-    if (stays === 1 && parts.alive < 1) weak.push("Only a little healing or protection. That costs it 5%.");
+    if (stays === 0 && parts.alive < 1) weak.push(`Nobody heals or shields, ${d.rules.bare}. That costs it ${Math.round((1 - parts.alive) * 100)}%.`);
+    if (stays === 1 && parts.alive < 1) weak.push(`Only a little healing or protection. That costs it ${Math.round((1 - parts.alive) * 100)}%.`);
     if (s.by === "guess") weak.push("Its strength is a guess from similar teams.");
     if (s.by === "thought") weak.push("Not fought out in full. Its strength is what the core expects from the teams it learned from.");
     const leaked = names(s.team.filter((id) => people.get(id)?.unreleased));
-    if (leaked.length) weak.push(`${and(leaked)} ${leaked.length > 1 ? "are" : "is"} leaked and can still change before release.`);
+    if (leaked.length) weak.push(`${and(leaked)} ${leaked.length > 1 ? "aren't" : "isn't"} released yet and can still change.`);
     if (account) for (const p of team) { const x = step(d.steps, p, account[p.id]!); if (x < 0.95) weak.push(`${p.name} is missing copies this team counts on.`); if (x > 1.05) good.push(`Your ${p.name} is ${d.rules.copies}${account[p.id]}, worth about ${Math.round((x - 1) * 100)}% more here.`); }
     return { members: s.team, value: s.dps * parts.alive * parts.constellations, detail: { strength: s, from, stays, parts, good, weak } };
   });
