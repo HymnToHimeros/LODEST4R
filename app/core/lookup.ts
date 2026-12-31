@@ -29,7 +29,8 @@ const same = (a: string, b: string) => a.replace(/[&?]t=\d+s?/, "") === b.replac
 
 /** Keeps the last few pages, each with the place somebody got to in its video. */
 export function remember(list: Find[], f: Find): Find[] {
-  if (!isPage(f.url) || !f.title.trim()) return list;
+  // While it still loads, a page is often called like its website.
+  if (!isPage(f.url) || !f.title.trim() || new URL(f.url).hostname.split(".").includes(f.title.trim().toLowerCase())) return list;
   const title = f.title.replace(/^\(\d+\)\s*/, "").replace(/\s+[-|–]\s+(?:YouTube|Fandom)$/i, "").replace(/\s*\|\s*[^|]*Wiki.*$/i, "").slice(0, 120);
   return [{ ...f, title, ...(f.at !== undefined && { at: Math.floor(f.at) }) }, ...list.filter((x) => !(x.packId === f.packId && same(x.url, f.url)))].slice(0, 24);
 }

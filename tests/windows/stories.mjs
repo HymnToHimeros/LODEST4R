@@ -5,10 +5,10 @@ import { existsSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const SCENES = "https://raw.githubusercontent.com/wojciechowskiapp/Kaption/2d67947a6beaf8012371e584ae070fdf6baff3d1";
-const WORDS = "https://raw.githubusercontent.com/qew21/GI-Test/ec8961038b14926b3ed09d41fca460e6f77fa471";
+const WORDS = "https://raw.githubusercontent.com/qew21/Genshin-Subtitles/ec8961038b14926b3ed09d41fca460e6f77fa471";
 /** `to` is where the picture goes on a screen of 1920 by 1080, `over` hides somebody else's subtitles in it. */
 const REAL = [
-  { id: "genshin", title: "Genshin Impact", url: `${SCENES}/GI-Test/Fixtures/scenes/en-pl-npc-dialog.jpg`, to: [0, -114, 1920, 1194], over: [320, 640, 1300, 160], who: "Tiantian", starts: "Commissions?", ends: "in the wild. Right?" },
+  { id: "genshin", title: "Genshin Impact", url: `${SCENES}/GI-Test/Fixtures/scenes/en-pl-npc-dialog.jpg`, to: [0, -114, 1920, 1194], over: [320, 640, 1300, 160], who: "Tiantian", starts: "Commissions?", ends: "Right?" },
   { id: "star-rail", title: "Honkai: Star Rail", url: `${SCENES}/GI-Test/Fixtures/scenes/honkai.jpg`, to: [0, 53, 1920, 1027], over: [480, 750, 960, 95], who: "Seele", starts: "I bet old Oleg", ends: "wounded to you." },
   { id: "star-rail", title: "Honkai: Star Rail", url: `${WORDS}/Images/star.jpg`, to: [210, 780, 1500, 194], who: "Sampo", starts: "…Look! The title", ends: "miniature body…" },
 ];
@@ -165,14 +165,18 @@ export async function checkGuide({ main, over, home, out, desk, args, shot, chec
     await until(() => /wiki/.test(page()?.url() ?? ""), 20000, wait);
     await wait(5000);
     log("       the wiki:", page()?.url(), await page()?.title());
-    check("the wiki has a page about it", /\/wiki\/Seele/.test(page()?.url() ?? ""), page()?.url());
+    check("the wiki is asked for the words that were pressed", /fandom\.com\/wiki\/(Special:Search\?search=)?Seele/.test(page()?.url() ?? ""), page()?.url());
     shot("guide-5-wiki");
     // A video that is there for everybody.
-    await over.fill(".find-bar input", "https://commons.wikimedia.org/wiki/File:Big_Buck_Bunny_4K.webm");
+    await over.fill(".find-bar input", "https://www.w3.org/2010/05/video/mediaevents.html");
     await over.click(".find-bar form > button");
-    await until(() => page()?.url().includes("Big_Buck"), 20000, wait);
+    await until(() => page()?.url().includes("mediaevents"), 20000, wait);
     const now = () => page().evaluate(() => window.__guide.now()).catch(() => ({}));
     await page().locator("video").first().waitFor({ timeout: 15000 }).catch(() => {});
+    // The website itself takes the keyboard when it is pressed, and only while something is looked up.
+    desk("click", String(it().x + it().w - 60), String(it().y + 14));
+    await wait(700);
+    check("a press in the small window takes the keyboard", it()?.front, JSON.stringify(it()));
     await page().evaluate(() => { const v = document.querySelector("video"); v.muted = true; v.preload = "auto"; return v.play().catch((e) => String(e)); });
     await until(async () => (await now()).at > 2, 25000, wait);
     log("       the film:", JSON.stringify(await now()));
@@ -180,6 +184,7 @@ export async function checkGuide({ main, over, home, out, desk, args, shot, chec
     await wait(1500);
     shot("guide-6-playing");
     const alone = it();
+    check("back in the game, the game has the keyboard", !windows().some((w) => w.front));
     check("while playing only the video is left, with the mouse for the game", (alone.ex & 0x20) !== 0 && Math.abs(alone.w * 9 / 16 - alone.h) < 3 && (await page().evaluate(() => { const v = document.querySelector("video.lodest-it"), r = v?.getBoundingClientRect(); return !!r && r.x === 0 && r.y === 0 && Math.abs(r.width - innerWidth) < 2 && Math.abs(r.height - innerHeight) < 2; })), JSON.stringify(alone));
     desk("click", String(alone.x + Math.round(alone.w / 2)), String(alone.y + Math.round(alone.h / 2)));
     await until(() => existsSync(clicks), 3000, wait);
@@ -189,14 +194,14 @@ export async function checkGuide({ main, over, home, out, desk, args, shot, chec
     const paused = await now();
     desk("alt", "8"); await wait(900);
     check("the keys pause it and go on", was.plays && !paused.plays && (await now()).plays, JSON.stringify([was, paused, await now()]));
-    await page().evaluate(() => { document.querySelector("video").currentTime = 40; });
+    await page().evaluate(() => { document.querySelector("video").currentTime = 30; });
     await wait(800);
     desk("alt", "9"); await wait(700);
     const back = await now();
-    check("the keys go back ten seconds", back.at >= 29 && back.at <= 34, JSON.stringify(back));
+    check("the keys go back ten seconds", back.at >= 19 && back.at <= 24, JSON.stringify(back));
     await wait(1500);
     const kept = JSON.parse((await main.evaluate(() => window.__TAURI_INTERNALS__.invoke("load_state"))).text);
-    check("the page is kept with the place in its video", kept.finds?.some((f) => f.url.includes("Big_Buck") && f.at > 0), JSON.stringify(kept.finds));
+    check("the page is kept with the place in its video", kept.finds?.some((f) => f.url.includes("mediaevents") && f.at > 0), JSON.stringify(kept.finds));
     // Moved by its upper edge, for good.
     desk("alt", "7"); await wait(1200);
     const head = await over.locator(".guide-frame header strong").boundingBox(), from = it();

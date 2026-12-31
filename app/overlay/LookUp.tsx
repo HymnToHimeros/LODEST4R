@@ -75,9 +75,6 @@ export function LookUp({ store, state, pack, guide, on, close }: { store: Store;
           style={{ left: share(w.x / words.width), top: share(w.y / words.height), width: share(w.w / words.width), height: share(w.h / words.height) }} />
       ))}
       <section class="find-bar" aria-label="Look something up">
-        {finds.length > 0 && (
-          <ul class="finds" aria-label="Looked up before">{finds.map((f) => <li key={f.url}><button type="button" onClick={() => { type(""); guide.open(f.url, f.at, at, kept.solid).then(() => opens(true), (e: Error) => say(e.message)); }}><span>{f.title}</span>{f.at ? <small>{clock(f.at)}</small> : null}</button></li>)}</ul>
-        )}
         <form onSubmit={(e) => { e.preventDefault(); guide.type(false); field.current?.blur(); go(text); }}>
           <Icon of="find" />
           <input ref={field} value={text} aria-label="What to look for" placeholder="Press any words on the screen, or type here" autocomplete="off" spellcheck={false}
@@ -87,6 +84,9 @@ export function LookUp({ store, state, pack, guide, on, close }: { store: Store;
           <button type="submit">Look up</button>
         </form>
         <p role="status">{says || (words === null ? "Reading the screen…" : open ? <>Back to the game with <kbd>{hotkeys.find}</kbd>. The window stays. <kbd>{hotkeys.play}</kbd> pauses, <kbd>{hotkeys.back}</kbd> goes back ten seconds.</> : <>Back to the game with <kbd>{hotkeys.find}</kbd> or a click beside the words.</>)}</p>
+        {finds.length > 0 && !open && (
+          <ul class="finds" aria-label="Looked up before">{finds.map((f) => <li key={f.url}><button type="button" onClick={() => { type(""); guide.open(f.url, f.at, at, kept.solid).then(() => opens(true), (e: Error) => say(e.message)); }}><span>{f.title}</span>{f.at ? <small>{clock(f.at)}</small> : null}</button></li>)}</ul>
+        )}
       </section>
       {open && (
         <div class="guide-frame" style={{ left: share(at.x), top: share(at.y), width: share(at.width), height: share(at.height) }}>

@@ -54,7 +54,7 @@ pub fn typing(app: &AppHandle, on: bool) {
     let _ = app.run_on_main_thread(move || imp::typing(&w, on));
 }
 
-/// The window with the website keeps the same rules as the overlay: never active, no frame, not in the taskbar.
+/// The window with the website keeps the same rules as the overlay: no frame, not in the taskbar, and only active when the person presses it while looking something up.
 pub fn prepare_guide(w: &WebviewWindow) {
     imp::prepare(w);
 }
@@ -85,8 +85,24 @@ mod imp {
 
     /// The person types into the overlay right now.
     static TYPES: AtomicBool = AtomicBool::new(false);
+    /// The small window may take the keyboard when it is pressed, because something is being looked up.
+    static FREE: AtomicBool = AtomicBool::new(false);
+    const OVERLAY: usize = 1;
+    const GUIDE: usize = 2;
 
-    unsafe extern "system" fn rules(w: HWND, m: u32, wp: WPARAM, lp: LPARAM, _: usize, mine: usize) -> LRESULT {
+    fn may_type(who: usize) -> bool {
+        (who == OVERLAY && TYPES.load(Relaxed)) || (who == GUIDE && FREE.load(Relaxed))
+    }
+
+    /// Once it is gone for a moment, Windows gives the keyboard back to the window behind it, which is the game.
+    unsafe fn step_aside(h: HWND) {
+        if GetForegroundWindow() == h {
+            let _ = ShowWindow(h, SW_HIDE);
+            let _ = SetWindowPos(h, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        }
+    }
+
+    unsafe extern "system" fn rules(w: HWND, m: u32, wp: WPARAM, lp: LPARAM, _: usize, who: usize) -> LRESULT {
         match m {
             // Whoever changes the window's style, these never come back.
             WM_STYLECHANGING => {
@@ -98,7 +114,7 @@ mod imp {
                 } else {
                     s.styleNew &= !(WS_EX_APPWINDOW | WS_EX_WINDOWEDGE).0;
                     s.styleNew |= (WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE).0;
-                    if TYPES.load(Relaxed) && mine != 0 {
+                    if may_type(who) {
                         s.styleNew &= !WS_EX_NOACTIVATE.0;
                     }
                 }
@@ -107,7 +123,7 @@ mod imp {
             WM_NCCALCSIZE if wp.0 != 0 => LRESULT(0),
             WM_NCACTIVATE => LRESULT(1),
             WM_NCPAINT | DRAW_CAPTION | DRAW_FRAME => LRESULT(0),
-            WM_MOUSEACTIVATE if !(TYPES.load(Relaxed) && mine != 0) => LRESULT(MA_NOACTIVATE as isize),
+            WM_MOUSEACTIVATE if !may_type(who) => LRESULT(MA_NOACTIVATE as isize),
             _ => DefSubclassProc(w, m, wp, lp),
         }
     }
@@ -116,7 +132,7 @@ mod imp {
         let Ok(h) = w.hwnd() else { return };
         // SAFETY: called on the window's own thread, and `rules` lives as long as the program.
         unsafe {
-            let _ = SetWindowSubclass(h, Some(rules), 1, usize::from(w.label() == super::LABEL));
+            let _ = SetWindowSubclass(h, Some(rules), 1, if w.label() == super::LABEL { OVERLAY } else { GUIDE });
             SetWindowLongPtrW(h, GWL_STYLE, GetWindowLongPtrW(h, GWL_STYLE));
             SetWindowLongPtrW(h, GWL_EXSTYLE, GetWindowLongPtrW(h, GWL_EXSTYLE));
             let _ = SetWindowPos(h, None, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
@@ -149,10 +165,8 @@ mod imp {
             SetWindowLongPtrW(h, GWL_EXSTYLE, GetWindowLongPtrW(h, GWL_EXSTYLE) & !(if on { WS_EX_NOACTIVATE.0 as isize } else { 0 }));
             if on {
                 let _ = SetForegroundWindow(h);
-            } else if GetForegroundWindow() == h {
-                // Once it is gone for a moment, Windows gives the keyboard back to the window behind it, which is the game.
-                let _ = ShowWindow(h, SW_HIDE);
-                let _ = SetWindowPos(h, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+            } else {
+                step_aside(h);
             }
         }
     }
@@ -165,6 +179,12 @@ mod imp {
                 let _ = ShowWindow(h, SW_HIDE);
                 return;
             };
+            if FREE.swap(free, Relaxed) != free {
+                SetWindowLongPtrW(h, GWL_EXSTYLE, GetWindowLongPtrW(h, GWL_EXSTYLE) & !(if free { WS_EX_NOACTIVATE.0 as isize } else { 0 }));
+                if !free {
+                    step_aside(h);
+                }
+            }
             catch(h, free);
             if !free {
                 let _ = SetLayeredWindowAttributes(h, COLORREF(0), (u32::from(solid) * 255 / 100) as u8, LWA_ALPHA);

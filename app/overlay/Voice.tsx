@@ -9,8 +9,10 @@ export function Voice({ pack, speaker, settings }: { pack: GamePack; speaker: Sp
   const [hint, say] = useState("");
   const now = useRef(settings);
   now.current = settings;
-  const { dialogue: def, id } = pack;
+  // By what it says, because every save brings the same game along as a new object.
+  const { id } = pack, where = JSON.stringify(pack.dialogue ?? null);
   useEffect(() => {
+    const def = JSON.parse(where) as GamePack["dialogue"] | null;
     if (!def) return say(`Reading aloud doesn't know ${pack.name} yet.`);
     const teller = new Teller();
     let voices: OneVoice[] = [], timer = 0;
@@ -34,6 +36,6 @@ export function Voice({ pack, speaker, settings }: { pack: GamePack; speaker: Sp
       else speaker.hush();
     }, (why) => tell(why, 12000));
     return () => { off(); speaker.hush(); clearTimeout(timer); };
-  }, [id, def, pack.name, speaker]);
+  }, [id, where, pack.name, speaker]);
   return hint ? <p class="glance-hint high" role="status">{hint}<kbd>{settings.hotkeys.voice}</kbd></p> : null;
 }
