@@ -198,7 +198,7 @@ export function panelsIn(words: Word[], col: CollectionDef, sets: string[] = [])
       if (!row.value && !hole && subs.length < open - 1) { hole = row.base; continue; }
       const is = fit(row, col.stats, col.stats, more + 1, 0.3), key = is && (is[1].endsWith("%") ? `${is[0]}%` : is[0]);
       if (!is || subs.some((s) => s.is[0] === is[0] && s.is[1].endsWith("%") === is[1].endsWith("%"))) break;
-      if (!def.second && key === (lead[1].endsWith("%") ? `${lead[0]}%` : lead[0])) break;
+      if (!col.rolls?.again && key === (lead[1].endsWith("%") ? `${lead[0]}%` : lead[0])) break;
       subs.push({ row, is: [is[0], is[1]] });
       unread = hole;
       if (unread && subs.length === open - 1) break;

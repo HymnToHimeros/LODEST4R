@@ -10,7 +10,7 @@ const KNOWN: Record<string, string> = {
   "genshin": "1.14.0 99ec5dcf4246",
   "silver-palace": "1.4.0 1398cd9e642f",
   "star-rail": "1.10.0 1bbe402db837",
-  "wuthering-waves": "1.8.0 ce38f44fcfde",
+  "wuthering-waves": "1.8.1 a458a483b42e",
   "zenless": "1.10.0 a52832ff51a8",
 };
 it.each(["genshin", "star-rail", "zenless", "wuthering-waves", "endfield", "silver-palace"])("%s has a new version whenever its game file changed", (id) => {

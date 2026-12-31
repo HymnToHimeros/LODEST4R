@@ -83,7 +83,7 @@ export function checkPack(raw: unknown): { pack: GamePack } | { problems: string
     isBag(col.stats) && Object.values(col.stats).every((n) => isNum(n) && n > 0) && Array.isArray(col.firstStats) && col.firstStats.every((n) => isText(n) && n in (col.stats as Bag)) &&
     Array.isArray(col.openDays) && col.openDays.every((g) => Array.isArray(g) && g.every((n) => isNum(n) && n >= 0 && n <= 6)) &&
     (col.bag === undefined || isText(col.bag)) && [col.fixed, col.slots].every((l) => l === undefined || (Array.isArray(l) && l.length > 0 && l.every(isText))) &&
-    (col.rolls === undefined || (isBag(col.rolls) && isNum(col.rolls.open) && col.rolls.open > 0 && isNum(col.rolls.more))) &&
+    (col.rolls === undefined || (isBag(col.rolls) && isNum(col.rolls.open) && col.rolls.open > 0 && isNum(col.rolls.more) && (col.rolls.again === undefined || typeof col.rolls.again === "boolean"))) &&
     (col.leads === undefined || (Array.isArray(col.leads) && col.leads.every((l) => isBag(l) && isText(l.has) && Array.isArray(l.wants) && l.wants.every((n) => isText(n) && n in (col.stats as Bag))))) &&
     (col.panel === undefined || isPanel(col.panel, col.stats as Bag)) &&
     (col.finds === undefined || (isBag(col.finds) && Object.values(col.finds).every((n) => isNum(n) && n >= 0))) &&

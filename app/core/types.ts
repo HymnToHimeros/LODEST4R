@@ -162,8 +162,8 @@ export interface CollectionDef {
   rarities?: Record<number, string>;
   /** The highest level of a piece, and how many levels lie between two upgrades. 20 and 4 if missing. */
   pieceLevels?: { max: number; step: number };
-  /** How many different extra stats a full piece has, and how many more rolls land on them. 4 and 5 if missing. */
-  rolls?: { open: number; more: number };
+  /** How many different extra stats a full piece has, and how many more rolls land on them. 4 and 5 if missing. `again`: the main stat can stand among them too. */
+  rolls?: { open: number; more: number; again?: boolean };
   /** Pieces are always the same, so there is nothing to score. The places a piece can go. */
   fixed?: string[];
   /** The slots a typed piece can have, so pieces can be typed in by hand. */

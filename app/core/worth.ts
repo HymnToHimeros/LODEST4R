@@ -21,8 +21,8 @@ function draw<T>(from: readonly T[], often: (x: T) => number, roll: () => number
   return from.at(-1)!;
 }
 
-interface Rules { col: CollectionDef; def: PanelDef; places: number; more: number; max: number; step: number }
-const rulesOf = (col: CollectionDef): Rules | null => (col.panel ? { col, def: col.panel, places: col.rolls?.open ?? 4, more: col.rolls?.more ?? 5, max: col.pieceLevels?.max ?? 20, step: col.pieceLevels?.step ?? 4 } : null);
+interface Rules { col: CollectionDef; def: PanelDef; places: number; more: number; again: boolean; max: number; step: number }
+const rulesOf = (col: CollectionDef): Rules | null => (col.panel ? { col, def: col.panel, places: col.rolls?.open ?? 4, more: col.rolls?.more ?? 5, again: col.rolls?.again ?? false, max: col.pieceLevels?.max ?? 20, step: col.pieceLevels?.step ?? 4 } : null);
 
 type Taken = Pick<Piece, "main" | "subs" | "level"> & { asleep: number };
 const taken = (p: Piece | Panel, max: number): Taken => ({ main: p.main, level: p.level ?? max, subs: p.subs.map(([n, v]) => [n, v, 0]), asleep: "asleep" in p ? p.asleep : 0 });
@@ -30,7 +30,7 @@ const taken = (p: Piece | Panel, max: number): Taken => ({ main: p.main, level: 
 /** Raises a piece to the end with the game's odds, and gives the score it gets. `mainKey` can't be an extra stat too, except where the game allows it. */
 function raise(r: Rules, start: string[], gone: number, ups: number, wants: string[], mainKey: string, most: number, roll: () => number): number {
   const { def, places, more } = r;
-  const has = [...start], pool = Object.keys(def.odds).filter((k) => !has.includes(k) && (def.second || k !== mainKey));
+  const has = [...start], pool = Object.keys(def.odds).filter((k) => !has.includes(k) && (r.again || k !== mainKey));
   let sum = gone;
   const size = (k: string) => draw(def.sizesOf?.[k] ?? def.sizes, (s) => s[1], roll)[0];
   const add = (k: string) => { if (wants.includes(k)) sum += size(k); };
@@ -46,7 +46,7 @@ function raise(r: Rules, start: string[], gone: number, ups: number, wants: stri
 }
 
 /** What a full score takes: every place and every later roll on something wanted. */
-const mostOf = (r: Rules, wants: string[], mainKey: string) => Math.min(r.places, wants.filter((w) => w !== mainKey).length) + r.more;
+const mostOf = (r: Rules, wants: string[], mainKey: string) => Math.min(r.places, wants.filter((w) => r.again || w !== mainKey).length) + r.more;
 const TRIES = 1500;
 
 /** Scores of finished pieces with this main stat, straight from the game's odds, lowest first. */
@@ -62,7 +62,7 @@ export function reach(p: Piece | Panel, wants: string[], col: CollectionDef): Re
   const r = rulesOf(col);
   if (!r) return null;
   const t = taken(p, r.max), mainKey = statKey(...t.main);
-  if (!wants.some((w) => w !== mainKey)) return null;
+  if (!wants.some((w) => r.again || w !== mainKey)) return null;
   const awake = t.subs.slice(0, t.subs.length - t.asleep);
   const now = pieceScore({ ...t, slot: "", name: "", set: "", rarity: 5, subs: awake }, wants, col.stats, col.rolls);
   const all = pieceScore({ ...t, slot: "", name: "", set: "", rarity: 5 }, wants, col.stats, col.rolls);

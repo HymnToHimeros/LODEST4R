@@ -124,6 +124,12 @@ describe("what it is worth", () => {
     expect(a.likely).toBeCloseTo((2 + 5 * 0.5 * 0.85) / 7, 1);
     expect(reach({ ...fresh, asleep: 1 }, ["CRIT Rate%", "CRIT DMG%"], c)!.likely).toBeLessThan(a.likely);
   });
+  it("counts the main stat among the extra ones where the game allows it", () => {
+    const w = worthOf({ name: "x", place: "Cost 4", level: 25, main: ["Crit. DMG", "44.0%"], subs: [["ATK", "10.9%"], ["Crit. DMG", "13.8%"], ["HP", "360"], ["Crit. Rate", "6.9%"], ["HP", "7.1%"]], asleep: 0, box: { x: 0, y: 0, w: 1, h: 1 } }, col(waves), { wants: {}, about: {} })!;
+    expect(w.best.now).toBeCloseTo((13.8 / 21 + 6.9 / 10.5) / 2, 2);
+    // Two wanted lines of five out of thirteen kinds are rare, so most others have fewer.
+    expect(w.best.beats).toBeGreaterThan(0.7);
+  });
   it("keeps to each game's own rules", () => {
     for (const g of [genshin, starRail, zenless, waves]) {
       expect("pack" in checkPack(g)).toBe(true);

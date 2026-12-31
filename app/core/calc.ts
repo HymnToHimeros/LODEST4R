@@ -249,10 +249,10 @@ export const statKey = (name: string, value: string) => name + (value.endsWith("
 
 /**
  * How close the extra stats of a piece come to the best a piece like it could have, 0 to 1. Counts only the wanted ones.
- * `rolls` says how many different ones a full piece has and how many more rolls land on them.
+ * `rolls` says how many different ones a full piece has, how many more rolls land on them, and whether the main stat can be among them.
  */
-export function pieceScore(p: Piece, wants: string[], best: Record<string, number>, rolls = { open: 4, more: 5 }): number | null {
-  const open = Math.min(rolls.open, wants.filter((w) => w !== statKey(...p.main)).length);
+export function pieceScore(p: Piece, wants: string[], best: Record<string, number>, rolls: { open: number; more: number; again?: boolean } = { open: 4, more: 5 }): number | null {
+  const open = Math.min(rolls.open, wants.filter((w) => rolls.again || w !== statKey(...p.main)).length);
   if (!open) return null;
   const got = p.subs.reduce((n, [name, value]) => {
     const k = statKey(name, value);

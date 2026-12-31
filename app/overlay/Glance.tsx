@@ -17,7 +17,7 @@ export function viewOf(p: Panel, w: Worth, col: CollectionDef): GlanceView {
   const max = col.pieceLevels?.max ?? 20;
   const gains = who && !mine;
   const title = mine ? `${mine} wears this one` : gains ? (ups ? `Raise it for ${who}` : best.worn ? `Better for ${who}` : `${who} could wear it`) : tone === "good" ? (ups ? "Worth raising" : "Keep this one") : tone === "fair" ? "Decent, no hurry" : "Nothing special";
-  const wanted = list([...new Set(best.wants.filter((x) => x !== statKey(...p.main)).map(bare))].slice(0, 3));
+  const wanted = list([...new Set(best.wants.filter((x) => col.rolls?.again || x !== statKey(...p.main)).map(bare))].slice(0, 3));
   return {
     tone, title, beats, now: whole(best.now), likely: whole(best.likely),
     note: `${ups ? "Will probably beat" : "Beats"} about ${beats} of 100 like it`,

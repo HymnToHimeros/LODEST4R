@@ -58,7 +58,7 @@ For savings that keep count (`rewards`). Daily activity 60, Subscription 90, Tho
 
 ## What a piece of gear is worth
 
-For "Gear at a glance" (`collection.panel`). The chances of each size are the makers' own, disclosed in Korean, from [the wiki](https://wutheringwaves.wiki.gg/wiki/Echo/Stats) and [wuwaecho.com](https://wuwaecho.com). The main stats are from [yuanaruru.com](https://yuanaruru.com). Looked up on 30 December 2026. What comes out of it is shown as a rule of thumb.
+For "Gear at a glance" (`collection.panel`). The chances of each size are the makers' own, disclosed in Korean, from [the wiki](https://wutheringwaves.wiki.gg/wiki/Echo/Stats) and [wuwaecho.com](https://wuwaecho.com). The main stats are from [yuanaruru.com](https://yuanaruru.com). Looked up on 30 December 2026. What comes out of it is shown as a rule of thumb. The main stat can stand among the extra ones too, so it counts there (`collection.rolls.again`).
 
 ## Redeeming codes
 
