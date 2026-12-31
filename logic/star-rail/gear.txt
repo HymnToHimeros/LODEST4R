@@ -1,0 +1,107 @@
+// Relic sets, planar ornaments and 4-star Light Cones that everybody can get, in the notation of the kits. "for" says who may wear them.
+// Relic sets, all four pieces
+# scholar set for=crit
+always: +cr 8 self; +dmg 20 self on=skill,ult; +dmg 0.3*25 self on=skill
+# captain set for=crit
+always: +cd 16 self; +atk 0.5*48 self
+# duke set for=crit
+always: +dmg 20 self on=fua; +atk 0.7*48 self
+# valorous set for=crit
+always: +atk 12 self; +cr 6 self; +dmg 0.7*36 self on=ult
+# pioneer set for=crit,dot
+always: +dmg 12 self if debuffs>=1; +cr 4 self; +cd 12*1.5 self if debuffs>=3
+# genius set for=crit el=quantum
+always: +dmg 10 self on=quantum; +pen 20 self
+# poet set for=crit el=quantum
+always: +dmg 10 self on=quantum; +spd 0-8 self; +cr 32 self if basespd<=100; +cr 20 self if basespd>100
+# hero set for=crit path=remembrance
+always: +atk 12 self; +spd 6 self; +cd 30 self
+# disciple set for=hp
+always: +hp 12 self; +cr 16 self
+# navigator set for=crit
+always: +atk 12 self; +dmg 2*18 self on=skill,ult
+# heretic set for=crit
+always: +cd 16 self; +dmg 36 self on=basic; +atk 20 self
+# magical set for=joy
+always: +cd 16 self; +pen 10+0.7*10 self on=elation
+# diviner set for=joy
+always: +spd 6 self; +cr 10 self if spd>=120&spd<160; +cr 18 self if spd>=160; +el 10 all
+# cavalry set for=break
+always: +be 16 self; +pen 10 self on=break if be>=150; +pen 15 self on=super if be>=250
+# prisoner set for=dot
+always: +atk 12 self; +pen 6*min(3,debuffs) self
+# messenger set for=help
+always: +spd 6 self; +spd 0.3*12 all
+# watchmaker set for=helpbreak
+always: +be 16 self; +be 0.6*30 all
+# sacerdos set for=help1
+always: +spd 6 self; +cd 1.5*18 partner
+# recluse set for=shield
+always: +cd 15 all
+# goddess set for=heal
+always: +spd 12 self; +cd 15 all
+// Planar ornaments, both pieces
+# rutilant ring for=crit
+always: +cr 8 self; +dmg 20 self on=basic,skill if cr>=70
+# salsotto ring for=crit
+always: +cr 8 self; +dmg 15 self on=ult,fua if cr>=50
+# glamoth ring for=crit,dot
+always: +atk 12 self; +dmg 12 self if spd>=135&spd<160; +dmg 18 self if spd>=160
+# izumo ring for=crit
+always: +atk 12 self; +cr 12 self if samepath>0
+# duran ring for=crit
+always: +dmg 25 self on=fua; +cd 25 self
+# banana ring for=crit summon
+always: +cd 16+32*summons self
+# bone ring for=hp
+always: +hp 12 self; +cd 28 self if hp>=5000
+# revelry ring for=dot
+always: +atk 12 self; +dmg 24 self on=dot if atk>=3600; +dmg 12 self on=dot if atk>=2400&atk<3600
+# institute ring for=crit
+always: +dmg min(32,0.2*max(0,emax-200)) self if emax>=200
+# punklorde ring for=joy
+always: +el 8 self; +cd 32 self if el>=80; +cd 20 self if el>=40&el<80
+# talia ring for=break
+always: +be 16 self; +be 20 self if spd>=145
+# kalpagni ring for=break
+always: +spd 6 self; +be 40 self
+# keel ring for=help,stay
+always: +cd 10 all
+# vonwacq ring for=help1
+always: +err 5 self
+# lushaka ring for=help,stay
+always: +err 5 self; +atk 12 partner
+# subspace ring for=helpbreak
+always: +spd 6 self; +be 18 all if spd>=145
+// Light Cones, 4 stars, fully stacked: name, number in the game's data
+# secret-vow cone=21012 for=destruction
+always: +dmg 40 self; +dmg 0.5*40 self
+# indelible cone=21042 for=destruction,break
+always: +cr 0.6*30 self; +be 56 self
+# swordplay cone=21010 for=hunt
+always: +dmg 0.8*5*16 self
+# peaceful-day cone=21034 for=erudition
+always: +dmg 0.4*min(160,emax) self
+# charmony-fall cone=21045 for=erudition,break
+always: +be 56 self; +spd 0.6*16 self
+# good-night cone=21001 for=nihility
+always: +dmg 24*min(3,debuffs) self
+# fermata cone=21022 for=nihility,helpbreak
+always: +be 32 self
+# sweat-now cone=21052 for=remembrance
+always: +cr 20 self; +dmg 36 self
+# dance cone=21018 for=harmony
+on ult: adv 24 all
+# past-and-future cone=21025 for=harmony,help1
+always: +dmg 0.7*32 partner
+# memories cone=21004 for=harmony,helpbreak
+always: +be 56 self
+on attack: energy 8
+# post-op cone=21000 for=abundance
+always: +err 16 self
+# day-one cone=21002 for=preservation
+always: +def 24 self
+# good-luck cone=21065 for=elation
+always: +cr 20 self; +el 2*20 self
+# mushy cone=21064 for=elation,help
+always: +el 20 self; +vuln 10 foes on=elation

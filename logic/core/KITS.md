@@ -1,0 +1,29 @@
+# How abilities are written down
+
+Every character is a short list of facts. `notation.ts` reads them, `fight.ts` plays them. Nothing in a list can run as a program, so a list may come from anywhere. If an ability can't be written with these words, it is a new kind of ability: see `ADDING.md`.
+
+```
+# name number lead atk crit e=120
+start: energy 30
+basic: atk 100 b10
+skill: atk 160/60 b20/10; +cd 30 self 3t
+ult: atk 300 all b20; burning=2; e5
+always: +dmg 20 all if burning>0
+on turn: burning-1 if burning>0
+use: skill
+```
+
+**First line.** Name, number in the game's data, what they are in a team (`lead` does the damage, `help`, `stay` and `stay2` keep the team alive), what they grow with (`atk hp def crit break dot joy spd ehr cd be`), and `e=` the energy their ultimate costs. `e=dream:9:12` means a counter of their own: 9 needed, 12 at most.
+
+**Lines.** `basic skill ult` and any other name are abilities. `start` happens once, `always` holds all fight, `on something` answers an event, `use` is what they do on their turn (the first that fits), `lock` says when the ultimate can't be used.
+
+**Damage.** `atk 160/60` is 160% of attack on the target and 60% on its neighbours. `all` everybody, `split` shared out, `x5` five hits on whoever is there. `b20/10` how much of the enemy's Toughness it takes. `as=fua` counts as a follow-up attack. `hp`, `def`, `joy` (Elation), `breakdmg`, `superbreak`, `flat` instead of `atk`. `lendx name atk 300` is an attack somebody else joins with. `joy 20 of who` counts with that person's numbers.
+
+**Boosts.** `+cd 30 partner 2t`: what, how much, for whom (`self partner all allies foes who`, or a name), how long. `t` turns of whoever has it, `c` turns of whoever gave it, `f` enemy turns, `now` this ability only. `x3` stacks, `on=ult` only for ultimates.
+Kinds: `atk hp def spd cr cd dmg res pen vuln be el eff err true final sb`, and `atkf hpf spdf` for fixed amounts.
+
+**Everything else.** `count+1`, `count=0` own counters. `sp+1` Skill Points. `energy 20 partner`, `adv 100 partner` acts sooner, `delay 15` the enemy acts later, `dot atk 290 2f shock` damage over time, `burst 75` sets it off early, `do other` another of their abilities, `clock name 130` something with its own turns, `heal`, `lose 10 self`, `punch 5`.
+
+**Conditions.** `if` at the end, with `& > < >= <= ==` and `min max floor`. Useful names: `sp foes turns en atk hp spd cr cd be ehr`, `team.nihility` how many, `has.name`, `p.elation` about the partner, `who.archer` about whoever set off the event, `aha.faces` a counter of somebody else.
+
+**Factors in front**, such as `0.5*36`, are ours: how often something is there on average. They are estimates, the other numbers are the game's.

@@ -2,6 +2,14 @@
 
 Genshin is the example to follow. Private files are in the project folder `logic-core/<game>/`, with the same three folders everywhere: `guides` (collected pages), `kits` (skill numbers, simulator versions) and `results` (raw fights).
 
+## Who decides
+
+Most new characters are a twist on something that exists: other numbers, a new mix. Those are added without anybody being asked. A person is needed only when there is a kind of ability no game had before.
+
+- **The kit can be written with the words the calculator knows** (`core/KITS.md`): add it, let it fight, publish it.
+- **It can't**: that is the new kind of ability. Say in one or two sentences what is new and ask. The word is then added to the calculator once and works for everybody after that.
+- **Check on its own**: every number of the kit must be found in the ability text, and the results are laid next to known teams of the same role. Only a clear outlier is held back and shown to a person.
+
 ## A new character
 
 1. Save the kit in the private `kits` folder, with the game version in the name. For a leaked one, use the test version and put it under `kits/leaked`.
