@@ -1,0 +1,174 @@
+// Echo sets (Sonata effects) and 4-star weapons, fully refined, in the notation of the kits. "for" says who may wear them, "need" which kind of kit they ask for, "n" how many pieces, "p." is what stands on the character's own page.
+// Factors in front (0.8*30) are our guess of how often an effect is there.
+# freezing set for=lead el=glacio p.own=10
+always: +dmg 0.9*30 self on=glacio
+# molten set for=lead el=fusion p.own=10
+on es: +dmg 30 self 15s on=fusion
+# thunder set for=lead el=electro p.own=10
+on es: +dmg 15 self 15s on=electro x2
+on heavy: +dmg 15 self 15s on=electro x2
+# gale set for=lead el=aero p.own=10
+on intro: +dmg 30 self 15s on=aero
+# celestial set for=lead el=spectro p.own=10
+on intro: +dmg 30 self 15s on=spectro
+# eclipse set for=lead el=havoc p.own=10
+always: +dmg 0.9*30 self on=havoc
+# rejuvenating set for=heal
+on healed: +atk 15 all 30s if mine
+# moonlit set for=help p.er=10
+on outro: +atk 22.5 next 15s
+# lingering set for=lead,help p.atkp=10
+always: +atk 0.85*20 self if front; +dmg 60 self on=outro
+# frosty set for=lead el=glacio p.skill=12
+on es: +dmg 22.5 self 15s on=glacio
+on ult: +dmg 18 self 5s on=skill x2
+# radiance set for=lead,help el=spectro need=frazzle p.own=10
+on frazzle: +cr 20 self 15s if mine
+always: +dmg 0.8*15 self on=spectro if foe.frazzle>=10
+# midnight set for=lead,help el=havoc p.own=10
+on outro: atk 480 as=outro; +dmg 15 next 15s on=havoc
+# empyrean set for=help need=coord p.er=10
+always: +dmg 80 self on=coord; +atk 0.8*20 front
+# tidebreaking set for=lead,help need=er p.er=10
+always: +atk 15 self; +dmg 30 self if er>=250
+# welkin set for=lead,help el=aero need=erosion p.own=10
+on erosion: +dmg 15 all 20s on=aero; +dmg 15 self 20s on=aero
+# windward set for=lead,help el=aero need=aero p.own=10
+always: +cr 10 self if foe.erosion>0; +dmg 30 self on=aero if foe.erosion>0
+# clawprint set for=lead,help el=fusion p.own=10
+on ult: +dmg 15 all 35s on=fusion; +dmg 20 self 35s on=lib
+# dream set for=lead need=echo n=3
+always: +cr 20 self if en<1; +dmg 35 self on=echo if en<1
+# crown set for=lead,help need=shield n=3
+on shielded: +atk 6*2 self 4s; +cd 4*2 self 4s
+# harmony set for=lead,help need=heavy n=3
+on echo: +dmg 30 self 4s on=heavy; +dmg 4 all 30s x4 on=echo
+# flamewing set for=lead el=fusion need=echo n=3
+always: +cr 0.8*20 self on=heavy,echo; +dmg 0.7*16 self on=fusion
+# fate set for=lead,help need=bane n=3
+on bane: +atk 20 self 5s if mine; +dmg 30 self 5s on=lib if mine
+# neonlight set for=help el=spectro p.own=10
+on outro: +atk 15+min(15,0.3*p.tbb) next 15s
+# halo set for=heal
+on healed: +atk min(25,0.2*(100+bu)) all 4s if mine
+# gilded set for=lead el=spectro p.own=10
+always: +dmg 0.8*30 self on=spectro if front
+on ult: +dmg 0.8*40 self 5s on=basic
+# trailblazing set for=lead,help el=fusion need=burst,rup p.own=10
+always: +cr 0.7*20 self; +dmg 0.7*20 self on=fusion
+# chromatic set for=help el=fusion need=burst p.own=10
+on burst: +dmg 10 self 15s on=fusion if mine
+on outro: +dmg 25 next 15s on=fusion
+# truename set for=lead,help el=aero need=echo p.own=10
+always: +cr 0.8*20 self on=echo; +dmg 0.8*15 self on=aero
+# snowfall set for=lead,help el=glacio need=chafe p.own=10
+always: +dmg 0.9*10 self on=glacio
+on ult: +cr 25 self 10s if lead
+on outro: +dmg 25 next 15s on=glacio if lead==0
+# reel set for=help need=rup,str p.atkp=10
+always: +tbb 20 all
+# shattered set for=lead,help need=hack n=1
+always: +dmg 0.9*35 self on=basic,heavy
+# feathered set for=lead,help need=bane,chafe p.er=10
+on bane: +cr 20 self 15s if mine; +dmg 35 self 15s on=heavy if mine
+on chafe: +atk min(25,0.1*er) all 10s if mine
+# purge set for=lead el=aero need=str p.own=10
+always: +cd 0.9*20 self; +dmg 0.9*30 self on=aero
+# lamp set for=lead,help need=shield p.hpp=10
+on shielded: +cr 5*2 self 5s
+always: +dmg 0.4*15 self on=fusion
+# vigil set for=lead,help el=electro need=flare,unison p.own=10
+always: +cr 0.9*15 self; +dmg 0.9*22.5 self on=electro
+# flash set for=help el=electro need=flare p.own=10
+on flare: +dmg 10 self 15s on=electro if mine
+on outro: +dmg 25 next 15s on=electro
+# yearning set for=heal
+on healed: +atk 10+15*self.unison all 30s if mine
+# thorns set for=help need=cnc p.fus=10
+on outro: +atk 0.8*40 next 15s
+# tomorrow set for=help only=lucielle
+on healed: +dmg min(25,0.1*er) all 30s if mine
+
+// Weapons
+# discord engine type=broadblade for=help,lead atk=337.5 p.er=51.8
+on es/20: con 16
+# overture engine type=sword for=help,lead atk=337.5 p.er=51.8
+on es/20: con 16
+# cadenza engine type=pistols for=help,lead atk=337.5 p.er=51.8
+on es/20: con 16
+# marcato engine type=gauntlets for=help,lead atk=337.5 p.er=51.8
+on es/20: con 16
+# variation engine type=rectifier for=help,lead atk=337.5 p.er=51.8
+on es/20: con 16
+# waning-redshift engine type=broadblade for=help,lead atk=462.5 p.atkp=18.2
+on es/20: energy 10 self; +atk 20 self 16s
+# endless-collapse engine type=sword for=help,lead atk=462.5 p.atkp=18.2
+on es/20: energy 10 self; +atk 20 self 16s
+# relativistic-jet engine type=pistols for=help,lead atk=462.5 p.atkp=18.2
+on es/20: energy 10 self; +atk 20 self 16s
+# celestial-spiral engine type=gauntlets for=help,lead atk=462.5 p.atkp=18.2
+on es/20: energy 10 self; +atk 20 self 16s
+# fusion-accretion engine type=rectifier for=help,lead atk=462.5 p.atkp=18.2
+on es/20: energy 10 self; +atk 20 self 16s
+# meditations-on-mercy engine type=broadblade for=help,lead atk=462.5 p.atkp=18.2 need=neg
+always: +atk 0.8*32 self if foe.frazzle+foe.erosion+foe.burst+foe.chafe+foe.flare+foe.bane>0
+# fables-of-wisdom engine type=sword for=help,lead atk=462.5 p.atkp=18.2 need=neg
+always: +atk 0.8*32 self if foe.frazzle+foe.erosion+foe.burst+foe.chafe+foe.flare+foe.bane>0
+# romance-in-farewell engine type=pistols for=help,lead atk=462.5 p.atkp=18.2 need=neg
+always: +atk 0.8*32 self if foe.frazzle+foe.erosion+foe.burst+foe.chafe+foe.flare+foe.bane>0
+# legend-of-drunken-hero engine type=gauntlets for=help,lead atk=462.5 p.atkp=18.2 need=neg
+always: +atk 0.8*32 self if foe.frazzle+foe.erosion+foe.burst+foe.chafe+foe.flare+foe.bane>0
+# waltz-in-masquerade engine type=rectifier for=help,lead atk=462.5 p.atkp=18.2 need=neg
+always: +atk 0.8*32 self if foe.frazzle+foe.erosion+foe.burst+foe.chafe+foe.flare+foe.bane>0
+# broadblade-41 engine type=broadblade for=help atk=412.5 p.er=32.4
+always: +atk 0.8*24 self
+# helios-cleaver engine type=broadblade for=lead atk=412.5 p.atkp=30.4
+always: +atk 0.6*24 self
+# autumntrace engine type=broadblade for=lead atk=412.5 p.cr=20.2
+always: +atk 0.75*64 self on=basic,heavy; +atk 0.4*64 self on=skill,lib,echo
+# aureate-zenith engine type=broadblade for=lead atk=412.5 p.cd=40.5
+on ult: +atk 23 self 15s; +dmg 34.5 self 15s on=heavy
+# somnoire-anchor engine type=sword for=lead atk=462.5 p.atkp=18.2
+always: +atk 0.6*40 self if front; +cr 0.4*12 self if front
+# commando-of-conviction engine type=sword for=lead,help atk=412.5 p.atkp=30.4
+on intro: +atk 30 self 15s
+# lunar-cutter engine type=sword for=lead atk=412.5 p.atkp=30.4
+always: +atk 0.5*24 self
+# lumingloss engine type=sword for=lead atk=387.5 p.atkp=36.4
+on es: +dmg 64 self 10s on=basic,heavy
+# feather-edge engine type=sword for=lead atk=412.5 p.cr=20.2
+on ult: +atk 23 self 15s; +dmg 34.5 self 15s on=lib
+# pistols-26 engine type=pistols for=lead,help atk=387.5 p.atkp=36.4
+always: +atk 0.7*24 self
+# undying-flame engine type=pistols for=lead,help atk=412.5 p.atkp=30.4
+on intro: +dmg 40 self 15s on=skill
+# novaburst engine type=pistols for=lead atk=412.5 p.atkp=30.4
+always: +atk 0.7*24 self
+# thunderbolt engine type=pistols for=lead atk=387.5 p.atkp=36.4
+always: +dmg 0.8*69 self on=skill
+# solar-flame engine type=pistols for=lead atk=412.5 p.cr=20.2
+always: +atk 0.75*28.8 self; +dmg 0.75*28.8 self on=heavy
+# gauntlets-21d engine type=gauntlets for=help atk=387.5 p.er=38.9
+always: +atk 0.6*16 self
+# amity-accord engine type=gauntlets for=help atk=337.5 p.defp=61.5
+on intro: +dmg 40 self 15s on=lib
+# hollow-mirage engine type=gauntlets for=lead,help atk=412.5 p.atkp=30.4
+on ult: +atk 0.7*15 self; +def 0.7*15 self
+# stonard engine type=gauntlets for=lead,help atk=412.5 p.cr=20.2
+on es: +dmg 54 self 15s on=lib
+# aether-strike engine type=gauntlets for=lead atk=412.5 p.cd=40.5
+on ult: +atk 23 self 15s; +dmg 34.5 self 15s on=lib
+# dauntless-evernight engine type=broadblade for=help atk=337.5 p.defp=61.5
+on intro: +atk 16 self 15s; +def 30 self 15s
+# call-of-the-abyss engine type=rectifier for=help atk=337.5 p.er=51.8
+# oceans-gift engine type=rectifier for=lead,help atk=462.5 p.atkp=18.2 need=frazzle
+always: +dmg 0.8*40 self on=spectro if foe.frazzle>0
+# rectifier-25 engine type=rectifier for=help atk=337.5 p.er=51.8
+on es: +atk 24 self 10s
+# jinzhou-keeper engine type=rectifier for=lead,help atk=387.5 p.atkp=36.4
+on intro: +atk 16 self 15s; +hp 20 self 15s
+# comet-flare engine type=rectifier for=help atk=412.5 p.hpp=30.4
+# augment engine type=rectifier for=lead,help atk=412.5 p.cr=20.2
+on ult: +atk 48 self 15s
+# radiant-dawn engine type=rectifier for=lead atk=412.5 p.cd=40.5
+on es: +atk 28.8 self 10s; +dmg 28.8 self 10s on=basic

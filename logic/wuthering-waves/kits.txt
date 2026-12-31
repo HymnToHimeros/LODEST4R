@@ -173,7 +173,7 @@ es: @s1; sin=min(100,sin+20); wait 5
 basic: @n2~4; sin=min(100,sin+45)
 rise: @s2; purge=100; sin=0; wait 13
 ult: @l1; hell=time+14; wait 25
-execute: +mult 85*(time<hell) self now; +dmg 45 self now; @f2~5; purge-28
+execute: +mult 85*(time<hell) self now; +dmg 45 self now; @f2~5; purge-50
 always: +amp 18 self
 hold: purge>0
 outro: @o1
@@ -228,13 +228,14 @@ start: shroud=25
 on shielded: shroud=min(50,shroud+15)
 intro: +dmg shroud*min(2.5,0.00005*hp) self 15s; @i1; qi=min(300,qi+100); shroud=min(25,20*(team.shield>1))
 es: @s1; @s2; qi=min(300,qi+100); shield; wait 15
-basic: @n1~4; qi=min(300,qi+100)
+yang: @s3; @s4; qi=min(300,qi+100); shield; wait 15
+basic: @n2~4; qi=min(300,qi+100)
 ult: @l1; fire=4; qi=min(300,qi+200); mark3=3; yin=time+15; wait 25
-raid: +mult 0.017*50*min(25,max(0,hp-25000)/1000)*(fire>0)/0.5 self now on=f1,f2; @f1 x0.5; @f2 x0.5; @l2 if time<yin; fire-1 if fire>0; qi-300; qi+200 if mark3>0; mark3-1 if mark3>0
+raid: +mult 9*min(25,max(0,hp-25000)/1000)*(fire>0) self now on=f1,f2; @f1 x0.5; @f2 x0.5; @l2 if time<yin; fire-1 if fire>0; qi-300; qi+200 if mark3>0; mark3-1 if mark3>0
 always: +atkf min(1800,0.036*hp) self; +dmg min(75,0.0015*hp) self on=fusion
 hold: time<yin & fire>0
 outro: atk 795
-use: ult if qi<=100, raid if qi>=300, es, basic
+use: ult if qi<=100, raid if qi>=300, es, yang, basic
 
 # anna 1213 help rup cnc tuner unreleased e=125
 start: rupt=(team.rup>1)
@@ -291,7 +292,7 @@ incarn: @f1~4; @f7; incar=2
 epi: @f8; atk 347.92+44.54*inc as=skill; inc=0; incar=0; con 100*(fresh>=25); fresh=0 if fresh>=25
 ult: @l1; wait 24
 basic: @n1~4; glow=1
-on tick: fresh+1; inc=min(50,inc+(0.7+0.67*(team.coord>0))*(1+2*(time<much)))
+on tick: fresh+1; inc=min(50,inc+(1+0.5*(team.coord>0))*(1+2*(time<much)))
 always: +dmg 20 self
 outro: much=time+20
 use: ult, epi if incar==2, incarn if incar==1, rays if glow>0, basic
@@ -319,7 +320,7 @@ thunder: @n9~10; prow=0; asc=min(100,asc+20)
 plunge: @f1~3; asc=0; maj=min(2,maj+1)
 basic: @n1~4; prow=1; asc=min(100,asc+25)
 always: +dmg 15 self on=electro
-on outro: maj=min(2,maj+1) if gift>0 & mine==0; gift=0 if mine==0
+on any-outro: maj=min(2,maj+1) if gift>0 & mine==0; gift=0 if mine==0
 outro: +amp 15 next 14s; gift=1
 use: ult, sun if maj>=2, plunge if asc>=100, thunder if prow>0, es, basic
 
@@ -488,10 +489,10 @@ use: ult, teach if sol>=600, ink if sol>=200, es, basic
 start: vit=60
 intro: @i1; conv=1
 es: @s1; wait 10
-basic: @n2~4; @s2; @n5; runes=min(4,runes+2+conv); conv=0
+basic: @n2~4; @s2; @n5; runes=min(4,runes+2+conv); conv=0; t2.8
 ult: @l1; conv=1; wait 25
-rune: +mult 50*(vit>=30) self now on=f2,f3,f4; +amp 30*gift self now; @f1; @f2; gift=min(2,gift+(vit>=30)); vit=max(0,vit-30); runes-2; stop=min(100,stop+50)
-true: +amp 30*gift self now; @f5; gift=0; stop=0; wait 25
+rune: +mult 50*(vit>=30) self now on=f2,f3,f4; +amp 30*gift self now; @f1; @f2; gift=min(2,gift+(vit>=30)); vit=max(0,vit-30); runes-2; stop=min(100,stop+50); t1.6
+true: +amp 30*gift self now; @f5; gift=0; stop=0; wait 25; t1.8
 always: +dmg 48 self on=aero; +dmg 48+min(50,2*max(0,er-125)) self on=echo; +dmg 18 allies on=aero; +dmg 18 allies on=echo
 on leave: gift=0; vit=60
 outro: atk 795
@@ -574,13 +575,13 @@ intro: @i1; +dmg 12 self 14s on=spectro; red=min(100,red+40)
 es: @s1; @n3; red=min(100,red+40); wait 5
 target: @s3; blaze=min(100,blaze+10); red=0; +amp 20 self 14s on=slash; ember=min(60,ember+1)
 ult: @l1; blaze=min(150,blaze+50); inf=1; stand=time+8; wait 25
-slash: atk 198.81+424.07+397.63+9.95*min(40,blaze-30) as=heavy,slash; con 14; blaze-75; t2.6
+slash: atk 198.81+424.07+397.63+9.95*min(40,blaze-30) as=heavy,slash,frazzle; con 14; blaze-75; t2.6
 last: @l2; inf=0; blaze=0
 basic: @n1~5; red=min(100,red+45)
 on frazzle: pop frazzle 1; ember=min(60,ember+n) ; blaze=min(100+50*inf,blaze+5*n); mark frazzle 0-9
 on tick: ember=max(0,ember-1)
 hold: inf>0
-outro: atk 150*(1+0.1*ember); ember=0; +amp 20 allies 20s on=spectro
+outro: atk 150*(1+0.1*ember) as=outro,frazzle; ember=0; +amp 20 allies 20s on=spectro
 use: ult if blaze>=60, slash if inf>0 & blaze>=30, last if inf>0, target if red>=100, es, basic
 
 # chisa 1508 help heal shield bane neg crit e=125
@@ -714,7 +715,7 @@ intro: @i1; tra=min(5,tra+1); reb=time+25; got=0
 es: @s1; tra=min(5,tra+1); wait 6
 ult: @l1; tra=min(5,tra+3); ink=21; do sing; wait 25
 dive: @n5; @f1~3; atk 43.6 as=basic,coord; heal; @f5; do sing; @s3; @s2; do sing; @s3; heal; tra-3; wait 18
-sing: +dmg 6 self 10s x2 on=havoc; tell echoed; t0
+sing: +dmg 6 self 10s x2 on=havoc; tell any-echo; t0
 basic: @n1~3; tra=min(5,tra+1)
 on tick: atk 14.54 as=basic,coord if ink>0; ink-1 if ink>0
 on any-echo: con 6 if time<reb & got<6; got+1
@@ -730,7 +731,7 @@ coda: @n5; atk 82.55*min(24,after) as=skill; notes=0; chord=1; wait 25
 ult: maes=24; chord=0; con 20; t0.8
 on tick: maes-1 if maes>0
 on tick/2: @l1 if maes>0 & front==0; @l2 if maes>0 & front==0
-on ally-echo: @l3 if maes>0; after=min(24,after+1) if maes>0
+on any-echo: @l3 if maes>0 & mine==0; after=min(24,after+1) if maes>0 & mine==0
 outro: +amp 20 next 14s on=havoc; +amp 25 next 14s on=heavy; @l3 x2 if maes>0; after=min(24,after+2) if maes>0
 always: +atk 120 self if maes>0; +cd 2.5*min(24,after) self
 hold: chord>0
