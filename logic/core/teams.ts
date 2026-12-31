@@ -99,23 +99,100 @@ function usualGear(d: Data) {
   return all;
 }
 
+interface Base { teams: Strength[]; partners: Set<string> }
+const bases = new WeakMap<Strength[], Map<string, Base>>();
+/** What guides give a main fighter: the teams built around them, and everybody who stands in one. This is the base everything else is measured by. */
+function base(d: Data, lead: string): Base {
+  let all = bases.get(d.strengths);
+  if (!all) {
+    const listed = new Set(d.known.map((k) => key(k.team))); bases.set(d.strengths, all = new Map());
+    for (const s of d.strengths) if (s.lead && listed.has(key(s.team))) { let b = all.get(s.lead); if (!b) all.set(s.lead, b = { teams: [], partners: new Set() }); b.teams.push(s); for (const x of s.team) b.partners.add(x); }
+  }
+  return all.get(lead) ?? { teams: [], partners: new Set() };
+}
+/** What a team keeps when nobody, somebody or enough people keep it alive. */
+const kept = (d: Data, people: Map<string, Person>, team: string[]) => (d.rules.alive ?? ALIVE)[Math.min(2, team.reduce((a, id) => a + (people.get(id)?.stays ?? 0), 0))]!;
+/** From here on a gain over the guides is more likely a mistake of ours than a discovery. Such a team is held back until somebody has explained it. */
+export const BIG = 0.15;
+/** How far a team of ours comes out above the best known team of the same fighter. */
+export function gain(d: Data, s: Strength): number {
+  const people = new Map(d.people.map((p) => [p.id, p])), best = Math.max(0, ...base(d, s.lead).teams.map((k) => k.dps * kept(d, people, k.team)));
+  return best ? s.dps * kept(d, people, s.team) / best - 1 : 0;
+}
+const usualDamage = new WeakMap<Strength[], Map<string, number>>();
+/** What somebody deals in the middle one of their played teams. */
+function dealt(d: Data, id: string): number {
+  let all = usualDamage.get(d.strengths);
+  if (!all) {
+    const lists = new Map<string, number[]>();
+    for (const s of d.strengths) if (s.share.length) s.team.forEach((x, i) => { const l = lists.get(x) ?? []; l.push(s.dps * s.share[i]!); lists.set(x, l); });
+    usualDamage.set(d.strengths, all = new Map([...lists].map(([x, l]) => [x, l.sort((x, y) => x - y)[l.length >> 1]!])));
+  }
+  return all.get(id) ?? 0;
+}
+
+/** Whether guides back a team of our own: every partner stands in some known team of this main fighter, or it is a known team with one person changed. */
+export function backed(d: Data, lead: string, team: string[]): "all" | "swap" | false {
+  const b = base(d, lead);
+  if (!b.teams.length || team.every((x) => b.partners.has(x))) return "all";
+  return b.teams.some((k) => k.team.filter((x) => team.includes(x)).length === team.length - 1) ? "swap" : false;
+}
+/** Whether a team of the core's own may stand beside the guides' teams. The calculator alone doesn't decide that:
+ *  - the main fighter does the most in it, and a second main fighter is there because guides pair them;
+ *  - every partner is worth more there than an ordinary character;
+ *  - it has at least as much healing and shielding as the best of them, because fights here can't show how hard it is to survive without;
+ *  - guides back it. With one new person in a known team, that person has to make the main fighter hit at least as hard as before;
+ *  - it is at least as strong as the best of the guides' teams for that fighter which this account can play.
+ *  - it isn't better by more than `BIG`: that much is a sign of a mistake in the calculator.
+ *  An idea that wasn't played can't prove that, so it only stands where the account can play none of those teams. `soon` asks whether an idea is worth playing. */
+export function fits(d: Data, s: Strength, account?: Account, soon = false): boolean {
+  const j = judgeOf(d), can = (id: string) => d.learned?.weights[`l:${id}`] !== undefined, others = s.team.filter((x) => x !== s.lead);
+  if (!j) return true;
+  const people = new Map(d.people.map((p) => [p.id, p])), b = base(d, s.lead), by = backed(d, s.lead, s.team);
+  // Without a single known team there is nothing to measure against. Only a leaked character may do without.
+  if (!by || !b.teams.length && !people.get(s.lead)?.unreleased) return false;
+  const deals = (id: string) => (s.share.length ? s.share[s.team.indexOf(id)]! : dealt(d, id)), mine = deals(s.lead);
+  for (const x of others) {
+    const its = deals(x), known = b.partners.has(x);
+    if (its > mine * 1.1 && (can(x) || !known) || its > mine * 0.5 && can(x) && !known) return false;
+  }
+  const value = (t: Strength) => t.dps * kept(d, people, t.team);
+  if (!soon && gain(d, s) > BIG) return false;
+  const safe = (t: string[]) => Math.min(2, t.reduce((n, id) => n + (people.get(id)?.stays ?? 0), 0));
+  const top = b.teams.filter((k) => !account || k.team.every((id) => account[id] !== undefined)).sort((x, y) => value(y) - value(x))[0];
+  if (top && safe(s.team) < safe(top.team)) return false;
+  if (b.teams.some((k) => (!account || k.team.every((id) => account[id] !== undefined)) && (value(k) > value(s) || (!s.share.length && !soon)))) return false;
+  if (by === "swap" && !soon) {
+    const near = b.teams.filter((k) => k.share.length && k.team.filter((x) => s.team.includes(x)).length === s.team.length - 1).sort((x, y) => value(y) - value(x))[0];
+    if (!s.share.length || !near || mine * s.dps < near.share[near.team.indexOf(s.lead)]! * near.dps) return false;
+  }
+  return shares(j, s.lead, others, d.people.filter((p) => !p.unreleased).map((p) => p.id)).every(([, x]) => x > 0);
+}
+
 /** How many ideas are played on the spot. */
 export const LIVE = 12;
 const tried = new WeakMap<Data, Map<string, Strength>>();
 
 /** Teams the core thinks up for exactly these characters: a few for each main fighter, not all nearly the same. With `must`, only teams with that person. */
 export function ideas(d: Data, account: Account, must?: string, each = 4, live = LIVE): Rated<Detail>[] {
+  const good = think(d, account, must, each, live, true);
+  // A very small account may not be able to play a single known team. Then the best it can field is better than an empty page.
+  return good.length || must || d.strengths.some((s) => s.team.every((id) => account[id] !== undefined)) ? good : think(d, account, must, each, live, false);
+}
+function think(d: Data, account: Account, must: string | undefined, each: number, live: number, strict: boolean): Rated<Detail>[] {
   const j = judgeOf(d), have = Object.keys(account), size = (j?.partners ?? 3) + 1, people = new Map(d.people.map((p) => [p.id, p]));
   if (!j || have.length < size) return [];
-  const keep = (team: string[]) => (d.rules.alive ?? ALIVE)[Math.min(2, team.reduce((a, id) => a + (people.get(id)?.stays ?? 0), 0))]!;
+  const keep = (team: string[]) => kept(d, people, team);
   const listed = new Set(d.strengths.map((s) => key(s.team))), found: Strength[] = [];
   for (const lead of have.filter((id) => d.learned!.weights[`l:${id}`] !== undefined)) {
     const mine: string[][] = [];
     for (const t of invent(j, [lead], have, keep, must ? 14 : 18, must)) {
       if (mine.length >= each) break;
       if (listed.has(key(t.team)) || mine.filter((m) => m.filter((x) => t.team.includes(x)).length === size - 1).length > 1) continue;
+      const idea: Strength = { team: t.team, dps: Math.round(t.dps * FRESH / 100) * 100, lead, share: [], by: "thought" };
+      if (strict && !fits(d, idea, account, true)) continue;
       mine.push(t.team);
-      found.push({ team: t.team, dps: Math.round(t.dps * FRESH / 100) * 100, lead, share: [], by: "thought", gear: Object.fromEntries(t.team.filter((id) => usualGear(d).has(id)).map((id) => [id, usualGear(d).get(id)!])) });
+      found.push({ ...idea, gear: Object.fromEntries(t.team.filter((id) => usualGear(d).has(id)).map((id) => [id, usualGear(d).get(id)!])) });
     }
   }
   // Where the calculator is quick enough, the ideas that look best are played right away, and count for what they really reach.
@@ -123,7 +200,8 @@ export function ideas(d: Data, account: Account, must?: string, each = 4, live =
     let done = tried.get(d); if (!done) tried.set(d, done = new Map());
     const k = key(s.team), r = done.get(k) ?? d.rules.play(s.team, s.lead); done.set(k, r); Object.assign(s, r);
   }
-  return rate({ ...d, strengths: found }, account, d.strengths);
+  // Once played, an idea has to hold up too.
+  return rate({ ...d, strengths: found.filter((s) => !strict || fits(d, s, account)) }, account, d.strengths);
 }
 
 /** The teams one account can play, best first: known ones, the core's own finds, and ideas made for this account. Without an account, everything that was worked out. */

@@ -3,7 +3,7 @@
 Works, with our own calculator. All 96 characters with known abilities can be played.
 
 - **Characters:** 105 pages, 96 with abilities. Nine are only announced: Berta III, Firefly Afterflare, Hearthlorn, Kafka SP, Obsidian, Terminus, Tifa, Trailblazer Finality, Xuan Quan.
-- **Known teams:** 1,109 from [Prydwen Institute](https://www.prydwen.gg)'s guides, only who is in them and the page. Thank you!
+- **Known teams:** 1,110 from [Prydwen Institute](https://www.prydwen.gg)'s guides, only who is in them and the page. Thank you!
 - **Damage:** `core/fight.ts` plays every team turn by turn from the facts in `kits.txt`. The formulas, base values and Light Cone values come from [hsr-optimizer](https://github.com/fribbels/hsr-optimizer) by fribbels (MIT licence), which we also used to check ours.
 
 | File | What it is |

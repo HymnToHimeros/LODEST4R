@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { files, load } from "../logic/silver-palace/data";
-import { ideas, played, teamsFor, usual } from "../logic/silver-palace/index";
+import { fits, ideas, played, teamsFor, usual } from "../logic/silver-palace/index";
 import { plain, strongest } from "../logic/silver-palace/team";
 
 const d = load(), book = d.book, e = files(), wear = (q: string) => plain(book, q);
@@ -33,9 +33,9 @@ describe("Silver Palace", () => {
     for (const s of d.strengths) expect(new Set(s.team).size).toBe(4);
     for (const s of d.strengths.filter((_, i) => i % 13 === 0)) expect(played(book, e.builds, e.names, s.team).dps, s.team.join()).toBe(s.dps);
   }, 30000);
-  it("finds teams of its own for a small account", () => {
+  it("gives a small account teams it can field, its own only where they hold up", () => {
     const own = Object.fromEntries(["detective", "bentham", "captain-kaboom", "susan", "grimm", "feys", "lorin", "argos"].map((id) => [id, usual(d.people.find((p) => p.id === id)!)]));
-    expect(ideas(d, own).length).toBeGreaterThan(0); const list = teamsFor(d, own); expect(list.length).toBeGreaterThan(1);
+    for (const x of ideas(d, own)) expect(fits(d, x.detail.strength, own), x.members.join("+")).toBe(true); const list = teamsFor(d, own); expect(list.length).toBeGreaterThan(1);
     for (const t of list) for (const m of t.members) expect(own[m]).toBeDefined();
   }, 30000);
 });

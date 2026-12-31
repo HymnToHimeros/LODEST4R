@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { bestPair, rank, worth } from "../logic/core/rank";
 import { load } from "../logic/genshin/data";
-import { RULES, buildsFor, chances, ideas, rate, same, teamsFor, usual, why, type Data, type Strength } from "../logic/genshin/index";
+import { RULES, buildsFor, chances, fits, ideas, rate, same, teamsFor, usual, why, type Data, type Strength } from "../logic/genshin/index";
 import { expect as expected, invent, judge, shares, type Learned } from "../logic/core/learned";
 
 const t = (members: string, value: number) => ({ members: members.split(""), value, detail: 0 });
@@ -78,7 +78,12 @@ describe("Genshin's own data", () => {
   it("thinks up teams nobody listed, only from what someone owns", () => {
     const account = Object.fromEntries(["cyno", "nahida", "xingqiu", "fischl", "kuki-shinobu", "bennett", "xiangling", "sucrose"].map((id) => [id, 0]));
     const r = ideas(d, account), listed = new Set(d.strengths.map((s) => [...s.team].sort().join()));
-    expect(r.length).toBeGreaterThan(0);
+    // Guides' teams come first: an unplayed idea only shows for an account that can't field any of them.
+    for (const x of r) expect(fits(d, x.detail.strength, account), x.members.join("+")).toBe(true);
+    const few = Object.fromEntries(["cyno", "amber", "kaeya", "lisa", "noelle", "barbara"].map((id) => [id, 0])), none = ideas(d, few);
+    expect(d.strengths.some((s) => s.team.every((id) => id in few))).toBe(false);
+    expect(none.length).toBeGreaterThan(0);
+    for (const x of none) { expect(x.members.every((id) => id in few)).toBe(true); expect(x.detail.good.join()).toContain("Our own idea"); }
     for (const x of r) { expect(x.members.every((id) => id in account)).toBe(true); expect(listed.has([...x.members].sort().join())).toBe(false); expect(x.detail.good.join()).toContain("Our own idea"); }
   });
   it("values leaked characters, but never puts them in an account that lacks them", () => {

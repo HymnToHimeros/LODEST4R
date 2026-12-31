@@ -71,7 +71,7 @@ describe("Star Rail's teams", () => {
   it("has every known team and its own, none twice", () => {
     const all = new Set(d.strengths.map((s) => key(s.team))); expect(all.size).toBe(d.strengths.length);
     for (const k of d.known) expect(all.has(key(k.team)), key(k.team)).toBe(true);
-    expect(d.strengths.length).toBeGreaterThan(d.known.length + 40);
+    expect(d.strengths.length).toBeGreaterThan(d.known.length);
     for (const s of d.strengths) expect(new Set(s.team.map(same)).size, key(s.team)).toBe(4);
   });
   it("still plays the saved teams the way they were saved", () => {

@@ -30,12 +30,12 @@ Three checks:
 
 | Game | State |
 | --- | --- |
-| Genshin Impact | Working: 133 characters, 2,084 known teams and 582 of its own |
-| [Star Rail](star-rail/README.md) | Working with our own calculator: 96 characters, 1,109 known teams and its own |
-| [Zenless Zone Zero](zenless/README.md) | Working with our own calculator: 67 characters, 540 known teams and 164 of its own |
-| [Wuthering Waves](wuthering-waves/README.md) | Working with our own calculator: 63 characters, 363 known teams and 160 of its own |
-| [Arknights: Endfield](endfield/README.md) | Working with our own calculator: 36 characters, 79 known teams and 56 of its own |
-| [Silver Palace](silver-palace/README.md) | Working with our own calculator: 20 characters, 21 known teams and 45 of its own |
+| Genshin Impact | Working: 133 characters, 2,084 known teams and 34 of its own |
+| [Star Rail](star-rail/README.md) | Working with our own calculator: 96 characters, 1,110 known teams and 11 of its own |
+| [Zenless Zone Zero](zenless/README.md) | Working with our own calculator: 67 characters, 540 known teams and 31 of its own |
+| [Wuthering Waves](wuthering-waves/README.md) | Working with our own calculator: 63 characters, 363 known teams and 16 of its own |
+| [Arknights: Endfield](endfield/README.md) | Working with our own calculator: 36 characters, 79 known teams and 21 of its own |
+| [Silver Palace](silver-palace/README.md) | Working with our own calculator: 20 characters, 21 known teams and 9 of its own |
 
 ## What is where
 

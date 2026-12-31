@@ -43,3 +43,8 @@ Most new characters are a twist on something that exists: other numbers, a new m
 4. Write the game's `README.md`: team size, what decides its fights, what works out the damage, what isn't covered.
 5. Write its playbook, then follow the steps for a character with everybody in it.
 6. `core/` stays free of any game. If a game needs something new there, it must make sense for the others too.
+
+## Before anything goes out
+
+- `npm test` checks in every game that no team of the core's own is worse than the guides' teams (`tests/sense.test.ts`, rules 6 to 8 in `RULES.md`). Collect a new character's known teams first, because they are the floor for the core's own.
+- Then read the top teams of every main fighter once, the way a player would.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { files, load } from "../logic/wuthering-waves/data";
-import { ideas, played, teamsFor, usual } from "../logic/wuthering-waves/index";
+import { fits, ideas, played, teamsFor, usual } from "../logic/wuthering-waves/index";
 import { plain, play, strongest } from "../logic/wuthering-waves/team";
 
 const d = load(), book = d.book, e = files(), wear = (q: string) => plain(book, q);
@@ -29,13 +29,13 @@ describe("Wuthering Waves", () => {
     for (const [id, k] of book.kits) for (const does of [...[...k.moves.values()].map((m) => m.does), ...k.on.values()]) for (const x of does) if (x.do === "hit" && x.hit.move) expect(book.moves[id]![x.hit.move], `${id} ${x.hit.move}`).toBeDefined();
   });
   it("has teams of three with results that still hold", () => {
-    expect(d.strengths.filter((s) => s.by === "played").length).toBeGreaterThan(500);
+    expect(d.strengths.filter((s) => s.by === "played").length).toBeGreaterThan(d.known.length);
     for (const s of d.strengths) expect(new Set(s.team).size).toBe(3);
     for (const s of d.strengths.filter((_, i) => i % 40 === 0)) expect(played(book, e.builds, e.names, s.team).dps, s.team.join()).toBe(s.dps);
   });
-  it("finds teams of its own for a small account", () => {
+  it("gives a small account teams it can field, its own only where they hold up", () => {
     const own = Object.fromEntries(["encore", "sanhua", "verina", "mortefi", "yangyang", "danjin", "chixia"].map((id) => [id, usual(d.people.find((p) => p.id === id)!)]));
-    expect(ideas(d, own).length).toBeGreaterThan(0); const list = teamsFor(d, own); expect(list.length).toBeGreaterThan(3);
+    for (const x of ideas(d, own)) expect(fits(d, x.detail.strength, own), x.members.join("+")).toBe(true); const list = teamsFor(d, own); expect(list.length).toBeGreaterThan(3);
     for (const t of list) for (const m of t.members) expect(own[m]).toBeDefined();
   });
 });

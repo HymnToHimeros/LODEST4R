@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { load } from "../logic/zenless/data";
-import { ideas, played, teamsFor, usual } from "../logic/zenless/index";
+import { fits, ideas, played, teamsFor, usual } from "../logic/zenless/index";
 import { plain, strongest } from "../logic/zenless/team";
 import { kits } from "../logic/core/notation";
 import { files } from "../logic/zenless/data";
@@ -25,13 +25,13 @@ describe("Zenless", () => {
     expect(key("ex", 0)).toBe(key("ult", 0)); expect(key("ult", 1)).not.toBe(key("ult", 0));
   });
   it("has teams of three with results that still hold", () => {
-    expect(d.strengths.filter((s) => s.by === "played").length).toBeGreaterThan(650);
+    expect(d.strengths.filter((s) => s.by === "played").length).toBeGreaterThan(d.known.length);
     for (const s of d.strengths) expect(new Set(s.team).size).toBe(3);
     for (const s of d.strengths.filter((_, i) => i % 50 === 0)) expect(played(book, e.builds, e.names, s.team).dps, s.team.join()).toBe(s.dps);
   });
-  it("finds teams of its own for a small account", () => {
+  it("gives a small account teams it can field, its own only where they hold up", () => {
     const own = Object.fromEntries(["ellen", "lycaon", "soukaku", "nicole-demara", "anby-demara", "billy-kid", "corin"].map((id) => [id, usual(d.people.find((p) => p.id === id)!)]));
-    expect(ideas(d, own).length).toBeGreaterThan(0); const list = teamsFor(d, own); expect(list.length).toBeGreaterThan(3);
+    for (const x of ideas(d, own)) expect(fits(d, x.detail.strength, own), x.members.join("+")).toBe(true); const list = teamsFor(d, own); expect(list.length).toBeGreaterThan(3);
     for (const t of list) for (const m of t.members) expect(own[m]).toBeDefined();
   });
 });

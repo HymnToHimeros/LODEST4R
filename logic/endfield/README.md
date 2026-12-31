@@ -1,6 +1,6 @@
 # Arknights: Endfield
 
-**State:** working, on our own calculator: 36 characters, 79 known teams and 56 of its own.
+**State:** working, on our own calculator: 36 characters, 79 known teams and 21 of its own.
 
 - **Team size:** 4
 - **The fight:** 120 seconds in real time against one level 90 boss without resistances. All four fight at once, one of them controlled. Skill Points are shared, combo skills answer what happens, and Arts Inflictions, reactions, Vulnerability, Stagger and finishers are all played (`../core/live.ts`, "squad", and `../core/foe.ts`). Every team is played with each main damage dealer in control and several ways of sharing the Skill Points, and the best one counts.

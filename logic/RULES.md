@@ -4,36 +4,49 @@ These rules hold for every game. What differs per game stands in that game's own
 
 ## Finding teams
 
-1. **Understand, don't copy.** Known teams teach the core and check it. They never limit what it may suggest.
+1. **Understand, don't copy.** Known teams teach the core and check it. They are the base, and the core looks for something better on top of them.
 2. **Learn from trying.** Play thousands of teams, most put together at random, in quick fights under equal conditions. Learn from them what each partner adds to each main fighter, which pairs lift each other, and which mixes work.
 3. **Think, play, learn again.** Put together the teams that should be best, play them, learn from the result. Stop when a whole round finds no fighter a better team.
 4. **Fight the best ones out in full** before calling them a find. An idea that wasn't fought out stays marked as an idea and gets the measured discount.
 5. **Popularity is a fact to show, never a reason to rank higher.**
 
+6. **The guides' teams are the base.** (`fits` in `core/teams.ts`) Decided by the owner on 31 December 2026: Prydwen's teams are the floor for every character in every game. A team of the core's own that is worse than them is wrong and comes off.
+7. **The calculator alone never overrules them.** A team of the core's own stays only when all of this holds:
+   - It is at least as strong as the best known team of that main fighter which the account can play.
+   - It has at least as much healing and shielding as the best known team. The fights here can't show how hard it is to survive without, so a gain from leaving the healer out doesn't count.
+   - Guides back it: every partner stands in some known team of that fighter, or it is a known team with one person changed, and that person makes the main fighter hit at least as hard as before.
+   - The main fighter does the most in it. Phainon beside Aventurine Waveflair isn't a Phainon team, however strong it looks.
+   - Every partner is worth more there than an ordinary character would be.
+8. **Look for the mistake in the calculator first,** when it puts a known team low or one of its own far above. Read the kits of whoever makes the difference. If the text doesn't explain it, fix the calculator, never a single pair by hand. A team of its own that comes out more than 15% above the best known one is held back until that is explained: the tools list them as "too good to believe".
+
+   A released character without a single known team gets none of the core's own: there is nothing to measure them against.
+
+   Only an account that can't play a single known team gets ideas without this base, because an empty page helps nobody.
+
 ## Judging fairly
 
-6. **Same conditions for everybody:** same level, same talent levels, same number of artifact rolls, 4-star weapons, 5-star characters without copies, 4-star characters complete.
-7. **Staying alive counts.** A team without healing or shields keeps 80%, one with a little keeps 95%. Both are rules of thumb.
-8. **Close is equal.** Teams within 8% are not told apart.
-9. **The account decides.** Only owned characters, with their copies. A small account gets ideas made for it, never an empty page.
+9. **Same conditions for everybody:** same level, same talent levels, same number of artifact rolls, 4-star weapons, 5-star characters without copies, 4-star characters complete.
+10. **Staying alive counts.** A team without healing or shields keeps 80%, one with a little keeps 95%. Both are rules of thumb.
+11. **Close is equal.** Teams within 8% are not told apart.
+12. **The account decides.** Only owned characters, with their copies. A small account gets ideas made for it, never an empty page.
 
 ## Characters
 
-10. **A character is worth what they add to one account:** how much stronger its two best teams get together. Never one number for everybody.
-11. **Several builds, never one best build.** A build that only works with one partner is tied to that partner. In games with characters made for one single unit, the pair is judged as a pair.
-12. **Read a kit twice.** Every number comes from the kit text. Write down what the text leaves open and which reading was chosen. Then compare with known teams before trusting it.
-13. **Leaked characters are treated like all others,** built from the test version's kit, always marked as leaked, with the version noted. They are redone when the kit changes.
-14. **Missing is not new.** If a simulator lacks a character, say that it lacks them, and work them out.
+13. **A character is worth what they add to one account:** how much stronger its two best teams get together. Never one number for everybody.
+14. **Several builds, never one best build.** A build that only works with one partner is tied to that partner. In games with characters made for one single unit, the pair is judged as a pair.
+15. **Read a kit twice.** Every number comes from the kit text. Write down what the text leaves open and which reading was chosen. Then compare with known teams before trusting it.
+16. **Leaked characters are treated like all others,** built from the test version's kit, always marked as leaked, with the version noted. They are redone when the kit changes.
+17. **Missing is not new.** If a simulator lacks a character, say that it lacks them, and work them out.
 
 ## Being honest
 
-15. Every number says what it is: exact, estimated, or a rule of thumb.
-16. Hold teams back that the core hasn't seen, and measure how often it is right about them. Do it again after every big change.
-17. Compare the order of teams with public guides. Look into every big disagreement: either the kit, the way of playing, or the guide's conditions differ.
-18. A gain from short fights is not a result. Only full fights are told as one.
-19. Say what is not covered, for example groups of enemies.
+18. Every number says what it is: exact, estimated, or a rule of thumb.
+19. Hold teams back that the core hasn't seen, and measure how often it is right about them. Do it again after every big change.
+20. Compare the order of teams with the guides. Look into every big disagreement: either the kit, the way of playing, or the guide's conditions differ.
+21. A gain from short fights is not a result. Only full fights are told as one.
+22. Say what is not covered, for example groups of enemies.
 
 ## What may lie where
 
-20. In this public repository: names, who is in a team, links to the source, and numbers we worked out. Nothing written by somebody else, no guide's percentages, no game files.
-21. In the project's private files: collected guides, kits, raw results, and characters written on top of another program's code.
+23. In this public repository: names, who is in a team, links to the source, and numbers we worked out. Nothing written by somebody else, no guide's percentages, no game files.
+24. In the project's private files: collected guides, kits, raw results, and characters written on top of another program's code.
