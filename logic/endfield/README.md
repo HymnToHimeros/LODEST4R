@@ -31,7 +31,7 @@ About five minutes on four cores. Delete the trials file first when a kit or a r
 
 ## How well it does
 
-- The better of two teams it has never seen is named right 95.8% of the time, once it has learned (17,347 teams tried, a tenth held back). That only says it knows its own calculator well.
+- The better of two teams it has never seen is named right 96.2% of the time, once it has learned (17,347 teams tried, a tenth held back). That only says it knows its own calculator well.
 - There are no real results we may use for this game. Compared with how guides rate the characters, 71% of 464 pairs come out in the same order. The estimates below were set with the same guides open, so this isn't a blind test.
 
 ## What is estimated
