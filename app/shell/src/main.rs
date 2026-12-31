@@ -674,8 +674,13 @@ fn main() {
         std::process::exit(play::run(&args[1..]));
     }
     // Started again with Windows' yes, only to start one game that needs those rights, without its launcher.
-    if let ["direct", id] = args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
-        std::process::exit(if start::direct(id, false).is_ok() { 0 } else { 1 });
+    // The settings folder rode along as hex, since this elevated copy starts before it would otherwise be known.
+    if let ["direct", id, where_] = args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
+        let dir = start::from_hex(where_).map(|b| std::path::PathBuf::from(String::from_utf8_lossy(&b).into_owned()));
+        std::process::exit(match dir {
+            Some(dir) if start::direct(&dir, id, false).is_ok() => 0,
+            _ => 1,
+        });
     }
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show_main(app)))
