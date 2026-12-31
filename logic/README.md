@@ -11,7 +11,7 @@ It ranks teams for the characters one account owns, says why, and says who would
 | Number | What it is |
 | --- | --- |
 | Strength of a team marked `played` | Estimated |
-| Strength of a team marked `guess` | A guess: the middle of similar teams, because somebody in it is too new for the calculator |
+| Strength of a team marked `guess` | A guess: the middle of similar teams, because the simulator has no version of somebody in it |
 | What constellations add | Estimated |
 | The loss without healing, or when few guides list a team (`ALIVE`, `KNOWN`) | Rules of thumb, ours |
 

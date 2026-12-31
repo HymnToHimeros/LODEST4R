@@ -5,7 +5,7 @@ export interface Person { id: string; name: string; element?: string; weapon?: s
 export interface Known { team: string[]; /** Guide pages that list this team. */ from: string[] }
 export interface Strength {
   team: string[]; dps: number; lead: string; share: number[];
-  /** "played" came out of the calculator, "guess" is the middle of similar teams, because somebody in it is too new. */
+  /** "played" came out of the calculator, "guess" is the middle of similar teams, because the simulator has no version of somebody in it. */
   by: "played" | "guess";
   gear?: Record<string, [weapon: string, set: string, main: string[]]>; order?: string[];
 }
@@ -58,7 +58,7 @@ export function rate(d: Data, account?: Account): Rated<Detail>[] {
     if (stays === 0) weak.push("Nobody heals or shields, so you have to dodge well. That costs it 20%.");
     if (stays === 1) weak.push("Only a little healing or protection. That costs it 5%.");
     if (from.length === 1) weak.push("Only one guide page lists it.");
-    if (s.by === "guess") weak.push("Somebody in it is too new to be played out. Its strength is a guess from similar teams.");
+    if (s.by === "guess") weak.push("The simulator we use has no version of somebody in it. Its strength is a guess from similar teams.");
     if (account) for (const p of team) { const x = step(d.steps, p, account[p.id]!); if (x < 0.95) weak.push(`${p.name} is missing constellations this team counts on.`); if (x > 1.05) good.push(`Your ${p.name} is C${account[p.id]}, worth about ${Math.round((x - 1) * 100)}% more here.`); }
     return { members: s.team, value: s.dps * parts.alive * parts.known * parts.constellations, detail: { strength: s, from, stays, parts, good, weak } };
   });
