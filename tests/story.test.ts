@@ -94,6 +94,9 @@ describe("looking something up", () => {
     expect(pressable([...row("The Lantern Road", 10, 10, 200, 20), ...row("12,300", 10, 60, 80, 20), ...row("Boss Lv. 90", 10, 90, 90, 20), ...row("UID: 700000000", 10, 120, 90, 20)]).map((w) => w.text)).toEqual(["The Lantern Road", "Boss"]);
     expect(searchable("  > Silver Ore x 12")).toBe("Silver Ore");
   });
+  it("finds the names in a sentence", () => {
+    expect(pressable(row("I bet old Bram wants to see the Hall of Mirrors. We should ask Odile's sister, or Teo.", 10, 10, 900, 20)).map((w) => w.text)).toEqual(["Bram", "Hall of Mirrors", "Odile", "Teo"]);
+  });
   it("makes an address, and takes a link as it is", () => {
     const def = pack("genshin").lookup!;
     expect(addressFor("Rock & Roll?", def, "videos")).toMatch(/\+Rock%20%26%20Roll%3F$/);

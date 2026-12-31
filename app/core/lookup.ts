@@ -5,10 +5,37 @@ import type { Find, LookupDef } from "./types";
 
 export interface Spoken { text: string; x: number; y: number; w: number; h: number }
 
+/** Somebody speaking, and not the name of something. */
+const LONG = 6;
+
+/** The names in a sentence, each on its own: words with a capital that stand together. */
+function namesIn(words: Word[]): Word[][] {
+  const out: Word[][] = [];
+  let group: Word[] = [], starts = true;
+  const done = () => {
+    while (group.length && /^(?:of|the|and|in)$/.test(group.at(-1)!.t)) group.pop();
+    // Alone at the beginning of a sentence, any word has a capital.
+    if (group.length > 1 || (group.length && !first)) out.push(group);
+    group = [];
+  };
+  let first = false;
+  for (const w of words) {
+    const big = /^["'“‘(]*\p{Lu}[\p{L}'’-]{2,}/u.test(w.t);
+    if (big) { if (!group.length) first = starts; group.push(w); } else if (group.length && /^(?:of|the|and|in)$/.test(w.t)) group.push(w); else done();
+    starts = /[.!?…:]["'”’)]*$/.test(w.t);
+    if (/[.,!?…:;]["'”’)]*$/.test(w.t) || /['’]s$/.test(w.t)) done();
+  }
+  done();
+  return out;
+}
+
 /** Every bit of text that could be the name of something. */
 export function pressable(words: Word[]): Spoken[] {
-  return bitsOf(words)
-    .map(({ text, x, y, w, h }) => ({ text: searchable(text), x, y, w, h }))
+  const sentences = new Set<number>();
+  for (const n of new Set(words.map((w) => w.n))) if (words.filter((w) => w.n === n).length > LONG) sentences.add(n);
+  const names = [...sentences].flatMap((n) => namesIn(words.filter((w) => w.n === n))).map((l, i) => l.map((w) => ({ ...w, n: 1e6 + i })));
+  return bitsOf([...words.filter((w) => !sentences.has(w.n)), ...names.flat()])
+    .map(({ text, x, y, w, h }) => ({ text: searchable(text).replace(/['’]s$/, ""), x, y, w, h }))
     .filter((b) => (b.text.match(/\p{L}/gu)?.length ?? 0) >= 3 && !/^UID/i.test(b.text) && b.h > 5);
 }
 

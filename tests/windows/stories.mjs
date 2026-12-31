@@ -125,7 +125,7 @@ export async function checkGuide({ main, over, home, out, desk, args, shot, chec
     desk("alt", "7");
     const took = await until(async () => (await over.locator(".finding .word").count()) > 0, 9000, wait);
     const words = await over.locator(".finding .word").evaluateAll((l) => l.map((b) => b.title));
-    check("the words on the screen can be pressed", words.some((w) => w.includes("Seele")), `${took} ms ${words.join(" ")}`);
+    check("the words on the screen can be pressed", words.some((w) => w.includes("Seele")) && words.some((w) => w.includes("\"Svarog\"")), `${took} ms ${words.join(" ")}`);
     shot("guide-1-words");
     // Typed instead, after a press on the field. Only then may the keyboard leave the game.
     check("the keyboard stays with the game until then", !windows().some((w) => w.front));
