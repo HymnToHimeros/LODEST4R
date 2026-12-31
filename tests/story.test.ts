@@ -91,7 +91,7 @@ describe("voices", () => {
 
 describe("looking something up", () => {
   it("offers names and leaves numbers alone", () => {
-    expect(pressable([...row("The Lantern Road", 10, 10, 200, 20), ...row("12,300", 10, 60, 80, 20), ...row("Boss Lv. 90", 10, 90, 90, 20), ...row("UID: 700000000", 10, 120, 90, 20)]).map((w) => w.text)).toEqual(["The Lantern Road", "Boss"]);
+    expect(pressable([...row("The Lantern Road", 10, 10, 200, 20), ...row("12,300", 10, 60, 80, 20), ...row("Boss Lv. 90", 10, 90, 90, 20), ...row("UID: 700000000", 10, 120, 90, 20), ...row("you.", 10, 150, 90, 20)]).map((w) => w.text)).toEqual(["The Lantern Road", "Boss"]);
     expect(searchable("  > Silver Ore x 12")).toBe("Silver Ore");
   });
   it("finds the names in a sentence", () => {

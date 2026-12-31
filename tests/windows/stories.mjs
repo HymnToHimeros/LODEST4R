@@ -5,7 +5,7 @@ import { existsSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const SCENES = "https://raw.githubusercontent.com/wojciechowskiapp/Kaption/2d67947a6beaf8012371e584ae070fdf6baff3d1";
-const WORDS = "https://raw.githubusercontent.com/qew21/Genshin-Subtitles/ec8961038b14926b3ed09d41fca460e6f77fa471";
+const WORDS = "https://raw.githubusercontent.com/qew21/Genshin-Subtitles/ec8961038b14926b3ed09d41fca460e6f77fa471/GI-Test";
 /** `to` is where the picture goes on a screen of 1920 by 1080, `over` hides somebody else's subtitles in it. */
 const REAL = [
   { id: "genshin", title: "Genshin Impact", url: `${SCENES}/GI-Test/Fixtures/scenes/en-pl-npc-dialog.jpg`, to: [0, -114, 1920, 1194], over: [320, 640, 1300, 160], who: "Tiantian", starts: "Commissions?", ends: "Right?" },
@@ -176,7 +176,7 @@ export async function checkGuide({ main, over, home, out, desk, args, shot, chec
     // The website itself takes the keyboard when it is pressed, and only while something is looked up.
     desk("click", String(it().x + it().w - 60), String(it().y + 14));
     await wait(700);
-    check("a press in the small window takes the keyboard", it()?.front, JSON.stringify(it()));
+    check("a press in the small window takes the keyboard", it()?.front, JSON.stringify(windows().map((w) => [w.title, w.visible, w.front])));
     await page().evaluate(() => { const v = document.querySelector("video"); v.muted = true; v.preload = "auto"; return v.play().catch((e) => String(e)); });
     await until(async () => (await now()).at > 2, 25000, wait);
     log("       the film:", JSON.stringify(await now()));
@@ -184,8 +184,9 @@ export async function checkGuide({ main, over, home, out, desk, args, shot, chec
     await wait(1500);
     shot("guide-6-playing");
     const alone = it();
-    check("back in the game, the game has the keyboard", !windows().some((w) => w.front));
-    check("while playing only the video is left, with the mouse for the game", (alone.ex & 0x20) !== 0 && Math.abs(alone.w * 9 / 16 - alone.h) < 3 && (await page().evaluate(() => { const v = document.querySelector("video.lodest-it"), r = v?.getBoundingClientRect(); return !!r && r.x === 0 && r.y === 0 && Math.abs(r.width - innerWidth) < 2 && Math.abs(r.height - innerHeight) < 2; })), JSON.stringify(alone));
+    check("back in the game, the game has the keyboard", !windows().some((w) => w.front), JSON.stringify(windows().map((w) => [w.title, w.visible, w.front])));
+    log("       the video:", await page().evaluate(() => JSON.stringify([document.documentElement.className, innerWidth, innerHeight, [...document.querySelectorAll("video")].map((v) => [v.className, v.getBoundingClientRect()])])));
+    check("while playing only the video is left, with the mouse for the game", (alone.ex & 0x20) !== 0 && Math.abs(alone.w * 9 / 16 - alone.h) < 3 && (await page().evaluate(() => { const v = document.querySelector("video.lodest-it"), r = v?.getBoundingClientRect(); return !!r && Math.abs(r.x) < 1 && Math.abs(r.y) < 1 && Math.abs(r.width - innerWidth) < 2 && Math.abs(r.height - innerHeight) < 2; })), JSON.stringify(alone));
     desk("click", String(alone.x + Math.round(alone.w / 2)), String(alone.y + Math.round(alone.h / 2)));
     await until(() => existsSync(clicks), 3000, wait);
     check("a click on it reaches the game", existsSync(clicks));

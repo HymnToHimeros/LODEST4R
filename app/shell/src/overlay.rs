@@ -66,7 +66,7 @@ pub fn place_guide(w: &WebviewWindow, at: Option<Rect>, free: bool, solid: u8) {
 
 #[cfg(windows)]
 mod imp {
-    use tauri::WebviewWindow;
+    use tauri::{Manager, WebviewWindow};
     use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 
     use windows::Win32::{
@@ -94,11 +94,18 @@ mod imp {
         (who == OVERLAY && TYPES.load(Relaxed)) || (who == GUIDE && FREE.load(Relaxed))
     }
 
-    /// Once it is gone for a moment, Windows gives the keyboard back to the window behind it, which is the game.
-    unsafe fn step_aside(h: HWND) {
-        if GetForegroundWindow() == h {
-            let _ = ShowWindow(h, SW_HIDE);
-            let _ = SetWindowPos(h, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    /// Once ours are gone for a moment, Windows gives the keyboard back to the window behind them, which is the game.
+    /// Both go, because Windows would first pick the other one.
+    unsafe fn step_aside(w: &WebviewWindow) {
+        let ours: Vec<HWND> = [super::LABEL, crate::guide::LABEL].iter().filter_map(|l| w.app_handle().get_webview_window(l)?.hwnd().ok()).filter(|h| IsWindowVisible(*h).as_bool()).collect();
+        if !ours.contains(&GetForegroundWindow()) {
+            return;
+        }
+        for h in &ours {
+            let _ = ShowWindow(*h, SW_HIDE);
+        }
+        for h in &ours {
+            let _ = SetWindowPos(*h, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
         }
     }
 
@@ -166,7 +173,7 @@ mod imp {
             if on {
                 let _ = SetForegroundWindow(h);
             } else {
-                step_aside(h);
+                step_aside(w);
             }
         }
     }
@@ -182,7 +189,7 @@ mod imp {
             if FREE.swap(free, Relaxed) != free {
                 SetWindowLongPtrW(h, GWL_EXSTYLE, GetWindowLongPtrW(h, GWL_EXSTYLE) & !(if free { WS_EX_NOACTIVATE.0 as isize } else { 0 }));
                 if !free {
-                    step_aside(h);
+                    step_aside(w);
                 }
             }
             catch(h, free);

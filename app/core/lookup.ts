@@ -29,14 +29,14 @@ function namesIn(words: Word[]): Word[][] {
   return out;
 }
 
-/** Every bit of text that could be the name of something. */
+/** Every bit of text that could be the name of something. A lonely small word is the end of a sentence, or no word at all. */
 export function pressable(words: Word[]): Spoken[] {
   const sentences = new Set<number>();
   for (const n of new Set(words.map((w) => w.n))) if (words.filter((w) => w.n === n).length > LONG) sentences.add(n);
   const names = [...sentences].flatMap((n) => namesIn(words.filter((w) => w.n === n))).map((l, i) => l.map((w) => ({ ...w, n: 1e6 + i })));
   return bitsOf([...words.filter((w) => !sentences.has(w.n)), ...names.flat()])
     .map(({ text, x, y, w, h }) => ({ text: searchable(text).replace(/['’]s$/, ""), x, y, w, h }))
-    .filter((b) => (b.text.match(/\p{L}/gu)?.length ?? 0) >= 3 && !/^UID/i.test(b.text) && b.h > 5);
+    .filter((b) => (b.text.match(/\p{L}/gu)?.length ?? 0) >= 3 && !/^UID/i.test(b.text) && /^[^\p{Ll}]|\s/u.test(b.text) && b.h > 5);
 }
 
 /** What stands around a name on the screen, but isn't part of it: a level, an amount, a sign. */
