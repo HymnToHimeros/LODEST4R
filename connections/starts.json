@@ -205,6 +205,28 @@
         "Program Files/SilverPalaceLauncherGlobal",
         "SilverPalaceLauncherGlobal"
       ]
+    },
+    "direct": {
+      "game": [
+        "games/Silver Palace/SilverPalace/Binaries/Win64/SilverPalaceClient-Win64-Shipping.exe",
+        "Silver Palace/SilverPalace/Binaries/Win64/SilverPalaceClient-Win64-Shipping.exe",
+        "SilverPalaceGames/Silver Palace/SilverPalace/Binaries/Win64/SilverPalaceClient-Win64-Shipping.exe"
+      ],
+      "args": "SilverPalace",
+      "window": [
+        "Silver Palace",
+        "SilverPalaceClient",
+        "白银之城"
+      ],
+      "token": {
+        "key": "dnMwVTlKbzFJejNUcEVmblRPUkhtN0Vo",
+        "iv": "MWFPUkZnNXRDMkFUNU1CTQ==",
+        "tail": "dnMwVTlKbzFJejNUcEVmblRPUkhtN0Vo",
+        "section": "SilverPalace_",
+        "env": "official_cn_release",
+        "sub": "windows_release",
+        "up": 4
+      }
     }
   }
 }

@@ -51,14 +51,34 @@ struct Game {
 struct Direct {
     /// The game's own program, below the launcher's folder.
     game: Vec<String>,
-    /// The makers' signed launcher program that the game expects as its parent.
+    /// The "bridge" way: the makers' signed launcher program that the game expects as its parent.
     bridge: String,
-    /// What the game is told, worked out here, never handed over by anything.
+    /// What the game is told besides the start slip, worked out here, never handed over by anything.
     args: String,
-    /// The names whose signature on the launcher program is accepted as genuine.
+    /// The "bridge" way: the names whose signature on the launcher program is accepted as genuine.
     makers: Vec<String>,
-    /// The window titles that mean the game is up, so the held launcher can be let go.
+    /// The window titles that mean the game is up, so the held launcher or shared memory can be let go.
     window: Vec<String>,
+    /// The "token" way: the start slip the game reads from shared memory. Present only for games that use it.
+    token: Option<Token>,
+}
+
+/// The "token" way's constants, all of them the game's own launcher data from the connections file.
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct Token {
+    /// The launcher's key and starting block (base64), as the launcher stores them.
+    key: String,
+    iv: String,
+    /// The fixed last part of the slip the game checks for.
+    tail: String,
+    /// The start of the shared-memory name.
+    section: String,
+    /// Two words the slip always carries.
+    env: String,
+    sub: String,
+    /// How many folders up from the game's program its install folder sits.
+    up: usize,
 }
 
 /// The launcher the makers of the game give out.
@@ -267,37 +287,83 @@ pub fn set_direct(dir: &Path, id: &str, on: bool) -> Result<(), String> {
     fs::write(direct_file(dir), serde_json::to_vec(&all).map_err(|e| e.to_string())?).map_err(|e| format!("Your choice couldn't be saved. {e}"))
 }
 
-/// The makers' signed launcher program and the game's own program, from the launcher's own folder.
-fn find_direct(g: &Game) -> Option<(PathBuf, PathBuf, String)> {
-    let d = g.direct.as_ref()?;
-    let bridge = bridge_exe(&g.maker.folders, &d.bridge)?;
-    let game = file_in(on_drives(&g.maker.folders), &d.game)?;
-    Some((bridge, game, d.args.clone()))
+/// The game's own program: what the person chose for it, else found under the launcher's folders.
+fn direct_exe(dir: &Path, id: &str, g: &Game, d: &Direct) -> Option<PathBuf> {
+    chosen(dir).remove(id).filter(|p| p.is_file()).or_else(|| file_in(on_drives(&g.maker.folders), &d.game))
 }
 
-/// Starts a game that checks its own launcher, without that launcher, through the makers' own signed program on this PC.
+/// That folder, `up` steps above the game's program.
+fn up_dir(exe: &Path, up: usize) -> Option<PathBuf> {
+    let mut p = exe;
+    for _ in 0..up {
+        p = p.parent()?;
+    }
+    Some(p.to_path_buf())
+}
+
+/// A steady id for this computer, made once with Windows' random source and kept beside the other settings.
+fn device_id(dir: &Path) -> Result<String, String> {
+    let file = dir.join("direct-device.txt");
+    if let Some(saved) = fs::read_to_string(&file).ok().map(|s| s.trim().to_string()).filter(|s| s.len() == 32 && s.chars().all(|c| c.is_ascii_hexdigit())) {
+        return Ok(saved);
+    }
+    let fresh = fresh_code()?;
+    let _ = fs::write(&file, &fresh);
+    Ok(fresh)
+}
+#[cfg(windows)]
+fn fresh_code() -> Result<String, String> {
+    crate::direct::code()
+}
+#[cfg(not(windows))]
+fn fresh_code() -> Result<String, String> {
+    Err("This only works on Windows.".into())
+}
+
+/// Starts a game that checks its own launcher, without that launcher: either through the makers' own signed program held still
+/// (the "bridge" way), or by leaving the start slip in shared memory the way the launcher would (the "token" way).
 /// `may_ask` lets Windows ask once for the rights the game wants; the already-asked second try passes false.
-pub fn direct(id: &str, may_ask: bool) -> Result<&'static str, String> {
+pub fn direct(dir: &Path, id: &str, may_ask: bool) -> Result<&'static str, String> {
     let g = game(id)?;
     let d = g.direct.as_ref().ok_or_else(|| format!("{} can't be started that way.", g.name))?;
-    let (bridge, game, args) = find_direct(&g).ok_or_else(|| format!("LODEST4R couldn't find {} and its launcher on this PC.", g.name))?;
-    match crate::direct::bridged(&bridge, &game, &args, &d.makers, &d.window, &|p| crate::play::signed(p)) {
+    let exe = direct_exe(dir, id, &g, d).ok_or_else(|| format!("LODEST4R couldn't find {} on this PC. Open Settings, Games and choose its program once.", g.name))?;
+    let outcome = if let Some(tk) = &d.token {
+        let install = up_dir(&exe, tk.up).ok_or_else(|| format!("LODEST4R couldn't work out where {} is installed.", g.name))?;
+        let install = install.to_string_lossy();
+        let device = device_id(dir)?;
+        let t = crate::direct::Token { key_b64: &tk.key, iv_b64: &tk.iv, tail: &tk.tail, section: &tk.section, env: &tk.env, sub_platform: &tk.sub, install_dir: &install, device: &device };
+        crate::direct::token(&exe, &d.args, &t, &d.window)
+    } else {
+        let bridge = bridge_exe(&g.maker.folders, &d.bridge).ok_or_else(|| format!("LODEST4R couldn't find the {} launcher on this PC.", g.name))?;
+        crate::direct::bridged(&bridge, &exe, &d.args, &d.makers, &d.window, &|p| crate::play::signed(p))
+    };
+    match outcome {
         Ok(()) => Ok("direct"),
-        Err(crate::direct::Fail::NeedsAdmin) if may_ask => ask_admin(id).map(|()| "direct"),
+        Err(crate::direct::Fail::NeedsAdmin) if may_ask => ask_admin(dir, id).map(|()| "direct"),
         Err(crate::direct::Fail::NeedsAdmin) => Err(format!("{} needs Windows' permission, and it wasn't given.", g.name)),
         Err(crate::direct::Fail::Else(e)) => Err(e),
     }
 }
 #[cfg(windows)]
-fn ask_admin(id: &str) -> Result<(), String> {
-    match crate::permit::as_admin(&crate::helper::program()?, &format!("direct {id}"))? {
+fn ask_admin(dir: &Path, id: &str) -> Result<(), String> {
+    // The elevated copy starts before the settings are known, so the settings folder rides along as hex.
+    let where_ = hex_of(dir.to_string_lossy().as_bytes());
+    match crate::permit::as_admin(&crate::helper::program()?, &format!("direct {id} {where_}"))? {
         0 => Ok(()),
         _ => Err("The game didn't start.".into()),
     }
 }
 #[cfg(not(windows))]
-fn ask_admin(_: &str) -> Result<(), String> {
+fn ask_admin(_: &Path, _: &str) -> Result<(), String> {
     Err("This only works on Windows.".into())
+}
+
+/// Plain hex, for carrying a settings-folder path safely on the command line to the elevated copy.
+pub fn hex_of(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+pub fn from_hex(s: &str) -> Option<Vec<u8>> {
+    (s.len() % 2 == 0).then(|| ()).and_then(|()| (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).ok()).collect())
 }
 
 /// What the person chose comes first, then the shop it came from, then the game itself, then its launcher.
@@ -375,7 +441,7 @@ pub fn start(dir: &Path, id: &str, through: bool) -> Result<&'static str, String
     let g = game(id)?;
     // Started without its launcher, if the game can be and the person turned that on. The launcher stays the way for an update.
     if !through && g.direct.is_some() && direct_on(dir, id) {
-        return direct(id, true);
+        return direct(dir, id, true);
     }
     let missing = || format!("LODEST4R couldn't find {} on this PC. Choose the file you start it with.", g.name);
     let way = if through { maker(&g.maker).map(|p| Way { by: "maker", with: g.maker.with.clone(), folder: None, what: p.to_string_lossy().into_owned() }).ok_or(format!("LODEST4R couldn't find {} on this PC.", g.maker.name))? } else { way(dir, id, &g).ok_or_else(missing)? };
