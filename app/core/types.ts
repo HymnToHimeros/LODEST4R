@@ -1,3 +1,4 @@
+import type { VoiceChoice } from "./dialogue";
 // The shapes every game piece and every saved file must follow.
 // Nothing in app/ may name a real game or assume how one works.
 
@@ -255,7 +256,17 @@ export interface GamePack {
   pages?: PagesDef;
   /** About how long things take. */
   time?: TimeDef;
+  /** Where to look something up, each with {words} where the words belong. */
+  lookup?: LookupDef;
+  /** Where the characters' words stand on the screen. */
+  dialogue?: DialogueDef;
 }
+
+export interface LookupDef { videos: string; wiki: string }
+/** Shares of the screen. `inline`: the name stands before the words, in the same row. */
+export interface DialogueDef { part: { left: number; top: number; right: number; bottom: number }; inline?: true }
+/** A page that was opened over a game. `at` is how far its video got, in seconds. */
+export interface Find { packId: string; title: string; url: string; when: number; at?: number }
 
 /** Minutes, as a rule of thumb. The person's own pace takes their place once it is known. */
 export interface TimeDef {
@@ -588,7 +599,11 @@ export interface Settings {
   start: string;
   /** Show the overlay on the desktop too, when no game is in front. */
   onDesktop: boolean;
-  hotkeys: { deck: string; overlay: string; move: string; map: string; desk: string; /** The worth of the piece of gear on the screen. */ look: string };
+  hotkeys: { deck: string; overlay: string; move: string; map: string; desk: string; /** The worth of the piece of gear on the screen. */ look: string; /** Looking something up, then pausing or going back in what was opened. */ find: string; play: string; back: string; /** Reading the story aloud. */ voice: string };
+  /** The window with a video or a page over the game: where it stands as shares of the game, how solid it is while playing, and where it looks first. */
+  guide: { x: number; y: number; width: number; height: number; solid: number; on: "videos" | "wiki" };
+  /** Speed and loudness in percent, whether the lines are kept, and who was given which voice in which game. */
+  voice: { speed: number; loud: number; keep: boolean; who: Record<string, Record<string, VoiceChoice>> };
 }
 
 export interface ArtAt { x: number; y: number; zoom: number }
@@ -674,4 +689,6 @@ export interface AppState {
   journal?: Session[];
   /** When the program was last looked at, and since when nobody had before that. `from` goes once the news was read. */
   visit?: { last: number; from?: number };
+  /** What was looked up over the games, newest first. */
+  finds?: Find[];
 }

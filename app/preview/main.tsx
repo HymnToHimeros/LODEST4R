@@ -10,6 +10,7 @@ import { skinFor } from "../../design/skins";
 import { App } from "../window/App";
 import { STYLES } from "../window/settings/Look";
 import { pageReader, Piece } from "./Piece";
+import { pageGuide, pageSpeaker, Talk } from "./Talk";
 import "./preview.css";
 
 // The same screens as the Windows app. Only saving is different: it stays in this browser.
@@ -20,6 +21,8 @@ try { memory = localStorage.getItem(KEY); } catch { /* The page still works, it 
 /** What there would be to find on a PC, made up to try the pages with. */
 const made = (): { found?: Record<string, FoundGame>; newest?: Record<string, Versions>; photos?: Record<string, { name: string; at: number }[]>; open?: string[] } => { try { return JSON.parse(localStorage.getItem("lodest4r-pc") ?? "{}"); } catch { return {}; } };
 const host: Host = {
+  speaker: pageSpeaker,
+  forgetGuide: async () => {},
   load: async () => ({ text: memory, previous: null }),
   save: async (text) => {
     memory = text;
@@ -71,11 +74,12 @@ function Preview() {
   const state = useStore(store);
   const [side, setSide] = useState<"app" | "game">("app");
   const [game, setGame] = useState("");
-  const [mode, setMode] = useState<"play" | "deck" | "move" | "desk" | "look">("play");
+  const [mode, setMode] = useState<"play" | "deck" | "move" | "desk" | "look" | "find">("play");
+  const [voice, setVoice] = useState(false);
   const [piece, setPiece] = useState(0);
   const on = Object.values(state.packs).filter((p) => p.enabled).map((p) => p.pack);
   const current = on.find((p) => p.id === game) ?? on[0];
-  const overlay: OverlayMode = { game: current?.windowTitles[0] ?? null, deck: mode === "deck", moving: mode === "move", map: false, desk: mode === "desk", look: mode === "look" };
+  const overlay: OverlayMode = { game: current?.windowTitles[0] ?? null, deck: mode === "deck", moving: mode === "move", map: false, desk: mode === "desk", look: mode === "look", find: mode === "find", voice, bare: false };
   return (
     <div class="preview">
       <header>
@@ -94,13 +98,17 @@ function Preview() {
           <div class="monitor">
             <img src={skinFor(current?.id ?? "").scene} alt="A drawn scene, standing in for the running game" />
             {mode === "look" && current?.collection?.panel && <Piece col={current.collection} at={piece} />}
-            {current ? <Overlay store={store} mode={overlay} done={() => setMode("play")} copy={host.copy} reader={pageReader} /> : <p class="none">No game is switched on, so the overlay draws nothing. Add one in Settings, Games.</p>}
+            {(voice || mode === "find") && <Talk />}
+            <div class="stand-in-guide" />
+            {current ? <Overlay store={store} mode={overlay} done={() => setMode("play")} copy={host.copy} reader={pageReader} guide={pageGuide} speaker={pageSpeaker} /> : <p class="none">No game is switched on, so the overlay draws nothing. Add one in Settings, Games.</p>}
           </div>
           <footer>
             <button type="button" disabled={!current} onClick={() => setMode(mode === "deck" ? "play" : "deck")}>Full-screen view</button>
             <button type="button" disabled={!current} onClick={() => setMode(mode === "move" ? "play" : "move")}>Move the cards</button>
             {current?.pages?.guide && <button type="button" onClick={() => setMode(mode === "desk" ? "play" : "desk")}>Guide</button>}
             {current?.collection?.bag && <button type="button" onClick={() => setMode(mode === "look" ? "play" : "look")}>Look at gear</button>}
+            <button type="button" onClick={() => setMode(mode === "find" ? "play" : "find")}>Look something up</button>
+            <button type="button" aria-pressed={voice} onClick={() => setVoice(!voice)}>Read aloud</button>
             {mode === "look" && <button type="button" onClick={() => setPiece(1 - piece)}>Next piece</button>}
             {on.length > 1 && <button type="button" onClick={() => setGame(on[(on.indexOf(current!) + 1) % on.length]!.id)}>Switch game</button>}
           </footer>

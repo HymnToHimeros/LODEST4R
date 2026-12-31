@@ -177,6 +177,10 @@ T. **Gear at a glance.** Open a piece of gear in the bag of Genshin, Star Rail, 
 U. **Your phone.** Settings, Your phone: switch it on, allow private networks if Windows asks, and point the phone's camera at the code. Good: your games appear on the phone. If the page doesn't open, note what the phone says.
 V. **Beside the game.** Leave the phone lying there and start a game. Good: the phone opens that game by itself. Press what you spent on the phone: the bar over the game shows it too.
 
+W. **Look something up.** In any game, press Alt+7. Good: the words on the screen get a frame. Press the name of a quest or a boss: a small window with videos opens. Choose one, press Alt+7 again and play on. Good: only the video is left, the game gets every click, Alt+8 pauses and Alt+9 goes back. Then try the same with "Wiki".
+X. **Typing there.** Alt+7, press the field, type something and press Enter. Good: the letters arrive in the field and not in the game, and afterwards the game listens to the keyboard again. If the game becomes small when you press the field, note which game and whether it runs in full screen.
+Y. **Story aloud.** Talk to somebody without a voice, with the game in English, and press Alt+0. Good: each line is read once, two people sound different, and nothing else on the screen is read. Note any game where the name or the text is wrong. Afterwards the lines are in the Journal under Story.
+
 ## Exploration map
 
 Have Genshin open in borderless window mode. The build on GitHub tries the shortcut, the mouse, following and marking over a picture that stands in for the game. The real game is up to you.

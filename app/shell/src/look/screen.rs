@@ -142,6 +142,17 @@ pub fn placed(p: &Picture) -> Result<Vec<Word>, String> {
     read().map_err(|e| e.to_string())
 }
 
+/// Every word of a picture that is part of a game's window this many dots high, with its place in the picture.
+/// Tried on real screens: half as large again as on a screen of 1080 dots loses the fewest lines, twice as large already loses some.
+pub fn read(p: &Picture, high: u32) -> Result<Vec<Word>, String> {
+    let by = (1620.0 / high as f32).clamp(1.0, 2.5);
+    if by <= 1.1 {
+        return placed(p);
+    }
+    let back = by.recip();
+    Ok(placed(&p.larger(by))?.into_iter().map(|w| Word { x: w.x * back, y: w.y * back, w: w.w * back, h: w.h * back, ..w }).collect())
+}
+
 #[cfg(not(windows))]
 pub fn take(_: Rect) -> Option<Picture> {
     None

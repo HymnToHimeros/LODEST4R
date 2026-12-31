@@ -100,6 +100,9 @@ export function checkPack(raw: unknown): { pack: GamePack } | { problems: string
   if (codes !== undefined && !(isBag(codes) && isText(codes.how) && (codes.auto === undefined || (Array.isArray(raw.connections) && raw.connections.some((c) => isBag(c) && c.id === codes.auto))) && (codes.page === undefined || (isText(codes.page) && /^https:\/\//.test(codes.page))))) bad.push("The part about gift codes is incomplete.");
   // Each of these pages is drawn as it is, so a broken one would break the screen.
   const pages = raw.pages;
+  const look = raw.lookup, talk = raw.dialogue;
+  if (look !== undefined && !(isBag(look) && [look.videos, look.wiki].every((u) => isText(u) && /^https:\/\/[^{]+\{words\}/.test(u)))) bad.push("The part about looking things up is incomplete.");
+  if (talk !== undefined && !(isBag(talk) && isBag(talk.part) && ["left", "top", "right", "bottom"].every((k) => { const n = (talk.part as Bag)[k]; return isNum(n) && n >= 0 && n <= 1; }) && (talk.part.left as number) < (talk.part.right as number) && (talk.part.top as number) < (talk.part.bottom as number) && (talk.inline === undefined || talk.inline === true))) bad.push("The part about where dialogue stands is incomplete.");
   const texts = (o: Bag, ...keys: string[]) => keys.every((k) => isText(o[k]));
   const allBags = (l: unknown, ok: (x: Bag) => boolean) => Array.isArray(l) && l.every((x) => isBag(x) && ok(x));
   const checks: Record<string, (p: Bag) => boolean> = {

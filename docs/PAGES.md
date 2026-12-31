@@ -60,7 +60,7 @@ The rail on the left holds the opening page, one icon per game, and Settings. In
 | I have 20 minutes | The clock with the time you have, and the way through it. Then one step at a time | | a button on the start page |
 | Calendar | Six weeks of every game below each other | | always, beside the start page |
 | Savings | One line per game. One opens with its months | Every month | always |
-| Journal | Two weeks at a glance, then one session at a time, with the pictures taken in it | | always |
+| Journal | Two weeks at a glance, then one session at a time, with the pictures taken in it. Its second leaf, Story, has every line that was read aloud | | always |
 | Sky | The night sky, edge to edge | | always |
 | Today | The character and the clock | To do (everything open in one list, with the resets, what to farm, and what is done folded away), gift codes, other accounts | always |
 | Characters | A gallery of upright pictures. One opens as a full page with weapon, gear, talents and goal as its parts | | the game file has `collection` |

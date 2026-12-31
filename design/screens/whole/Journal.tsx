@@ -4,21 +4,26 @@ import { Dial, Star } from "../Orbit";
 import { Form, Glyph, Sure, useKept } from "../parts";
 import type { Game } from "../types";
 import { Shots } from "./Shots";
+import { Story, type StoryBook } from "./Story";
 import type { JournalView, SessionView, Whole } from "./types";
 
 export const time = (m: number) => { const x = Math.max(1, Math.round(m)); return x < 60 ? `${x} min` : `${Math.floor(x / 60)} h${x % 60 ? ` ${x % 60}` : ""}`; };
 
 /** The diary of playing: a week at a glance, then one evening at a time. */
-export function Journal({ games, view, whole }: { games: Game[]; view: JournalView; whole: Pick<Whole, "writeJournal" | "noteJournal" | "dropJournal" | "photoWallpaper"> }) {
+export function Journal({ games, view, whole, book }: { games: Game[]; view: JournalView; /** What the characters said. Missing where nothing can read it. */ book?: StoryBook; whole: Pick<Whole, "writeJournal" | "noteJournal" | "dropJournal" | "photoWallpaper"> }) {
   const [id, open] = useKept("journal/open", "");
   const [writing, write] = useState(false);
+  const [leaf, turn] = useKept("journal/leaf", "evenings");
+  const story = book && leaf === "story";
   const s = view.sessions.find((x) => x.id === id) ?? view.sessions[0];
   const played = games.filter((g) => view.days.some((d) => d.minutes[g.content.id]));
   const most = Math.max(30, ...view.days.flatMap((d) => Object.values(d.minutes)));
   const today = new Date().toLocaleDateString("sv-SE");
   return (
     <div class="journal-page">
-      <header class="page-head"><h1>Journal<small>What playing brought you</small></h1><button type="button" class="quiet" onClick={() => write(!writing)}>{writing ? "Close" : "Write one down"}</button></header>
+      <header class="page-head"><h1>Journal<small>What playing brought you</small></h1>{!story && <button type="button" class="quiet" onClick={() => write(!writing)}>{writing ? "Close" : "Write one down"}</button>}</header>
+      {book && <div class="tabs" role="group" aria-label="Pages of the journal"><button type="button" aria-pressed={!story} onClick={() => turn("evenings")}>Evenings</button><button type="button" aria-pressed={!!story} onClick={() => turn("story")}>Story</button></div>}
+      {story ? <Story games={games} book={book} /> : <>
       {writing && <Form id="journal" button="Write it down" send={(v) => { whole.writeJournal(v.game!, v.day || today, Number(v.minutes), v.note ?? ""); write(false); }}
         fields={[{ name: "game", label: "Game", of: games.map((g): [string, string] => [g.content.id, g.content.name]) }, { name: "day", label: "Day, such as 2026-12-31", free: true }, { name: "minutes", label: "Minutes", max: 1440 }, { name: "note", label: "A note", free: true }]} />}
       {!view.sessions.length ? (
@@ -51,6 +56,7 @@ export function Journal({ games, view, whole }: { games: Game[]; view: JournalVi
           </div>
         </>
       )}
+      </>}
     </div>
   );
 }

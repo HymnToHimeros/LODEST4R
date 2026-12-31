@@ -11,6 +11,7 @@ import { checkMaps } from "./maps.mjs";
 import { checkPhone } from "./phone.mjs";
 import { checkPrints } from "./prints.mjs";
 import { checkQuietStart, checkSettings, startLine } from "./settings.mjs";
+import { checkGuide, checkStory } from "./stories.mjs";
 import { checkWhole } from "./whole.mjs";
 
 const exe = resolve(process.argv[2]);
@@ -274,6 +275,8 @@ try {
   // One that breaks shall not hide how the other went.
   for (const [what, job] of [
     ["gear at a glance", () => checkGlance({ main, over: pages().find((p) => p.url().includes("overlay")), home, out, desk, args, check, wait, log, windows })],
+    ["reading aloud", () => checkStory({ main, over: pages().find((p) => p.url().includes("overlay")), home, out, desk, args, shot, check, wait, log, windows })],
+    ["looking things up", () => checkGuide({ main, over: pages().find((p) => p.url().includes("overlay")), home, out, desk, args, shot, check, wait, log, windows, connect })],
     ["the phone", () => checkPhone({ main, out, args, shot, check, wait, log })],
   ]) await job().catch((e) => { log(e); problems.push(`the check of ${what} broke`); try { shot("broken"); } catch { /* the error above says more */ } });
   await checkWhole({ main, check, shot, wait });

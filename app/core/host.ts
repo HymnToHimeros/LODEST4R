@@ -1,5 +1,6 @@
 import { act, newState, readState, type Action } from "./state";
 import { withoutAuto } from "./map";
+import type { Voice } from "./dialogue";
 import type { Word } from "./panel";
 import type { Ask, LoginPlan } from "./connection";
 import type { AppState, Settings } from "./types";
@@ -15,6 +16,12 @@ export interface OverlayMode {
   desk: boolean;
   /** The worth of the piece of gear on the screen is being shown. */
   look: boolean;
+  /** Something is being looked up. */
+  find: boolean;
+  /** The story is read aloud. */
+  voice: boolean;
+  /** The bar and the cards are hidden, and only the voice keeps the overlay there. */
+  bare: boolean;
 }
 
 /** What was read on the screen, in dots of the game's window. */
@@ -22,6 +29,35 @@ export interface Glanced { words: Word[]; /** All of the window, and not only wh
 export interface Spot { x: number; y: number; width: number; height: number }
 /** Whatever reads the screen while a piece is looked at. */
 export interface Reader { /** Until the returned function is called. */ watch(cb: (g: Glanced) => void, failed: (why: string) => void): () => void; /** Where to look from now on. */ at(s: Spot | null): void; /** How many dots make one of the page's. */ dots: number }
+
+/** What the page in the small window says about itself. */
+export interface GuideNow { title: string; url: string; at: number | null; long: number | null; plays: boolean }
+type Place = { x: number; y: number; width: number; height: number };
+/** The small window over the game with a website in it, and reading the screen once for it. */
+export interface GuideWindow {
+  words(): Promise<Glanced>;
+  open(url: string, from: number | undefined, at: Place, solid: number): Promise<void>;
+  place(at: Place, solid: number): void;
+  tell(what: "play" | "back" | "on" | "before"): void;
+  close(): void;
+  /** Lets the person type into the overlay, or gives the keyboard back to the game. */
+  type(on: boolean): void;
+  watch(cb: (now: GuideNow | null) => void): () => void;
+}
+export interface HowToSay { voice?: string; pitch: number; speed: number; volume: number }
+export interface StoryLine { at: number; who: string; text: string }
+export interface StoryDay { day: string; lines: StoryLine[] }
+/** The voices of Windows, and what they read. */
+export interface Speaker {
+  voices(): Promise<Voice[]>;
+  say(text: string, how: HowToSay): Promise<number>;
+  hush(): void;
+  /** Reads that part of the screen until the returned function is called. */
+  watch(part: { left: number; top: number; right: number; bottom: number }, cb: (g: Glanced) => void, failed: (why: string) => void): () => void;
+  keep(game: string, day: string, line: StoryLine): Promise<void>;
+  story(game: string): Promise<StoryDay[]>;
+  drop(game: string, day: string): Promise<void>;
+}
 
 /** How well a listener understands its game. Says nothing about who is playing. */
 export interface HeardNotes { signedIn: boolean; bag: number; characters: number; /** What was paid for pulls, and how many pulls were understood. */ spent: number; pulls: number; missed: number; /** How the messages around a missed one were built. */ messages: string[]; /** Messages that have something of a pull and weren't recognised. */ like?: string[]; /** What came once the bag was known, in numbers: changed things, changed numbers of the player, messages packed or cut, messages that couldn't be read, conversations, things with another beginning, and each kind of message. */ after?: { things: number; own: number; packed: number; unread: number; talks: number; strange: number; dust: number; kinds: string } }
@@ -121,6 +157,10 @@ export interface Host {
   remind(title: string, text: string): Promise<void>;
   /** What approved apps may read, and which games each may start, by the fingerprint of their key. */
   setLink(on: boolean, views: Record<string, string>, starts: Record<string, string[]>): Promise<void>;
+  /** The voices of Windows, and the story they read. */
+  speaker?: Speaker;
+  /** Erases what the websites in the small window remember. */
+  forgetGuide?(): Promise<void>;
   /** The page on the person's own phone. */
   phone?: {
     set(on: boolean): Promise<PhoneHere>;

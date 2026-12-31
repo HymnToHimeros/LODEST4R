@@ -14,7 +14,7 @@ use crate::{front::Rect, overlay};
 pub struct Spot { x: i32, y: i32, width: u32, height: u32 }
 
 #[derive(Serialize, Clone)]
-struct Glanced { words: Vec<screen::Word>, /** All of the window was read, and not only where the piece was. */ all: bool, width: u32, height: u32 }
+pub struct Glanced { pub words: Vec<screen::Word>, /** All of the window was read, and not only a part of it. */ pub all: bool, pub width: u32, pub height: u32 }
 
 /// Without a piece on the screen for this long, it stops by itself.
 const PATIENCE: Duration = Duration::from_secs(30);
@@ -35,11 +35,11 @@ fn inside(r: Rect, s: Spot) -> Option<Rect> {
 }
 
 /// The largest difference anywhere between two small pictures. Other numbers on the same background change only a little of it.
-fn differs(a: &Gray, b: &Gray) -> bool {
+pub fn differs(a: &Gray, b: &Gray) -> bool {
     (a.w, a.h) != (b.w, b.h) || a.px.iter().zip(&b.px).any(|(a, b)| (a - b).abs() > 7.0)
 }
 
-fn small(p: &screen::Picture) -> Gray {
+pub fn small(p: &screen::Picture) -> Gray {
     p.gray().sized((p.w / 10).max(1), (p.h / 10).max(1))
 }
 
@@ -83,9 +83,7 @@ pub fn set(app: &AppHandle, on: bool, gave_up: fn(&AppHandle)) {
                 let settled = before.as_ref().is_some_and(|b| !differs(b, &now));
                 // Some backgrounds never stand still. Those are read about once a second.
                 if changed && (since.is_none() || settled || since > Some(Duration::from_millis(if part.is_some() { 1000 } else { 1600 }))) {
-                    // Tried on real screens: half as large again as on a screen of 1080 dots loses the fewest lines, twice as large already loses some.
-                    let by = (1620.0 / r.height as f32).clamp(1.0, 2.5);
-                    let words = if by > 1.1 { screen::placed(&p.larger(by)) } else { screen::placed(&p) };
+                    let words = screen::read(&p, r.height);
                     let words = match words {
                         Ok(w) => w,
                         Err(e) => {
@@ -93,8 +91,8 @@ pub fn set(app: &AppHandle, on: bool, gave_up: fn(&AppHandle)) {
                             return gave_up(&app);
                         }
                     };
-                    let (by, dx, dy) = (if by > 1.1 { by.recip() } else { 1.0 }, part.map_or(0, |q| q.x - r.x) as f32, part.map_or(0, |q| q.y - r.y) as f32);
-                    let words = words.into_iter().map(|w| screen::Word { x: w.x * by + dx, y: w.y * by + dy, w: w.w * by, h: w.h * by, ..w }).collect();
+                    let (dx, dy) = (part.map_or(0, |q| q.x - r.x) as f32, part.map_or(0, |q| q.y - r.y) as f32);
+                    let words = words.into_iter().map(|w| screen::Word { x: w.x + dx, y: w.y + dy, ..w }).collect();
                     if app.state::<Looking>().glance.load(Relaxed) != me {
                         return;
                     }

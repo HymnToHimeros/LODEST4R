@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "endfield",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "name": "Arknights: Endfield",
   "shortName": "Endfield",
   "badge": "EF",
@@ -984,5 +984,17 @@
   "codes": {
     "how": "Only in the game: Settings, Platform & Account, Exchange Code. What it gives comes by mail."
   },
-  "time": {"start": 2, "runs": {"sanity": 2}, "items": {"activity": 10, "stock": 3, "routine": 0, "sign-in": 0.5}, "outside": ["sign-in"]}
+  "time": {"start": 2, "runs": {"sanity": 2}, "items": {"activity": 10, "stock": 3, "routine": 0, "sign-in": 0.5}, "outside": ["sign-in"]},
+  "lookup": {
+    "videos": "https://www.youtube.com/results?search_query=Arknights+Endfield+{words}",
+    "wiki": "https://endfield.wiki.gg/wiki/Special:Search?search={words}&go=Go"
+  },
+  "dialogue": {
+    "part": {
+      "left": 0.12,
+      "top": 0.7,
+      "right": 0.88,
+      "bottom": 0.99
+    }
+  }
 }

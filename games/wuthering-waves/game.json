@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "wuthering-waves",
-  "version": "1.8.1",
+  "version": "1.9.0",
   "name": "Wuthering Waves",
   "shortName": "Wuthering",
   "badge": "WW",
@@ -813,5 +813,17 @@
   "codes": {
     "how": "Only in the game, from Union Level 2: Settings, Other Settings, Redemption Code. What it gives comes by mail."
   },
-  "time": {"start": 2, "runs": {"waveplates": 2}, "items": {"activity": 8, "bosses": 3, "echo-drops": 1.5, "gateways": 15, "tower": 25, "wastes": 20}}
+  "time": {"start": 2, "runs": {"waveplates": 2}, "items": {"activity": 8, "bosses": 3, "echo-drops": 1.5, "gateways": 15, "tower": 25, "wastes": 20}},
+  "lookup": {
+    "videos": "https://www.youtube.com/results?search_query=Wuthering+Waves+{words}",
+    "wiki": "https://wutheringwaves.fandom.com/wiki/Special:Search?search={words}&go=Go"
+  },
+  "dialogue": {
+    "part": {
+      "left": 0.15,
+      "top": 0.64,
+      "right": 0.85,
+      "bottom": 0.99
+    }
+  }
 }

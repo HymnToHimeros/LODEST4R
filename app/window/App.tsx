@@ -194,7 +194,7 @@ export function App({ store, host }: { store: Store; host: Host }) {
         {games.length > 0 && at.page === "route" && <Route games={games} route={whole.route} back={() => go({ page: "home" })} />}
         {games.length > 0 && at.page === "calendar" && <Calendar view={whole.calendar()} />}
         {games.length > 0 && at.page === "savings" && <Savings views={whole.savings()} typeLog={whole.typeLog} offer={(id) => { const g = games.find((x) => x.pack.id === id)!; return <Offer key={g.account.id} page="savings" all={() => go({ game: id, page: "connections" })} store={store} state={state} connector={connector} host={host} pack={g.pack} account={g.account} />; }} />}
-        {games.length > 0 && at.page === "journal" && <Journal games={games} view={whole.journal()} whole={whole} />}
+        {games.length > 0 && at.page === "journal" && <Journal games={games} view={whole.journal()} whole={whole} {...(host.speaker && { book: { read: host.speaker.story, drop: host.speaker.drop, keys: state.settings.hotkeys.voice } })} />}
         {games.length > 0 && at.page === "sky" && <Sky parts={whole.sky()} savePicture={whole.savePicture} wallpaper={whole.wallpaper} />}
         {at.page === "settings" && <SettingsPage key={jump} starts={starts} host={host} store={store} state={state} connector={connector} icons={icons} games={games} manage={(id) => go({ game: id, page: "manager" })} wires={(id) => move(() => go({ game: id, page: "connections" }))} />}
       </Frame>

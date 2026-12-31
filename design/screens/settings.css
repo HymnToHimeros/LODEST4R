@@ -115,3 +115,6 @@
 .phone-code { display: block; width: min(270px, 70vw); margin: 6px auto 0; border-radius: 16px; }
 .phone-link { text-align: center; user-select: all; color: var(--soft); }
 .app .plain-list { display: grid; gap: 12px; padding: 0; margin: 0; list-style: none; } .plain-list li { position: relative; padding-inline-start: 26px; } .plain-list li::before { content: ""; position: absolute; left: 2px; top: .5em; width: 7px; height: 7px; rotate: 45deg; background: var(--metal); }
+
+/* Who sounds how */
+.settings .voices select { flex: 0 1 260px; min-width: 0; text-overflow: ellipsis; } .settings .voices { margin-top: 14px; }

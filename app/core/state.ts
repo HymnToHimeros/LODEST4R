@@ -9,9 +9,12 @@ import { checkPack, isNewer } from "./pack";
 import { addKnown, addPlay, movesIn, type Watch } from "./plays";
 import { addLook } from "./rounds";
 import { learn, startsGame } from "./route";
+import { takenBy } from "./keys";
+import { remember } from "./lookup";
 import { STYLE_IDS } from "./types";
 import { addWaste, gameDate } from "./waste";
 import type {
+  Find,
   About, Account, BannerDef, ArtChoice, AccountData, AppState, BagPiece, CardId, Earned, GamePack, Goal, Kept, Leak, LinkGrant, Need, Owned, PullRecord, Route, Session, Settings, StaminaEntry, CameIn, Help, Redeemed, Tempo } from "./types";
 
 /** Shorter than this isn't being away. */
@@ -49,7 +52,9 @@ export function newState(): AppState {
       reminders: { on: false, stamina: true, hours: 1, daily: true, ending: true, away: false, left: true },
       pictures: true,
       versions: true,
-      hotkeys: { deck: "Alt+1", overlay: "Alt+2", move: "Alt+3", map: "Alt+4", desk: "Alt+5", look: "Alt+6" },
+      hotkeys: { deck: "Alt+1", overlay: "Alt+2", move: "Alt+3", map: "Alt+4", desk: "Alt+5", look: "Alt+6", find: "Alt+7", play: "Alt+8", back: "Alt+9", voice: "Alt+0" },
+      guide: { x: 0.6, y: 0.1, width: 0.38, height: 0.5, solid: 100, on: "videos" },
+      voice: { speed: 100, loud: 80, keep: true, who: {} },
     },
   };
 }
@@ -146,6 +151,9 @@ export type Action =
   | { do: "dropJournal"; id: string }
   | { do: "setLeaks"; leaks: Leak[] }
   | { do: "settings"; change: Partial<Settings> }
+  /** A page was opened over a game, or its video went on. */
+  | { do: "found"; find: Find }
+  | { do: "forgetFinds" }
   | { do: "card"; card: CardId; change: Partial<Settings["cards"][CardId]> }
   | { do: "grant"; grant: LinkGrant }
   | { do: "revoke"; grantId: string };
@@ -853,6 +861,15 @@ export function act(old: AppState, a: Action, now: number): AppState {
     case "setLeaks":
       s.leaks = a.leaks;
       break;
+    case "found": {
+      const list = s.finds ?? [], next = remember(list, a.find);
+      if (next === list) return old;
+      s.finds = next;
+      break;
+    }
+    case "forgetFinds":
+      delete s.finds;
+      break;
     case "settings":
       s.settings = { ...s.settings, ...a.change };
       break;
@@ -991,6 +1008,13 @@ export function viewForApp(s: AppState, grantId: string) {
   return { games, leaks: leaks.map((l) => ({ ...l, status: "leaked, unconfirmed" })) };
 }
 
+/** Shortcuts that came with a newer version make room for the ones somebody had already chosen. */
+function keysOf(fresh: Settings["hotkeys"], saved?: Partial<Settings["hotkeys"]>): Settings["hotkeys"] {
+  const all = { ...fresh, ...saved };
+  for (const k of Object.keys(fresh) as (keyof typeof fresh)[]) if (!saved?.[k] && takenBy(all, k, all[k])) all[k] = `Ctrl+${all[k]}`;
+  return all;
+}
+
 /** Reads a saved file or backup. Refuses anything it doesn't understand. */
 export function readState(text: string): AppState | null {
   try {
@@ -1007,7 +1031,7 @@ export function readState(text: string): AppState | null {
     if (cards.checklist.x === 0.02 && cards.checklist.y === 0.48) cards.checklist = { ...cards.checklist, y: fresh.settings.cards.checklist.y };
     // And before 2.0, a long list of resets lay under it.
     if (cards.pulls.x === 0.98 && cards.pulls.y === 0.55) cards.pulls = { ...cards.pulls, y: fresh.settings.cards.pulls.y };
-    return { ...fresh, ...v, packs, data, settings: { ...fresh.settings, ...v.settings, style, reminders: { ...fresh.settings.reminders, ...v.settings.reminders }, hotkeys: { ...fresh.settings.hotkeys, ...v.settings.hotkeys }, solid: { ...fresh.settings.solid, ...v.settings.solid }, size: { ...fresh.settings.size, ...v.settings.size }, cards } };
+    return { ...fresh, ...v, packs, data, settings: { ...fresh.settings, ...v.settings, style, reminders: { ...fresh.settings.reminders, ...v.settings.reminders }, hotkeys: keysOf(fresh.settings.hotkeys, v.settings.hotkeys), guide: { ...fresh.settings.guide, ...v.settings.guide }, voice: { ...fresh.settings.voice, ...v.settings.voice }, solid: { ...fresh.settings.solid, ...v.settings.solid }, size: { ...fresh.settings.size, ...v.settings.size }, cards } };
   } catch {
     return null;
   }

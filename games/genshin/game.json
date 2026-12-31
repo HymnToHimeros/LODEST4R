@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "genshin",
-  "version": "1.14.0",
+  "version": "1.15.0",
   "name": "Genshin Impact",
   "shortName": "Genshin",
   "badge": "GI",
@@ -746,5 +746,17 @@
       ]
     }
   },
-  "time": {"start": 2, "runs": {"resin": 1.5}, "items": {"commissions": 10, "bosses": 3, "reputation": 12, "battle-pass": 0, "abyss": 30, "theater": 30, "stygian": 20, "starglitter": 1, "check-in": 0.5, "expeditions": 1, "realm": 2, "transformer": 2}, "outside": ["check-in"]}
+  "time": {"start": 2, "runs": {"resin": 1.5}, "items": {"commissions": 10, "bosses": 3, "reputation": 12, "battle-pass": 0, "abyss": 30, "theater": 30, "stygian": 20, "starglitter": 1, "check-in": 0.5, "expeditions": 1, "realm": 2, "transformer": 2}, "outside": ["check-in"]},
+  "lookup": {
+    "videos": "https://www.youtube.com/results?search_query=Genshin+Impact+{words}",
+    "wiki": "https://genshin-impact.fandom.com/wiki/Special:Search?search={words}&go=Go"
+  },
+  "dialogue": {
+    "part": {
+      "left": 0.06,
+      "top": 0.7,
+      "right": 0.94,
+      "bottom": 0.99
+    }
+  }
 }

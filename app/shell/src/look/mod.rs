@@ -5,6 +5,7 @@ mod drag;
 mod find;
 pub mod glance;
 mod screen;
+pub mod story;
 
 use std::{
     sync::{atomic::{AtomicU64, Ordering::Relaxed}, Arc, Mutex},
@@ -25,6 +26,9 @@ pub struct Looking {
     follow: AtomicU64,
     collect: AtomicU64,
     glance: AtomicU64,
+    story: AtomicU64,
+    /// While all of the window is read once.
+    once: AtomicU64,
     /// Where the overlay found the piece of gear.
     piece: Mutex<Option<glance::Spot>>,
 }
@@ -72,7 +76,7 @@ fn front(app: &AppHandle) -> Option<Rect> {
 /// Keeps our own pins and cards out of the pictures, so the app never mistakes them for the game.
 fn unseen(app: &AppHandle) {
     let l = app.state::<Looking>();
-    let on = [&l.follow, &l.collect, &l.glance].iter().any(|n| n.load(Relaxed) % 2 == 1);
+    let on = [&l.follow, &l.collect, &l.glance, &l.story, &l.once].iter().any(|n| n.load(Relaxed) % 2 == 1);
     overlay::unseen(app, on);
 }
 

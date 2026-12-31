@@ -180,6 +180,20 @@ Chosen by us. Both work without the server and without the team logic.
 
 Checked on Windows with real players' screenshots over a stand-in game, and with a phone-sized browser on the program's own address. Not tried: a real game, a real phone, and Windows' question about the network.
 
+### Step 14: looking things up over the game, and the story read aloud (built 31 December 2026)
+
+Himeros on gear at a glance: "Don't we have something like this in the app already how is that new?" So before anything is called new, it is held against the list in PLAN.md, "What it already does". New means something players leave LODEST4R for today, or can't do anywhere. A quicker way to something the app does is an improvement and is called that.
+
+- **Look something up (Alt+7).** All words on the screen can be pressed, or something is typed. A video search or the game's wiki opens in a small window over the game (`app/shell/src/guide.rs`). It stays while the game is played: only the video is left of the page, the mouse goes through it, Alt+8 pauses, Alt+9 goes back ten seconds. The window can be moved, sized and made see-through. The last pages are kept with the place in their video. Each game's file says where to look (`lookup`).
+  - The window shows ordinary websites. It has a browser folder of its own without any login of LODEST4R, opens only https, downloads nothing, and has no way to call the program. What it remembers can be erased in Settings.
+  - The overlay takes the keyboard only after a press on its field, and gives it back by hiding for a moment. Meanwhile the game counts as in front.
+- **The story read aloud (Alt+0).** The part of the screen with the dialogue (`dialogue` in the game's file) is read like the gear, `app/core/dialogue.ts` finds who speaks and what, and Windows' own voices say it (`app/shell/src/say.rs`), offline. Everybody keeps one voice; it can be changed or silenced in Settings. A line is read once it stood there twice the same, and only what is new of it.
+  - It can't tell whether the game already has a voice for a line, so it is switched on by a key and off again.
+  - Every line is kept in `story/<game>/<day>.jsonl` on the PC, outside the saved file and the backup, and can be searched in the Journal under Story.
+- Both need the game in English, because the text reader is set to English.
+
+Tried on Windows over a stand-in game: real screenshots of dialogue in Genshin and Star Rail; for Zenless, Wuthering Waves, Endfield and Silver Palace only talks drawn at the places others measured. Not tried: a real game.
+
 ### 3.6 Feature declarations
 - A pack lists each feature as supported, manual only, or absent. The app shows only supported and manual ones.
 - The core must not assume HoYoLAB, one stamina type, a fixed refill rate, one daily reset, a 50/50 rule, one pity counter or one pull currency. Packs define all of these, including several counters at once: Endfield's limited character banners count to 80 and to 120, and the free ten-pull counts toward neither. A pack can also define several stamina pools: Silver Palace has two, Vitality and Free Time.

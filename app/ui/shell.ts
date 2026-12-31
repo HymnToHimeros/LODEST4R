@@ -1,13 +1,50 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { FoundGame, Glanced, HelperLook, Host, OverlayMode, PhoneHere, Reader, Versions } from "../core/host";
+import type { Voice } from "../core/dialogue";
+import type { FoundGame, Glanced, GuideNow, GuideWindow, HelperLook, Host, OverlayMode, PhoneHere, Reader, Speaker, StoryDay, Versions } from "../core/host";
 import { OWN } from "./pictures";
 
 const fail = (e: unknown) => {
   throw e instanceof Error ? e : new Error(String(e));
 };
 
+/** Hears one kind of event until the returned function is called. */
+const hear = <T>(name: string, cb: (v: T) => void) => { const off = listen<T>(name, (e) => cb(e.payload)); return () => void off.then((f) => f()); };
+
+export const speaker: Speaker = {
+  voices: () => invoke<Voice[]>("voices").catch(fail),
+  say: (text, how) => invoke<number>("say", { text, how: { ...how, voice: how.voice ?? null } }).catch(fail),
+  hush: () => void invoke("hush"),
+  watch: (part, cb, failed) => {
+    const off = [hear("story-words", cb), hear("story-trouble", failed)];
+    void invoke("look_story", { part });
+    return () => { void invoke("look_story", { part: null }); for (const o of off) o(); };
+  },
+  keep: (game, day, line) => invoke<void>("story_keep", { game, day, line }).catch(fail),
+  story: (game) => invoke<StoryDay[]>("story_read", { game }).catch(fail),
+  drop: (game, day) => invoke<void>("story_drop", { game, day }).catch(fail),
+};
+
+/** The page may stay open while the overlay draws nothing, so what it said last is kept. */
+let newest: GuideNow | null = null, listens = false;
+
+export const guideWindow: GuideWindow = {
+  words: () => invoke<Glanced>("look_words").catch(fail),
+  open: (url, from, at, solid) => invoke<void>("guide_open", { url, from: from ?? null, at, solid }).catch(fail),
+  place: (at, solid) => void invoke("guide_place", { at, solid }),
+  tell: (what) => void invoke("guide_do", { what }),
+  close: () => void invoke("guide_close"),
+  type: (on) => void invoke("overlay_type", { on }),
+  watch: (cb) => {
+    if (!listens) { listens = true; hear<GuideNow | null>("guide-now", (n) => { newest = n; }); }
+    cb(newest);
+    return hear<GuideNow | null>("guide-now", cb);
+  },
+};
+
 export const shellHost: Host = {
+  speaker,
+  forgetGuide: () => invoke<void>("guide_forget").catch(fail),
   load: () => invoke("load_state"),
   save: (text, baseRev) => invoke<boolean>("save_state", { text, baseRev }).catch(fail),
   onOtherSave: (cb) => void listen("state-changed", cb),
