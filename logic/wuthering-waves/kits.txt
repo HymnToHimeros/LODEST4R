@@ -1,0 +1,749 @@
+// Wuthering Waves' characters as plain facts, read by core/live.ts. The notation is explained in core/KITS.md.
+// "@s1" is an attack from moves.json. Letters: n normal, s skill, l liberation, f forte, i intro, o outro, p passive.
+// Four-star characters and Rover count with all their copies, the others without.
+// Counters that fill up by hitting (heat, frenzy, resolve ...) are our estimates: how much one string of attacks gives. Factors in front too.
+
+# sanhua 1102 help add=same e=100
+intro: @i1; thorn=1; +dmg 20 self 8s on=es
+es: @s1; prism=1; wait 10
+ult: @l1; glacier=1; energy 10 self; wait 16
+burst: +dmg 120*glacier self now on=f1; @f1; @f2 if glacier>0; @f3 if prism>0; @f4 if thorn>0; +atk 10*(glacier+prism) all 20s; glacier=0; prism=0; thorn=0
+basic: @n1~5; +cr 15 self 10s
+always: +cd 100 self on=f2,f3,f4; +dmg 0.6*35 self
+outro: +amp 38 next 14s on=basic
+use: ult, es, burst if glacier+prism>0, basic
+
+# baizhi 1103 help hp e=175
+intro: @i1; heal
+es: @s1; heal; con 20*(conc>0); energy 10 self if conc>0; conc=0; +atk 15 all 20s; +dmg 12 all 20s on=glacio; wait 16
+ult: con 20; heal; ents=6; wait 25
+basic: @n1~4; conc=4
+on tick/2.5: hp 5.3 as=lib,coord if ents>0; heal if ents>0; ents-1 if ents>0
+outro: +amp 15 next 6s; heal
+use: ult, es if conc>0, basic
+
+# lingyang 1104 lead crit e=125
+intro: +dmg 50 self now; @i1; lion+50
+ult: @l1; +dmg 50 self 14s on=glacio; lion=100; wait 20
+combo: @n3; @s2; @n4; @s2; @n5; @s2; lion+60
+stride: +mult 150 self now on=f4; @f1; @f2; @f4; @f3; @f4; @f2; @f4; @f3; @f4; @f5; @f6; con 35; lion=0
+outro: atk 588
+use: ult if lion<60, stride if lion>=100, combo, basic
+basic: @n1~2
+
+# zhezhi 1105 help coord e=125
+intro: @i1; aff=min(90,aff+40)
+ult: con 20; ink=21; wait 25
+basic: @n1~3; aff=min(90,aff+40)
+draw: @s1; @f1; +atk 18 self 27s; @f2; @f2; +dmg 18 self 27s on=basic; @f3; aff-90; wait 6
+on tick: atk 65.21 as=basic,coord if ink>0; ink-1 if ink>0
+outro: +amp 20 next 14s on=glacio; +amp 25 next 14s on=skill; energy 15 partner
+use: ult, draw if aff>=90, basic
+
+# youhu 1106 help heal e=100
+intro: @i1; @s3; aus+1; +dmg 15 self 14s; +cr 15 self 14s
+es: @s1; heal; @s3; aus+1; wait 13
+ult: @l1; @s3; aus+1; wait 25
+frost: @n5; @s3; aus+1; full=0
+poem: +dmg 150 self now; @f1; aus=0; heal
+basic: @n1~4; full=1
+always: +atk 20 self; +cd 30 self
+outro: +amp 100 partner 28s on=coord
+use: poem if aus>=4, ult, es, frost if full>0, basic
+
+# carlotta 1107 lead crit e=125
+intro: @i1; sub=min(120,sub+30); cry=3; +shred 18 self 4s
+es: @s1; @s2; sub=min(120,sub+10*min(6,cry+3)); cry=0; +shred 18 self 6s; wait 12
+molds: @n1~2; @n3~5; sub=min(120,sub+30)
+tint: +shred 18 self 6s; @f1; sub=0; wait 22
+full: @n7; sub=0
+ult: +mult 80 self now if sub>=120; +shred 18 self 12s; @l1; @l2 x4; @l3; sub=0; wait 25
+outro: atk 794.2
+basic: do molds
+hold: en>=100 & sub<120
+use: tint if sub>=120, ult if sub>=120, es, basic
+
+# hiyuki 1108 lead crit chafe neg e=125
+start: blade=1
+intro: @i1; mark chafe 1; ded=min(300,ded+200) if fore==0; heart=min(300,heart+50) if fore>0
+es: @s1; @n3; mark chafe 1; ded=min(300,ded+200); wait 20
+basic: @n1~3 if fore==0; ded=min(300,ded+100) if fore==0; mark chafe 1 if fore==0; @n7~11 if fore>0; mark chafe 3 if fore>0; heart=min(300,heart+130) if fore>0
+splint: @n4; mark chafe 1; @l1; mark chafe 4; ded=0; iai=3; heart=50; fore=1; wait 25
+cleave: @s2; heart=min(300,heart+60); wait 12
+iaido: @f1; mark chafe 3 if iai>0; bit+1 if iai>0; iai-1 if iai>0; heart-100
+frost: @n13; mark chafe 1; bit=0; blade=min(3,blade+1)
+ult: @l2; @l3 x(blade); blade=0; fore=0; heart=0; wait 25; t2
+on chafe: atk 102 as=chafe if mine & front & team.neg>1
+always: +cd 40 self; +amp 30+30*(team.chafe+team.bane>2) self on=chafe
+outro: +amp 20 allies 20s on=glacio if foe.chafe>0
+hold: fore>0 & en>=80
+use: splint if fore==0 & ded>=300, frost if bit>=3, ult if fore>0 & iai==0 & bit==0, iaido if fore>0 & heart>=100, cleave if fore>0, es if fore==0, basic
+
+# lucilla 1109 help chafe neg add=chafe e=0
+start: trace=0
+intro: @i1; mark chafe 1 if team.chafe>1; trace=150
+es: @s1; @s3; con 20; mark chafe 1 if team.chafe>1; trace=min(150,trace+50); +res 8 all 30s on=glacio if team.chafe>1; +dmg 25 all 30s on=echo if team.chafe==1; wait 16
+ult: +dmg 30 self 10s; @l1~4; @f1 x3; mark chafe 3 if team.chafe>1; @l5; con 20; trace=0; roll=min(10,roll+10) if team.chafe>1; +cd 40 all 30s on=echo if team.chafe==1; wait 25
+basic: @n1~2; @n4; trace=min(150,trace+50)
+on chafe/0.5: roll-1 if roll>0 & mine==0; mark chafe 2 if roll>0 & mine==0
+outro: +amp 60 all 30s on=chafe if team.chafe>1; +amp 50 next 14s on=echo if team.chafe==1
+use: es, ult if trace>=150, basic
+
+# suisui 1110 help heal hp er chafe neg e=175
+start: fresh=25
+on tick: fresh+1
+intro: +cr 80 self now if fresh>=25; +dmg 240 self now if fresh>=25; @i1; con 18*(fresh>=25); energy 13 self if fresh>=25; mark chafe 1; fresh=0 if fresh>=25; drizzle=1; fl=0; heal
+es: @s1 if drizzle==0; @s3 if drizzle>0; fl=min(600,fl+100) if drizzle>0; cloud+40 if drizzle==0; wait 6
+awake: +cr 80 self now if fresh>=25; +dmg 240 self now if fresh>=25; @s2; con 18*(fresh>=25); energy 13 self if fresh>=25; mark chafe 1; fresh=0 if fresh>=25; drizzle=1; fl=0; cloud=0; heal; wait 15
+basic: @n1~4 if drizzle==0; cloud+60 if drizzle==0; @f1~4 if drizzle>0; mark chafe 1 if drizzle>0; fl=min(600,fl+300) if drizzle>0
+ult: heal; scape=30; +early 3 all 30s on=frazzle,burst,chafe,erosion,flare; +pen 0.3*6 all 30s on=havoc; +res 0.3*12 all 30s on=havoc; wait 25
+on tick: scape-1 if scape>0
+on tick/10: mark chafe 1 if scape>0 & front==0; heal if scape>0
+on used: +atk 0.6*min(50,max(0,er-200)/1.2) who 6s if scape>0 & done>=600
+outro: +amp 25 all 30s; +final 0.6*min(12,0.2*max(0,er-200)) all 30s if scape>0 & fl>=400; done=fl; drizzle=0; fl=0
+hold: drizzle>0 & fl<600
+use: ult, awake if drizzle==0 & cloud>=120, es, basic
+
+# chixia 1202 lead crit e=150
+intro: @i1; bul=min(70,bul+20)
+es: @s1; bul=min(70,bul+20); wait 9
+ult: @l1; bul=min(70,bul+60); wait 20
+daka: @f1 x(bul); con 10; +atk 60 self 10s; @f2; +dmg 25 all 15s on=basic; bul=0; t4.5
+always: +cr 100 self on=f2; +dmg 50 self on=f2
+basic: @n1~4; bul=min(70,bul+20)
+outro: atk 530
+use: ult if bul<30, daka if bul>=60, es, basic
+
+# encore 1203 lead crit e=125
+intro: @i1; may+20
+es: @s1; @s2; +dmg 10 self 10s; may+40; wait 10
+ult: +dmg 20 self now; @l1~4; @l6; @l1~4; con 0-20; @l6; @f2; may=0; wait 16
+frenzy: @n6; @f1; may=0
+basic: @n1~5; may+30
+outro: atk 707
+use: ult, frenzy if may>=100, es, basic
+
+# mortefi 1204 help coord e=125
+intro: @i1; ann=min(100,ann+20)
+es: @s1; atk 63.6 as=lib,coord; +dmg 25 self 8s on=f1; ann=min(100,ann+50); wait 14
+fugue: @f1; atk 63.6 as=lib,coord; ann=0
+ult: @l1; +atk 20 all 20s; rhap=17; wait 20
+basic: @n1~4; ann=min(100,ann+40)
+always: +cd 30 self on=lib
+on tick: atk 31.81*2.2*1.35 as=lib,coord if rhap>0; rhap-1 if rhap>0
+outro: +amp 38 next 14s on=heavy
+use: ult, es, fugue if ann>=100, basic
+
+# changli 1205 lead crit e=125
+start: ch=2
+on tick/12: ch=min(2,ch+1)
+intro: @i1; sight=1
+es: @s1; ch-1; sight=1
+conq: enf=min(4,enf+1); +dmg 5*enf self now; @s2; sight=0
+ult: +dmg 20 self now; +shred 15 self now; @l1; enf=4; fiery=1; wait 20
+sac: +dmg 20 self now; +shred 15 self now; +atk 25*fiery self now; @f1; enf=0; fiery=0
+basic: @n1~4; sight=1
+outro: +amp 20 next 10s on=fusion; +amp 25 next 10s on=lib
+use: sac if enf>=4, conq if sight>0, ult, es if ch>0, basic
+
+# brant 1206 lead heal er crit e=175
+intro: @i1; bravo=min(100,bravo+15)
+ult: @l1; heal; flame=time+12; wait 24
+air: @n8; @n9; @n12; @n13; @n14; @n15; @n16; bravo=min(100,bravo+45*(1+(time<flame))); heal
+ashes: @f1; bravo=0; flame=0; shield; heal
+basic: do air
+always: +atkf min(1560,12*max(0,er-150)) self if time>=flame; +atkf min(2600,20*max(0,er-150)) self if time<flame
+outro: +amp 20 next 14s on=fusion; +amp 25 next 14s on=skill
+use: ult if bravo<60, ashes if bravo>=100, basic
+
+# lupa 1207 lead crit e=125
+intro: @i1 if wild<3; @i2 if wild>=3; wolf=min(100,wolf+10); wild=0
+es: @s1; +mult 50 self now on=s2; @s2; wolf=min(100,wolf+30); +atk 12 self 8s; wait 12
+ult: @l1; +atk 15 all 35s; +dmg 10+10*(team.fusion>=3) all 35s on=fusion; +res 3*min(3,team.fusion)+6*(team.fusion>=3) all 35s on=fusion; @l2; match=1; wolf=0; wait 20; wild=1
+on any-intro: wild=min(3,wild+1) if wild>0
+claw: +atk 12 self 8s; @n6; @n7; @f1 if match==0; @f2 if match>0; match=0; wolf=0; back=time+8
+on ally-ult: @f3 if time<back; back=0
+basic: @n1~3; wolf=min(100,wolf+35+65*match)
+outro: +amp 20 next 14s on=fusion; +amp 25 next 14s on=basic
+use: claw if wolf>=100, ult, es if match==0, basic
+
+# galbrena 1208 lead crit echo e=125
+intro: @i1; sin=min(100,sin+20)
+es: @s1; sin=min(100,sin+20); wait 5
+basic: @n2~4; sin=min(100,sin+45)
+rise: @s2; purge=100; sin=0; wait 13
+ult: @l1; hell=time+14; wait 25
+execute: +mult 85*(time<hell) self now; +dmg 45 self now; @f2~5; purge-28
+always: +amp 18 self
+hold: purge>0
+outro: @o1
+use: rise if sin>=100 & purge<=0, ult if purge>0, execute if purge>0, es if purge<=0, basic
+
+# mornye 1209 help heal def er rup str tuner e=175
+intro: @i1; con 20; wide=1; mom=0; do field
+field: @f1; +bu 50 all 25s; heal
+es: @s1; heal; rest=min(100,rest+50); wait 5
+array: @s2; heal; mom+40; wait 16
+basic: @n1~4 if wide==0; rest=min(100,rest+50) if wide==0; @n5~7 if wide>0; mom+40 if wide>0
+geo: @f2; rest=0; wide=1; mom=0; do field
+inver: @f3; mom=0; seen=time+30; wide=2; heal
+ult: +cr min(80,0.5*max(0,er-100)) self now; +cd min(160,max(0,er-100)) self now; @l1; heal; +def 20 all 25s; wait 25
+on tune: +vuln min(40,0.25*max(0,er-100)) all 8s if time<seen; @f4 if team.rup>1
+on leave: wide=0
+outro: +amp 25 all 30s
+use: ult, geo if wide==0 & rest>=100, array if wide>0, inver if wide==1 & mom>=100, es if wide==0, basic if wide<2, basic
+
+# aemeath 1210 lead crit rup burst neg tuner e=125
+start: rupt=(team.burst<3)
+intro: @i1; sync=min(200,sync+40); star=1; mark burst 1 if rupt==0
+basic: @n1~4; @s1; sync=min(200,sync+60); mark burst 2 if rupt==0
+ult: @l1; rate=min(4,rate+1+star); star=0; unb=1; sync=min(200,sync+30); sd=2; wait 25
+duet: @f1; @f4 x((5+10*(sd>0))*(1+0.04*15)) if rupt>0; pop burst 1+0.1*20+2*(sd>0) if rupt==0; sync-100; rate=min(4,rate+1); sd-1 if sd>0
+charged: +amp 200 self now; @n6; sync=200; used=1
+fin: +amp 25 self now; @l2; rate=0; sync=0; unb=0; used=0
+on tune: @f3 if rupt>0
+always: +cd 60 self
+hold: unb>0
+outro: +amp 10 allies 20s; +amp 10 each.rup 20s if rupt>0; +amp 10 each.burst 20s if rupt==0
+use: ult if unb==0, fin if unb>0 & rate>=4 & sync>=200, charged if unb>0 & rate>=4 & used==0, duet if sync>=100, basic
+
+# denia 1211 help str burst neg tuner e=125
+start: strain=(team.str>1); void=40; core=2
+intro: @i1 if form==0; @i2 if form>0; void=min(100,void+25); core=min(3,core+1); mark burst 2 if strain==0
+es: @s1; void=min(100,void+25); wait 20
+basic: @n1~4 if form==0; void=min(100,void+30) if form==0; mark burst 2 if strain==0; +mult 50 self now if form>0 & void>0; @n8~11 as=lib if form>0; void=max(0,void-30) if form>0; conf=min(100,conf+45) if form>0
+ult: @l1; mark burst 2 if strain==0; form=1; +atk 30 self 12s; wait 25
+banish: @s3; atk 112*(1+1.5*core) as=lib; core=0; conf=min(100,conf+40); wait 4
+fin: @l2; mark burst 2 if strain==0; conf=0; void=0; form=0; field=30; +atk 30 self now
+on tick: field-1 if field>0
+on tick/4: @f1 if field>0; mark burst 2 if field>0 & strain==0
+on tick/12: core=min(3,core+1)
+always: +dmg 30 all on=fusion if strain==0; +tbb 30 all if strain>0
+hold: form>0
+outro: +amp 60 all 30s on=burst if strain==0; +amp 15+25*(p.str>0) next 16s if strain>0
+use: ult if form==0, fin if form>0 & conf>=100, banish if form>0 & core>0, es if form==0, basic
+
+# jingran 1212 lead crit hp heavy e=125
+start: shroud=25
+on shielded: shroud=min(50,shroud+15)
+intro: +dmg shroud*min(2.5,0.00005*hp) self 15s; @i1; qi=min(300,qi+100); shroud=min(25,20*(team.shield>1))
+es: @s1; @s2; qi=min(300,qi+100); shield; wait 15
+basic: @n1~4; qi=min(300,qi+100)
+ult: @l1; fire=4; qi=min(300,qi+200); mark3=3; yin=time+15; wait 25
+raid: +mult 0.017*50*min(25,max(0,hp-25000)/1000)*(fire>0)/0.5 self now on=f1,f2; @f1 x0.5; @f2 x0.5; @l2 if time<yin; fire-1 if fire>0; qi-300; qi+200 if mark3>0; mark3-1 if mark3>0
+always: +atkf min(1800,0.036*hp) self; +dmg min(75,0.0015*hp) self on=fusion
+hold: time<yin & fire>0
+outro: atk 795
+use: ult if qi<=100, raid if qi>=300, es, basic
+
+# anna 1213 help rup cnc tuner unreleased e=125
+start: rupt=(team.rup>1)
+intro: @i1; glut=min(100,glut+70); eclipse=0; blood=0
+es: @s1; @n4; glut=min(100,glut+30); wait 12
+basic: @n1~4 if eclipse==0; glut=min(100,glut+50) if eclipse==0; @n5~6 if eclipse>0; @n9 if eclipse>0; @n7 if eclipse>0; @n10 if eclipse>0; blood=min(100,blood+60) if eclipse>0
+pyre: @f3; eclipse=1; blood=0; glut=100; heal
+cage: @s2; blood=min(100,blood+40); wait 12
+ult: @l1; +tbb 40 self 30s; +dmg 40 self 8s on=basic; thirst=min(100,thirst+40); wait 25
+eclip: +dmg 2*thirst self now; @f4; thirst=0; blood=0; glut=0; wait 25
+night: @f5; blood=0
+on tune: @f2 if rupt>0; @f1 x4 if rupt==0; thirst=min(100,thirst+20)
+hold: eclipse>0 & blood>0
+outro: +amp 15 next 16s; +amp 25 next 16s on=basic if rupt==0; +amp 25 next 16s if rupt>0 & p.rup; eclipse=0
+use: pyre if eclipse==0 & glut>=100, ult if eclipse>0, eclip if eclipse>0 & blood>=100, night if eclipse>0 & blood>=100, cage if eclipse>0, es if eclipse==0, basic
+
+# calcharo 1301 lead crit e=125
+intro: @i1 if nec==0; @l2 if nec>0; nec=0
+es: @s1~3; cruel=3; wait 10
+mercy: @f1; energy 6 self; +dmg 10 self 15s on=lib; cruel=0
+ult: @l1; gear=time+11; nec=1; wait 20
+hounds: @l3~7; @f2; energy 5 self
+basic: @n1~4
+outro: atk 588
+use: ult, hounds if time<gear, mercy if cruel>=3, es, basic
+
+# yinlin 1302 help coord e=125
+intro: @i1; jud=min(100,jud+30)
+es: @s1; +cr 15 self 5s; +dmg 10 self now on=s2; atk 79.6 as=skill; @s2; +atk 10 self 4s; jud=min(100,jud+45); wait 12
+ult: @l1; wait 16
+cipher: @f1; jud=0; pun=18
+basic: @n1~4; jud=min(100,jud+30)
+on tick: @f2 as=coord if pun>0; pun-1 if pun>0
+outro: +amp 20 next 14s on=electro; +amp 25 next 14s on=lib
+use: es, ult, cipher if jud>=100, basic
+
+# yuanwu 1303 help coord def shield e=125
+start: wedge=12
+intro: @i1; energy 15 self
+es: @s1; wedge=12; wait 3
+spark: @s4; ready=0
+ult: +dmg 50 self now; @l1; @s3; shield; wait 20
+basic: @n1~5
+on tick: def 0.83*(7.96+20) as=skill,coord if wedge>0; ready=min(100,ready+9) if wedge>0; wedge-1 if wedge>0
+on leave: wedge=12
+use: ult, spark if ready>=100, es if wedge<=2, basic
+outro: atk 0
+
+# jinhsi 1304 lead crit unison e=150
+start: fresh=25
+intro: +mult 50 self now; @i1; glow=1
+rays: @s2; incar=1; glow=0; wait 12
+incarn: @f1~4; @f7; incar=2
+epi: @f8; atk 347.92+44.54*inc as=skill; inc=0; incar=0; con 100*(fresh>=25); fresh=0 if fresh>=25
+ult: @l1; wait 24
+basic: @n1~4; glow=1
+on tick: fresh+1; inc=min(50,inc+(0.7+0.67*(team.coord>0))*(1+2*(time<much)))
+always: +dmg 20 self
+outro: much=time+20
+use: ult, epi if incar==2, incarn if incar==1, rays if glow>0, basic
+
+# xiangli-yao 1305 lead crit e=125
+intro: @i1; cap=min(100,cap+20)
+es: @s1; cap=min(100,cap+30); wait 5
+decode: @f1; @f3; cap=0
+ult: @l1; cube=3; wait 25
+diverge: @l5; @f3; @f2; cube-1; wait 7
+impale: @l2~4; @f2; cube-1
+basic: @n1~5; cap=min(100,cap+50)
+always: +dmg 20 self on=electro
+hold: cube>0
+outro: atk 713
+use: ult, diverge if cube>0, impale if cube>0, decode if cap>=100, es, basic
+
+# augusta 1306 lead crit heavy shield e=125
+start: maj=1
+intro: @i1; prow=1; asc=min(100,asc+20)
+es: @s1; prow=1; asc=min(100,asc+25); wait 15
+ult: @l1; asc=min(100,asc+40); wait 25
+sun: @l2 x9; @l3; maj=0; t2; wait 25
+thunder: @n9~10; prow=0; asc=min(100,asc+20)
+plunge: @f1~3; asc=0; maj=min(2,maj+1)
+basic: @n1~4; prow=1; asc=min(100,asc+25)
+always: +dmg 15 self on=electro
+on outro: maj=min(2,maj+1) if gift>0 & mine==0; gift=0 if mine==0
+outro: +amp 15 next 14s; gift=1
+use: ult, sun if maj>=2, plunge if asc>=100, thunder if prow>0, es, basic
+
+# buling 1307 help heal flare neg e=150
+intro: @i1; heal; mark flare 4
+es: @s1~2; tri+1; wait 15
+basic: @n1~4; tri+2
+omen: @n7; con 15; heal; tri=0; yy=1; energy 25 self
+ult: +cr 20 self now; @f1; con 20; mark flare 6; heal; field=24; yy=0; +dmg 40 all 24s on=skill; wait 24
+on tick/2: @f2 if field>0; mark flare 2 if field>0; field-2 if field>0
+outro: +amp 15 all 30s; heal
+hold: en>=110 & yy==0
+use: ult if yy>0, es, omen if tri>=4 & yy==0, basic
+
+# rebecca 1308 help crit hack tuner e=125
+intro: @i1; ferv=min(120,ferv+75)
+es: @s1; @s2; ferv=min(120,ferv+40); wait 8
+basic: @n10~12; ferv=min(120,ferv+45)
+bang: @f2; ferv=0; +atk 20 self 12s
+ult: +atk 20 all 30s; con 20; atk 1093 as=basic; @l4; t8; wait 25
+always: +cd 25 self; +shred 10 self
+on tune: @f1; +tbb 30 all 30s
+outro: +amp 15 next 14s; +amp 25 next 14s on=heavy; atk 350
+use: ult, bang if ferv>=120, es, basic
+
+# rover-electro 1309 help crit flare neg add=same e=125
+intro: @i1; surge=min(120,surge+30)
+es: @s1~2; surge=min(120,surge+50); wait 10
+over: +dmg 20 self 20s on=skill if lead; +mult 20 self now; @f1; mark flare 10; surge=0; +atk 10 all 20s if lead==0; con 0-60 if lead; apex=time+10 if lead; wait 25
+thrum: +mult 20 self now; +cd 20 self now; @f2~8; @f16 x9
+ult: +mult 20 self now; @l1; mark flare 5; wait 25
+basic: @n1~4; surge=min(120,surge+40)
+hold: time<apex
+outro: +amp 25 next 14s if p.neg; apex=0
+use: ult, thrum if time<apex, over if surge>=120, es, basic
+
+# hsin 1311 lead crit unison flare neg coord e=125
+start: uni=(team.unison>1)
+intro: +atk 50 self 8s if uni>0; @i3 if form==0 & uni>0; @i6 if form>0 & uni>0; @i1 if form==0 & uni==0; @i4 if form>0 & uni==0; mark flare 1 if uni==0; ah=min(100,ah+60) if form==0; ih=300 if form>0 & uni>0; dom=1 if form>0 & uni>0; ih=min(300,ih+80) if form>0 & uni==0
+es: @s1 if form==0; ah=min(100,ah+25) if form==0; @s2 if form>0; ih=min(300,ih+80) if form>0; wait 12
+basic: @n1~4 if form==0; ah=min(100,ah+45) if form==0; @n10~13 if form>0; ih=min(300,ih+110+150*(open1>0)) if form>0; open1=0 if form>0
+realm: @f2; mark flare 1 if uni==0; ah=0; key=1; wait 24
+shift: con 20; con 80*(uni>0); form=1; key=0; edict=21; open1=1; mark flare 5 if uni==0; wait 25
+pillars: @f5; pop flare 0.35*hot if uni==0; hot=0; mark flare 5 if uni==0; dom=1; wait 12
+align: @n18~21; ih-150; mark flare 2 if uni==0
+still: @f4; mark flare 5 if uni==0; dom=0; ih=0; pil=1
+ult: @l1; form=0; pil=0; wait 20
+on flare: hot=min(100,hot+0.7*n)
+on tick: @l2 as=coord if edict>0; edict-1 if edict>0; mark flare 1 if form>0 & uni==0 & foe.flare==0
+always: +final 9 each.unison if uni>0; +dmg 50 self on=electro if uni==0
+hold: form>0 & (uni==0)+(ih>0)+(pil>0)>0
+outro: atk 100; +amp 20 allies 30s if uni>0; +amp 20 allies 20s on=electro if uni==0
+use: ult if pil>0, still if dom>0 & ih<=0, align if dom>0, pillars if form>0 & ih>=300, shift if key>0, realm if form==0 & ah>=100, es if dom==0, basic
+
+# suoming 1312 help crit coord unison e=125
+intro: +dmg 50 self 15s on=electro; @i1 if deep==0; @i2 if deep>0; deep=1; con 10; del=200
+es: @s1~2; wait 8
+basic: @n4~5; @n11~12; del=min(800,del+330)
+mind: @f2; @f3; del=0; heart=time+8
+ult: @l1; con 100*(team.unison>1); del=min(800,del+200); heart=time+8; crest=6; wait 25
+on tick: @l2 as=coord if crest>0 & front==0; crest-1 if crest>0 & front==0
+outro: +dmg 30+40*(p.unison>0) next 8s on=electro if time<heart; +amp 20 next 8s on=electro; +amp 25 next 8s on=skill if p.unison
+use: mind if del>=800, ult if del<600, es, basic
+
+# yangyang 1402 help e=100
+intro: @i1; mel=min(3,mel+1); +dmg 23 self 8s on=aero
+es: @s1; mel=min(3,mel+1); wait 10
+ult: @l1; wait 16
+fall: @f2; mel=0; +atk 20 all 20s
+basic: @n1~4; mel=min(3,mel+1)
+always: +dmg 40 self on=skill; +dmg 95 self on=f2; +dmg 85 self on=lib
+outro: energy 20 partner
+use: ult, es, fall if mel>=3, basic
+
+# aalto 1403 help e=150
+intro: @i1
+es: @s1 x6; con 0-82; @f1 x6; +dmg 25 self 6s; wait 10
+ult: @l1; +cr 8 self 10s; wait 20
+basic: @n1~5
+always: +atk 15 self; +dmg 30 self on=skill
+outro: +amp 23 next 14s on=aero
+use: ult, es, basic
+
+# jiyan 1404 lead crit heavy e=125
+intro: @i1; +atk 10 self 15s; res=min(60,res+30)
+es: +dmg 20 self now if res>=30 & time>=long; res-30 if res>=30 & time>=long; +dmg 20 self now if time<long; @s1; wait 7
+ult: con 20; @f1 if res>=30; res=max(0,res-30); long=time+10; wait 16
+lance: @l1~3; con 0-20
+basic: @n1~5; res=min(60,res+30)
+always: +cd 12 self
+outro: atk 627
+use: ult if res>=30, lance if time<long, es, basic
+
+# jianxin 1405 help heal shield e=150
+intro: @i1; chi=min(120,chi+40)
+es: @s1; con 8; chi=min(120,chi+50); wait 12
+spiral: @f2 x8; @f3~5; @f6; chi=0; shield; heal
+ult: +dmg 20 self now; con 20; atk 29.83*8 as=lib; @l2; t3; wait 20
+basic: @n1~4; chi=min(120,chi+40)
+outro: +amp 38 next 14s on=lib
+use: ult, es, spiral if chi>=120, basic
+
+# rover-aero 1406 help crit heal erosion neg e=150
+intro: @i1; +atk 20 self 10s; ws=min(120,ws+20); do cloud
+cloud: +dmg 15 self 5s on=skill; @f1~2; ws=min(120,ws+50); heal
+es: @s1; do cloud; wait 3
+sever: mark erosion min(6,foe.frazzle+foe.bane+foe.burst+foe.chafe+foe.flare); @s2; mark frazzle 0-9; mark bane 0-9; mark burst 0-12; mark chafe 0-12; mark flare 0-12; wait 12
+flow: +mult 30 self now; @f3~4; ws=0; heal
+ult: +mult 20 self now; @l1; heal; wait 24
+basic: @n1~3; @n8; ws=min(120,ws+20)
+always: +dmg 15 self on=aero
+outro: +early 3 all 30s on=erosion
+use: ult, flow if ws>=120, sever if foe.frazzle+foe.bane+foe.burst+foe.chafe+foe.flare>0, es, basic
+
+# ciaccona 1407 help erosion neg heavy e=125
+intro: @i1; mark erosion 1; notes=min(3,notes+1)
+es: @s1; mark erosion 1; wait 10
+ult: @l1; shield; song=20; +dmg 24 all 20s on=aero; wait 20
+beat: +dmg 30 self now; @f1; mark erosion 1; notes=0
+basic: @n1~4; mark erosion 1; notes=min(3,notes+1); +dmg 24 all 8s on=aero
+on enter: song=0
+on tick/2: @l2 if song>0; mark erosion 1 if song>0 & (has.zani+has.phoebe+has.rover-spectro)==0; mark frazzle 1 if song>0 & (has.zani+has.phoebe+has.rover-spectro)>0
+on tick: song-1 if song>0
+outro: +amp 100 all 30s on=erosion
+use: es, beat if notes>=3, ult if notes<3, basic
+
+# cartethyia 1409 lead crit hp erosion neg e=125
+intro: @i1 if form==0; @i2 if form>0; mark erosion 2; sw=min(3,sw+1); conv=min(120,conv+15) if form>0
+es: @s1 if form==0; mark erosion 2 if form==0; sw=min(3,sw+1) if form==0; @f13 if form>0; @f14 if form>0; con 10 if form==0; do tick2 if form>0; conv=min(120,conv+30) if form>0; wait 14
+basic: @n2~4 if form==0; mark erosion 1 if form==0; @n6 if form==0; sw=min(3,sw+2) if form==0; @f2~5 if form>0; do tick2 if form>0; conv=min(120,conv+35) if form>0; @f8~9 if form>0; conv=min(120,conv+20) if form>0
+recall: hp 33.87 as=basic; energy 1.35 self; con 1.9; sw=0; ready=1; t1
+tick2: pop erosion 1; mark erosion 0-1
+trans: form=1; ready=0; conv=0; cost 125; wait 25; con 20; +mult 60 all 12s on=erosion; t1
+blade: +vuln 20*min(5,foe.erosion) self now; @l1; mark erosion 0-9; form=0; conv=0; heal
+always: +vuln 30*(foe.erosion>0)+10*min(3,max(0,foe.erosion-3)) self
+hold: form>0 & en>=0
+outro: +amp 17.5 allies 20s on=aero if foe.erosion+foe.frazzle+foe.bane+foe.flare+foe.burst+foe.chafe>0
+use: blade if form>0 & conv>=120, trans if form==0 & ready>0, recall if form==0 & sw>=3 & ready==0, es, basic
+
+# iuno 1410 help heal shield crit e=125
+intro: @i1; sent=min(100,sent+40); bless=5; shield
+start: fresh=25
+on tick: fresh+1
+es: @s1; @s2; sent=min(100,sent+25); cyc=time+15; shield; wait 8
+ult: @l1; sent=min(100,sent+60); cyc=time+15; shield; wait 25
+bow: @f1; @f3~5; con 20; sent-60; shield; heal; @f7; con 10; wait 10
+basic: @n1~3; sent=min(100,sent+25); shield
+full: @f8; moon=time+30; heal; shield; con 100; fresh=0
+outro: atk 100; +amp 50 next 14s on=heavy
+on tick: +amp 40 each.shield 10s if time<moon
+always: +amp 15 self
+use: ult, bow if time<cyc & sent>=60, es, full if fresh>=25 & dec>=99, basic
+hold: fresh>=25
+
+# qiuyuan 1411 help echo crit heavy e=125
+intro: @i1; sol=min(600,sol+400); +dmg 30 all 30s on=echo
+es: @s1; wait 14
+ult: @l1; +cd min(30,2*max(0,cr-50)) all 30s; wait 25
+ink: @f1~4; sol=min(600,sol+400); +dmg 30 all 30s on=echo
+teach: +dmg 50 self now; @f5~7; con 30; sol=0; +atk 10 self 20s; fire=1
+basic: @n1~3; sol=min(600,sol+100)
+outro: atk 100 as=echo; +amp 50 next 14s on=echo
+use: ult, teach if sol>=600, ink if sol>=200, es, basic
+
+# sigrika 1412 lead crit echo er e=125
+start: vit=60
+intro: @i1; conv=1
+es: @s1; wait 10
+basic: @n2~4; @s2; @n5; runes=min(4,runes+2+conv); conv=0
+ult: @l1; conv=1; wait 25
+rune: +mult 50*(vit>=30) self now on=f2,f3,f4; +amp 30*gift self now; @f1; @f2; gift=min(2,gift+(vit>=30)); vit=max(0,vit-30); runes-2; stop=min(100,stop+50)
+true: +amp 30*gift self now; @f5; gift=0; stop=0; wait 25
+always: +dmg 48 self on=aero; +dmg 48+min(50,2*max(0,er-125)) self on=echo; +dmg 18 allies on=aero; +dmg 18 allies on=echo
+on leave: gift=0; vit=60
+outro: atk 795
+use: ult, true if stop>=100, rune if runes>=2, es, basic
+
+# qingxiao 1413 lead crit str tuner e=125
+start: lock=1; clear=1
+intro: @i1; cad=min(100,cad+30); qin=min(100,qin+15); ward=1
+es: @s1; qin=min(100,qin+45+30*ward); ward=0; wait 20
+basic: @n2~3; @s2; @n4; cad=min(100,cad+35*(1+clear)); qin=min(100,qin+20*(1+clear))
+rise: +vuln lock*2+5*min(7,lock) self now; +dmg lock*2+5*min(7,lock) self now; @n5; lock=min(15,lock+3*clear); trans=1; heart=0; big=clear; qin=0; cad=0
+tran: +vuln lock*2+5*min(7,lock) self now; +dmg lock*2+5*min(7,lock) self now; +mult 100 self now; @f1~4; heart+100
+heaven: +vuln lock*2+5*min(7,lock) self now; +dmg lock*2+5*min(7,lock) self now; +mult 100*big self now; @f6; big=0; clear=0; trans=0
+ult: +vuln lock*2+5*min(7,lock) self now; +dmg lock*2+5*min(7,lock) self now; @l1; clear=1; wait 25
+on tune: lock=min(15,lock+4)
+always: +final 0.12*2*tbb*tuned self
+hold: trans>0
+outro: atk 800
+use: heaven if trans>0 & heart>=100, tran if trans>0, rise if qin>=100 & cad>=100, ult, es, basic
+
+# rover-spectro 1501 help crit frazzle neg e=125
+intro: @i1; dim=min(100,dim+30)
+es: @s1; +cr 15 self 7s; +res 10 all 20s on=spectro; wait 6
+spin: +cr 15 self 7s; +res 10 all 20s on=spectro; +dmg 60 self now on=f3,f4; @f1; @f2; @f3~4; mark frazzle 2; dim-50; wait 6
+ult: con 20; @l1; mark frazzle 6; heal; wait 20
+basic: @n1~3; @n7~8; +atk 15 self 5s; dim=min(100,dim+40)
+always: +dmg 20 self on=spectro; +dmg 40 self on=lib
+use: ult, spin if dim>=50, es, basic
+outro: atk 0
+
+# verina 1503 help heal coord atk e=175
+intro: @i1; pho=min(4,pho+1)
+es: @s1; pho=min(4,pho+1); wait 12
+ult: @l1; heal; +atk 20 all 20s; phos=12; wait 25
+flower: @f1; @f2 if pho>=2; @f3 if pho>=3; @f4 if pho>=4; con 12*pho; pho=0; heal; +atk 20 all 20s
+basic: @n1~5; pho=min(4,pho+1)
+on tick: @l2 as=coord if phos>0; heal if phos>0; phos-1 if phos>0
+outro: +amp 15 all 30s; +atk 20 all 20s; heal
+use: ult, es, flower if pho>=2, basic
+
+# lumi 1504 help crit e=125
+intro: @i1; yel=min(100,yel+50)
+es: @s1; +dmg 10 self 8s on=electro; red+20; wait 6
+ult: +dmg 30 self now; @l1; +atk 20 all 20s; wait 20
+pounce: +shred 20 self now; @f6; +atk 10 self 5s; @f2~4; @f5; yel=0; red=100
+rebound: +shred 20 self now; @f7; +atk 10 self 5s; @f1 x6; red=0; yel=min(100,yel+70)
+basic: @n1; @n2 x4; yel=min(100,yel+50)
+always: +dmg 30 self on=basic
+outro: atk 74.56*2*4 as=basic; +amp 38 next 10s on=skill
+use: ult, pounce if yel>=100, rebound if red>=100, es if yel<100, basic
+
+# the-shorekeeper 1505 help heal er hp e=175
+intro: @i1 if stage<3; +cr 100 self now if stage>=3; @i2 if stage>=3; stage=0 if stage>=3; heal
+es: @s1 x5; con 0-88; heal; wait 16
+ult: con 20; heal; stage=1; realm=time+30; wait 25
+data: @f2; @f1 x4; emp=0
+basic: @n1~4; @f1 x3; emp=min(5,emp+5)
+on any-intro: stage=min(3,stage+1) if stage>0 & time<realm & mine==0
+always: +cr min(12.5,0.05*er) all if stage>=2 & time<realm; +cd min(25,0.1*er) all if stage>=3 & time<realm; +er 10 self
+outro: +amp 15 all 30s
+use: es, ult if stage<3, data if emp>=5, basic
+
+# phoebe 1506 lead crit frazzle heavy neg e=125
+start: conf=(team.lead>1); pray=120
+on tick: pray=min(120,pray+5)
+intro: @i1
+absol: @f1; mark frazzle 1; voice=60; pray=0
+confess: @f2; mark frazzle 1; voice=60; pray=0
+es: @s1; wait 12
+flash: @s5; +amp 256 self now on=f3 if conf==0 & foe.frazzle>0; @f3; mark frazzle 5 if conf>0; voice-15*(1+conf)
+ult: +mult 255 self now if conf==0; @l1; mark frazzle 8 if conf>0; wait 25
+basic: @s3~5; atk 90 as=basic
+always: +dmg 12 self on=spectro
+hold: conf==0 & voice>0
+outro: atk 528.41*(1+2.55*(conf==0)); +res 10 all 30s on=spectro if conf>0; +amp 100 all 30s on=frazzle if conf>0
+use: absol if voice<=0 & pray>=120 & conf==0, confess if voice<=0 & pray>=120 & conf>0, ult, flash if voice>0, es, basic
+
+# zani 1507 lead crit heavy e=125
+intro: @i1; +dmg 12 self 14s on=spectro; red=min(100,red+40)
+es: @s1; @n3; red=min(100,red+40); wait 5
+target: @s3; blaze=min(100,blaze+10); red=0; +amp 20 self 14s on=slash; ember=min(60,ember+1)
+ult: @l1; blaze=min(150,blaze+50); inf=1; stand=time+8; wait 25
+slash: atk 198.81+424.07+397.63+9.95*min(40,blaze-30) as=heavy,slash; con 14; blaze-75; t2.6
+last: @l2; inf=0; blaze=0
+basic: @n1~5; red=min(100,red+45)
+on frazzle: pop frazzle 1; ember=min(60,ember+n) ; blaze=min(100+50*inf,blaze+5*n); mark frazzle 0-9
+on tick: ember=max(0,ember-1)
+hold: inf>0
+outro: atk 150*(1+0.1*ember); ember=0; +amp 20 allies 20s on=spectro
+use: ult if blaze>=60, slash if inf>0 & blaze>=30, last if inf>0, target if red>=100, es, basic
+
+# chisa 1508 help heal shield bane neg crit e=125
+start: snare=0
+intro: @i1; ring=min(100,ring+20); +dmg 20 self 12s on=havoc
+es: @s1; @n6; ring=min(100,ring+30); do snare; wait 12
+snare: snare=time+30; +shred 18 each.neg 30s; t0
+basic: @n1~2; @n5; @n3~4; ring=min(100,ring+45); heal
+ult: @l1; heal; ring=min(100,ring+40); weave=time+15; +dmg 20 self 12s on=havoc; wait 25
+saw: +mult 120*(time<weave) self now; @s2; do snare; @f1; @f5; @f3; @f7; @f4; atk 259*(1+1.2*(time<weave)) as=lib; shield; ring=0; weave=0
+on tick/2: mark bane 1 if time<snare
+outro: +early 3 all 20s on=frazzle,burst,chafe,erosion,flare,bane
+use: ult, es if ring<100, saw if ring>=100, basic
+
+# lynae 1509 help crit rup str tuner e=125
+start: rupt=(team.rup>1)
+intro: @i1; over=min(120,over+100); +dmg 25 self 9s on=spectro
+es: @s1 if parade==0; over=min(120,over+40) if parade==0; @s2 if parade>0; wait 6
+basic: @n1~3 if parade==0; over=min(120,over+60) if parade==0; @n9~13 if parade>0; lumi=1 if parade>0
+spark: @n8; over=0; parade=1; lumi=1
+splash: @f3~5; @f2; lumi=0; +tbb 40 all 30s; wait 25
+ult: @l1; +dmg 24 all 30s; @l2; wait 25
+on tune: @f6 if rupt>0
+on leave: parade=0; lumi=0
+always: +final 0.12*tbb*tuned*2 self if rupt==0
+outro: atk 100; +amp 15 next 14s; +amp 25 next 14s on=lib
+use: ult, spark if over>=120 & parade==0, splash if parade>0 & lumi>0, es, basic
+
+# luuk-herssen 1510 lead crit str tuner basic e=125
+start: gold=24
+on tick: gold+1
+intro: @i1; ichor=min(300,ichor+100+200*(gold>=24)); con 12*(gold>=24); gold=0 if gold>=24
+es: @s1; ichor=min(300,ichor+30); wait 8
+basic: @n1~4; ichor=min(300,ichor+60)
+judge: +mult 110 self now on=s2,s3,s4,s6,f1; @n7~8; @s2; @s5; @n7~8; @s3; @s5; @n8; @s4; @s6; @f1; ichor=0; notes=3
+cycle: @s2; @s5; ichor=min(300,ichor+60); notes=min(3,notes+1); wait 6
+ult: +mult 25*notes self now; @l1; notes=0; wait 25
+always: +atk 25 self; +amp min(30,0.5*tbb)*tuned self
+hold: notes>0 & en>=80
+outro: atk 500
+use: ult if notes>=3, judge if ichor>=300, cycle, es, basic
+
+# lucy 1511 lead crit heavy hack tuner e=125
+intro: @i1; tcp=min(100,tcp+20)
+es: @s1~3; tcp=min(100,tcp+50); wait 15
+basic: @n1~4 if algo==0; tcp=min(100,tcp+45) if algo==0; @n11~14 if algo>0; root=min(100,root+70) if algo>0
+dead: @s4; algo=1; +dmg 65 self 8s on=spectro; tcp=0; wait 14
+multi: @n16; con 16; +mult 270 self now on=n17; @n17; root=0; deep=1
+ult: @l2; @l3; +vuln 5 all 30s; +shred 5 all 30s; @l4; @l5; algo=0; deep=0; wait 25
+on tune: @f1
+hold: algo>0 & en>=90
+outro: +amp 25 next 14s on=basic; +amp 20 each.hack 14s
+use: ult if deep>0, multi if algo>0 & root>=100, dead if tcp>=100 & algo==0, es if algo==0, basic
+
+# lily 1512 help heal hp er unreleased e=175
+intro: @i1 if cradle==0; +cr min(80,0.5*(er-100)) self now if cradle>0; +cd min(160,er-100) self now if cradle>0; @i2 if cradle>0; con 10; perf=min(300,perf+130*(cradle>0)); cradle=0; aro=0
+es: @s1; perf=min(300,perf+130); wait 13
+basic: @n1~4; perf=min(300,perf+80)
+tale: @f1; con 45; heal; +cr min(80,0.5*(er-100)) self now; +cd min(160,er-100) self now; @f3; perf=0; sil=1
+ult: con 20; cradle=time+25; shield; heal; wait 25
+on any-intro: aro=min(4,aro+1) if time<cradle & mine==0
+on tick/5: atk 59.7 as=lib if time<cradle & front==0; heal if time<cradle
+always: +atk min(7,max(0,0.1*(er-190)))*aro all if time<cradle
+outro: +amp 25 all 30s; +cr min(10,max(0,(er-190)/7)) all 30s on=echo if sil>0; +cd min(20,max(0,2*(er-190)/7)) all 30s on=echo if sil>0; +atk min(7,max(0,0.1*(er-190)))*2 each.unison 30s if sil>0; sil=0
+use: ult, tale if perf>=300, es, basic
+
+# lucielle 1513 help heal hp er rup cnc tuner unreleased e=175
+start: rupt=(team.rup>1)
+intro: @i1; heal; forge=min(100,forge+50)
+es: @s1; heal; forge=min(100,forge+50); wait 16
+basic: @n1~3; heal; forge=min(100,forge+40)
+chase: @f1~3; heart=4; forge=0; heal
+ult: +cr min(80,0.5*(er-100)) self now; +dmg min(120,0.75*(er-100)) self now; @l1; reel=time+30; +bu 50 all 30s if heart>=4; +atk min(40,0.25*(er-100)) each.rup 30s if heart>=4 & rupt>0; +atk min(40,0.25*(er-100)) each.cnc 30s if heart>=4 & rupt==0; heart=0; wait 25
+on tune: @f6 if rupt>0; @f7 x4 if rupt==0
+on tick/4: @f5 if aid>0 & front==0; aid-1 if aid>0 & front==0
+outro: +amp 25 all 30s; aid=8
+use: chase if forge>=100 & heart<4, ult if heart>=4, es, basic
+
+# taoqi 1601 help def heal shield e=125
+intro: @i1; cal=3
+es: @s1; heal; +def 15 self 30s; +dmg 40 self 30s on=basic; cal=3; wait 15
+ult: @l1; wait 16
+count: +dmg 50 self now; @f1~3; energy 20 self; shield; cal=0
+basic: @n1~2
+always: +cr 20 self on=lib; +cd 20 self on=lib
+outro: +amp 38 next 14s on=skill
+use: ult, es, count if cal>=3, basic
+
+# danjin 1602 lead crit e=100
+intro: @i1; ruby+10
+basic: @n1~2; @s2~3; @n3; @s4~6; ruby=min(120,ruby+66)
+ult: @l1~2; wait 16
+chaos: @f3; con 50; @f4; ruby=0; +atk 20 all 20s
+always: +dmg 40 self; +dmg 20 self on=havoc; +cr 15 self; +atk 25 self; +dmg 30 self on=lib; +dmg 30 self on=heavy
+outro: +amp 23 next 14s on=havoc
+use: ult, chaos if ruby>=120, basic
+
+# camellya 1603 lead crit basic e=125
+intro: @i1; pis=100
+es: @s1; con 4; pis=max(0,pis-10); wait 4
+basic: @s2~3; @s6; @s5; con 16*(pis>0)*(time>=mode); energy 13 self if time>=mode; buds=min(10,buds+4) if pis>0 & time>=mode; pis=max(0,pis-40)
+eph: @f1; con 0-70; +mult 50+5*buds self 15s on=basic; +mult 0-50-5*buds self now on=f1; mode=time+15; pis=100; buds=0; bloom1=1; wait 25
+ult: @l1; wait 25
+always: +dmg 15 self on=havoc; +dmg 15 self on=basic
+hold: time<mode & pis>0
+outro: atk 329.24+459.02*bloom1; bloom1=0
+use: ult, eph if dec>=70, es, basic
+
+# rover-havoc 1604 lead crit e=125
+intro: @i1; umb=min(100,umb+30)
+es: @s1 if time>=surge; @f11 if time<surge; con 15 if time<surge; umb=min(100,umb+40); wait 12
+devast: @f1; +res 10 all 20s on=havoc; surge=time+12; umb=0
+ult: @l1; +res 10 all 20s on=havoc; wait 16
+basic: @n1~5 if time>=surge; umb=min(100,umb+45) if time>=surge; @f2~6 if time<surge; atk 114 as=basic if time<surge; umb=min(100,umb+30) if time<surge
+always: +dmg 30 self on=skill; +dmg 20 self on=havoc if time<surge; +cr 25 self if time<surge
+hold: time<surge
+outro: atk 430
+use: ult, devast if umb>=100 & time>=surge, es, basic
+
+# roccia 1606 help crit heavy e=125
+intro: @i1; imag=min(300,imag+100)
+es: @s1; imag=min(300,imag+100); +atk 20 self 12s; wait 10
+ult: @l1; +atkf min(200,10*max(0,cr-50)) all 30s; wait 20
+fancy: @f1~3; imag=0
+basic: @n4; imag=min(300,imag+60)
+outro: +amp 20 next 14s on=havoc; +amp 25 next 14s on=basic
+use: ult, es, fancy if imag>=300, basic
+
+# cantarella 1607 help heal coord crit echo e=125
+intro: @i1; tra=min(5,tra+1); reb=time+25; got=0
+es: @s1; tra=min(5,tra+1); wait 6
+ult: @l1; tra=min(5,tra+3); ink=21; do sing; wait 25
+dive: @n5; @f1~3; atk 43.6 as=basic,coord; heal; @f5; do sing; @s3; @s2; do sing; @s3; heal; tra-3; wait 18
+sing: +dmg 6 self 10s x2 on=havoc; tell echoed; t0
+basic: @n1~3; tra=min(5,tra+1)
+on tick: atk 14.54 as=basic,coord if ink>0; ink-1 if ink>0
+on any-echo: con 6 if time<reb & got<6; got+1
+outro: +amp 20 next 14s on=havoc; +amp 25 next 14s on=skill
+use: ult, dive if tra>=3, es, basic
+
+# phrolova 1608 lead crit echo e=0
+start: after=10; chord=0
+intro: @i1 if maes<=0; @i2 if maes>0; maes=0; notes=min(6,notes+1)
+es: @s1; @f2; notes=min(6,notes+2); wait 12
+basic: @n1~3; @f1; notes=min(6,notes+2)
+coda: @n5; atk 82.55*min(24,after) as=skill; notes=0; chord=1; wait 25
+ult: maes=24; chord=0; con 20; t0.8
+on tick: maes-1 if maes>0
+on tick/2: @l1 if maes>0 & front==0; @l2 if maes>0 & front==0
+on ally-echo: @l3 if maes>0; after=min(24,after+1) if maes>0
+outro: +amp 20 next 14s on=havoc; +amp 25 next 14s on=heavy; @l3 x2 if maes>0; after=min(24,after+2) if maes>0
+always: +atk 120 self if maes>0; +cd 2.5*min(24,after) self
+hold: chord>0
+use: coda if notes>=6, ult if chord>0, es if chord==0, basic
+
+# yangyang-xuanling 1610 lead crit heavy bane neg e=125
+intro: @i1; plume=min(2,plume+1); mark bane 1
+basic: @n5~8; mark bane 1; melody=0
+flow: @f1; plume=min(2,plume+1); mark bane 0-1; @l2 if voice>0; voice=0; melody=1; mark bane 6 if wind>=6; wind=0 if wind>=6
+azure: +cd 160 self now if fresh1<=time; fresh1=time+25 if fresh1<=time; @f3; mark bane 2; plume=0; wait 8
+storm: +cd 160 self now; @f4; mark bane 2; @f5; @f6~8; plume=0; wait 25
+ult: @l1; mark bane 9; plume=min(2,plume+1); voice=1; melody=0; wait 25
+on bane: wind=min(6,wind+1)
+always: +amp 10*min(3,foe.bane)+12*min(3,max(0,foe.bane-3)) self; +cd 25*min(6,2*team.bane) self on=f3,f4,f5,f6,f7,f8
+outro: atk 300; +amp 20 each.bane 20s on=havoc
+use: storm if plume>=2, azure if plume>=2, flow if melody==0, ult, basic

@@ -50,9 +50,9 @@ export type Do =
 export interface Move { /** Seconds until it can be used again. */ wait?: number; name: string; does: Do[]; energy?: number; sp?: number; cost: number; /** Seconds, in games that run in real time. */ time?: number }
 export interface Kit { id: string; base: string; flags: Set<string>; stays: number; energy: { max: number; counter?: string; cap: number }; moves: Map<string, Move>; on: Map<string, Do[]>; always: Extract<Do, { do: "boost" }>[]; use: { move: string; if?: Expr }[]; lock?: Expr; hold?: Expr; cost?: { by: Expr; if?: Expr }; reserve: number; maxsp: number; counters: Set<string>; text: string }
 
-const STATS = new Set("atk atkf hp hpf def spd spdf cr cd dmg res pen vuln be eff true el final sb sbself luster dotkind early err ehr imp impf ap am er daze bu ano dis stun sheer sf mult deff lac abl apg anocr anocd shred weak dec amp".split(" "));
+const STATS = new Set("atk atkf hp hpf def spd spdf cr cd dmg res pen vuln be eff true el final sb sbself luster dotkind early err ehr imp impf ap am er daze bu ano dis stun sheer sf mult deff lac abl apg anocr anocd shred weak dec amp tbb".split(" "));
 const OF = new Set("atk hp def joy flat lend lendx breakdmg superbreak truedmg imp ap flat ano bloom".split(" "));
-const WORDS = new Set("heal do energy adv clock timer stop hold go delay dot burst lose aha aha20 punch force again echo repeat turnon full extend dec ask fill polar quick shield veil tell shut proc mark con".split(" "));
+const WORDS = new Set("heal do energy adv clock timer stop hold go delay dot burst lose aha aha20 punch force again echo repeat turnon full extend dec ask fill polar quick shield veil tell shut proc mark con pop".split(" "));
 /** Splits at "/" outside brackets: main target, its neighbours, everybody else. */
 const parts = (s: string) => { const out = [""]; let d = 0; for (const c of s) { if (c === "(") d++; if (c === ")") d--; if (c === "/" && !d) out.push(""); else out[out.length - 1] += c; } return out; };
 
@@ -93,7 +93,7 @@ function one(text: string, n: number, move?: Move): Do | undefined {
   if (first === "sp0") { move!.sp = 0; return; }
   if (WORDS.has(first)) {
     const out: Do = { do: "other", what: first, args: w.slice(1), ...maybe };
-    const at: Record<string, number> = { do: 2, energy: 1, adv: 1, clock: 2, timer: 2, delay: 1, dot: 2, burst: 1, lose: 1, aha: 1, aha20: 1, punch: 1, echo: 1, repeat: 1, force: 2, extend: 1, dec: 1, fill: 1, polar: 1, shut: 1, con: 1, mark: 2 }, v = w[at[first] ?? 99];
+    const at: Record<string, number> = { do: 2, energy: 1, adv: 1, clock: 2, timer: 2, delay: 1, dot: 2, burst: 1, lose: 1, aha: 1, aha20: 1, punch: 1, echo: 1, repeat: 1, force: 2, extend: 1, dec: 1, fill: 1, polar: 1, shut: 1, con: 1, mark: 2, pop: 2 }, v = w[at[first] ?? 99];
     // "do fua 0.6" plays it at 60%; "do basic3 astra-yao" lets somebody else do it.
     if (v !== undefined && !(first === "do" && /^[a-z][\w-]*$/.test(v) && !/^(frac|scale)$/.test(v))) out.by = expr(v.replace(/%$/, ""));
     return out;
