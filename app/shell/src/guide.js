@@ -7,7 +7,7 @@
   const CSS = `
     html.lodest-alone { overflow: hidden !important; background: #000 !important; }
     html.lodest-alone .lodest-up { transform: none !important; filter: none !important; contain: none !important; perspective: none !important; will-change: auto !important; backdrop-filter: none !important; clip-path: none !important; isolation: auto !important; opacity: 1 !important; z-index: auto !important; overflow: visible !important; container-type: normal !important; }
-    html.lodest-alone video.lodest-it { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; max-width: none !important; max-height: none !important; margin: 0 !important; transform: none !important; object-fit: contain !important; background: #000 !important; z-index: 2147483646 !important; }
+    html.lodest-alone video.lodest-it { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; max-width: none !important; max-height: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; transform: none !important; object-fit: contain !important; background: #000 !important; z-index: 2147483646 !important; }
     html.lodest-alone .ytp-caption-window-container { position: fixed !important; inset: 0 !important; z-index: 2147483647 !important; pointer-events: none !important; }`;
   const dress = () => {
     const v = alone ? video() ?? document.querySelector("video.lodest-it") : null;

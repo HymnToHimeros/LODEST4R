@@ -130,6 +130,15 @@ mod imp {
             WM_NCCALCSIZE if wp.0 != 0 => LRESULT(0),
             WM_NCACTIVATE => LRESULT(1),
             WM_NCPAINT | DRAW_CAPTION | DRAW_FRAME => LRESULT(0),
+            // The website's own window belongs to another program, so this one has to come forward by itself when it is pressed.
+            WM_MOUSEACTIVATE if who == GUIDE && may_type(who) => {
+                let _ = SetForegroundWindow(w);
+                LRESULT(MA_ACTIVATE as isize)
+            }
+            WM_PARENTNOTIFY if who == GUIDE && may_type(who) && (wp.0 & 0xffff) as u32 == WM_LBUTTONDOWN => {
+                let _ = SetForegroundWindow(w);
+                DefSubclassProc(w, m, wp, lp)
+            }
             WM_MOUSEACTIVATE if !may_type(who) => LRESULT(MA_NOACTIVATE as isize),
             _ => DefSubclassProc(w, m, wp, lp),
         }
