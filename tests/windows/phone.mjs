@@ -42,8 +42,8 @@ export async function checkPhone({ main, out, args, shot, check, wait, log }) {
 
     stand = spawn("powershell", args("game", "Genshin Impact", join(out, "phone-clicks.txt")), { stdio: "inherit" });
     check("it opens the game that comes to the front", await hand.waitForSelector(".whose strong:has-text('Genshin')", { timeout: 20000 }).then(() => true, () => false));
-    const id = (await state()).active.genshin, resin = async () => (await state()).data[id].stamina.resin ?? Object.values((await state()).data[id].stamina)[0];
-    const what = Object.keys((await state()).data[id].stamina)[0];
+    const first = await state(), id = first.active.genshin, what = first.packs.genshin.pack.stamina[0].id;
+    const resin = async () => (await state()).data[id].stamina[what];
     await invoke("save_state", await (async () => { const s = await state(); s.data[id].stamina[what] = { value: 150, at: Date.now(), source: "typed" }; const { rev } = s; return { text: JSON.stringify({ ...s, rev: rev + 1 }), baseRev: rev }; })());
     await main.evaluate(() => location.reload());
     await main.waitForSelector(".rail");

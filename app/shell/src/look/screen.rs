@@ -22,17 +22,25 @@ pub struct Word {
 }
 
 impl Picture {
-    /// Twice as large, with soft steps between the dots. Small lettering is read much better that way.
-    pub fn doubled(&self) -> Self {
-        let (w, h) = (self.w * 2, self.h * 2);
+    /// Larger, with soft steps between the dots. Small lettering is read much better that way.
+    pub fn larger(&self, by: f32) -> Self {
+        let (w, h) = ((self.w as f32 * by).round() as usize, (self.h as f32 * by).round() as usize);
+        // For each new dot: the two old ones it lies between, and how much of the second it takes, out of 256.
+        let steps = |n: usize, most: usize| -> Vec<(usize, usize, u32)> {
+            (0..n).map(|i| {
+                let at = ((i as f32 + 0.5) / by - 0.5).clamp(0.0, (most - 1) as f32);
+                let first = at as usize;
+                (first, (first + 1).min(most - 1), ((at - first as f32) * 256.0) as u32)
+            }).collect()
+        };
+        let (across, down) = (steps(w, self.w), steps(h, self.h));
         let mut px = vec![255u8; w * h * 4];
-        for y in 0..h {
-            let (a, b) = (y / 2, (y / 2 + y % 2).min(self.h - 1));
-            for x in 0..w {
-                let (c, d) = (x / 2, (x / 2 + x % 2).min(self.w - 1));
+        for (row, &(a, b, v)) in px.chunks_exact_mut(w * 4).zip(&down) {
+            for (dot, &(c, d, u)) in row.chunks_exact_mut(4).zip(&across) {
                 for k in 0..3 {
                     let at = |x: usize, y: usize| u32::from(self.px[(y * self.w + x) * 4 + k]);
-                    px[(y * w + x) * 4 + k] = ((at(c, a) + at(d, a) + at(c, b) + at(d, b)) / 4) as u8;
+                    let (top, low) = (at(c, a) * (256 - u) + at(d, a) * u, at(c, b) * (256 - u) + at(d, b) * u);
+                    dot[k] = ((top * (256 - v) + low * v) >> 16) as u8;
                 }
             }
         }
@@ -157,11 +165,13 @@ mod tests {
     use super::Picture;
 
     #[test]
-    fn twice_as_large_keeps_every_dot_and_softens_between() {
+    fn a_larger_one_keeps_its_edges_and_softens_between() {
         let p = Picture { w: 2, h: 1, px: vec![0, 0, 0, 0, 100, 200, 40, 0] };
-        let d = p.doubled();
+        let d = p.larger(2.0);
         assert_eq!((d.w, d.h, d.px.len()), (4, 2, 32));
-        assert_eq!([&d.px[0..3], &d.px[4..7], &d.px[8..11], &d.px[12..15]], [&[0, 0, 0], &[50, 100, 20], &[100, 200, 40], &[100, 200, 40]]);
+        assert_eq!([&d.px[0..3], &d.px[4..7], &d.px[8..11], &d.px[12..15]], [&[0, 0, 0], &[25, 50, 10], &[75, 150, 30], &[100, 200, 40]]);
         assert_eq!(d.px[..16], d.px[16..]);
+        let half = Picture { w: 101, h: 7, px: vec![9; 101 * 7 * 4] }.larger(1.5);
+        assert_eq!((half.w, half.h, half.px.len()), (152, 11, 152 * 11 * 4));
     }
 }

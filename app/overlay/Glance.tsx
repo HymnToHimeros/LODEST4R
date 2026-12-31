@@ -23,8 +23,8 @@ export function viewOf(p: Panel, w: Worth, col: CollectionDef): GlanceView {
     note: `${ups ? "Will probably beat" : "Beats"} about ${beats} of 100 like it`,
     ...(ups > 0 && { end: `At +${max}` }),
     ...(best.worn && !mine && { worn: { name: `${who} now`, at: whole(best.worn.likely) } }),
-    stats: p.subs.map(([n, v]) => ({ name: `${n} ${v}`, good: best.wants.includes(statKey(n, v)) })),
-    ...(best.breaks && { warn: `It would break ${who}'s ${best.worn!.piece.set} set.` }),
+    stats: p.subs.map(([n, v]) => ({ name: `${n} ${v}`, good: best.wants.includes(statKey(n, v)) })).concat(p.unread ? [{ name: `${p.unread} ?`, good: false }] : []),
+    ...(p.unread ? { warn: `The value of ${p.unread} couldn't be read, so this one may be worth more.` } : best.breaks && { warn: `It would break ${who}'s ${best.worn!.piece.set} set.` }),
     ...(!who && { also: `Judged for somebody who wants ${wanted}.` }),
     ...(who && w.also.length > 0 && { also: `Would help ${list(w.also.map((f) => f.who!.name))} too.` }),
   };

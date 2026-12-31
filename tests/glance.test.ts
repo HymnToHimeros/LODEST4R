@@ -56,6 +56,25 @@ describe("finding a piece among the words on the screen", () => {
     const got = panelsIn(lines(...one(500, "Worn One", "11.6%"), ...one(1000, "New One", "17.4%")), col(starRail));
     expect(got.map((p) => [p.name, p.place, p.level, p.subs[0]![1], p.subs.length])).toEqual([["Worn One", "Body", 15, "11.6%", 4], ["New One", "Body", 15, "17.4%", 4]]);
   });
+  // What follows are the slips Windows' own text reader makes on real screens, each seen in the trial there.
+  const echo = (...skip: string[]) => lines([1317, 134, 29, "Some Echo"], [1701, 207, 26, "COST 4"], [1320, 350, 22, "+25"], [1386, 437, 22, "Crit. DMG | 44.00/0", 1828], [1386, 480, 21, "ATK | 150", 1828], [1387, 521, 23, "ATK | 10.9%", 1828], [1386, 564, 22, "Crit. DMG | 13.8%", 1828], [1387, 607, 20, "HP | 360", 1828], [1387, 650, 22, "Crit. Rate | 6.90/o", 1828], [1385, 692, 20, "HP | 7.1%", 1828]).filter((w) => !skip.includes(w.t));
+  const all = [["ATK", "10.9%"], ["Crit. DMG", "13.8%"], ["HP", "360"], ["Crit. Rate", "6.9%"], ["HP", "7.1%"]];
+  it("knows a percent sign that was taken for numbers", () => expect(panelsIn(echo(), col(waves))[0]).toMatchObject({ main: ["Crit. DMG", "44.0%"], subs: all }));
+  it("fills in the name of two letters where the row has none, but never where another name stands", () => {
+    expect(panelsIn(echo("HP"), col(waves))[0]).toMatchObject({ main: ["Crit. DMG", "44.0%"], subs: all });
+    const other = echo().map((w) => (w.t === "HP" ? { ...w, t: "Whatever" } : w));
+    expect(panelsIn(other, col(waves)).flatMap((p) => p.subs.map(([n]) => n))).not.toContain("HP");
+  });
+  it("fills it in above a large value and before a torn line too", () => {
+    const p = panelsIn(lines([30, 15, 34, "Some Flower"], [30, 75, 17, "Flower of Life"], [30, 187, 34, "717"], [38, 305, 20, "+0"], [38, 366, 19, "ATK+14"], [38, 405, 19, ". HF)+4.70/o"], [38, 443, 19, "Elemental Mastery+23"], [38, 481, 19, "DEF+16 (unactivated)"]), col(genshin))[0];
+    expect(p).toMatchObject({ place: "Flower of Life", level: 0, main: ["HP", "717"], asleep: 1, subs: [["ATK", "14"], ["HP", "4.7%"], ["Elemental Mastery", "23"], ["DEF", "16"]] });
+  });
+  it("says which value is missing instead of taking the next line for the main stat", () => {
+    const disc = (last: string) => panelsIn(lines([1419, 278, 22, "White Water"], [1420, 303, 24, `Ballad ${last}`], [1421, 403, 30, "Lv. 15/15"], [1434, 461, 16, "Main Stat"], [1434, 500, 17, "HP | 2,200", 1815], [1434, 578, 18, "CRIT Rate +1"], [1434, 629, 18, "CRIT DMG +1 | 9.6%", 1815], [1434, 681, 17, "ATK +2 | 9%", 1815], [1434, 732, 17, "HP | 3%", 1815]), col(zenless))[0];
+    expect(disc("[11")).toMatchObject({ name: "White Water Ballad", place: "Slot 1", main: ["HP", "2,200"], unread: "CRIT Rate", subs: [["CRIT DMG", "9.6%"], ["ATK", "9.0%"], ["HP", "3.0%"]] });
+    expect(["111", "1 1 1", "til", "[21", "151"].map((t) => [disc(t)!.name, disc(t)!.place])).toEqual([1, 1, 1, 2, 5].map((n) => ["White Water Ballad", `Slot ${n}`]));
+    expect(worthOf(disc("[11")!, col(zenless), { wants: {}, about: {} })).not.toBeNull();
+  });
   it("sees no piece in a character's own numbers, a weapon, or a page of text", () => {
     expect(panelsIn(lines([900, 200, 20, "Lv. 90/90"], [900, 260, 20, "HP | 18,324", 1300], [900, 300, 20, "ATK | 1,861", 1300], [900, 340, 20, "DEF | 802", 1300], [900, 380, 20, "Elemental Mastery | 84", 1300], [900, 420, 20, "CRIT Rate | 62.3%", 1300], [900, 460, 20, "CRIT DMG | 184.2%", 1300], [900, 500, 20, "Energy Recharge | 120.0%", 1300]), col(genshin))).toEqual([]);
     expect(panelsIn(lines([30, 15, 34, "Skyward Harp"], [30, 75, 17, "Bow"], [30, 105, 15, "CRIT Rate"], [30, 129, 20, "22.1%"], [31, 164, 15, "Base ATK"], [31, 192, 34, "674"], [30, 300, 20, "Lv. 90/90"], [30, 397, 26, "Echoing Ballad"], [54, 426, 25, "Increases CRIT DMG by 20%."]), col(genshin))).toEqual([]);
@@ -64,6 +83,8 @@ describe("finding a piece among the words on the screen", () => {
   it("reads the stamina at the top, if it is this account's", () => {
     const top = lines([1214, 41, 22, "071/240"], [300, 700, 20, "12/240"]);
     expect([staminaIn(top, 240, 1080), staminaIn(top, 200, 1080), staminaIn(lines([300, 700, 20, "12/240"]), 240, 1080)]).toEqual([71, null, null]);
+    // The stroke taken for a one.
+    expect([staminaIn(lines([1214, 41, 22, "0711240"]), 240, 1080), staminaIn(lines([1214, 41, 22, "15225444"]), 240, 1080), staminaIn(lines([1214, 41, 22, "11240"]), 240, 1080)]).toEqual([71, null, null]);
   });
 });
 

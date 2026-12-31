@@ -83,8 +83,9 @@ pub fn set(app: &AppHandle, on: bool, gave_up: fn(&AppHandle)) {
                 let settled = before.as_ref().is_some_and(|b| !differs(b, &now));
                 // Some backgrounds never stand still. Those are read about once a second.
                 if changed && (since.is_none() || settled || since > Some(Duration::from_millis(if part.is_some() { 1000 } else { 1600 }))) {
-                    let twice = r.height < 1700;
-                    let words = if twice { screen::placed(&p.doubled()) } else { screen::placed(&p) };
+                    // Tried on real screens: half as large again as on a screen of 1080 dots loses the fewest lines, twice as large already loses some.
+                    let by = (1620.0 / r.height as f32).clamp(1.0, 2.5);
+                    let words = if by > 1.1 { screen::placed(&p.larger(by)) } else { screen::placed(&p) };
                     let words = match words {
                         Ok(w) => w,
                         Err(e) => {
@@ -92,7 +93,7 @@ pub fn set(app: &AppHandle, on: bool, gave_up: fn(&AppHandle)) {
                             return gave_up(&app);
                         }
                     };
-                    let (by, dx, dy) = (if twice { 0.5 } else { 1.0 }, part.map_or(0, |q| q.x - r.x) as f32, part.map_or(0, |q| q.y - r.y) as f32);
+                    let (by, dx, dy) = (if by > 1.1 { by.recip() } else { 1.0 }, part.map_or(0, |q| q.x - r.x) as f32, part.map_or(0, |q| q.y - r.y) as f32);
                     let words = words.into_iter().map(|w| screen::Word { x: w.x * by + dx, y: w.y * by + dy, w: w.w * by, h: w.h * by, ..w }).collect();
                     if app.state::<Looking>().glance.load(Relaxed) != me {
                         return;
