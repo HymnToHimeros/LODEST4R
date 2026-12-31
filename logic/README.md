@@ -24,10 +24,23 @@ Three checks:
 - **Its ideas:** for 48 made-up accounts its best idea was fought out in full. It came to 85% of what was expected (the middle one), and that is taken off every idea (`FRESH`). Against the best known team of the same account it won 8 of 10 times with seven 5-star characters, and 5 of 12 times both with fourteen and with twenty-five.
 - **Against public guides:** 114 of 133 pairs of teams came out in the same order, and half of the teams landed within 11 points. The playbook was written with those guides open, so this one is not a blind test.
 
+## The games
+
+| Game | State |
+| --- | --- |
+| Genshin Impact | Working: 133 characters, 2,084 known teams and 582 of its own |
+| [Star Rail](star-rail/README.md) | Characters and known teams, no ranking yet |
+| [Zenless Zone Zero](zenless/README.md) | Characters and known teams, no ranking yet |
+| [Wuthering Waves](wuthering-waves/README.md) | Characters and known teams, no ranking yet |
+| [Arknights: Endfield](endfield/README.md) | Characters and known teams, no ranking yet |
+| [Silver Palace](silver-palace/README.md) | Characters and known teams, no ranking yet |
+
 ## What is where
 
+- [RULES.md](RULES.md) says how the core reasons, in every game.
+- [ADDING.md](ADDING.md) says how to add a character or a game.
 - `core/rank.ts` ranks, finds two teams that share nobody, and works out what a character adds. It knows nothing about any game.
-- `genshin/` is everything about one game. Another game gets a folder of its own with the same files.
+- `genshin/` is everything about one game, and the example for the others. Every game has a folder of its own with the same files.
 - `tools/` makes the numbers and the trial page. `page/` is the trial page.
 
 ## Making the numbers again

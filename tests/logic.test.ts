@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { bestPair, rank, worth } from "../logic/core/rank";
 import { load } from "../logic/genshin/data";
@@ -106,5 +107,15 @@ describe("what it learned", () => {
     expect(invent(j, ["l"], Object.keys(el), () => 1, 28, "e").every((t) => t.team.includes("e"))).toBe(true);
     expect(invent(j, ["l"], Object.keys(el), (t) => (t.includes("e") ? 1 : 0.1))[0]!.team).toContain("e");
     expect(shares(j, "l", ["a", "b", "c"], ["d", "e"])[0]![0]).toBe("a");
+  });
+});
+
+describe("every other game", () => {
+  for (const [game, size] of [["star-rail", 4], ["zenless", 3], ["wuthering-waves", 3], ["endfield", 4], ["silver-palace", 4]] as const) it(`${game} has known teams of the right size, with people who exist and a link`, () => {
+    const read = (f: string) => JSON.parse(readFileSync(`logic/${game}/${f}.json`, "utf8"));
+    const ids = new Set(read("characters").map((p: { id: string }) => p.id)), known = read("known") as { team: string[]; from: string[] }[];
+    expect(known.length).toBeGreaterThan(10);
+    for (const k of known) { expect(new Set(k.team).size).toBe(size); expect(k.team.every((x) => ids.has(x)), k.team.join()).toBe(true); expect(k.from[0]).toMatch(/^https:/); }
+    expect(new Set(known.map((k) => [...k.team].sort().join())).size).toBe(known.length);
   });
 });
