@@ -1,11 +1,12 @@
 // Plays out a fight in real time: one member is in front, the others help from behind and swap in for a moment. Everything that belongs to one game comes in through Live.
 // Like fight.ts it never rolls dice: the same team always gives the same number.
+import { foe, type Marks } from "./foe.ts";
 import type { Do, Env, Expr, Hit, Kit } from "./notation.ts";
 
 /** One attack of the game's own list. Each hit: damage %, daze %, energy, ultimate charge, anomaly build-up, energy used. */
 export interface Attack { name: string; kind: string; /** What it grows with, if that isn't the fighter's usual. */ of?: "hp" | "def"; hits: [dmg: number, daze: number, energy: number, charge: number, build: number, uses: number][] }
 export interface Fighter { id: string; kit: Kit; element: string; role: string; camp: string; moves: Record<string, Attack>; /** What they bring into the fight, gear included. */ stats: Record<string, number>; /** Boosts and rules that come with the gear. */ extra?: Kit["always"] }
-export interface Blow { kind: "hit" | "anomaly" | "disorder"; of: number; dmg: number; crit: number; res: number; pen: number; def: number; vuln: number; stun: number; bonus: number; final: number; ap: number; ignores: boolean }
+export interface Blow { kind: "hit" | "anomaly" | "disorder"; of: number; dmg: number; crit: number; res: number; pen: number; def: number; vuln: number; stun: number; bonus: number; final: number; ap: number; amp: number; ignores: boolean }
 export interface Live {
   damage(b: Blow): number;
   /** Stagger the enemy takes before it is open, how long it stays open and how much more it takes then. */
@@ -21,28 +22,30 @@ export interface Live {
   marks?: Record<string, { max: number; every: number; hit(stacks: number): number; el: string; /** "tick" hits again and again, "full" bursts when no more fit, "each" hits with every new one. */ how: "tick" | "full" | "each"; /** What part is left after a hit, and how many are lost. */ keeps?: [part: number, less: number]; /** Seconds without a new one until they are gone. */ lasts?: number; /** % of DEF the enemy loses for each. */ shred?: number }>;
   /** Games where hits push the enemy off balance: how much it takes, how long the pause after it lasts, how long the state holds, and what 100% of such an attack is worth. */
   tune?: { full: number; pause: number; holds: number; worth: number };
+  /** Games where the whole team is on the field: one is controlled, the others attack a little by themselves, and battle skills are paid from Skill Points everybody shares. */
+  squad?: { foe: Marks; /** Skill Points: at most, at the start, per second, and for a last blow of a string or a finisher. */ sp: { most: number; first: number; second: number; final: number; finish: number }; /** Ultimate energy for everybody per Skill Point spent. */ energy: number; /** How much longer strings of attacks take in a real fight, with moving and dodging. */ slow: number; /** How much of their basic attacks the others get done. */ alone: number; /** % of attack of the blow on a staggered enemy. */ finisher: number; /** % more for the next battle skill and ultimate, by how many Links are waiting. */ link: { skill: number[]; ult: number[] }; /** Seconds a combo skill stays offered. */ offer: number };
 }
 /** How a team is played: how much of the time somebody else is in front, who that is, and whether big attacks wait for the opening. */
-export interface Way { second: number; share: number; wait: boolean; /** In a relay: who comes after whom, by place in the team. */ order?: number[] }
+export interface Way { second: number; share: number; wait: boolean; /** In a relay: who comes after whom, by place in the team. */ order?: number[]; /** In a squad: who spends Skill Points, by place in the team, and who holds back their combo skill so that somebody else gets to use what is on the enemy. */ spend?: number[]; quiet?: number }
 export interface Report { total: number; by: number[]; parts: Record<string, [times: number, dealt: number]>[]; front: number[]; opens: number; anomalies: number; mixes: number; ults: number[] }
 
 interface Boost { stat: string; value: Expr; from: Unit; to: string; on?: string[]; if?: Expr; key: string; stacks: number; max: number; until: number; amount?: number; now?: boolean; /** Ends as soon as this one leaves the front. */ leaves?: number }
-interface Unit { i: number; f: Fighter; kit: Kit; id: string; c: Record<string, number>; en: number; dec: number; env: Env; dealt: number; parts: Record<string, [number, number]>; tags: Set<string>; front: number; ults: number; rules: [event: string, wait: number, does: Do[], ready: number][]; memo: Map<string, number>; chained: boolean; cool: Record<string, number> }
-interface Ctx { u: Unit; move: string; tags: string[]; scale: number; energy: number; charge: number; sure: boolean; time: number }
+interface Unit { i: number; f: Fighter; kit: Kit; id: string; c: Record<string, number>; en: number; dec: number; env: Env; dealt: number; parts: Record<string, [number, number]>; tags: Set<string>; front: number; ults: number; rules: [event: string, wait: number, does: Do[], ready: number][]; memo: Map<string, number>; chained: boolean; cool: Record<string, number>; cued: number; spent: number }
+interface Ctx { u: Unit; move: string; tags: string[]; scale: number; energy: number; charge: number; sure: boolean; time: number; link?: number }
 type Args = Record<string, number | Unit | string | undefined>;
 
-const EPS = 1e-6, ELEMENTS = ["physical", "fire", "ice", "electric", "ether", "wind", "lumiflux", "frost", "glacio", "fusion", "electro", "aero", "spectro", "havoc"], KEEP = new Set(["atk", "hp", "def", "imp", "am"]);
+const EPS = 1e-6, ELEMENTS = ["physical", "fire", "ice", "electric", "ether", "wind", "lumiflux", "frost", "glacio", "fusion", "electro", "aero", "spectro", "havoc", "heat", "cryo", "nature"], KEEP = new Set(["atk", "hp", "def", "imp", "am"]);
 
 export function live(game: Live, team: Fighter[], leadAt: number, until: number, way: Way): Report {
-  let now = 0, version = 0, depth = 0, acts = 0, args: Args = {}, ctx: Ctx | undefined, front = leadAt, dazed = 0, openUntil = -1, opens = 0, anomalies = 0, mixes = 0, resists = 0, stretched = 0, nextTick = 1, nextStrike = 4, parrier = 0, chains = 0, coming = -1, since = 0, inFront = 0, inSecond = 0, off = 0, tuned = -1;
+  let now = 0, version = 0, depth = 0, acts = 0, args: Args = {}, ctx: Ctx | undefined, front = leadAt, dazed = 0, openUntil = -1, opens = 0, anomalies = 0, mixes = 0, resists = 0, stretched = 0, nextTick = 1, nextStrike = 4, parrier = 0, chains = 0, coming = -1, since = 0, inFront = 0, inSecond = 0, off = 0, tuned = -1, sp = game.squad?.sp.first ?? 0, links = 0, finish = false, half = false, alone = false;
   /** Marks on the enemy: how many, when they hit next, and who put the last one there. */
   const marks: Record<string, { n: number; next: number; from: Unit; ends: number }> = {};
   const boosts: Boost[] = [], gauges = new Map<string, number[]>();
   /** The anomaly that is on the enemy now, and what one unit of it was worth when it set in. */
   let on: { el: string; since: number; ends: number; worth: number; from: Unit; by: number[] } | undefined, wind: typeof on;
   const units: Unit[] = team.map((f, i) => {
-    const u: Unit = { i, f, kit: f.kit, id: f.id, c: {}, en: game.relay ? (f.kit.energy.max ?? 0) * 0.6 : 60, dec: game.relay ? 0 : 1000, env: { get: (n) => read(u, n) }, dealt: 0, parts: {}, tags: new Set([f.id, f.element, f.role, ...f.kit.flags]), front: 0, ults: 0, rules: [], memo: new Map(), chained: true, cool: {} };
-    for (const c of f.kit.counters) if (c !== "dec" && c !== "en") u.c[c] = 0;
+    const u: Unit = { i, f, kit: f.kit, id: f.id, c: {}, en: game.squad ? 0 : game.relay ? (f.kit.energy.max ?? 0) * 0.6 : 60, dec: game.relay ? 0 : 1000, env: { get: (n) => read(u, n) }, dealt: 0, parts: {}, tags: new Set([f.id, f.element, f.role, ...f.kit.flags]), front: 0, ults: 0, rules: [], memo: new Map(), chained: true, cool: {}, cued: -1, spent: -1 };
+    for (const c of f.kit.counters) if (c !== "dec" && c !== "en" && !(game.squad && c === "sp")) u.c[c] = 0;
     for (const [ev, does] of f.kit.on) { const [name, wait] = ev.split("/") as [string, string?]; u.rules.push([name, Number(wait ?? 0), does, -1]); }
     return u;
   });
@@ -60,13 +63,13 @@ export function live(game: Live, team: Fighter[], leadAt: number, until: number,
       if (k === "has") return named(x) ? 1 : 0;
       if (k === "is") return +(on?.el === x || (x === "wind" && !!wind) || (x === "any" && !!(on ?? wind)));
       if (k === "el") return +(args.el === x);
-      if (k === "foe") return marks[x]?.n ?? 0;
+      if (k === "foe") return on4 ? on4.read(x) : marks[x]?.n ?? 0;
       if (k === "tag") return +!!ctx?.tags.includes(x);
       const v = k === "p" ? partnerOf(u) : k === "who" ? args.who as Unit | undefined : named(k); if (!v) return 0;
       return ELEMENTS.includes(x) || v.tags.has(x) ? +v.tags.has(x) : ["attack", "stun", "anomaly", "support", "defense", "rupture", "armorer", "lead", "sheer", "sharp", "rup", "str", "cnc", "hack", "neg", "unison", "burst", "chafe", "erosion", "frazzle", "flare", "bane", "shield"].includes(x) ? 0 : read(v, x);
     }
     switch (n) {
-      case "open": return +open(); case "front": return +(units[front] === u); case "en": return u.en; case "dec": return u.dec; case "extra": return +extra[u.i]!; case "time": return now; case "dazed": return dazed / game.daze.full * 100;
+      case "open": return +open(); case "front": return +(units[front] === u); case "en": return u.en; case "dec": return u.dec; case "sp": return sp; case "links": return links; case "linked": return ctx?.link ?? 0; case "extra": return +extra[u.i]!; case "time": return now; case "dazed": return dazed / game.daze.full * 100;
       case "tuned": return +(now < tuned); case "tbb": case "bu": return stat(u, n);
       case "mine": return +(args.who === u); case "lead": return +(u === lead); case "foes": return 1; case "scale": return ctx?.scale ?? 1; case "mixes": return mixes; case "anomalies": return anomalies; case "left": return open() ? openUntil - now : 0; case "opened": return game.daze.more - 100 + stat(u, "stun");
       case "atk": case "hp": case "def": case "imp": case "am": case "ap": case "cr": case "cd": case "er": case "sf": case "pen": return stat(u, n);
@@ -80,6 +83,11 @@ export function live(game: Live, team: Fighter[], leadAt: number, until: number,
     switch (b.to) { case "all": case "foes": return true; case "self": return b.from === u; case "partner": return partnerOf(b.from) === u; case "allies": return b.from !== u; case "front": return units[front] === u; }
     return b.to === u.id || b.to === `#${u.i}` || (b.to.startsWith("each.") && u.tags.has(b.to.slice(5)));
   }
+  const on4 = game.squad && foe<Unit>(game.squad.foe, {
+    now: () => now, strength: (u) => stat(u, "ap"), changed: () => { version++; }, stagger: (u, z) => stagger(u, z, ["status"]),
+    fire: (ev, u, a) => { const keep = args; fire(ev, { ...a, who: u }); args = keep; },
+    deal: (u, pct, el, tag) => { const keep = ctx; ctx = undefined; deal(u, blow(u, "anomaly", stat(u, "atk") * pct / 100, el, [tag]), tag); ctx = keep; },
+  });
   let nested = 0;
   function sum(u: Unit, k: string, tags?: string[]): number {
     let v = 0;
@@ -109,16 +117,21 @@ export function live(game: Live, team: Fighter[], leadAt: number, until: number,
     const r = Math.min(2, (cr + 0.35 * (u.f.stats.cd ?? 0)) / 100), l = (150 + stat(u, "lac", t)) / 100; return (1 + Math.min(1, r) * l) * (1 + Math.max(0, r - 1) * l);
   };
   function blow(u: Unit, kind: Blow["kind"], of: number, el: string, tags: string[], plain = false): number {
+    if (on4) {
+      const t = [...tags, el, ...(el === "physical" ? [] : ["arts"])], s = (k: string) => stat(u, k, t);
+      return game.damage({ kind, of, dmg: s("dmg"), crit: tags.includes("burn") ? 1 : crit(u, t), res: s("res") + (el === "physical" ? 0 : on4.lost()), pen: 0, def: 0, vuln: s("vuln"), amp: s("amp"), stun: open() ? game.daze.more + s("stun") : 100, bonus: kind === "hit" ? ctx?.link ?? 0 : 0, final: s("final") + on4.taken(el), ap: stat(u, "ap", t), ignores: false });
+    }
     const t = [...tags, el, ...(el === "frost" ? ["ice"] : [])], s = (k: string) => stat(u, k, t), only = game.relay && kind !== "hit" ? sum(u, "amp") : 0, sheer = kind === "hit" && u.kit.flags.has("sheer");
-    return game.damage({ kind, of, dmg: s("dmg") + (u.f.stats.own && (el === u.f.element || el === "frost") ? u.f.stats.own : 0) + (sheer ? s("sheer") : 0), crit: kind === "hit" ? crit(u, t) : kind === "anomaly" ? 1 + Math.min(1, s("anocr") / 100) * s("anocd") / 100 : 1, res: s("res"), pen: s("pen"), def: s("shred") + eased(), vuln: s("vuln") + s("amp") - only, stun: (open() ? game.daze.more + s("stun") : 100) + s("weak"), bonus: kind === "anomaly" ? s("ano") : kind === "disorder" ? s("dis") : 0, final: s("final"), ap: plain ? 100 : stat(u, "ap", t), ignores: sheer });
+    return game.damage({ kind, of, dmg: s("dmg") + (u.f.stats.own && (el === u.f.element || el === "frost") ? u.f.stats.own : 0) + (sheer ? s("sheer") : 0), crit: kind === "hit" ? crit(u, t) : kind === "anomaly" ? 1 + Math.min(1, s("anocr") / 100) * s("anocd") / 100 : 1, res: s("res"), pen: s("pen"), def: s("shred") + eased(), vuln: s("vuln") + s("amp") - only, stun: (open() ? game.daze.more + s("stun") : 100) + s("weak"), bonus: kind === "anomaly" ? s("ano") : kind === "disorder" ? s("dis") : 0, final: s("final"), ap: plain ? 100 : stat(u, "ap", t), amp: 0, ignores: sheer });
   }
   const eased = () => { let n = 0; for (const k in marks) n += marks[k]!.n * (game.marks![k]!.shred ?? 0); return n; };
   function deal(u: Unit, d: number, name = ctx ? (ctx.u === u ? ctx.move : `${ctx.u.id}'s ${ctx.move}`) : "over time") { if (!(d > 0)) return; u.dealt += d; (u.parts[name] ??= [0, 0])[1] += d; }
 
   function stagger(u: Unit, z: number, tags: string[]) {
-    if (z <= 0 || open()) return;
+    if (z <= 0 || open() || alone) return;
     dazed += z / 100 * stat(u, "imp", tags) * (1 + stat(u, "daze", tags) / 100);
-    if (dazed >= game.daze.full && !(openUntil > now)) { dazed = 0; opens++; stretched = 0; openUntil = now + game.daze.open; chains = units.length; for (const v of units) v.chained = false; version++; fire("open", { who: u }); }
+    if (game.squad && !half && dazed >= game.daze.full / 2) { half = true; fire("node", { who: u }); }
+    if (dazed >= game.daze.full && !(openUntil > now)) { dazed = 0; half = false; finish = true; opens++; stretched = 0; openUntil = now + game.daze.open; chains = units.length; for (const v of units) v.chained = false; version++; fire("open", { who: u }); }
   }
   function build(u: Unit, b: number, el: string, tags: string[]) {
     if (b <= 0 || el === "lumiflux" && !game.anomaly.kinds.lumiflux) return;
@@ -171,9 +184,10 @@ export function live(game: Live, team: Fighter[], leadAt: number, until: number,
   const basis = (u: Unit, tags: string[]) => (u.kit.flags.has("sheer") ? stat(u, "sf", tags) : u.kit.flags.has("sharp") ? stat(u, "def", tags) : stat(u, "atk", tags));
 
   function charge(u: Unit, f: number) { for (const v of units) v.dec = Math.min(game.charge.full, v.dec + f * (v === u ? 1 : game.charge.others) * (1 + stat(v, "dec") / 100)); }
-  function gain(u: Unit, e: number) { if (u.kit.energy.max && !u.kit.energy.counter) u.en = Math.min(u.kit.energy.max, Math.max(0, u.en + e)); }
+  function gain(u: Unit, e: number) { if (game.squad && u.c.state! > 0) return; if (u.kit.energy.max && !u.kit.energy.counter) u.en = Math.min(u.kit.energy.max, Math.max(0, u.en + e)); }
   function count(u: Unit, d: Extract<Do, { do: "count" }>) {
     if (d.if && !d.if(u.env)) return;
+    if (game.squad && d.name === "sp") { if (d.op !== "+") throw new Error(`${u.id}: Skill Points can only be given`); const n = d.by(u.env); if (n > 0) { sp = Math.min(game.squad.sp.most, sp + n); version++; const keep = args; fire("sp", { who: u, n }); args = keep; } return; }
     const n = d.by(u.env), t = d.to ? (d.to === "partner" ? partnerOf(u) : named(d.to)) : u; version++; if (!t || d.to && !(d.name in t.c)) return;
     t.c[d.name] = d.op === "=" ? n : (t.c[d.name] ?? 0) + (d.op === "+" ? n : -n);
     const e = t.kit.energy; if (e.counter === d.name) t.c[d.name] = Math.min(e.cap, t.c[d.name]!);
@@ -201,7 +215,16 @@ export function live(game: Live, team: Fighter[], leadAt: number, until: number,
       case "do": c.time += play(u, a[0]!, d.by ? n * c.scale : c.scale); return;
       case "ask": for (const v of who(u, a[0])) if (v.kit.moves.has(a[1]!)) play(v, a[1]!, 1); return;
       case "quick": quick(a[0] ? who(u, a[0])[0]! : partnerOf(u)); return;
-      case "energy": for (const v of who(u, a[1])) gain(v, n); version++; return;
+      case "inflict": for (let i = Number(a[1] ?? 1); i--; ) on4!.inflict(u, a[0]!); return;
+      case "react": on4!.react(u, a[0]!, n || 1, a[2] ? Number(a[2]) : undefined); return;
+      case "take": on4!.take(u, a[0]!); return; case "again": on4!.again(u); return; case "burstof": on4!.burst(u, a[0]!, d.by ? n : 1); return;
+      case "vulnerable": for (let i = n || 1; i--; ) on4!.weaken(u); return;
+      case "lift": case "knock": on4!.status(u, d.what, n > 0); return; case "crush": case "breach": on4!.status(u, d.what, false, n || 1); return;
+      case "link": links = Math.min(4, links + 1); version++; return;
+      case "back": sp = Math.min(game.squad!.sp.most, sp + n); for (const v of units) if (!v.kit.flags.has("selfish")) v.en = Math.max(0, v.en - n * game.squad!.energy * stat(v, "er") / 100); version++; return;
+      case "cue": u.cued = now + game.squad!.offer; return;
+      case "hasten": for (const v of who(u, a[1])) if (v.cool.combo! > now) v.cool.combo = now + (v.cool.combo! - now) * (1 - n / 100); return;
+      case "energy": for (const v of who(u, a[1])) gain(v, game.squad ? n * stat(v, "er") / 100 : n); version++; return;
       case "dec": for (const v of who(u, a[1])) v.dec = Math.min(game.charge.full, v.dec + n); version++; return;
       case "con": u.dec = Math.max(0, Math.min(game.charge.full, u.dec + n * (1 + (n > 0 ? stat(u, "dec") : 0) / 100))); version++; return;
       case "extend": if (open()) { const by = Math.min(n, 5 - stretched); if (by > 0) { openUntil += by; stretched += by; } } return;
@@ -238,6 +261,7 @@ export function live(game: Live, team: Fighter[], leadAt: number, until: number,
   }
   function fire(ev: string, a: Args, not?: Unit) { for (const u of units) if (u !== not) tell(u, ev, a); }
   function done(u: Unit, c: Ctx) {
+    if (game.squad) { for (let i = boosts.length; i--; ) if (boosts[i]!.now && boosts[i]!.from === u) boosts.splice(i, 1); version++; return; }
     const er = (v: Unit) => (game.relay ? stat(v, "er") / 100 : 1 + (v.f.stats.erp ?? 0) / 100); gain(u, c.energy * er(u)); if (game.relay) for (const v of units) if (v !== u) gain(v, c.energy * game.relay.shared * er(v)); charge(u, c.charge);
     for (let i = boosts.length; i--; ) if (boosts[i]!.now && boosts[i]!.from === u) boosts.splice(i, 1); version++;
   }
@@ -246,6 +270,7 @@ export function live(game: Live, team: Fighter[], leadAt: number, until: number,
     const m = u.kit.moves.get(name); if (!m) throw new Error(`${u.id} has no ${name}`);
     if (depth > 10 || ++acts > 4000 || scale <= 0) return 0; depth++; (u.parts[name] ??= [0, 0])[0]++;
     const c = context(u, name, scale), keep = args, before = ctx; ctx = c; args = { ...keep, who: u };
+    if (links && game.squad && /^(skill|ult)/.test(name)) { c.link = game.squad.link[name === "ult" ? "ult" : "skill"][links - 1]!; links = 0; version++; }
     run(u, m.does, c); const kind = c.tags.at(-1)!, a: Args = { who: u, cost: m.cost };
     done(u, c); tell(u, name, a); if (kind !== name) tell(u, kind, a); tell(u, "act", a);
     if (u !== lead) fire("helper-act", a, u); else fire("partner-act", a, u); fire(`ally-${kind}`, a, u); fire(`any-${kind}`, a); fire("ally-act", a, u);
@@ -256,12 +281,12 @@ export function live(game: Live, team: Fighter[], leadAt: number, until: number,
     return list.length ? list.reduce((s, x) => s + game.seconds(x, c.energy / scale / list.length, c.charge / scale / list.length), 0) + c.time : c.time || 0.5;
   }
   function pass(sec: number) {
-    const end = now + sec; units[front]!.front += sec;
+    const end = now + sec; if (game.squad) sp = Math.min(game.squad.sp.most, sp + sec * game.squad.sp.second); units[front]!.front += sec;
     while (nextTick <= end + EPS) {
       now = nextTick; nextTick += 1; expire(); if (on && now > on.ends + EPS) { on = undefined; version++; } if (wind && now > wind.ends + EPS) { wind = undefined; version++; }
       for (const it of [on, wind]) if (it) { const s = game.anomaly.kinds[it.el]!.second; if (s) units.forEach((v, i) => { if (it.by[i]! > 0) deal(v, it.worth * s * it.by[i]!, it.el); }); }
 for (const [k, x] of Object.entries(marks)) { const m = game.marks![k]!; if (now >= x.ends) { delete marks[k]; continue; } if (m.how !== "tick" || now < x.next - EPS) continue; x.next = now + m.every; mark(k, x.n); if (m.keeps) { x.n = Math.floor(x.n * m.keeps[0] - m.keeps[1]); if (x.n <= 0) delete marks[k]; } fire(`${k}-hit`, { who: x.from }); }
-      if (!game.relay) for (const u of units) gain(u, stat(u, "er")); fire("tick", {}); version++;
+      on4?.tick(); if (!game.relay && !game.squad) for (const u of units) gain(u, stat(u, "er")); fire("tick", {}); version++;
     }
     now = Math.max(now, end); expire();
   }
@@ -294,13 +319,33 @@ for (const [k, x] of Object.entries(marks)) { const m = game.marks![k]!; if (now
     const name = x?.move ?? "basic", m = u.kit.moves.get(name)!; if (m.cost) pay(u, name); if (m.wait) u.cool[name] = now + m.wait; if (name === "ult") u.ults++; pass(Math.max(0.1, play(u, name)));
   }
 
+  /** One step of a squad: combo skills and ultimates as soon as they are there, then a battle skill, or else the controlled one keeps hitting. */
+  function squad() {
+    const q = game.squad!, u = lead, own = (v: Unit, t: number) => pass(v === u ? t : Math.min(t, 0.3)), sees = (v: Unit, y: { move: string; if?: Expr }) => v.kit.moves.get(y.move)!.cost > 0 && sp >= v.kit.moves.get(y.move)!.cost - EPS && (!y.if || y.if(v.env)) && !(v.cool[y.move]! > now + EPS);
+    if (now >= nextStrike) { nextStrike = now + game.strikes; fire("struck", { who: u }); }
+    for (const v of units) if (v.cued >= now && way.quiet !== v.i && !(v.kit.lock && v.kit.lock(v.env)) && !(v.cool.combo! > now + EPS)) { v.cued = -1; v.cool.combo = now + v.kit.moves.get("combo")!.wait! * (1 - stat(v, "adv") / 100); own(v, play(v, "combo")); return; }
+    if (finish && open()) { finish = false; const c = context(u, "finisher", 1); c.tags = ["finisher"]; ctx = c; deal(u, blow(u, "hit", stat(u, "atk") * q.finisher / 100, u.kit.flags.has("blade") ? "physical" : u.f.element, c.tags)); ctx = undefined; sp = Math.min(q.sp.most, sp + q.sp.finish); fire("final", { who: u }); pass(1.2); return; }
+    /** Somebody whose battle skill is much stronger right now goes first. */
+    const eager = (v: Unit) => v.kit.flags.has("first") && !!v.kit.use[0]!.if && v.kit.use[0]!.if(v.env) > 0;
+    const full = (v: Unit) => v.en >= v.kit.energy.max - EPS;
+    for (const v of units) if (full(v) && !(v.cool.ult! > now + EPS) && !(v.kit.hold && v.kit.hold(v.env)) && !(way.wait && v !== u && !full(u) && u.en > u.kit.energy.max * 0.5)) { v.en = 0; v.ults++; v.cool.ult = now + (v.kit.moves.get("ult")!.wait ?? 10); version++; own(v, play(v, "ult")); return; }
+    const turn = units.filter((v) => (way.spend ?? []).includes(v.i) && v.kit.use.some((y) => sees(v, y))).sort((x, y) => +eager(y) - +eager(x) || x.spent - y.spent)[0];
+    if (turn) {
+      const x = turn.kit.use.find((y) => sees(turn, y))!.move, m = turn.kit.moves.get(x)!; turn.spent = now; sp -= m.cost; if (m.wait) turn.cool[x] = now + m.wait;
+      for (const v of units) if (!v.kit.flags.has("selfish")) gain(v, m.cost * q.energy * stat(v, "er") / 100); version++; own(turn, play(turn, x)); return;
+    }
+    // Everybody hits. Only the controlled one's last blow of a string pushes the enemy and gives Skill Points back.
+    const x = u.kit.use.find((y) => !u.kit.moves.get(y.move)!.cost && (!y.if || y.if(u.env)))?.move ?? "basic", t = play(u, x) * (x === "basic" ? q.slow : 1.1); pass(t); sp = Math.min(q.sp.most, sp + q.sp.final); fire("final", { who: u });
+    for (const v of units) if (v !== u) { alone = true; const own = v.kit.moves.get("basic")!; play(v, "basic", q.alone * t / q.slow / (own.time ?? 3)); alone = false; }
+  }
+
   for (const u of units) for (const b of [...u.kit.always, ...(u.f.extra ?? [])]) boosts.push({ stat: b.stat, value: b.by, from: u, to: b.to === "next" ? "partner" : b.to, ...(b.on ? { on: b.on } : {}), ...(b.if ? { if: b.if } : {}), key: b.key, stacks: 1, max: 1, until: Infinity });
   for (const u of units) { if (!u.kit.energy.max) u.en = 0; tell(u, "start", { who: u }); }
   if (game.relay && way.order) front = way.order[0]!;
   const second = way.share > 0 ? units[way.second] : undefined;
   while (now < until - EPS && acts < 4000) {
     args = {}; ctx = undefined; depth = 0; const before = now;
-    if (game.relay) { relay(); continue; }
+    if (game.relay) { relay(); continue; } if (game.squad) { squad(); continue; }
     if (chains > 0 && open()) { const u = [...units.filter((x) => x !== lead), lead].find((x) => !x.chained && x.kit.moves.has("chain")); if (u) { u.chained = true; chains--; step(u, "chain", u !== lead); continue; } chains = 0; }
     if (now >= nextStrike) {
       // The enemy strikes: somebody from behind parries and hits back, or whoever is in front dodges and answers.

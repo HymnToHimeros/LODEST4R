@@ -1,0 +1,374 @@
+// Endfield's characters as plain facts, read by core/live.ts. The notation is explained in core/KITS.md, "Everybody on the field".
+// Numbers are for skills at rank 12. Four- and five-star characters count with all their potentials, six-star ones with none.
+// "blade" means basic attacks deal physical damage whatever the element. Seconds are our estimates.
+// Factors in front (0.7*20) are our guess of how often something is there.
+
+# akekuri 1 help blade e=108
+basic: atk 180 el=physical; atk 111 el=physical z17 as=final; t3
+skill: cost 100; atk 320 z10; inflict heat; t1
+combo: wait 9; atk 360 el=physical z10; sp+15*(1+min(0.75,0.0015*int0)); energy 10 self; t0.8
+ult: sp+80; link; +atk 10 all 8s; t1
+on open: cue
+on node: cue
+on sp: +atk 10 self 10s x5 if mine
+use: skill
+
+# alesh 2 help blade e=85
+start: k=0
+basic: atk 186 el=physical; atk 124 el=physical z17 as=final; t3.3
+skill: cost 100; k=foe.cryo; atk 450 el=physical z10; take arts if k>0; react cryo k if k>0; sp+15+10*k if k>0; t1.2
+combo: wait 8; atk 300+180*min(0.4,0.1+0.0005*int0) el=physical z10; sp+15+10*min(0.4,0.1+0.0005*int0); energy 10 self; +atk 15*min(0.4,0.1+0.0005*int0) all 10s; t0.8
+ult: atk 1225 z20; inflict cryo; sp+25; t1
+on took: cue if el.burn+el.shock+el.freeze+el.rot>0
+on react/3: energy 4 self if el.cryo; energy 4 self if el.cryo & mine
+use: skill if foe.cryo>=2, skill if sp>=280
+
+# antal 3 help e=90
+start: focus=0
+basic: atk 192; atk 115 z15 as=final; t3
+skill: cost 100; atk 200; focus=60; +vuln 13 all 60s on=electric,heat; t1
+combo: wait 24; atk 340 z10; again; energy 10 self; t0.8
+ult: +amp 22 all 12s on=electric,heat; t0.8
+on tick: focus-1 if focus>0
+on inflict: cue if focus>0
+on vuln: cue if focus>0
+use: skill if focus<=1, skill if sp>=290
+
+# arcane 4 lead first e=100
+start: trap=0; field=0
+basic: atk 245; atk 106 z17 as=final; t3.3
+skill: cost 100; atk 500 z10; inflict nature; back 30 if trap>0; +vuln 4 all 4s on=nature,cryo if trap>0; atk 120 z5 if trap>0; atk 500 as=combo if trap>0; trap=0; t1.2
+combo: wait 18; atk 80 z5; +vuln 4 all 4s on=nature,cryo; trap=4; energy 10 self; t0.8
+ult: atk 180 z10; react nature 1 25; +amp 24 self 20s on=arts; field=2; t1
+lock: sp<100
+on inflict: cue if el.nature>0; cue if foe.arts>=2
+on final: atk 360 as=ult if field>0; atk 1440 z10 as=ult if field==1; field-1 if field>0
+on tick: atk 120 z5 as=combo if trap==1; trap-1 if trap>0
+use: skill if trap>0, skill
+
+# arclight 5 lead first blade e=76.5
+start: trig=0
+basic: atk 191 el=physical; atk 107 el=physical z16 as=final; t3.2
+skill: cost 100; atk 202 el=physical z5; atk 405 z5 if foe.shock>0; sp+50 if foe.shock>0; trig+1 if foe.shock>0; take shock; +dmg 0.104*int0 all 15s on=electric if trig>=2; trig=0 if trig>=2; t1
+combo: wait 3; atk 350 el=physical z5; sp+10; energy 5 self; t0.7
+ult: atk 350 z10; inflict electric; atk 550 z10; k=foe.electric; take arts if k>0; react electric k if k>0; t1
+on react: cue if el.electric
+on took: cue if el.shock
+use: skill if foe.shock>0
+
+# ardelia 6 help e=90
+basic: atk 276; atk 124 z18 as=final; t3.1
+skill: cost 100; atk 320 z10; heal; atk 320 if foe.rot>0; +vuln 20 all 30s on=physical,arts if foe.rot>0; take rot; t1
+combo: wait 17; atk 350 z10; react nature 1 7; energy 10 self; t0.8
+ult: atk 990 z18; heal; t1
+on final: cue if foe.arts==0 & foe.vuln==0
+use: skill if foe.rot>0, skill if sp>=290
+
+# argent-flow 7 lead first blade e=80
+start: bolt=0; sun=0
+basic: atk 345 el=physical; atk 135 el=physical z23 as=final; t3.4
+skill: cost 100; atk 350 el=physical z10 if bolt<=0; lift if bolt<=0; atk 700 z10 if bolt>0; k=foe.electric; take arts if bolt>0 & k>0; react electric 1+k if bolt>0; sun=min(12,sun+foe.shock) if bolt>0; +final 12 all 15s on=physical if bolt>0; vulnerable 1 if bolt>0 & k>0; +ap 45 all 20s if bolt>0; bolt=0; t1.2
+combo: wait 18; atk 360 z10; inflict electric; bolt=20; energy 10 self; t0.9
+ult: atk 675 z5; inflict electric; k=foe.vuln; crush 1.2; atk sun*330*(1+0.006*ap) as=sunder if k>0; sun=0 if k>0; atk 750 z5; t1.2
+on vuln: cue if n==1
+on tick: bolt-1 if bolt>0
+hold: foe.vuln==0
+use: skill if bolt>0, skill
+
+# avywenna 8 lead blade e=85
+start: lances=0; big=0
+basic: atk 199 el=physical; atk 113 el=physical z17 as=final; t3.2
+skill: cost 100; atk 150 z5; atk 185*lances z4*lances; atk 475*big z10*big; energy 6*(lances+big) self; inflict electric if big>0; lances=0; big=0; t1.2
+combo: wait 12; atk 380 z10; lances=3; energy 28 self; t0.9
+ult: atk 950 z20; big=1; energy 6 self; +vuln 10 all 10s on=electric; t1
+always: +dmg 8 self on=electric
+on final: cue if foe.electric+foe.shock>0
+use: skill if lances+big>=3, skill if sp>=280
+
+# camille 9 help e=130
+start: bat=0
+basic: atk 246; atk 113 z18 as=final; t3.3
+skill: cost 100; atk 200 z10; inflict heat; bat=45; +vuln 7 all 45s on=heat; t1
+combo: wait 18; atk 300 z10; sp+20; energy 10 self; atk 100 if bat>0; link if bat>0; +dmg 8 self 40s x5 on=heat if bat>0; +dmg 2 allies 40s x5 on=heat if bat>0; t0.8
+ult: atk 600 z15; inflict heat; sp+40; atk 500 z20 as=combo; sp+40; link; +dmg 8 self 40s x5 on=heat; t2
+on tick: bat-1 if bat>0
+on took: cue if el.heat
+use: skill if bat<=2, skill if foe.heat<4
+
+# catcher 10 stay1 blade e=72
+basic: atk 288 el=physical; atk 160 el=physical z22 as=final; t3.4
+skill: cost 100; back 40; atk 400 z20; vulnerable 1; shield; t1.6
+combo: wait 33; atk 280 z10; shield; energy 10 self; t0.8
+ult: atk 960 z20; knock 1; t1.3
+on struck: cue
+use: skill
+
+# chen-qianyu 11 lead blade e=59.5
+basic: atk 227; atk 90 z16 as=final; t3.2
+skill: cost 100; atk 418 z10; lift; +atk 8 self 10s x5; t1
+combo: wait 12; atk 297; lift; energy 10 self; +atk 8 self 10s x5; t0.7
+ult: atk 1660 z35; +atk 8 self 10s x5; t1.5
+always: +dmg 8 self on=physical; +dmg 0.5*20 self
+on vuln: cue if n==1
+use: skill
+
+# da-pan 12 lead blade e=76.5
+start: fire0=0; prep=0
+basic: atk 251; atk 136 z20 as=final; t3.4
+skill: cost 100; atk 300 z10; lift; vulnerable 1 if fire0<=0; fire0=45 if fire0<=0; t1.2
+combo: wait 19; atk 650 z15; +dmg 6*foe.vuln self 10s on=physical; crush 1.2; energy 10 self; hasten 40 if prep>0; prep-1 if prep>0; t1
+ult: lift 1; atk 700; knock 1; prep=min(3,prep+1); t1.5
+always: +dmg 8 self on=physical
+on tick: fire0-1 if fire0>0
+on vuln: cue if n>=4
+use: skill
+
+# ember 13 stay2 blade e=100
+basic: atk 355 el=physical; atk 184 el=physical z25 as=final; t4
+skill: cost 100; atk 390 z15; knock; t1.4
+combo: wait 18; atk 230 el=physical z10; knock; heal; energy 10 self; t1
+ult: atk 650 z25; shield; t1.2
+on struck: cue; +atk 9 self 7s x3
+use: skill
+
+# endministrator 14 lead blade e=80
+start: seal=0
+basic: atk 258; atk 90 z18 as=final; t3.1
+skill: cost 100; atk 350 z10; crush; t1
+combo: wait 15; atk 100 z10; seal=5; +final 20 all 5s on=physical; energy 10 self; t0.8
+ult: atk 800 z25; atk 600 if seal>0; atk 400 as=combo if seal>0; +atk 30 self 15s if seal>0; seal=0; t1.2
+on ally-combo: cue
+on vuln: atk 400 as=combo if seal>0; +atk 30 self 15s if seal>0; seal=0
+on broken: atk 400 as=combo if seal>0; +atk 30 self 15s if seal>0; seal=0
+on tick: seal-1 if seal>0
+use: skill if foe.vuln>=2, skill if sp>=250
+
+# estella 15 help blade e=63
+basic: atk 203 el=physical; atk 90 el=physical z17 as=final; t3
+skill: cost 100; atk 490 z10; inflict cryo; t1
+combo: wait 17; atk 360 el=physical z10; atk 270 el=physical if foe.freeze>0; +vuln 15 all 9s on=physical if foe.freeze>0; back 15 if foe.freeze>0; lift 1; energy 10 self; t0.8
+ult: atk 1100 el=physical z20; lift 1; t1
+on react/1: cue if el.cryo; energy 5 self if el.cryo & mine
+use: skill
+
+# fluorite 16 help e=90
+basic: atk 186; atk 135 z15 as=final; t3
+skill: cost 100; atk 420 z10; inflict nature; t1
+combo: wait 30; atk 380 z10; again; energy 10 self; t0.8
+ult: atk 1000 z20; again if foe.cryo+foe.nature>=2; t1.2
+always: +dmg 0.7*20 self; +atk 0.3*20 self
+on inflict: cue if n>=2 & el.cryo+el.nature>0
+use: skill
+
+# gilberta 17 stay1 e=90
+basic: atk 240; atk 112 z16 as=final; t3
+skill: cost 100; atk 349 z10; inflict nature; heal; t1.6
+combo: wait 19; atk 315 z5; lift 1; heal; energy 10 self; t0.8
+ult: atk 750 z20; inflict nature; +vuln 30+3*foe.vuln all 5s on=arts; t1
+always: +er 7 each.guard; +er 7 each.caster; +er 7 each.supporter
+on react: cue
+use: skill
+
+# kay 18 lead blade stay1 e=150
+start: arms=3; hot=0; out=0
+basic: atk 250 el=physical; atk 132 el=physical z17 as=final; t3.2
+skill: cost 100; hot=min(3,hot+out); arms=min(3,arms+out); out=0; atk 300+100*hot z10; inflict nature; react heat 1 5 if hot>=3; hot=0; t1.4
+combo: wait 6; atk 70 z5; sp+12; burstof nature; arms-1; out+1; energy 5 self; t0.6
+ult: atk 600 z20; inflict nature; sp+50; heal; t1.6
+on inflict: cue if el.nature & arms>0
+on burst: cue if arms>0
+on tick/3: hot=min(3,hot+1) if out>0; arms+1 if out>0; +dmg 1.5 all 15s x3 on=arts if out>0; +dmg 1.5 all 15s x3 on=nature if out>0; out-1 if out>0
+use: skill if hot+out>=3, skill if sp>=250
+
+# laevatain 19 lead first e=300
+start: flame=0; state=0
+basic: atk 234; atk 119 z18 as=final; t3.3
+twilight: atk 588 as=basic; inflict heat; atk 456 z18 as=basic,final; t3.4
+skill: cost 100; atk 210 z10 if state<=0; atk 700 z20 if state>0; atk 770 z10 if flame>=4 & state<=0; atk 900 z10 if flame>=4 & state>0; react heat 1 5 if flame>=4; energy 100 self if flame>=4; flame=flame%4+(flame<4); t1.2
+combo: wait 9; atk 540 z10; flame=min(4,flame+1); +res 20 self 20s on=heat if flame>=4; energy 25 self; t0.7
+ult: state=15; t1
+on final: flame=min(4,flame+foe.heat); take arts if foe.heat>0; +res 20 self 20s on=heat if flame>=4
+on tick: state-1 if state>0
+on react: cue if el.heat+el.nature>0
+use: skill if flame>=4, skill, twilight if state>0, basic
+
+# last-rite 20 lead selfish e=240
+start: mirage=0; k=0
+basic: atk 345; atk 203 z25 as=final; t3.9
+skill: cost 100; mirage=1; back 30; energy 16 self; t0.5
+combo: wait 8; k=foe.cryo; take arts if k>0; atk 320+240*k z15; +vuln 4*k all 15s on=cryo; energy 40+15*k self; t1
+ult: +vuln 8 self now on=cryo; atk 1600 z20; t2
+on final: atk 320 as=skill if mirage>0; inflict cryo if mirage>0; mirage=0
+on inflict: cue if el.cryo & n>=3
+use: skill if mirage==0 & foe.cryo<4
+
+# lifeng 21 lead blade e=90
+start: sus=0
+basic: atk 199; atk 152 z19 as=final; t3.1
+skill: cost 100; atk 440 z10; +vuln 12 all 12s on=physical if foe.vuln==0; sus=12 if foe.vuln==0; knock if foe.vuln>0; t1.4
+combo: wait 15; atk 480 z10; link; energy 10 self; t0.8
+ult: atk 400 z5; knock; atk 400 z5; knock; atk 600 z5 if linked>0; t1.5
+always: +atk 0.15*(int0+wil0) self
+on final: cue if sus>0; cue if foe.torn>0
+on status: atk 100 as=blow if mine & el.knock
+on tick: sus-1 if sus>0
+use: skill
+
+# liino 22 stay2 e=160
+start: song=0; boon=0; show=0
+basic: atk 243; atk 100 z19 as=final; t3.2
+skill: cost 25; atk 240 z3; song=60; +atk 10 all 60s; heal; t0.8
+combo: wait 10; atk 360 z5; heal; energy 20 self; boon=1; t0.8
+ult: atk 960 z20; react electric 1; +amp min(60,0.04*wil0) all 15s on=electric,nature; +atk 10 all 15s; song=max(song,15); show=15; heal; t1.5
+on tick: song-1 if song>0; show-1 if show>0
+on tick/10: atk 120 as=skill if song>0
+on tick/3: atk 144 as=ult if show>0
+on react: cue if song>0
+on took: cue if song>0 & el.burn+el.shock+el.freeze+el.rot>0
+on any-skill: back 10 if boon>0 & who.electric+who.nature>0; boon=0
+use: skill if song<=1
+
+# mi-fu 23 lead first blade e=80
+start: step=0; sus=0
+basic: atk 298; atk 172 z25 as=final; t3.9
+skill1: cost 100; back 50; atk 150; step=1; t0.8
+skill2: cost 50; atk 200 z5; step=2*(foe.vuln>=3); crush; t1.1
+skill3: cost 50; atk 600*(1+0.2*max(open,sus>0)) z10; step=0; t1
+combo: wait 19; atk 250 z10; +vuln 5 all 16s on=physical; sus=16; step=max(1,step); energy 10 self; t0.8
+ult: lift 1; atk 700 z20; step=max(1,step); t1.4
+on vuln: cue if n>=3
+on tick: sus-1 if sus>0
+use: skill3 if step==2, skill2 if step==1 & foe.vuln>=3, skill1 if step==0
+
+# mimino 24 stay1 blade e=117
+start: pad=0
+basic: atk 221; atk 106 z16 as=final; t3.2
+skill1: cost 100; back 50; atk 100 z10; pad=1; t0.7
+skill2: cost 50; atk 100; pad=0; vulnerable 1; +amp 7 all 4s on=physical; shield; t0.7
+combo: wait 19; atk 570 z5; pad=0; vulnerable 1; +amp 10 all 11s on=physical; shield; energy 10 self; t1
+ult: lift 1; +vuln 1.1*(10+min(12,0.02*wil0)) all 12s on=physical; atk 1452 z15; t1.6
+always: +dmg 8 self on=physical
+on status: cue if pad>0 & el.lift+el.knock>0
+on react: cue if pad>0 & el.cryo
+use: skill1 if pad==0, skill2 if pad==1 & sp>=120
+
+# perlica 25 lead e=68
+basic: atk 209; atk 127 z15 as=final; t3
+skill: cost 100; atk 400 z10; inflict electric; t1
+combo: wait 19; atk 180*(1+(foe.vuln>0)) z10; react electric 1 9; +final 4 all 9s on=arts; energy 10 self; t0.7
+ult: +cr 30 self now; atk 1000 z20; t1.2
+always: +dmg 30 self if open
+on react: +atk 20 self 5s x2 if mine & el.electric
+on final: cue
+use: skill
+
+# pogranichnik 26 lead blade e=90
+start: oath=0; had=0; rec=0
+basic: atk 275; atk 97 z18 as=final; t3.2
+skill: cost 100; k=foe.vuln; atk 430 z10; breach; sp+10*k-5 if k>0; t1.2
+combo: wait 17; atk 95 z3; sp+5; atk 122 z3 if had>=2; sp+7 if had>=2; atk 149 z4 if had==3; sp+13 if had==3; atk 297 z9 if had>=4; sp+23 if had>=4; atk 100 if oath>0; oath-1 if oath>0; energy 10 self; t1
+ult: atk 300 z10; oath=5; t1.3
+on broken: had=n; cue
+on status: atk 100 as=ult if oath>0; sp+10 if oath>0; atk 450 z15 as=ult if oath==1; sp+40 if oath==1; oath-1 if oath>0
+on sp: rec+n if mine; +atk 8 self 20s x3 if rec>=80; +ap 8 self 20s x3 if rec>=80; rec-80 if rec>=80
+use: skill if foe.vuln>=2, skill if sp>=280
+
+# purrchena 27 stay2 blade e=85
+basic: atk 224; atk 230 z21 as=final; t3.8
+skill: cost 100; back 40; atk 400 z20 el=nature; inflict nature; energy 10 self; shield; t2
+combo: wait 22; atk 170 z4; heal; energy 10 self; t0.8
+ult: atk 1000 z30; +vuln 4 all 5s on=arts; t1.5
+on struck: cue
+use: skill
+
+# rossi 28 lead blade crit e=110
+start: claw=0
+basic: atk 300; atk 113 z18 as=final; t3.1
+skill: cost 100; atk 192 z5; atk 288 z15 el=heat if foe.vuln>0; claw=25 if foe.vuln>0; +final 12 all 25s on=physical,heat if foe.vuln>0; lift; t1.2
+combo: wait 14; k=foe.arts; atk 450+180*k z5; take arts if k>0; +cr 25 self 15s; +cd 50 self 15s; lift; vulnerable 1; energy 20 self; t1.2
+ult: +cd 60 self now; atk 600 el=heat as=stab; atk 1000 el=heat z25; atk 200 el=heat if claw>0; inflict heat; t1.8
+on tick: atk 30 as=claw if claw>0; claw-1 if claw>0
+on inflict: cue if foe.vuln>0
+on vuln: cue if foe.arts>0
+use: skill
+
+# si 29 lead e=80
+start: ink=0; had=0
+basic: atk 237; atk 144 z18 as=final; t3.2
+skill: cost 100; atk 100 z10; inflict cryo if p.heat==0; inflict heat if p.heat>0; ink=20; +final 12 all 20s; t1.2
+combo: wait 15; atk 750+100*had z10; energy 10 self; t1
+ult: atk 500 z20; +amp 36 all 12s on=cryo,heat; hasten 100 partner; t1
+on took: had=n if el.cryo+el.heat>0; cue if el.cryo+el.heat>0
+on tick: ink-1 if ink>0
+use: skill if ink<=1
+
+# snowshine 30 stay2 blade e=80
+basic: atk 256 el=physical; atk 225 el=physical z23 as=final; t3.8
+skill: cost 100; back 40; atk 450 z20; inflict cryo; energy 10 self; shield; t2
+combo: wait 23; heal; energy 10 self; t0.8
+ult: atk 1100 z20; react cryo 1 8; t1.4
+on struck: cue
+use: skill
+
+# tangtang 31 lead first e=90
+start: pool=0
+basic: atk 268; atk 113 z18 as=final; t3.2
+skill: cost 100; atk 180 z10; inflict cryo; +vuln 5*pool all 15s on=arts if pool>0; atk 300*(1+pool); back 20*pool if pool>0; pool=0; t1.2
+combo: wait 12; atk 240 z10; pool=min(2,pool+1); energy 10 self; t0.8
+ult: atk 1020 z20; inflict cryo; +vuln 5*pool all 15s on=arts if pool>0; atk 480*(1+pool); pool=0; t2
+on inflict: cue if el.cryo
+on burst: cue
+use: skill if pool>=2, skill if pool>=1, skill if foe.cryo==0
+
+# typhoeus 32 lead e=200
+start: sign=4; arr=0; k=0
+basic: atk 283; atk 125 z17 as=final; t3.4
+volley: k=foe.nature; atk 410 z20 as=skill; sign=min(8,sign+k); energy 12*k self; take arts if k>0; do shot; do shot if arr>0; do shot if arr>0; do shot if arr>0; do shot if arr>0; t0
+shot: burstof nature 1.3*(1+0.3*(k>0))*(1+0.6*(arr>0)); arr-1 if arr>0; k-1 if k>0; t0
+skill: cost 100; do volley; t2.4
+combo: wait 19; arr=min(4,arr+floor(sign/2)); sign=0; atk 200 z10; atk 500; +dmg 10 all 5s on=burst; do volley; energy 10 self; t2.6
+ult: atk 300 z20; arr=min(4,arr+2); atk 500; do volley; t3
+on burst: sign=min(8,sign+1); cue if sign>=8
+use: skill
+
+# wulfgard 33 lead e=76.5
+basic: atk 272; atk 152 z18 as=final; t3
+skill: cost 100; k=foe.burn+foe.shock; atk 230 z5; inflict heat if k==0; atk 850 z5 if k>0; back 20 if k>0; take burn; take shock if k>0; t1.2
+combo: wait 19; atk 135 z10; inflict heat; energy 10 self; t0.7
+ult: atk 360 z15; react heat 1; hasten 100; t1.4
+on inflict: cue
+on react: +dmg 30 self 10s on=heat if mine & el.heat; +dmg 15 allies 10s on=heat if mine & el.heat
+use: skill
+
+# xaihi 34 stay2 e=72
+start: aux=0
+basic: atk 191; atk 124 z15 as=final; t3.2
+skill: cost 100; aux=2; t0.8
+combo: wait 7; atk 450 z10; inflict cryo; +final 10 all 5s on=cryo; energy 10 self; t0.7
+ult: +amp 1.1*min(36,24+0.03*int0) all 12s on=cryo,nature; t0.8
+on final: heal if aux>0; +amp 20 front 25s on=arts if aux>0; cue if aux==1; aux-1 if aux>0
+use: skill if aux==0
+
+// How many shots her ultimate fires in 7 seconds is our guess: 100.
+# yvonne 35 lead crit e=220
+start: k=0
+basic: atk 272; atk 126 z17 as=final; t3.2
+skill: cost 100; k=foe.cryo+foe.nature; take arts if k>0; atk 250 z10; atk 150+200*k if k>0; react cryo k if k>0; energy 10+30*k self if k>0; atk 189 z17 as=basic,final if k>0; t1.4
+combo: wait 18; atk 600 z10; react cryo 1; energy 20 self; t0.8
+ult: +cr 0.85*30 self 7s; +cd 0.85*60 self 7s; atk 20*100 as=basic; atk 300 z20 as=basic,final; atk 600 as=basic,final if foe.freeze>0; take freeze; t7
+always: +cd 20 self if foe.cryo>0; +cd 40 self if foe.freeze>0
+on final: cue if foe.freeze>0
+use: skill if foe.cryo+foe.nature>=2
+
+# zhuang-fangyi 36 lead first e=240
+start: blade=0; state=0; free=0; lv=0
+basic: atk 263; atk 108 z18 as=final; t3.2
+storm: atk 360 as=basic; atk 300 z18 as=basic,final; t2.4
+strike: +amp 18+2*blade self 5s on=electric; atk (45+9*lv)*(blade+5) z15 as=skill if state<=0; atk (81+18*lv)*(blade+5) z15 as=skill if state>0; energy 6*blade self; inflict electric if state>0; t0
+skill: cost 100; lv=foe.shock; blade=min(9,blade+min(3,lv+1)) if lv>0; blade+1 if lv==0 & blade<3; take shock if lv>0; do strike; t1.5
+combo: wait 17; k=foe.electric; atk 360*(1+0.5*(state>0)) z10; take arts if k>0; react electric max(k,min(4,foe.shock+1)) if k>0; energy 10+10*k self; hasten 75 if state>0; t0.9
+ult: state=25; blade=min(9,blade+3); lv=0; do strike; t1.2
+on final: cue if foe.electric>0
+on tick: state-1 if state>0
+on tick/5: blade-1 if blade>0
+use: skill if foe.shock>0, skill, storm if state>0, basic

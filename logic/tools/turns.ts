@@ -8,7 +8,7 @@ import type { Strength } from "../core/teams.ts";
 import type { Trial } from "./learn.ts";
 
 // Every game that is played on our own calculator offers the same few things under the same names.
-const GAMES = ["star-rail", "zenless", "wuthering-waves"] as const, game = GAMES.find((g) => g === process.argv[2]); if (!game) throw new Error(`Which game? ${GAMES.join(" or ")}`);
+const GAMES = ["star-rail", "zenless", "wuthering-waves", "endfield"] as const, game = GAMES.find((g) => g === process.argv[2]); if (!game) throw new Error(`Which game? ${GAMES.join(" or ")}`);
 const { files, load } = await import(`../${game}/data.ts`) as typeof import("../star-rail/data.ts"), { ALIVE, SIZE, HELP, played, wears } = await import(`../${game}/index.ts`) as typeof import("../star-rail/index.ts"), { tries, plain, play, strongest, worth } = await import(`../${game}/team.ts`) as typeof import("../star-rail/team.ts");
 type Build = import("../star-rail/team.ts").Build;
 

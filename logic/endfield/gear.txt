@@ -1,0 +1,149 @@
+// Gear sets (three pieces) and weapons in the notation of the kits. "p." is what stands on the character's own page, "type" the kind of weapon, "ele" and "need" who can use it.
+// Weapons: five-star ones with all their copies, six-star ones with one. A six-star weapon that was made for one character isn't on the list, so nobody is judged by it.
+// Factors in front are our guess of how often an effect is there.
+# aethertech set for=lead need=physical p.atkp=8
+on vuln: +dmg 8 self 15s x4 on=physical if mine; +dmg 16 self 10s on=physical if mine & n>=4
+# bonekrusha set for=lead,help p.atkp=15
+start: smash=0
+on combo: smash=min(2,smash+1)
+on skill: smash=0
+always: +dmg 30*smash self on=skill
+# deep-rampart set for=lead need=nature,cryo p.arts=16
+on burst: +ap 16 self 20s x3 if mine
+# eternal-xiranite set for=help need=aids
+on ult: +dmg 16 allies 15s
+on skill: +dmg 16 allies 15s
+# frontiers set for=lead,help need=gives p.adv=15
+on sp: +dmg 16 all 15s if mine
+# grizzled-edge set for=lead need=physical p.atkp=8
+on broken: +dmg 6*n*(1+0.5*open) self 20s on=physical if mine
+# hot-work set for=lead,help need=heat,nature p.ap=30
+on react: +dmg 50 self 10s on=heat if mine & el.heat; +dmg 50 self 10s on=nature if mine & el.nature
+# lynx set for=heal p.heal=20
+always: +dmg 0 self
+# mi-security set for=lead p.cr=5
+always: +atk 25*min(0.9,cr0/60) self; +cr 5*min(0.8,cr0/80) self
+# pulser-labs set for=lead,help need=electric,cryo p.ap=30
+on react: +dmg 50 self 10s on=electric if mine & el.electric; +dmg 50 self 10s on=cryo if mine & el.cryo
+# qingbo set for=lead,help p.adv=15
+on combo: +dmg 20 self 15s x2 on=skill,combo,ult
+# swordmancer set for=lead,help need=physical p.daze=20
+on status/15: atk 250 el=physical z10 as=blade if mine
+on vuln/15: atk 250 el=physical z10 as=blade if mine
+# tide-surge set for=lead need=heat,cryo,nature,electric p.skills=20
+on inflict: +dmg 35 self 15s on=arts if mine & n>=2
+# type-50 set for=lead,help p.atkp=15
+start: edge=0
+on any-skill: edge=min(3,edge+1)
+on combo: edge=0
+always: +dmg 20*edge self on=combo
+# xiranflow set for=lead need=electric,nature p.atkp=10
+on took: +dmg 15*n self 25s on=electric,nature if mine & el.shock+el.rot>0
+
+# sundering-steel engine type=sword for=lead,help p.agi=124 p.phys=34.7 p.atkp=14 atk=411
+on vuln: +atk 21 self 20s x2 if mine
+# fortmaker engine type=sword for=lead,help p.int=124 p.er=37.1 p.atkp=14 p.ap=70 atk=411
+# edge-of-lightness engine type=sword for=lead,help p.agi=124 p.atkp=31.2 p.subp=14 atk=411
+on sp: +dmg 8.4 all 20s x3 on=physical,electric if mine
+# twelve-questions engine type=sword for=lead,help p.agi=124 p.atkp=31.2 p.subp=14 atk=411
+on took: +atk 21 self 20s x2 if mine & el.burn+el.shock+el.freeze+el.rot>0
+# aspirant engine type=sword for=lead p.agi=124 p.phys=34.7 p.ult=44.8 atk=411
+on vuln: +dmg 33.6 self 30s x3 on=ult,physical if mine
+# finchaser engine type=sword for=lead,help p.str=124 p.cryo=34.7 p.atkp=14 atk=411
+on react: +final 19.6 all 15s on=cryo if mine & el.cryo
+# dessert-moment engine type=sword for=help need=heal p.str=124 p.hp=28 atk=411
+on combo: +ap 14 all 20s; +dmg 9.8 all 20s on=arts
+# white-night-nova engine type=sword for=lead,help p.main=132 p.ap=78 p.arts=19.2 atk=495
+on react: +dmg 19.2 self 15s on=arts if mine & el.heat+el.electric>0; +ap 40 self 15s if mine & el.heat+el.electric>0
+# rapid-ascent engine type=sword for=lead p.main=132 p.cr=19.5 atk=495
+always: +dmg 24 self on=skill,ult; +dmg 56 self on=skill,ult if open
+# eminent-repute engine type=sword for=lead,help p.main=132 p.phys=43.3 p.atkp=16 atk=495
+on broken: +atk 8+4*n self 20s if mine; +atk 4+2*n allies 20s if mine
+# thermite-cutter engine type=sword for=lead,help p.wil=156 p.atkp=55 atk=495
+on sp: +atk 8 all 20s x2 if mine
+
+# ancient-canal engine type=greatsword for=lead p.str=124 p.ap=90 atk=411
+on broken: +dmg 14*n self 20s on=physical if mine
+# finishing-call engine type=greatsword for=heal p.str=124 p.hp=62.4 p.subp=14 atk=411
+# seeker engine type=greatsword for=lead,help p.str=124 p.er=37.1 p.mainp=14 atk=411
+on burst: +atk 16.8 self 30s x3 if mine
+# exemplar engine type=greatsword for=lead,help p.main=132 p.atkp=39 p.phys=16 atk=495
+on skill: +dmg 16 self 30s x3 on=physical
+on ult: +dmg 16 self 30s x3 on=physical
+# sundered-prince engine type=greatsword for=lead p.str=156 p.cr=19.5 atk=495
+on final: +atk 32 self 8s if mine
+# former-finery engine type=greatsword for=heal p.wil=156 p.hp=78 p.heal=16 atk=495
+
+# chimeric-justice engine type=polearm for=lead,help p.str=124 p.er=37.1 p.cr=8.4 atk=411
+on vuln: +atk 42 self 15s if mine & n==1
+# cohesive-traction engine type=polearm for=lead p.wil=124 p.electric=34.7 p.combo=28 atk=411
+start: pull=0
+on combo: pull=min(3,pull+1)
+on skill: pull=0
+always: +dmg 28*pull self on=skill
+# razorhorn engine type=polearm for=lead,help p.wil=124 p.phys=34.7 atk=411
+always: +dmg 22.4 self if foe.cryo+foe.freeze>0
+on took: +atk 33.6 self 15s if mine & el.freeze
+# beacon-of-duty engine type=polearm for=help need=heat p.agi=156 p.er=46.4 p.heat=11.2 atk=495
+on inflict: +dmg 12.8 self 20s if mine & el.heat
+on skill: +dmg 6.4 all 30s on=physical,heat
+# raid-comet engine type=polearm for=lead,help need=nature p.str=156 p.er=46.4 p.nature=11.2 atk=495
+on burst: +dmg 19.2 self 20s on=nature if mine
+on sp: +dmg 3.2 all 20s on=arts if mine
+# golden-age engine type=polearm for=heal need=electric p.wil=156 p.heal=46 p.electric=9.6 atk=495
+on combo: +dmg 8 all 20s on=arts
+# jet engine type=polearm for=lead,help p.main=132 p.atkp=39 p.arts=19.2 atk=495
+on skill: +dmg 19.2 self 15s on=arts
+on combo: +dmg 19.2 self 15s on=arts x2
+# valiant engine type=polearm for=lead,help p.agi=156 p.phys=43.3 p.atkp=16 atk=495
+on status: atk 192 el=physical as=blade if mine
+on vuln: atk 192 el=physical as=blade if mine & n==1
+
+# opus-living engine type=handcannon for=lead,help p.agi=124 p.arts=34.7 p.cr=8.4 atk=411
+on react: +atk 21 self 20s x2 if mine
+# velocitous engine type=handcannon for=lead,help p.agi=124 p.er=37.1 p.atkp=14 atk=411
+on took: +dmg 14*n self 20s on=nature if mine & el.heat+el.cryo+el.nature+el.electric>0
+# rational-farewell engine type=handcannon for=lead,help p.str=124 p.heat=34.7 p.skill=28 atk=411
+on burst: +atk 44.8 self 15s if mine
+# star-of-tomorrow engine type=handcannon for=lead,help p.str=124 p.er=37.1 p.subp=8 atk=411
+on inflict: +dmg 10.4 all 20s if mine
+on vuln: +dmg 10.4 all 20s if mine
+# clannibal engine type=handcannon for=lead,help p.main=132 p.arts=62.5 atk=495
+on took/25: +final 16 all 15s on=arts if mine & el.burn+el.shock+el.freeze+el.rot>0
+# wedge engine type=handcannon for=lead,help p.main=132 p.cr=19.5 p.arts=19.2 atk=495
+on skill: +dmg 12.8 self 15s on=arts; +dmg 25.6 self 15s on=arts if foe.burn+foe.shock+foe.freeze+foe.rot>0
+# navigator engine type=handcannon for=lead,help p.int=156 p.cryo=43.3 p.cr=5.6 atk=495
+on react: +dmg 5.6*(1+mine) self 15s on=cryo,nature if el.cryo+el.nature>0; +cr 3.2*(1+mine) self 15s if el.cryo+el.nature>0
+
+# stanza engine type=arts-unit for=lead,help p.int=124 p.atkp=31.2 p.hp=28 atk=411
+on ult: +atk 22.4 allies 20s
+# arts-identifier engine type=arts-unit for=help p.int=124 p.ap=62 p.hp=28 atk=411
+on burst: +dmg 22.4 all 15s on=heat,electric if mine
+on status: +dmg 22.4 all 15s on=heat,electric if mine
+# wild-wanderer engine type=arts-unit for=lead,help p.int=124 p.electric=34.7 p.ap=28 atk=411
+on react: +dmg 22.4 all 15s on=physical,electric if mine & el.electric
+# junction-point engine type=arts-unit for=lead,help p.int=156 p.er=46.4 p.nature=11.2 atk=495
+on combo: +atk 9.6 self 20s x2; +atk 2.4 allies 20s x2
+# opus-etch engine type=arts-unit for=lead,help need=nature p.wil=156 p.nature=43.3 p.atkp=11.2 atk=495
+on skill: +dmg 11.2 all 15s on=arts
+# suffering engine type=arts-unit for=lead need=nature p.agi=156 p.nature=43.3 p.ap=42 atk=495
+on burst: +dmg 5.6 self 25s x4 on=nature if mine
+always: +dmg 0.8*16.8 self on=nature
+# flickers engine type=arts-unit for=lead need=electric p.wil=156 p.electric=43.3 p.atkp=11.2 atk=495
+on skill: +dmg 8.8 self 30s x3 on=electric
+# detonation-unit engine type=arts-unit for=lead,help p.main=132 p.ap=78 p.subp=16 atk=495
+on burst: +final 14.4 all 15s on=arts if mine
+# oblivion engine type=arts-unit for=lead p.int=156 p.arts=43.3 p.cr=8 atk=495
+on ult: +dmg 38.4 self 15s on=arts
+on combo: +dmg 19.2 self 15s on=arts x2
+# umbral-torch engine type=sword for=lead need=heat p.int=156 p.heat=43.3 p.atkp=11.2 atk=495
+on react: +dmg 12.8 self 20s x2 on=heat,nature if el.heat+el.nature>0
+# phantom-pain engine type=greatsword for=lead need=physical p.str=156 p.ap=78 p.phys=11.2 atk=495
+on skill: +dmg 15.4 self 20s on=physical
+# long-heritage engine type=greatsword for=lead,help need=cryo p.int=156 p.cryo=43.3 p.mainp=11.2 atk=495
+on skill: +dmg 9.6 self 20s on=cryo
+on ult: +dmg 6.4 all 20s on=arts
+# complexed-industry engine type=sword for=lead need=electric p.wil=156 p.electric=43.3 p.atkp=11.2 atk=495
+on combo: +ap 24 self 15s; +dmg 12.8 self 15s on=electric
+# home-longing engine type=handcannon for=lead need=cryo p.agi=156 p.cryo=43.3 p.atkp=11.2 atk=495
+on combo: +dmg 12.8 self 20s x2 on=skill
