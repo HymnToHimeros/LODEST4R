@@ -6,6 +6,8 @@ export * from "../core/teams.ts";
 export { same } from "../core/learned.ts";
 
 export interface Everything extends Files { people: (Person & { role: string })[]; known: Known[]; strengths: Strength[]; learned?: Learned; better?: Better; builds: Record<string, Build>; names: Record<string, string> }
+/** People in a team, and helpers for somebody no team is known for. */
+export const SIZE: number = 4, HELP = ["robin", "ruan-mei", "huohuo", "sunday"];
 /** One letter for each path. Paths say more about how characters go together than elements do. */
 const LETTER: Record<string, string> = { destruction: "d", hunt: "u", erudition: "e", harmony: "h", nihility: "n", preservation: "p", abundance: "a", remembrance: "r", elation: "j" };
 

@@ -41,26 +41,34 @@ export function expr(text: string): Expr {
   out.names = names; out.text = text; return out;
 }
 
-export interface Hit { of: string; main: Expr; near?: Expr; far?: Expr; spread: "one" | "all" | "split" | "bounce"; times?: Expr; tough?: Expr; toughNear?: Expr; tags: string[]; as?: string[]; el?: string; fixed?: [cr: number, cd: number]; p?: [string, number]; who?: string }
+export interface Hit { of: string; main: Expr; near?: Expr; far?: Expr; spread: "one" | "all" | "split" | "bounce"; times?: Expr; tough?: Expr; toughNear?: Expr; tags: string[]; as?: string[]; el?: string; fixed?: [cr: number, cd: number]; p?: [string, number]; who?: string; /** Fights in real time: an attack from the game's own list, and which of its hits. */ move?: string; from?: number; to?: number; daze?: Expr; build?: Expr }
 export type Do =
   | { do: "hit"; hit: Hit; if?: Expr }
-  | { do: "boost"; stat: string; by: Expr; to: string; lasts?: [number, string]; stacks: number; on?: string[]; if?: Expr; key: string }
+  | { do: "boost"; stat: string; by: Expr; to: string; lasts?: [number, string]; stacks: number; on?: string[]; if?: Expr; key: string; same?: string }
   | { do: "count"; name: string; op: string; by: Expr; to?: string; if?: Expr }
   | { do: "other"; what: string; args: string[]; by?: Expr; if?: Expr };
-export interface Move { name: string; does: Do[]; energy?: number; sp?: number; cost: number }
+export interface Move { name: string; does: Do[]; energy?: number; sp?: number; cost: number; /** Seconds, in games that run in real time. */ time?: number }
 export interface Kit { id: string; base: string; flags: Set<string>; stays: number; energy: { max: number; counter?: string; cap: number }; moves: Map<string, Move>; on: Map<string, Do[]>; always: Extract<Do, { do: "boost" }>[]; use: { move: string; if?: Expr }[]; lock?: Expr; hold?: Expr; cost?: { by: Expr; if?: Expr }; reserve: number; maxsp: number; counters: Set<string>; text: string }
 
-const STATS = new Set("atk atkf hp hpf def spd spdf cr cd dmg res pen vuln be eff true el final sb sbself luster dotkind early err ehr".split(" "));
-const OF = new Set("atk hp def joy flat lend lendx breakdmg superbreak truedmg".split(" "));
-const WORDS = new Set("heal do energy adv clock timer stop hold go delay dot burst lose aha aha20 punch force again echo repeat turnon full".split(" "));
+const STATS = new Set("atk atkf hp hpf def spd spdf cr cd dmg res pen vuln be eff true el final sb sbself luster dotkind early err ehr imp impf ap am er daze bu ano dis stun sheer sf mult deff lac abl apg anocr anocd shred weak dec".split(" "));
+const OF = new Set("atk hp def joy flat lend lendx breakdmg superbreak truedmg imp ap flat ano bloom".split(" "));
+const WORDS = new Set("heal do energy adv clock timer stop hold go delay dot burst lose aha aha20 punch force again echo repeat turnon full extend dec ask fill polar quick shield veil tell shut proc".split(" "));
 /** Splits at "/" outside brackets: main target, its neighbours, everybody else. */
 const parts = (s: string) => { const out = [""]; let d = 0; for (const c of s) { if (c === "(") d++; if (c === ")") d--; if (c === "/" && !d) out.push(""); else out[out.length - 1] += c; } return out; };
 
 function one(text: string, n: number, move?: Move): Do | undefined {
-  const [body, cond] = text.split(/\s+if\s+/) as [string, string?], w = body.trim().split(/\s+/), maybe = cond ? { if: expr(cond.trim()) } : {}, first = w[0]!;
+  const [body, cond] = text.split(/\s+if\s+/) as [string, string?], w = body.trim().replace(/ x (?=[a-z(\d])/g, " x").split(/\s+/), maybe = cond ? { if: expr(cond.trim()) } : {}, first = w[0]!;
+  if (first.startsWith("@")) {
+    const m = first.match(/^@([a-z]+\d*)(?:\/(\d+)(?:-(\d+))?)?$/); if (!m) throw new Error(`can't read "${first}"`);
+    const hit: Hit = { of: "move", move: m[1]!, main: expr("1"), spread: "one", tags: [], ...(m[2] ? { from: Number(m[2]), to: Number(m[3] ?? m[2]) } : {}) };
+    for (const x of w.slice(1)) if (/^x[\d(.a-z]/.test(x)) hit.main = expr(x.slice(1)); else if (x.startsWith("as=")) hit.as = x.slice(3).split(","); else if (x.startsWith("el=")) hit.el = x.slice(3); else throw new Error(`"${text}": what is ${x}?`);
+    return { do: "hit", hit, ...maybe };
+  }
+  if (move && w.length === 1 && /^t[\d.]+$/.test(first)) { move.time = Number(first.slice(1)); return; }
+  if (move && first === "cost" && w.length === 2) { move.cost = Number(w[1]); return; }
   if (OF.has(first)) {
     let k = 1, who: string | undefined; if (first === "lendx") who = w[k++];
-    const v = parts(w[k++]!), hit: Hit = { of: first === "lendx" ? "lend" : first, main: expr(v[0]!), spread: "one", tags: [] };
+    const v = parts(w[k++]!), hit: Hit = { of: first === "lendx" ? "lend" : first === "bloom" ? "ano" : first, main: expr(v[0]!), spread: "one", tags: [] };
     if (v[1]) hit.near = expr(v[1]); if (v[2]) hit.far = expr(v[2]); if (who) hit.who = who;
     if (first === "superbreak") hit.tough = expr(w[k++]!);
     for (; k < w.length; k++) {
@@ -68,22 +76,22 @@ function one(text: string, n: number, move?: Move): Do | undefined {
       if (x === "all" || x === "split") hit.spread = x; else if (x === "one") { /* one target after all */ } else if (/^x[\d(]/.test(x)) { hit.times = expr(x.slice(1)); if (hit.spread !== "all" && !w.includes("one")) hit.spread = "bounce"; }
       else if (/^b[\d(]/.test(x)) { const b = parts(x.slice(1)); hit.tough = expr(b[0]!); if (b[1]) hit.toughNear = expr(b[1]); }
       else if (x.startsWith("as=")) hit.as = x.slice(3).split(","); else if (x.startsWith("el=")) hit.el = x.slice(3);
-      else if (/^cr\d/.test(x)) hit.fixed = [Number(x.slice(2)), Number(w[++k]!.slice(2))]; else if (/^p(min)?\d/.test(x)) hit.p = [x.startsWith("pmin") ? "min" : "is", Number(x.replace(/\D/g, ""))];
+      else if (/^cr\d/.test(x)) hit.fixed = [Number(x.slice(2)), Number(w[++k]!.slice(2))]; else if (/^z[\d(]/.test(x)) hit.daze = expr(x.slice(1)); else if (/^u[\d(]/.test(x)) hit.build = expr(x.slice(1)); else if (/^p(min)?\d/.test(x)) hit.p = [x.startsWith("pmin") ? "min" : "is", Number(x.replace(/\D/g, ""))];
       else if (/^e\d/.test(x) && move) move.energy = Number(x.slice(1)); else if (x === "of") { hit.who = w[++k]; } else throw new Error(`"${text}": what is ${x}?`);
     }
     return { do: "hit", hit, ...maybe };
   }
   if (first.startsWith("+")) {
     const stat = first.slice(1); if (!STATS.has(stat)) throw new Error(`"${text}": unknown boost ${stat}`);
-    const out: Do = { do: "boost", stat, by: expr(w[1]!), to: w[2]!, stacks: 1, key: `${stat}#${n}`, ...maybe };
-    for (const x of w.slice(3)) if (/^\d+[tcfu]$/.test(x)) out.lasts = [parseInt(x), x.at(-1)!]; else if (x === "now" || x === "now2") out.lasts = [0, x]; else if (/^x\d+$/.test(x)) out.stacks = Number(x.slice(1)); else if (x.startsWith("on=")) out.on = x.slice(3).split(","); else throw new Error(`"${text}": what is ${x}?`);
+    const out: Do = { do: "boost", stat, by: expr(w[1]!), to: w[2]!, stacks: 1, key: `${stat}#${n}`, same: [stat, w[1], w[2], ...w.slice(3).filter((x) => x.startsWith("on="))].join(" "), ...maybe };
+    for (const x of w.slice(3)) if (/^[\d.]+[tcfus]$/.test(x)) out.lasts = [parseFloat(x), x.at(-1)!]; else if (x === "now" || x === "now2") out.lasts = [0, x]; else if (/^x\d+$/.test(x)) out.stacks = Number(x.slice(1)); else if (x.startsWith("on=")) out.on = x.slice(3).split(","); else throw new Error(`"${text}": what is ${x}?`);
     return out;
   }
   if (w.length === 1 && /^e\d+$/.test(first)) { if (!move) throw new Error(`"${text}" only belongs in a move`); move.energy = Number(first.slice(1)); return; }
   if (first === "sp0") { move!.sp = 0; return; }
   if (WORDS.has(first)) {
     const out: Do = { do: "other", what: first, args: w.slice(1), ...maybe };
-    const at: Record<string, number> = { do: 2, energy: 1, adv: 1, clock: 2, timer: 2, delay: 1, dot: 2, burst: 1, lose: 1, aha: 1, aha20: 1, punch: 1, echo: 1, repeat: 1, force: 2 }, v = w[at[first] ?? 99];
+    const at: Record<string, number> = { do: 2, energy: 1, adv: 1, clock: 2, timer: 2, delay: 1, dot: 2, burst: 1, lose: 1, aha: 1, aha20: 1, punch: 1, echo: 1, repeat: 1, force: 2, extend: 1, dec: 1, fill: 1, polar: 1, shut: 1 }, v = w[at[first] ?? 99];
     // "do fua 0.6" plays it at 60%; "do basic3 astra-yao" lets somebody else do it.
     if (v !== undefined && !(first === "do" && /^[a-z][\w-]*$/.test(v) && !/^(frac|scale)$/.test(v))) out.by = expr(v.replace(/%$/, ""));
     return out;
@@ -116,7 +124,12 @@ export function kits(text: string): Map<string, Kit> {
         else { const m: Move = { name, does: [], cost: 0 }; if (name === "basic") m.sp = 1; if (name === "skill") m.sp = -1; m.does = list(rest, m); kit.moves.set(name, m); }
       } catch (err) { throw new Error(`${id}, "${name}": ${(err as Error).message}`); }
     }
-    for (const m of kit.moves.values()) { m.cost = Math.max(0, -(m.sp ?? 0)); for (const d of m.does) if (d.do === "count" && d.name === "sp" && d.op === "-") { try { m.cost += d.by({ get: () => { throw new Error('moves'); } }); } catch { m.cost += 1; } } }
+    // The same boost given by two abilities is one boost that starts again, not two that add up.
+    for (const does of [...[...kit.moves.values()].map((m) => m.does), ...kit.on.values()]) {
+      const seen = new Map<string, number>();
+      for (const d of does) if (d.do === "boost" && !d.lasts?.[1].startsWith("now")) { const same = d.same!, k = seen.get(same) ?? 0; seen.set(same, k + 1); d.key = `=${id}/${same}/${k}`; }
+    }
+    for (const m of kit.moves.values()) { m.cost ||= Math.max(0, -(m.sp ?? 0)); for (const d of m.does) if (d.do === "count" && d.name === "sp" && d.op === "-") { try { m.cost += d.by({ get: () => { throw new Error('moves'); } }); } catch { m.cost += 1; } } }
     for (const d of [...kit.moves.values()].flatMap((m) => m.does).concat([...kit.on.values()].flat())) if (d.do === "count" && !d.to) kit.counters.add(d.name);
     all.set(id!, kit);
   }

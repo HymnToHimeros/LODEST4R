@@ -1,0 +1,161 @@
+// Disc sets and W-Engines of the A rank that everybody can get, fully refined, in the notation of the kits. "for" says who may wear them, "p." is what stands on the character's own page.
+// woodpecker... : two pieces under p., four pieces below.
+# woodpecker set for=crit p.cr=8
+always: +atk 0.85*24 self
+# puffer set for=crit p.pen=8
+always: +dmg 20 self on=ult; +atk 0.25*15 self
+# shockstar set for=stun p.impp=6
+always: +daze 20 self on=basic,dash,counter
+# freedom set for=ano,anohelp p.ap=30
+on ex: +bu 20 all 8s
+# hormone set for=crit,ano p.atkp=10
+always: +atk 0.4*25 self
+# soulrock set for=none p.defp=16
+# swing set for=help p.erp=20
+on chain: +dmg 15 all 12s
+on ult: +dmg 15 all 12s
+# chaosjazz set for=ano,anohelp p.ap=30
+always: +dmg 15 self on=fire,electric; +dmg 20 self on=ex,assist if front==0
+# protopunk set for=shield p.hp=0
+on any-parry: +dmg 15 all 10s
+# inferno set for=crit el=fire p.own=10
+always: +cr 28 self if is.fire
+# chaotic set for=crit,ano el=ether p.own=10
+always: +cd 20+0.7*33*(is.ether>0) self
+# thunder set for=crit,ano el=electric p.own=10
+always: +atk 28 self if is.electric
+# polar set for=crit el=ice p.own=10
+always: +dmg 20 self on=basic,dash
+on anomaly: +dmg 20 self 12s on=basic,dash if el.ice+el.frost>0
+# fanged set for=crit,ano el=physical p.own=10
+on anomaly: +dmg 35 self 12s if el.physical
+# branch set for=crit p.cd=16
+always: +cd 30 self if am0>=115
+on anomaly: +cr 12 self 15s if el.ice+el.frost>0
+# astral set for=help p.atkp=10
+always: +dmg 0.6*24 front
+# shadow set for=after p.afterp=15
+always: +dmg 15 self on=after,dash; +atk 0.9*12 self; +cr 0.9*12 self
+# phaethon set for=ano p.amp=8
+on any-ex: +ap 45 self 8s
+on ally-ex: +dmg 25 self 8s on=ether
+# yunkui set for=sheer p.hpp=10
+always: +cr 0.9*12 self; +sheer 0.8*10 self
+# summit set for=stun p.daze=6
+on ex: +cd 15+15*(cr>=50) all 15s
+on chain: +cd 15+15*(cr>=50) all 15s
+# dawn set for=crit p.basicp=15
+always: +dmg 15 self on=basic; +dmg 20 self on=basic; +dmg 0.9*20 self on=basic if self.attack
+# moonlight set for=support p.erp=20
+on ex: +dmg 18 all 25s
+on ult: +dmg 18 all 25s
+# whitewater set for=crit el=physical p.own=10
+on veil: +cr 10 self 45s; +cr 10 self 30s if self.attack; +atk 10 self 30s if self.attack
+# shining set for=ano,anohelp el=ether p.own=10
+always: +ap 0.8*36 self
+on open: +dmg 25 self 18s
+# bunny set for=defense p.hpp=10
+on ex: +dmg 6 all 25s x3
+on any-parry: +dmg 6 all 25s x3
+# chained set for=ano el=ice p.own=10
+on bloom: +ap 48 self 30s if mine
+on anomaly: +ano 16 self 30s if mine & el.ice+el.frost>0; +dis 16 self 30s if mine & el.ice+el.frost>0
+# salon set for=ano,anohelp el=wind p.own=10
+on ex: +ap 25 self 40s x2
+on anomaly: +dmg 18 self 40s if mine & el.wind
+# skyablaze set for=crit el=ether p.own=10
+always: +cd 30 self; +atk 0.9*10 self
+# feathered set for=ano,anohelp p.ap=30
+always: +ap 50 self; +ano 15 self if self.lumiflux
+# rose set for=sharp p.defp=16
+always: +dmg 15 self; +cr 8 self if def0>=1000; +cr 8 self if def0>=1800
+# monument set for=sharp p.defp=16
+always: +cr 12 self; +shred 20 self on=fire
+# bloodwing set for=stun p.erp=20
+always: +cd 30 self; +daze 5 self
+on ex: +dmg 8 each.armorer 25s if cr>=50
+on chain: +dmg 8 each.armorer 25s if cr>=50
+
+// W-Engines
+# street-superstar engine for=attack atk=594 p.atkp=25
+always: +dmg 0.8*72 self on=ult
+# starlight-engine engine for=attack atk=594 p.atkp=25
+always: +atk 0.5*19.2 self
+# gilded-blossom engine for=attack atk=594 p.atkp=25
+always: +atk 9.6 self; +dmg 24 self on=ex
+# marcato-desire engine for=attack atk=594 p.cr=20
+always: +atk 0.8*9.6 self; +atk 0.8*9.6 self if is.any
+# housekeeper engine for=attack atk=624 p.atkp=25
+always: +er 0.72*(front==0) self; +dmg 0.3*72 self on=physical
+# starlight-engine-replica engine for=attack atk=624 p.atkp=25 only=billy-kid
+always: +dmg 0.9*57.6 self on=physical
+# drill-rig-red-axis engine for=attack atk=624 p.erp=50
+always: +dmg 0.6*80 self on=basic,dash if self.electric
+# cannon-rotor engine for=attack atk=594 p.cr=20
+always: +atk 12 self
+on act/6: atk 200 as=dot
+# demara-battery-mark-ii engine for=stun atk=624 p.impp=15
+always: +dmg 24 self on=electric
+# steam-oven engine for=stun atk=594 p.erp=50
+always: +imp 0.8*25.6 self
+# precious-fossilized-core engine for=stun atk=594 p.impp=15
+always: +daze 0.5*16+0.25*16 self
+# the-simmering-pot engine for=stun atk=594 p.impp=15
+always: +daze 0.7*11.5 self; +dmg 0.7*11.5 self
+# box-cutter engine for=stun atk=624 p.impp=15
+always: +daze 0.5*16 self; +dmg 0.5*24 self on=physical
+# six-shooter engine for=stun atk=594 p.impp=15
+always: +daze 0.8*38.4 self on=ex
+# rainforest-gourmet engine for=anomaly atk=594 p.ap=75
+always: +atk 0.6*40 self
+# weeping-gemini engine for=anomaly atk=594 p.atkp=25
+always: +ap 48*min(4,1+0.3*anomalies) self if anomalies>0
+# electro-lip-gloss engine for=anomaly atk=594 p.ap=75
+always: +atk 16 self if is.any; +dmg 25 self if is.any
+# roaring-ride engine for=anomaly atk=624 p.atkp=25
+always: +atk 0.5*12.8 self; +ap 0.5*64 self; +bu 0.5*40 self
+# boisterous-echoes engine for=anomaly atk=594 p.ap=75
+always: +dmg 20 self if is.any
+# slice-of-time engine for=support atk=594 p.pen=20
+on any-ex/12: dec 48 all; energy 1.1 self
+on any-chain/12: dec 55 all; energy 1.1 self
+on any-assist/12: dec 40 all; energy 1.1 self
+# the-vault engine for=support atk=624 p.erp=50
+always: +dmg 0.25*24 all if self.ether; +er 0.2 self if self.ether
+# bashful-demon engine for=support atk=624 p.atkp=25
+always: +dmg 24 self on=ice
+on ex: +atk 3.2 all 12s x4
+# kaboom-the-cannon engine for=support atk=624 p.erp=50
+always: +atk 0.8*12 all
+# unfettered-game-ball engine for=support atk=594 p.erp=50
+always: +cr 0.6*20 all
+# original-transmorpher engine for=defense atk=594 p.hpp=25
+always: +hp 12.5 self; +imp 0.8*16 self
+# bunny-band engine for=defense atk=594 p.defp=40
+always: +hp 12.8 self; +atk 0.5*16 self
+# spring-embrace engine for=defense atk=594 p.atkp=25
+always: +er 0.1 self
+# reel-projector engine for=defense atk=594 p.impp=15
+# big-cylinder engine for=defense atk=624 p.defp=40
+on act/7.5: def 960 as=dot
+# peacekeeper-specialized engine for=defense atk=624 p.atkp=25
+always: +er 0.6*0.64 self; +bu 55 self on=ex,assist
+# tremor-trigram-vessel engine for=defense atk=624 p.atkp=25
+always: +dmg 40 self on=ex,ult
+on tick/5: energy 3.2 self
+# puzzle-sphere engine for=rupture atk=594 p.atkp=25
+always: +cd 0.8*25.6 self; +dmg 0.5*32 self on=ex
+# radiowave-journey engine for=rupture atk=594 p.hpp=25
+on chain: +sf 128 self 12s x3
+on ult: +sf 128 self 12s x3
+# cauldron-of-clarity engine for=rupture atk=594 p.hpp=25
+always: +dmg 0.9*19.2 self; +cr 0.9*10.4 self
+# grill-o-wisp engine for=rupture atk=624 p.hpp=25
+always: +dmg 24 self on=fire
+on loss: +cr 24 self 5s
+# catty-luck engine for=armorer atk=356 p.defp=40
+always: +def 12+0.9*12 self
+# bloodmarrow-coffer engine for=armorer atk=356 p.cr=20
+always: +dmg min(40,0.8*max(0,cr+0.35*cd0-100)) self
+# candlelit-scheme engine for=armorer atk=356 p.defp=40
+always: +dmg 0.8*24 self

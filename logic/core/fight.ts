@@ -184,7 +184,7 @@ export function fight(game: Game, team: Member[], leadAt: number, foes: number, 
   }
   function boost(u: Unit, d: Extract<Do, { do: "boost" }>, c: Ctx) {
     let to = d.to; if (to === "who") { const w = args.who as Unit | undefined; if (!w) return; to = `#${w.i}`; }
-    const key = `${u.i}:${c.move}:${d.key}:${to}`, amount = d.by(u.env), was = boosts.find((b) => b.key === key), [n, unit] = d.lasts ?? [];
+    const key = `${u.i}:${d.key[0] === "=" ? "" : c.move}:${d.key}:${to}`, amount = d.by(u.env), was = boosts.find((b) => b.key === key), [n, unit] = d.lasts ?? [];
     const time = unit === "f" ? { until: now + n! * game.turn(game.foes.spd) } : unit ? { turns: n!, unit } : {};
     if (was) { was.stacks = Math.min(was.max, was.stacks + 1); was.amount = Math.max(amount, was.stacks > 1 ? was.amount ?? 0 : amount); Object.assign(was, time, { fresh: d.lasts?.[1] === "t" }); }
     else boosts.push({ stat: d.stat, value: d.by, from: u, to, ...(d.on ? { on: d.on } : {}), key, stacks: 1, max: d.stacks, ...time, fresh: unit === "t", debuff: to === "foes", amount });

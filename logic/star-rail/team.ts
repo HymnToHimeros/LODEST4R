@@ -35,7 +35,7 @@ export function choices(b: Book, id: string, kind: "set" | "ring" | "cone"): str
   return out;
 }
 
-/** An ordinary build to begin with. tools/turns-gear.ts looks for better ones. */
+/** An ordinary build to begin with. tools/turns.ts looks for better ones. */
 export function plain(b: Book, id: string): Build {
   const k = b.kits.get(id)!, main = grows(k), lead = k.flags.has("lead"), cone = choices(b, id, "cone")[0] ?? "", set = choices(b, id, "set")[0] ?? "", ring = choices(b, id, "ring")[0] ?? "";
   if (lead && k.flags.has("break")) return { cone, set, ring, body: main, feet: "spdf", sphere: main, rope: "be", rolls: { be: 12, spdf: 8, atk: 4 } };
@@ -43,6 +43,22 @@ export function plain(b: Book, id: string): Build {
   if (lead) return { cone, set, ring, body: "cd", feet: k.flags.has("spd") ? "spdf" : main, sphere: "own", rope: main, rolls: { cr: 11, cd: 9, [main]: 4 } };
   const body = k.flags.has("cd") ? "cd" : k.flags.has("ehr") ? "ehr" : main, rope = k.flags.has("be") ? "be" : k.energy.counter || !k.energy.max ? main : "err";
   return { cone, set, ring, body, feet: "spdf", sphere: main, rope, rolls: { spdf: 12, [k.flags.has("cd") ? "cd" : k.flags.has("be") ? "be" : k.flags.has("ehr") ? "ehr" : main]: 12 } };
+}
+
+/** Good rolls worth trying, by what somebody grows with. */
+function rollings(main: string, lead: boolean, first: Build): Record<string, number>[] {
+  if (!lead) return [first.rolls, { cr: 6, cd: 6, spdf: 12 }, { cr: 11, cd: 9, spdf: 4 }];
+  if (first.rolls.be) return [first.rolls, { be: 16, spdf: 8 }, { be: 10, spdf: 12, atk: 2 }];
+  if (first.rolls.ehr) return [first.rolls, { atk: 14, spdf: 10 }, { atk: 10, ehr: 10, spdf: 4 }];
+  return [{ cr: 11, cd: 9, [main]: 4 }, { cr: 8, cd: 12, [main]: 4 }, { cr: 5, cd: 13, [main]: 6 }, { cr: 13, cd: 9, [main]: 2 }, { cr: 9, cd: 8, spdf: 7 }, { cr: 6, cd: 10, spdf: 8 }, { cr: 6, cd: 6, spdf: 12 }];
+}
+/** What tools/turns.ts may change, one after the other. */
+export function tries(b: Book, id: string): { [K in keyof Build]?: Build[K][] } {
+  const k = b.kits.get(id)!, lead = k.flags.has("lead"), hits = lead || k.flags.has("crit") && !k.stays, first = plain(b, id), main = grows(k);
+  return {
+    cone: choices(b, id, "cone"), set: choices(b, id, "set"), ring: choices(b, id, "ring"),
+    ...(!lead && hits ? { body: ["cr", "cd", main, first.body] } : lead ? { body: first.rolls.cr ? ["cr", "cd", main] : [first.body, main], feet: ["spdf", main], sphere: ["own", main], rope: first.rolls.be ? ["be", main] : k.energy.counter || !k.energy.max ? [main] : [main, "err"] } : {}), rolls: hits ? rollings(main, lead, first) : [first.rolls],
+  };
 }
 
 export function dress(b: Book, id: string, w: Build, same: boolean): Member {

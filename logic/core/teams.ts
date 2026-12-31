@@ -31,6 +31,7 @@ export interface Rules {
   /** One letter for what decides how characters go together: the element in Genshin, the path in Star Rail. */ letter: (p: Person) => string | undefined;
   /** How extra copies are written: C2, E2. */ copies: string;
   /** What it means when nobody heals or shields. */ bare: string;
+  /** What a team keeps with no, a little or enough healing, where that is different from ALIVE. */ alive?: number[];
   /** Works a team out on the spot. Without it, ideas are only estimated. */ play?: (team: string[], lead: string) => Strength;
 }
 
@@ -54,7 +55,7 @@ export function rate(d: Data, account?: Account, all = d.strengths): Rated<Detai
     const team = s.team.map((id) => people.get(id)!), from = known.get(key(s.team))?.from ?? [];
     const stays = Math.min(2, team.reduce((a, p) => a + (p.stays ?? 0), 0));
     const parts = {
-      alive: ALIVE[stays]!,
+      alive: (d.rules.alive ?? ALIVE)[stays]!,
       constellations: account ? team.reduce((a, p) => a * step(d.steps, p, account[p.id]!), 1) : 1,
     };
     const good: string[] = [], weak: string[] = [];
@@ -66,8 +67,8 @@ export function rate(d: Data, account?: Account, all = d.strengths): Rated<Detai
     const heals = team.filter((p) => p.how === "heals").map((p) => p.name), guards = team.filter((p) => p.how === "protects").map((p) => p.name);
     if (heals.length) good.push(`${and(heals)} heal${heals.length > 1 ? "" : "s"}.`);
     if (guards.length) good.push(`${and(guards)} protect${guards.length > 1 ? "" : "s"} with a shield or by taking less damage.`);
-    if (stays === 0) weak.push(`Nobody heals or shields, ${d.rules.bare}. That costs it 20%.`);
-    if (stays === 1) weak.push("Only a little healing or protection. That costs it 5%.");
+    if (stays === 0 && parts.alive < 1) weak.push(`Nobody heals or shields, ${d.rules.bare}. That costs it 20%.`);
+    if (stays === 1 && parts.alive < 1) weak.push("Only a little healing or protection. That costs it 5%.");
     if (s.by === "guess") weak.push("Its strength is a guess from similar teams.");
     if (s.by === "thought") weak.push("Not fought out in full. Its strength is what the core expects from the teams it learned from.");
     const leaked = names(s.team.filter((id) => people.get(id)?.unreleased));
@@ -104,15 +105,15 @@ const tried = new WeakMap<Data, Map<string, Strength>>();
 
 /** Teams the core thinks up for exactly these characters: a few for each main fighter, not all nearly the same. With `must`, only teams with that person. */
 export function ideas(d: Data, account: Account, must?: string, each = 4, live = LIVE): Rated<Detail>[] {
-  const j = judgeOf(d), have = Object.keys(account), people = new Map(d.people.map((p) => [p.id, p]));
-  if (!j || have.length < 4) return [];
-  const keep = (team: string[]) => ALIVE[Math.min(2, team.reduce((a, id) => a + (people.get(id)?.stays ?? 0), 0))]!;
+  const j = judgeOf(d), have = Object.keys(account), size = (j?.partners ?? 3) + 1, people = new Map(d.people.map((p) => [p.id, p]));
+  if (!j || have.length < size) return [];
+  const keep = (team: string[]) => (d.rules.alive ?? ALIVE)[Math.min(2, team.reduce((a, id) => a + (people.get(id)?.stays ?? 0), 0))]!;
   const listed = new Set(d.strengths.map((s) => key(s.team))), found: Strength[] = [];
   for (const lead of have.filter((id) => d.learned!.weights[`l:${id}`] !== undefined)) {
     const mine: string[][] = [];
     for (const t of invent(j, [lead], have, keep, must ? 14 : 18, must)) {
       if (mine.length >= each) break;
-      if (listed.has(key(t.team)) || mine.filter((m) => m.filter((x) => t.team.includes(x)).length === 3).length > 1) continue;
+      if (listed.has(key(t.team)) || mine.filter((m) => m.filter((x) => t.team.includes(x)).length === size - 1).length > 1) continue;
       mine.push(t.team);
       found.push({ team: t.team, dps: Math.round(t.dps * FRESH / 100) * 100, lead, share: [], by: "thought", gear: Object.fromEntries(t.team.filter((id) => usualGear(d).has(id)).map((id) => [id, usualGear(d).get(id)!])) });
     }
@@ -151,7 +152,7 @@ export function why(d: Data, s: Strength): string[] {
   }
   const known = new Set(d.known.map((k) => key(k.team)));
   if (!known.has(key(s.team))) {
-    const near = d.strengths.filter((x) => x.by === "played" && x.lead === s.lead && known.has(key(x.team)) && x.team.filter((y) => s.team.includes(y)).length === 3).sort((a, b) => b.dps - a.dps)[0];
+    const near = d.strengths.filter((x) => x.by === "played" && x.lead === s.lead && known.has(key(x.team)) && x.team.filter((y) => s.team.includes(y)).length === s.team.length - 1).sort((a, b) => b.dps - a.dps)[0];
     if (near) {
       const gone = near.team.find((x) => !s.team.includes(x))!, came = s.team.find((x) => !near.team.includes(x))!, more = Math.round((s.dps / near.dps - 1) * 100);
       out.push(`The nearest known team has ${name(gone)} instead of ${name(came)}. ${more > 0 ? `This one deals about ${more}% more damage.` : more < 0 ? `This one deals about ${-more}% less damage.` : "Both deal about the same damage."}`);

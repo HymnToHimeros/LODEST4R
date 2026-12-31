@@ -649,13 +649,13 @@ always: +dmg 20 self
 use: basic
 
 # phainon 1408 lead atk crit e=core:12:15 chrysos
-start: core+1; +atk 50 self
+start: core+1; +atk 50 self x2
 basic: atk 100 b10
 skill: core+2; atk 300/120 b20/10
 blood: atk 250/75 b30/20 as=basic; sco+2
 soul: atk (40+30*4/foes)*(1+0.2*(1+foes)) all b15 as=skill,fua; sco+foes
 star: atk 45*4*min(sco,7) split b20 as=skill; atk 450 split as=skill; sco=0
-ult: form=1; hold allies; hold self; sco+4; left=8; clock khas 7*0.6*basespd; adv 100 @khas; +atk 50 self
+ult: form=1; hold allies; hold self; sco+4; left=8; clock khas 7*0.6*basespd; adv 100 @khas; +atk 50 self x2
 finale: atk 960 split b20 as=ult; form=0; go allies; go self; stop khas; core+3; +spd 15 all 1t
 always: +atk 80 self if form>0; +hp 270 self if form>0; +dmg 45 self if team.sustain>=1
 on targeted: core+1; +cd 30 self 3t
