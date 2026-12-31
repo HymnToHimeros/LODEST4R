@@ -2,7 +2,7 @@
 // Usage: node logic/tools/strengths.ts <results file>
 import { readFileSync, writeFileSync } from "node:fs";
 import type { Strength } from "../genshin/index.ts";
-import { BIG, fits, gain } from "../core/teams.ts";
+import { BIG, fits, gain, reason } from "../core/teams.ts";
 import { data, finds, fromSim, hash, key, write } from "./common.ts";
 
 const gearNames: Record<string, string> = JSON.parse(readFileSync(new URL("../genshin/gear.json", import.meta.url), "utf8"));
@@ -26,7 +26,7 @@ for (const team of [...data.known.map((k) => k.team), ...finds]) {
 // The core's own teams have to hold up as teams, and eight for each main fighter are enough.
 const listed = new Set(data.known.map((k) => key(k.team))), known = out.filter((s) => listed.has(key(s.team))), now = { ...data, strengths: known }, count = new Map<string, number>(), kept: Strength[] = [];
 for (const s of out.filter((s) => !listed.has(key(s.team))).sort((a, b) => b.dps - a.dps)) { const n = count.get(s.lead) ?? 0; if (n < 8 && fits(now, s)) { count.set(s.lead, n + 1); kept.push(s); } }
-const odd = out.filter((s) => !listed.has(key(s.team)) && gain(now, s) > BIG && fits(now, s, undefined, true));
+const odd = out.filter((s) => !listed.has(key(s.team)) && gain(now, s) > BIG && !reason(now, s) && fits(now, s, undefined, true));
 if (odd.length) console.log(`too good to believe, held back:\n${odd.map((s) => `  ${s.team.join("+")} +${Math.round(gain(now, s) * 100)}%`).join("\n")}`);
 out.splice(0, out.length, ...known, ...kept);
 writeFileSync(new URL("../genshin/finds.json", import.meta.url), "[\n" + kept.map((s) => "  " + JSON.stringify([s.lead, ...s.team.filter((x) => x !== s.lead)])).join(",\n") + "\n]\n");

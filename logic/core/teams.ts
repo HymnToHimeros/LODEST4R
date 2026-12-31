@@ -14,7 +14,9 @@ export interface Strength {
 export type Steps = Record<string, Record<string, number>>;
 /** Gear that did better than what the playbook gives a character, in their strongest teams: name, how much more damage the team deals, and a weapon's stars. */
 export type Better = Record<string, { weapons: [name: string, more: number, stars: number][]; sets: [name: string, more: number][] }>;
-export interface Data { people: Person[]; known: Known[]; strengths: Strength[]; steps: Steps; learned?: Learned; better?: Better; rules: Rules }
+/** Why teams with these two may come out far above the best known one: written down by whoever looked into it, with the page that backs it. */
+export interface Reason { lead: string; with: string; why: string; from: string; /** The guide says outright that these two don't help each other. */ against?: boolean }
+export interface Data { people: Person[]; known: Known[]; strengths: Strength[]; steps: Steps; learned?: Learned; better?: Better; reasons?: Reason[]; rules: Rules }
 /** Constellations by character. Missing means not owned. */
 export type Account = Record<string, number>;
 
@@ -62,6 +64,7 @@ export function rate(d: Data, account?: Account, all = d.strengths): Rated<Detai
     const sites = new Set(from.map((f) => new URL(f).hostname.replace("www.", "")));
     if (!from.length) good.push(s.by === "thought" || !listed.has(key(s.team)) ? "Our own idea, put together for these characters." : "Our own find. No guide we read lists it.");
     else good.push(`Known team: ${from.length} guide page${from.length === 1 ? "" : "s"} on ${and([...sites].map((x) => (x.startsWith("keqing") ? "KQM" : "Prydwen")))} list${from.length === 1 ? "s" : ""} it.`);
+    const because = from.length ? undefined : reason(d, s); if (because && gain(d, s) > BIG) good.push(because.why);
     const top = s.share.map((x, i) => [x, s.team[i]!] as const).sort((a, b) => b[0] - a[0]);
     if (top[0] && s.by === "played") good.push(top[0][0] > 0.5 || top[1]![0] <= 0.2 ? `Built around ${names([top[0][1]])[0]}, who deals ${Math.round(top[0][0] * 100)}% of the damage.` : `${and(names(top.filter((x) => x[0] > 0.2).map((x) => x[1])))} share the damage.`);
     const heals = team.filter((p) => p.how === "heals").map((p) => p.name), guards = team.filter((p) => p.how === "protects").map((p) => p.name);
@@ -105,8 +108,12 @@ const bases = new WeakMap<Strength[], Map<string, Base>>();
 function base(d: Data, lead: string): Base {
   let all = bases.get(d.strengths);
   if (!all) {
-    const listed = new Set(d.known.map((k) => key(k.team))); bases.set(d.strengths, all = new Map());
-    for (const s of d.strengths) if (s.lead && listed.has(key(s.team))) { let b = all.get(s.lead); if (!b) all.set(s.lead, b = { teams: [], partners: new Set() }); b.teams.push(s); for (const x of s.team) b.partners.add(x); }
+    const listed = new Map(d.known.map((k) => [key(k.team), k.from])); bases.set(d.strengths, all = new Map());
+    for (const s of d.strengths) if (s.lead && listed.has(key(s.team))) {
+      // A guide's own page says best whose team it is. Our numbers only say who did the most in it.
+      const whose = new Set([s.lead, ...s.team.filter((x) => d.learned?.weights[`l:${x}`] !== undefined && listed.get(key(s.team))!.some((f) => f.endsWith(`/characters/${x}`)))]);
+      for (const id of whose) { let b = all.get(id); if (!b) all.set(id, b = { teams: [], partners: new Set() }); b.teams.push(s); for (const x of s.team) b.partners.add(x); }
+    }
   }
   return all.get(lead) ?? { teams: [], partners: new Set() };
 }
@@ -114,11 +121,13 @@ function base(d: Data, lead: string): Base {
 const kept = (d: Data, people: Map<string, Person>, team: string[]) => (d.rules.alive ?? ALIVE)[Math.min(2, team.reduce((a, id) => a + (people.get(id)?.stays ?? 0), 0))]!;
 /** From here on a gain over the guides is more likely a mistake of ours than a discovery. Such a team is held back until somebody has explained it. */
 export const BIG = 0.15;
-/** How far a team of ours comes out above the best known team of the same fighter. */
+/** How far a team of ours comes out above the best known team in which the same fighter does the most. */
 export function gain(d: Data, s: Strength): number {
-  const people = new Map(d.people.map((p) => [p.id, p])), best = Math.max(0, ...base(d, s.lead).teams.map((k) => k.dps * kept(d, people, k.team)));
+  const people = new Map(d.people.map((p) => [p.id, p])), all = base(d, s.lead).teams, main = all.filter((k) => k.lead === s.lead), best = Math.max(0, ...(main.length ? main : all).map((k) => k.dps * kept(d, people, k.team)));
   return best ? s.dps * kept(d, people, s.team) / best - 1 : 0;
 }
+/** What was found out about a gain that big. */
+export const reason = (d: Data, s: Strength) => d.reasons?.find((r) => !r.against && r.lead === s.lead && s.team.includes(r.with));
 const usualDamage = new WeakMap<Strength[], Map<string, number>>();
 /** What somebody deals in the middle one of their played teams. */
 function dealt(d: Data, id: string): number {
@@ -143,7 +152,8 @@ export function backed(d: Data, lead: string, team: string[]): "all" | "swap" | 
  *  - it has at least as much healing and shielding as the best of them, because fights here can't show how hard it is to survive without;
  *  - guides back it. With one new person in a known team, that person has to make the main fighter hit at least as hard as before;
  *  - it is at least as strong as the best of the guides' teams for that fighter which this account can play.
- *  - it isn't better by more than `BIG`: that much is a sign of a mistake in the calculator.
+ *  - it isn't better by more than `BIG`: that much is a sign of a mistake in the calculator, unless somebody wrote down the reason (`reasons.json`);
+ *  - no guide says outright that two of them don't help each other.
  *  An idea that wasn't played can't prove that, so it only stands where the account can play none of those teams. `soon` asks whether an idea is worth playing. */
 export function fits(d: Data, s: Strength, account?: Account, soon = false): boolean {
   const j = judgeOf(d), can = (id: string) => d.learned?.weights[`l:${id}`] !== undefined, others = s.team.filter((x) => x !== s.lead);
@@ -154,10 +164,11 @@ export function fits(d: Data, s: Strength, account?: Account, soon = false): boo
   const deals = (id: string) => (s.share.length ? s.share[s.team.indexOf(id)]! : dealt(d, id)), mine = deals(s.lead);
   for (const x of others) {
     const its = deals(x), known = b.partners.has(x);
-    if (its > mine * 1.1 && (can(x) || !known) || its > mine * 0.5 && can(x) && !known) return false;
+    if (its > mine * 1.1 || its > mine * 0.5 && can(x) && !known) return false;
   }
   const value = (t: Strength) => t.dps * kept(d, people, t.team);
-  if (!soon && gain(d, s) > BIG) return false;
+  if (d.reasons?.some((r) => r.against && r.lead === s.lead && s.team.includes(r.with))) return false;
+  if (!soon && gain(d, s) > BIG && !reason(d, s)) return false;
   const safe = (t: string[]) => Math.min(2, t.reduce((n, id) => n + (people.get(id)?.stays ?? 0), 0));
   const top = b.teams.filter((k) => !account || k.team.every((id) => account[id] !== undefined)).sort((x, y) => value(y) - value(x))[0];
   if (top && safe(s.team) < safe(top.team)) return false;

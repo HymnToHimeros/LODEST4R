@@ -64,8 +64,8 @@ export function dress(b: Book, id: string, w: Build): Fighter {
 export function play(b: Book, team: string[], lead: number, builds: (id: string) => Build): Report & { way: Way } {
   const f = team.map((id) => dress(b, id, builds(id))); let top: Report & { way: Way } | undefined;
   const go = (more: Partial<Way>) => { const way = { second: 0, share: 0, wait: false, ...more }, r = live(GAME, f, lead, UNTIL, way); if (!top || r.total > top.total) top = { ...r, way }; };
-  // Somebody whose combo skill uses up what the main fighter lives on may have to hold it back.
-  const eats = team.map((_, i) => i).filter((i) => i !== lead && b.kits.get(team[i]!)!.moves.get("combo")!.does.some((d) => d.do === "other" && d.what === "take"));
+  // Somebody whose combo skill uses up what the main fighter lives on, or breaks the ice they need, may have to hold it back.
+  const eats = team.map((_, i) => i).filter((i) => i !== lead && b.kits.get(team[i]!)!.moves.get("combo")!.does.some((d) => d.do === "other" && ["take", "lift", "knock", "crush", "breach", "vulnerable"].includes(d.what)));
   for (const quiet of [-1, ...eats]) for (let m = 1; m < 1 << team.length; m++) go({ spend: team.map((_, i) => i).filter((i) => m >> i & 1), quiet });
   go({ ...top!.way, wait: true });
   return top!;

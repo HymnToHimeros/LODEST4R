@@ -1,6 +1,6 @@
 # Silver Palace
 
-**State:** working, on our own calculator: 20 characters, 21 known teams and 9 of its own.
+**State:** working, on our own calculator: 20 characters, 21 known teams and 6 of its own.
 
 - **Team size:** 4
 - **The fight:** 180 seconds in real time against one boss with 950 DEF. People keep swapping while attacks finish. Reactor Energy and Tactical Assaults, parries, stuns, Executions, Vulnerability and the seven Resonances are all played (`../core/live.ts`, "swaps"). Every team is played with each main damage dealer and several ways of sharing the time, and the best one counts.

@@ -19,6 +19,10 @@ These rules hold for every game. What differs per game stands in that game's own
    - Every partner is worth more there than an ordinary character would be.
 8. **Look for the mistake in the calculator first,** when it puts a known team low or one of its own far above. Read the kits of whoever makes the difference. If the text doesn't explain it, fix the calculator, never a single pair by hand. A team of its own that comes out more than 15% above the best known one is held back until that is explained: the tools list them as "too good to believe".
 
+   What was found out goes into the game's `reasons.json`, with the guide page that backs it: why a big gain is real, or that a guide says outright that two characters don't help each other (`against`). Nothing goes in there without such a page.
+
+   Known teams count for the character whose guide page lists them, not only for whoever does the most in our numbers.
+
    A released character without a single known team gets none of the core's own: there is nothing to measure them against.
 
    Only an account that can't play a single known team gets ideas without this base, because an empty page helps nobody.

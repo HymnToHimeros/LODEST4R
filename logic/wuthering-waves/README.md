@@ -1,6 +1,6 @@
 # Wuthering Waves
 
-**State:** working, on our own calculator: 63 characters, 363 known teams and 16 of its own. April, Cairn, Gordia, Iya and Simulsys are missing, because nothing is known about their abilities. Lucielle isn't out yet and can still change.
+**State:** working, on our own calculator: 63 characters, 363 known teams and 12 of its own. April, Cairn, Gordia, Iya and Simulsys are missing, because nothing is known about their abilities. Lucielle isn't out yet and can still change.
 
 - **Team size:** 3
 - **The fight:** 120 seconds in real time against one level 90 boss with 10% resistance. The three take turns: whoever's Concerto Energy is full leaves with their Outro, and the next one comes in with their Intro. The main damage dealer comes last. Energy, cooldowns, negative statuses, coordinated attacks from behind and Tune Break are all played (`../core/live.ts`, "relay").

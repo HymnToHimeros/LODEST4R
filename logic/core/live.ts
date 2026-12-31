@@ -348,7 +348,7 @@ for (const [k, x] of Object.entries(marks)) { const m = game.marks![k]!; if (now
     /** Somebody whose battle skill is much stronger right now goes first. */
     const eager = (v: Unit) => v.kit.flags.has("first") && !!v.kit.use[0]!.if && v.kit.use[0]!.if(v.env) > 0;
     const full = (v: Unit) => v.en >= v.kit.energy.max - EPS;
-    for (const v of units) if (full(v) && !(v.cool.ult! > now + EPS) && !(v.kit.hold && v.kit.hold(v.env)) && !(way.wait && v !== u && !full(u) && u.en > u.kit.energy.max * 0.5)) { v.en = 0; v.ults++; v.cool.ult = now + (v.kit.moves.get("ult")!.wait ?? 10); version++; own(v, play(v, "ult")); return; }
+    for (const v of [...units.filter((x) => x !== lead), lead]) if (full(v) && !(v.cool.ult! > now + EPS) && !(v.kit.hold && v.kit.hold(v.env)) && !(way.wait && v !== u && !full(u) && u.en > u.kit.energy.max * 0.5)) { v.en = 0; v.ults++; v.cool.ult = now + (v.kit.moves.get("ult")!.wait ?? 10); version++; own(v, play(v, "ult")); return; }
     const turn = units.filter((v) => (way.spend ?? []).includes(v.i) && v.kit.use.some((y) => sees(v, y))).sort((x, y) => +eager(y) - +eager(x) || x.spent - y.spent)[0];
     if (turn) {
       const x = turn.kit.use.find((y) => sees(turn, y))!.move, m = turn.kit.moves.get(x)!; turn.spent = now; sp -= m.cost; if (m.wait) turn.cool[x] = now + m.wait;

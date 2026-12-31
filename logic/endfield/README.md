@@ -1,6 +1,6 @@
 # Arknights: Endfield
 
-**State:** working, on our own calculator: 36 characters, 79 known teams and 21 of its own.
+**State:** working, on our own calculator: 36 characters, 79 known teams and 22 of its own.
 
 - **Team size:** 4
 - **The fight:** 120 seconds in real time against one level 90 boss without resistances. All four fight at once, one of them controlled. Skill Points are shared, combo skills answer what happens, and Arts Inflictions, reactions, Vulnerability, Stagger and finishers are all played (`../core/live.ts`, "squad", and `../core/foe.ts`). Every team is played with each main damage dealer in control and several ways of sharing the Skill Points, and the best one counts.
@@ -32,7 +32,7 @@ About five minutes on four cores. Delete the trials file first when a kit or a r
 ## How well it does
 
 - The better of two teams it has never seen is named right 96.2% of the time, once it has learned (17,347 teams tried, a tenth held back). That only says it knows its own calculator well.
-- There are no real results we may use for this game. Compared with how guides rate the characters, 71% of 464 pairs come out in the same order. The estimates below were set with the same guides open, so this isn't a blind test.
+- There are no real results we may use for this game. Compared with how guides rate the characters, 74% of 464 pairs come out in the same order. The estimates below were set with the same guides open, so this isn't a blind test.
 
 ## What is estimated
 

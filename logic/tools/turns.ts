@@ -4,7 +4,7 @@ import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs
 import { availableParallelism } from "node:os";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 import { expect, invent, judge, same } from "../core/learned.ts";
-import { backed, BIG, fits, gain, type Strength } from "../core/teams.ts";
+import { backed, BIG, fits, gain, reason, type Strength } from "../core/teams.ts";
 import type { Trial } from "./learn.ts";
 
 // Every game that is played on our own calculator offers the same few things under the same names.
@@ -89,7 +89,7 @@ else if (workerData !== "work") {
         const mine: string[][] = [];
         hopes.forEach((h, i) => { const s = got[i]!; if (h.lead !== lead || mine.length >= 8 || s.lead !== lead || s.share[0]! < 0.35 || !fits(now, s) || keep.has(key(s.team)) || mine.filter((m) => m.filter((x) => s.team.includes(x)).length === SIZE - 1).length > 1) return; mine.push(s.team); keep.set(key(s.team), s); });
       }
-      const odd = hopes.map((h, i) => ({ h, s: got[i]! })).filter(({ h, s }) => s.lead === h.lead && !listed.has(key(s.team)) && gain(now, s) > BIG && fits(now, s, undefined, true));
+      const odd = hopes.map((h, i) => ({ h, s: got[i]! })).filter(({ h, s }) => s.lead === h.lead && !listed.has(key(s.team)) && gain(now, s) > BIG && !reason(now, s) && fits(now, s, undefined, true));
       if (odd.length) console.log(`too good to believe, held back:\n${odd.map(({ s }) => `  ${s.team.join("+")} +${Math.round(gain(now, s) * 100)}%`).join("\n")}`);
       writeFileSync(out("strengths.json"), `[\n${[...keep.values()].map((s) => JSON.stringify(s)).join(",\n")}\n]\n`); console.log(keep.size, "teams kept,", keep.size - known.length, "of them its own, in", took(), Object.keys(l.weights).length, "weights");
     }

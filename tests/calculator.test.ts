@@ -84,3 +84,11 @@ describe("Star Rail's teams", () => {
     expect(d.people.every((p) => [0, 6].includes(usual(p)))).toBe(true);
   });
 });
+
+describe("speeds", () => {
+  it("lets Sunday go right after the main fighter, so that the push isn't wasted", async () => {
+    const { files, load } = await import("../logic/star-rail/data"), { play, worth } = await import("../logic/star-rail/team"), { wears } = await import("../logic/star-rail/index");
+    const b = load().book, w = wears(b, files().builds), team = ["yanqing", "sunday", "tribbie", "dan-heng-permansor-terrae"], r = play(b, team, 0, w);
+    expect(r.worn[1]).not.toEqual(w("sunday")); expect(r.one.turns[0]).toBeGreaterThan(r.one.turns[1]! * 1.3); expect(worth(r)).toBeGreaterThan(300000);
+  });
+});

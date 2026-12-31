@@ -41,3 +41,8 @@ About five minutes on four cores. Delete the trials file first when a kit or a f
 - Enemies are weak to everything the team deals, and don't die.
 - No Eidolons and no 5-star Light Cones yet, so 4-star characters come out lower than they are at E6.
 - How often enemies hit, and a few averages in `kits.txt` (factors in front of a number), are our estimates.
+
+## Old and new main fighters
+
+- **Speeds are matched.** Whoever sends the main fighter to the front of the line (Sunday, Bronya) has to go right after them, so those teams try several speeds. Without that, older fighters lost up to a quarter of their turns.
+- **Damage isn't clear time.** Against real clears the newest fighters don't come out too high in every mode: a little in two, not in the other two. But half the damage only takes about a fifth to a half longer in a real clear. That is why the page says so.

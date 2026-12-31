@@ -1,11 +1,11 @@
 // Zenless Zone Zero's part of the logic core. Like Star Rail's, its fights are quick enough to be played on the spot.
-import type { Better, Data, Known, Person, Rules, Steps, Strength } from "../core/teams.ts";
+import type { Better, Data, Known, Person, Reason, Rules, Steps, Strength } from "../core/teams.ts";
 import type { Learned } from "../core/learned.ts";
 import { open, plain, strongest, type Book, type Build, type Files } from "./team.ts";
 export * from "../core/teams.ts";
 export { same } from "../core/learned.ts";
 
-export interface Everything extends Files { people: (Person & { role: string })[]; known: Known[]; strengths: Strength[]; learned?: Learned; better?: Better; builds: Record<string, Build>; names: Record<string, string> }
+export interface Everything extends Files { people: (Person & { role: string })[]; known: Known[]; strengths: Strength[]; learned?: Learned; better?: Better; reasons?: Reason[]; builds: Record<string, Build>; names: Record<string, string> }
 /** People in a team, and helpers for somebody no team is known for. */
 export const SIZE: number = 3, HELP = ["astra-yao", "nicole-demara"];
 /** One letter for each specialty. */
@@ -28,5 +28,5 @@ export function data(e: Everything): Data & { book: Book } {
   const people = e.people.filter((p) => book.kits.has(p.id)).map((p) => { const k = book.kits.get(p.id)!, how = /; heal/.test(k.text) && !k.flags.has("lead") ? "heals" as const : /shield/.test(k.text) ? "protects" as const : undefined; return { ...p, role: book.base[p.id]!.role, element: p.element ?? book.base[p.id]!.element, ...(how ? { how } : {}) }; });
   // Nobody has to heal here: good players parry and dodge, and real teams do without.
   const rules: Rules = { letter: (p) => LETTER[(p as { role?: string }).role ?? ""], copies: "M", bare: "", alive: [1, 1, 1], play: (team) => played(book, e.builds, e.names, team) };
-  return { people, known: e.known, strengths: e.strengths, steps, ...(e.learned ? { learned: e.learned } : {}), better: e.better ?? {}, rules, book };
+  return { people, known: e.known, strengths: e.strengths, steps, ...(e.learned ? { learned: e.learned } : {}), better: e.better ?? {}, reasons: e.reasons ?? [], rules, book };
 }
