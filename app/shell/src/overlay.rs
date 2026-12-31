@@ -67,7 +67,7 @@ pub fn place_guide(w: &WebviewWindow, at: Option<Rect>, free: bool, solid: u8) {
 #[cfg(windows)]
 mod imp {
     use tauri::{Manager, WebviewWindow};
-    use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+    use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering::Relaxed};
 
     use windows::Win32::{
         Foundation::{COLORREF, HWND, LPARAM, LRESULT, POINT, WPARAM},
@@ -89,6 +89,9 @@ mod imp {
     static FREE: AtomicBool = AtomicBool::new(false);
     const OVERLAY: usize = 1;
     const GUIDE: usize = 2;
+
+    /// The small window over the game, once there is one.
+    static SMALL: AtomicIsize = AtomicIsize::new(0);
 
     fn may_type(who: usize) -> bool {
         (who == OVERLAY && TYPES.load(Relaxed)) || (who == GUIDE && FREE.load(Relaxed))
@@ -127,6 +130,15 @@ mod imp {
                 }
                 r
             }
+            // The layer over the game covers the whole screen. Pressed, it would come to lie above the small window and catch every press meant for that.
+            WM_WINDOWPOSCHANGING if who == OVERLAY => {
+                let p = &mut *(lp.0 as *mut WINDOWPOS);
+                let small = HWND(SMALL.load(Relaxed) as *mut _);
+                if !small.is_invalid() && IsWindowVisible(small).as_bool() {
+                    p.hwndInsertAfter = small;
+                }
+                DefSubclassProc(w, m, wp, lp)
+            }
             WM_NCCALCSIZE if wp.0 != 0 => LRESULT(0),
             WM_NCACTIVATE => LRESULT(1),
             WM_NCPAINT | DRAW_CAPTION | DRAW_FRAME => LRESULT(0),
@@ -146,6 +158,9 @@ mod imp {
 
     pub fn prepare(w: &WebviewWindow) {
         let Ok(h) = w.hwnd() else { return };
+        if w.label() == crate::guide::LABEL {
+            SMALL.store(h.0 as isize, Relaxed);
+        }
         // SAFETY: called on the window's own thread, and `rules` lives as long as the program.
         unsafe {
             let _ = SetWindowSubclass(h, Some(rules), 1, if w.label() == super::LABEL { OVERLAY } else { GUIDE });

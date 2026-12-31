@@ -174,8 +174,10 @@ export async function checkGuide({ main, over, home, out, desk, args, shot, chec
     const now = () => page().evaluate(() => window.__guide.now()).catch(() => ({}));
     await page().locator("video").first().waitFor({ timeout: 15000 }).catch(() => {});
     // The website itself takes the keyboard when it is pressed, and only while something is looked up.
+    await page().evaluate(() => { window.__pressed = 0; addEventListener("mousedown", () => window.__pressed++, true); });
     desk("click", String(it().x + it().w - 60), String(it().y + 14));
     await wait(700);
+    check("a press in the small window reaches the website", (await page().evaluate(() => window.__pressed)) === 1);
     check("a press in the small window takes the keyboard", it()?.front, JSON.stringify(windows().map((w) => [w.title, w.visible, w.front])));
     await page().evaluate(() => { const v = document.querySelector("video"); v.muted = true; v.preload = "auto"; return v.play().catch((e) => String(e)); });
     await until(async () => (await now()).at > 2, 25000, wait);
