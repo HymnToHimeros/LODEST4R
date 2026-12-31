@@ -46,3 +46,16 @@ Wuthering Waves uses a few more words:
 - `wait 25` is a cooldown. `hold` says when somebody won't leave yet.
 - `mark frazzle 3` puts a lasting status on the enemy, `mark frazzle 0-1` takes one away, `pop erosion 1` sets it off at once. `foe.frazzle` counts them, `on frazzle` answers when somebody puts one there.
 - Kinds: `amp` damage amplified, `tbb` Tune Break Boost, `bu` off-tune build-up. `tuned` is 1 while the enemy is off balance, `on tune` when it happens.
+
+## Everybody on the field
+
+In Endfield all four fight at once. One is controlled, the others attack by themselves. They share Skill Points, and combo skills answer what happens in the fight (`live.ts`, "squad"; the enemy's states are in `foe.ts`).
+
+- `cost 100` is what a battle skill takes from the shared Skill Points, `sp+15` gives some, `back 30` gives some back without the energy that comes with spending. `wait 9` is a cooldown.
+- `inflict heat` puts an Arts Infliction on the enemy: the same element again bursts, another one reacts. `take arts` removes them, `react cryo 2` sets off a reaction at that level.
+- `vulnerable` adds a stack, `lift knock` need one and add one, `crush breach` use them all up. `again` repeats an ability's hit, `link` gives the Link bonus to the next skill.
+- `cue` offers the combo skill for 6 seconds. `lock` on a combo holds it back, `hold` does so for an ultimate, `hasten` shortens a cooldown.
+- Events: `on inflict burst react took vuln status broken final sp node open struck`, `mine` if this character caused it, `el.heat` for the element or kind, `n` for how many.
+- Readable: `foe.heat foe.vuln foe.shock` and the like, `sp`, `links`, and `int0 str0 agi0 wil0` for attributes.
+- `+vuln` the enemy takes more of an element, `+amp` damage amplified, `+final` damage taken.
+- Flags in the first line: `help` or `lead`, `blade` basic attacks are physical, `first` their skill goes first when it is ready, `selfish` only their own skills fill their ultimate.

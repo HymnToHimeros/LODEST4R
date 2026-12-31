@@ -23,7 +23,7 @@ on took: cue if el.burn+el.shock+el.freeze+el.rot>0
 on react/3: energy 4 self if el.cryo; energy 4 self if el.cryo & mine
 use: skill if foe.cryo>=2, skill if sp>=280
 
-# antal 3 help e=90
+# antal 3 stay1 e=90
 start: focus=0
 basic: atk 192; atk 115 z15 as=final; t3
 skill: cost 100; atk 200; focus=60; +vuln 13 all 60s on=electric,heat; t1
@@ -56,7 +56,7 @@ on react: cue if el.electric
 on took: cue if el.shock
 use: skill if foe.shock>0
 
-# ardelia 6 help e=90
+# ardelia 6 stay2 e=90
 basic: atk 276; atk 124 z18 as=final; t3.1
 skill: cost 100; atk 320 z10; heal; atk 320 if foe.rot>0; +vuln 20 all 30s on=physical,arts if foe.rot>0; take rot; t1
 combo: wait 17; atk 350 z10; react nature 1 7; energy 10 self; t0.8

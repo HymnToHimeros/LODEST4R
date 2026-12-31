@@ -42,7 +42,7 @@ export function tries(b: Book, id: string): Partial<{ [K in keyof Build]: Build[
   return { cone: choices(b, id, "cone"), set: choices(b, id, "set"), five: ["er+er", ...all.flatMap((x) => (x === "er" ? [] : [`${x}+${x}`, `${x}+er`])), "own+mainp", "ap+mainp", "skills+mainp"], four: all.filter((x) => x !== "mainp"), six: all.filter((x) => x !== "mainp") };
 }
 
-const ELEMENTS = ["physical", "heat", "electric", "cryo", "nature"], KINDS = ["skill", "combo", "ult", "basic"];
+const SCHOOLS = ["physical", "heat", "electric", "cryo", "nature"], SORTS = ["skill", "combo", "ult", "basic"];
 export function dress(b: Book, id: string, w: Build): Fighter {
   const kit = b.kits.get(id)!, base = b.base[id]!, engine = b.gear.get(w.cone), set = b.gear.get(w.set), g: Record<string, number> = {};
   const add = (k: string, x: number) => { g[k] = (g[k] ?? 0) + x; };
@@ -54,7 +54,7 @@ export function dress(b: Book, id: string, w: Build): Fighter {
   const stats: Record<string, number> = { ...four, atk: (base.atk + weapon) * grown, cr: 5 + (g.cr ?? 0), cd: 50, er: 100 + (g.er ?? 0), ap: g.ap ?? 0, imp: 100, adv: g.adv ?? 0, daze: g.daze ?? 0, own: 0 };
   // Everything that only helps one element or one kind of attack.
   const boost = (stat: string, x: number | undefined, on?: string[]) => (x ? [{ stat, by: () => x, to: "self", ...(on ? { on } : {}), key: `gear/${stat}/${on ?? ""}` } as unknown as Kit["always"][number]] : []);
-  const mine = [...boost("atk", g.atkp), ...boost("dmg", g.own, [base.element]), ...ELEMENTS.flatMap((e) => boost("dmg", g[e], [e]).map((x) => ({ ...x, key: `weapon/${e}` }))), ...boost("dmg", g.arts, ["arts"]), ...boost("dmg", g.skills, ["skill", "combo", "ult"]), ...KINDS.flatMap((k) => boost("dmg", g[k], [k]))];
+  const mine = [...boost("atk", g.atkp), ...boost("dmg", g.own, [base.element]), ...SCHOOLS.flatMap((e) => boost("dmg", g[e], [e]).map((x) => ({ ...x, key: `weapon/${e}` }))), ...boost("dmg", g.arts, ["arts"]), ...boost("dmg", g.skills, ["skill", "combo", "ult"]), ...SORTS.flatMap((k) => boost("dmg", g[k], [k]))];
   const worn = [engine, set].filter((x): x is Kit => !!x), on = new Map(kit.on);
   for (const p of worn) for (const [ev, does] of p.on) on.set(ev, [...(on.get(ev) ?? []), ...does.map((d) => ("key" in d ? { ...d, key: `=${p.id}/${d.key}` } : d))]);
   return { id, kit: { ...kit, on, counters: new Set([...kit.counters, ...worn.flatMap((p) => [...p.counters])]) } as Kit, element: base.element, role: base.role, camp: "", moves: {}, stats, extra: [...mine, ...worn.flatMap((p) => p.always.map((a, i) => ({ ...a, key: `${p.id}/${i}` })))] };

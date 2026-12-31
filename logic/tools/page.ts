@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { stripTypeScriptTypes } from "node:module";
 import { load } from "../genshin/data.ts";
+import { files as endfieldFiles } from "../endfield/data.ts";
 import { files } from "../star-rail/data.ts";
 import { files as wavesFiles } from "../wuthering-waves/data.ts";
 import { files as zenlessFiles } from "../zenless/data.ts";
@@ -16,9 +17,10 @@ const { rules: _, ...genshin } = load();
 const html = readFileSync(new URL("../page/index.html", import.meta.url), "utf8")
   .replace("/*CORE*/", () => code("../core/rank.ts") + code("../core/learned.ts") + code("../core/teams.ts") + apart("genshin", "(d)=>({...d,rules:RULES})", ["../genshin/index.ts"])
     + apart("starRail", "data", ["../core/notation.ts", "../core/fight.ts", "../star-rail/rules.ts", "../star-rail/team.ts", "../star-rail/index.ts"])
-    + apart("zenless", "data", ["../core/notation.ts", "../core/live.ts", "../zenless/rules.ts", "../zenless/team.ts", "../zenless/index.ts"])
-    + apart("waves", "data", ["../core/notation.ts", "../core/live.ts", "../wuthering-waves/rules.ts", "../wuthering-waves/team.ts", "../wuthering-waves/index.ts"]))
-  .replace("/*DATA*/", () => `const FILES={genshin:${json(genshin)},"star-rail":${json(files())},zenless:${json(zenlessFiles())},"wuthering-waves":${json(wavesFiles())}};`);
+    + apart("zenless", "data", ["../core/notation.ts", "../core/foe.ts", "../core/live.ts", "../zenless/rules.ts", "../zenless/team.ts", "../zenless/index.ts"])
+    + apart("waves", "data", ["../core/notation.ts", "../core/foe.ts", "../core/live.ts", "../wuthering-waves/rules.ts", "../wuthering-waves/team.ts", "../wuthering-waves/index.ts"])
+    + apart("endfield", "data", ["../core/notation.ts", "../core/foe.ts", "../core/live.ts", "../endfield/rules.ts", "../endfield/team.ts", "../endfield/index.ts"]))
+  .replace("/*DATA*/", () => `const FILES={genshin:${json(genshin)},"star-rail":${json(files())},zenless:${json(zenlessFiles())},"wuthering-waves":${json(wavesFiles())},endfield:${json(endfieldFiles())}};`);
 const out = process.argv[2]!;
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, html);

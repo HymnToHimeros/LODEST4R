@@ -34,14 +34,14 @@ Three checks:
 | [Star Rail](star-rail/README.md) | Working with our own calculator: 96 characters, 1,109 known teams and its own |
 | [Zenless Zone Zero](zenless/README.md) | Working with our own calculator: 67 characters, 540 known teams and 164 of its own |
 | [Wuthering Waves](wuthering-waves/README.md) | Working with our own calculator: 63 characters, 363 known teams and 160 of its own |
-| [Arknights: Endfield](endfield/README.md) | Characters and known teams, no ranking yet |
+| [Arknights: Endfield](endfield/README.md) | Working with our own calculator: 36 characters, 79 known teams and 56 of its own |
 | [Silver Palace](silver-palace/README.md) | Characters and known teams, no ranking yet |
 
 ## What is where
 
 - [RULES.md](RULES.md) says how the core reasons, in every game.
 - [ADDING.md](ADDING.md) says how to add a character or a game.
-- `core/` belongs to every game and knows none of them. `rank.ts` ranks, finds two teams that share nobody, and works out what a character adds. `learned.ts` judges teams nobody has listed. `teams.ts` says what an account can play and why. `notation.ts`, `fight.ts` (turn by turn) and `live.ts` (real time) are our own calculator, and `KITS.md` explains how abilities are written down.
+- `core/` belongs to every game and knows none of them. `rank.ts` ranks, finds two teams that share nobody, and works out what a character adds. `learned.ts` judges teams nobody has listed. `teams.ts` says what an account can play and why. `notation.ts`, `fight.ts` (turn by turn) and `live.ts` (real time, with `foe.ts` for Endfield's enemy) are our own calculator, and `KITS.md` explains how abilities are written down.
 - `genshin/` is everything about one game, and the example for the others. Every game has a folder of its own with the same files.
 - `tools/` makes the numbers and the trial page. `page/` is the trial page.
 
