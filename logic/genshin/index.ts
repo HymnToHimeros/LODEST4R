@@ -1,24 +1,29 @@
-// Genshin's part of the logic core: known teams, how strong each came out, and what one account can do with them.
+// Genshin's part of the logic core: known teams and its own, how strong each came out, and what one account can do with them.
 import { rank, type Rated } from "../core/rank.ts";
+import { judge, invent, LETTER, shares, type Judge, type Learned } from "./learned.ts";
 
 export interface Person { id: string; name: string; element?: string; weapon?: string; rarity?: number; /** Keeps the team alive: 2 fully, 1 partly, 0 not. */ stays?: number; how?: "heals" | "protects"; unreleased?: boolean }
 export interface Known { team: string[]; /** Guide pages that list this team. */ from: string[] }
 export interface Strength {
   team: string[]; dps: number; lead: string; share: number[];
-  /** "played" came out of the calculator, "guess" is the middle of similar teams, because the simulator has no version of somebody in it. */
-  by: "played" | "guess";
+  /** "played" came out of a full fight. "thought" is what the core expects from everything it learned. "guess" is the middle of similar teams. */
+  by: "played" | "thought" | "guess";
   gear?: Record<string, [weapon: string, set: string, main: string[]]>; order?: string[];
 }
 /** What a character does for their teams at other constellations, as a share of the usual state. */
 export type Steps = Record<string, Record<string, number>>;
-export interface Data { people: Person[]; known: Known[]; strengths: Strength[]; steps: Steps }
+/** Gear that did better than what the playbook gives a character, in their strongest teams: name, how much more damage the team deals, and a weapon's stars. */
+export type Better = Record<string, { weapons: [name: string, more: number, stars: number][]; sets: [name: string, more: number][] }>;
+export interface Data { people: Person[]; known: Known[]; strengths: Strength[]; steps: Steps; learned?: Learned; better?: Better }
 /** Constellations by character. Missing means not owned. */
 export type Account = Record<string, number>;
 
-export interface Detail { strength: Strength; from: string[]; stays: number; parts: { alive: number; known: number; constellations: number }; good: string[]; weak: string[]; /** The missing one and who stands in, for small accounts. */ swap?: [gone: string, standIn: string] }
+export interface Detail { strength: Strength; /** Guide pages that list it. Empty for the core's own finds. */ from: string[]; stays: number; parts: { alive: number; constellations: number }; good: string[]; weak: string[] }
 
-/** Rules of thumb, ours: what a team loses when it has little or nothing to stay alive with, or when only one guide lists it. */
-export const ALIVE = [0.8, 0.95, 1], KNOWN = [0.94, 0.97, 1];
+/** Rule of thumb, ours: what a team keeps when it has nothing, a little or enough to stay alive with. */
+export const ALIVE = [0.8, 0.95, 1];
+/** Ideas that weren't fought out are the ones that look best on paper, so they come out a little worse than expected. Measured on 48 made-up accounts. */
+export const FRESH = 0.85;
 /** What everybody is worked out at: 4-star characters and the Traveler complete, 5-star ones pulled once. */
 export const usual = (p: Person) => (p.rarity === 4 || p.id.startsWith("traveler-") ? 6 : 0);
 /** The Traveler can only be one element at a time. */
@@ -44,12 +49,13 @@ export function rate(d: Data, account?: Account): Rated<Detail>[] {
     const team = s.team.map((id) => people.get(id)!), from = known.get(key(s.team))?.from ?? [];
     const stays = Math.min(2, team.reduce((a, p) => a + (p.stays ?? 0), 0));
     const parts = {
-      alive: ALIVE[stays]!, known: KNOWN[Math.min(from.length, 3) - 1] ?? 0.85,
+      alive: ALIVE[stays]!,
       constellations: account ? team.reduce((a, p) => a * step(d.steps, p, account[p.id]!), 1) : 1,
     };
     const good: string[] = [], weak: string[] = [];
     const sites = new Set(from.map((f) => new URL(f).hostname.replace("www.", "")));
-    good.push(`Known team: ${from.length} guide page${from.length === 1 ? "" : "s"} on ${and([...sites].map((x) => (x.startsWith("keqing") ? "KQM" : "Prydwen")))} list${from.length === 1 ? "s" : ""} it.`);
+    if (!from.length) good.push(s.by === "thought" ? "Our own idea, put together for these characters." : "Our own find. No guide we read lists it.");
+    else good.push(`Known team: ${from.length} guide page${from.length === 1 ? "" : "s"} on ${and([...sites].map((x) => (x.startsWith("keqing") ? "KQM" : "Prydwen")))} list${from.length === 1 ? "s" : ""} it.`);
     const top = s.share.map((x, i) => [x, s.team[i]!] as const).sort((a, b) => b[0] - a[0]);
     if (top[0] && s.by === "played") good.push(top[0][0] > 0.5 || top[1]![0] <= 0.2 ? `Built around ${names([top[0][1]])[0]}, who deals ${Math.round(top[0][0] * 100)}% of the damage.` : `${and(names(top.filter((x) => x[0] > 0.2).map((x) => x[1])))} share the damage.`);
     const heals = team.filter((p) => p.how === "heals").map((p) => p.name), guards = team.filter((p) => p.how === "protects").map((p) => p.name);
@@ -57,46 +63,86 @@ export function rate(d: Data, account?: Account): Rated<Detail>[] {
     if (guards.length) good.push(`${and(guards)} protect${guards.length > 1 ? "" : "s"} with a shield or by taking less damage.`);
     if (stays === 0) weak.push("Nobody heals or shields, so you have to dodge well. That costs it 20%.");
     if (stays === 1) weak.push("Only a little healing or protection. That costs it 5%.");
-    if (from.length === 1) weak.push("Only one guide page lists it.");
-    if (s.by === "guess") weak.push("The simulator we use has no version of somebody in it. Its strength is a guess from similar teams.");
+    if (s.by === "guess") weak.push("Its strength is a guess from similar teams.");
+    if (s.by === "thought") weak.push("Not fought out in full. Its strength is what the core expects from the teams it learned from.");
+    const leaked = names(s.team.filter((id) => people.get(id)?.unreleased));
+    if (leaked.length) weak.push(`${and(leaked)} ${leaked.length > 1 ? "are" : "is"} leaked and can still change before release.`);
     if (account) for (const p of team) { const x = step(d.steps, p, account[p.id]!); if (x < 0.95) weak.push(`${p.name} is missing constellations this team counts on.`); if (x > 1.05) good.push(`Your ${p.name} is C${account[p.id]}, worth about ${Math.round((x - 1) * 100)}% more here.`); }
-    return { members: s.team, value: s.dps * parts.alive * parts.known * parts.constellations, detail: { strength: s, from, stays, parts, good, weak } };
+    return { members: s.team, value: s.dps * parts.alive * parts.constellations, detail: { strength: s, from, stays, parts, good, weak } };
   });
 }
 
-/** The teams one account can play, best first. Without an account, every known team. */
-export function teamsFor(d: Data, account?: Account) {
-  const own = rate(d, account);
-  return rank(account && own.length < FEW ? [...own, ...standIns(d, account)] : own);
+const judges = new WeakMap<Learned, Judge>();
+function judgeOf(d: Data): Judge | undefined {
+  if (!d.learned) return undefined;
+  let j = judges.get(d.learned);
+  if (!j) { const people = new Map(d.people.map((p) => [p.id, p])); j = judge(d.learned, d.people.filter((p) => p.element).map((p) => p.id), (id) => LETTER[people.get(id)!.element!]!); judges.set(d.learned, j); }
+  return j;
 }
 
-/** Below this many known teams, an account also gets known teams with one stand-in. SWAP is what we take off for that, a rule of thumb. */
-export const FEW = 8, SWAP = 0.75;
+const builds = new WeakMap<Strength[], Map<string, [string, string, string[]]>>();
+/** The build a character has most often, for teams that weren't fought out. */
+function usualGear(d: Data) {
+  let all = builds.get(d.strengths);
+  if (!all) {
+    const count = new Map<string, Map<string, number>>();
+    for (const s of d.strengths) for (const [id, g] of Object.entries(s.gear ?? {})) { const m = count.get(id) ?? new Map<string, number>(), k = JSON.stringify(g); m.set(k, (m.get(k) ?? 0) + 1); count.set(id, m); }
+    all = new Map([...count].map(([id, m]) => [id, JSON.parse([...m].sort((a, b) => b[1] - a[1])[0]![0])]));
+    builds.set(d.strengths, all);
+  }
+  return all;
+}
 
-function standIns(d: Data, account: Account): Rated<Detail>[] {
-  const people = new Map(d.people.map((p) => [p.id, p])), known = new Set(d.known.map((k) => key(k.team)));
-  const found = new Map<string, Rated<Detail>>();
-  for (const t of rate(d)) {
-    const missing = t.members.filter((id) => account[id] === undefined);
-    // Nobody can stand in for the one the team is built around.
-    if (missing.length !== 1 || missing[0] === t.detail.strength.lead || t.detail.strength.by !== "played") continue;
-    const gone = people.get(missing[0]!)!;
-    for (const id of Object.keys(account)) {
-      const p = people.get(id)!, team = t.members.map((x) => (x === gone.id ? id : x));
-      if (p.element !== gone.element || (p.stays ?? 0) < (gone.stays ?? 0) || new Set(team.map(same)).size < 4 || known.has(key(team))) continue;
-      const value = t.value * SWAP * team.reduce((a, x) => a * step(d.steps, people.get(x)!, account[x]!), 1);
-      if (value <= (found.get(key(team))?.value ?? 0)) continue;
-      const { gear, share: _, ...rest } = t.detail.strength, kept = gear && Object.fromEntries(Object.entries(gear).filter(([x]) => x !== gone.id));
-      found.set(key(team), { members: team, value, detail: { ...t.detail, strength: { ...rest, team, share: [], gear: kept, order: rest.order?.map((x) => (x === gone.id ? id : x)) }, swap: [gone.id, id],
-        good: t.detail.good.filter((x) => x.startsWith("Known") || x.startsWith("Built")), weak: [`Known with ${gone.name}. ${p.name} stands in for them, so take the number as a rough guess.`, ...t.detail.weak] } });
+/** Teams the core thinks up for exactly these characters: a few for each main fighter, not all nearly the same. With `must`, only teams with that person. */
+export function ideas(d: Data, account: Account, must?: string, each = 4): Rated<Detail>[] {
+  const j = judgeOf(d), have = Object.keys(account), people = new Map(d.people.map((p) => [p.id, p]));
+  if (!j || have.length < 4) return [];
+  const keep = (team: string[]) => ALIVE[Math.min(2, team.reduce((a, id) => a + (people.get(id)?.stays ?? 0), 0))]!;
+  const listed = new Set(d.strengths.map((s) => key(s.team))), found: Strength[] = [];
+  for (const lead of have.filter((id) => d.learned!.weights[`l:${id}`] !== undefined)) {
+    const mine: string[][] = [];
+    for (const t of invent(j, [lead], have, keep, must ? 14 : 18, must)) {
+      if (mine.length >= each) break;
+      if (listed.has(key(t.team)) || mine.filter((m) => m.filter((x) => t.team.includes(x)).length === 3).length > 1) continue;
+      mine.push(t.team);
+      found.push({ team: t.team, dps: Math.round(t.dps * FRESH / 100) * 100, lead, share: [], by: "thought", gear: Object.fromEntries(t.team.filter((id) => usualGear(d).has(id)).map((id) => [id, usualGear(d).get(id)!])) });
     }
   }
-  return [...found.values()].sort((a, b) => b.value - a.value).slice(0, FEW);
+  return rate({ ...d, strengths: found }, account);
 }
 
-export interface Build { weapon: string; set: string; main: string[]; /** How many known teams use it. */ teams: number; /** Who it goes with. Empty when it fits nearly every team. */ with: string[]; best: Strength }
+/** The teams one account can play, best first: known ones, the core's own finds, and ideas made for this account. Without an account, everything that was worked out. */
+export function teamsFor(d: Data, account?: Account) {
+  return rank(account ? [...rate(d, account), ...ideas(d, account)] : rate(d));
+}
 
-/** Every way a character gets built across their known teams, with the partners each build belongs to. */
+/** Everything needed to say what characters someone doesn't own would add. */
+export function chances(d: Data, account: Account, missing: string[]): Rated<Detail>[] {
+  const people = new Map(d.people.map((p) => [p.id, p])), everyone = { ...Object.fromEntries(missing.map((id) => [id, usual(people.get(id)!)])), ...account };
+  return [...rate(d, everyone), ...ideas(d, account), ...missing.flatMap((id) => ideas(d, { ...account, [id]: everyone[id]! }, id, 1))];
+}
+
+/** Why this team works, in words: what each partner is worth in it, and how it compares with the nearest known team. */
+export function why(d: Data, s: Strength): string[] {
+  const j = judgeOf(d), people = new Map(d.people.map((p) => [p.id, p])), name = (id: string) => people.get(id)?.name ?? id, out: string[] = [];
+  if (j && s.lead) {
+    const worth = shares(j, s.lead, s.team.filter((x) => x !== s.lead), d.people.filter((p) => !p.unreleased).map((p) => p.id));
+    if (worth.length) out.push(`With an ordinary character in their place the team would lose about ${worth.map(([id, x]) => `${Math.max(0, Math.round(x * 100))}% without ${name(id)}`).join(", ")}.`);
+  }
+  const known = new Set(d.known.map((k) => key(k.team)));
+  if (!known.has(key(s.team))) {
+    const near = d.strengths.filter((x) => x.by === "played" && x.lead === s.lead && known.has(key(x.team)) && x.team.filter((y) => s.team.includes(y)).length === 3).sort((a, b) => b.dps - a.dps)[0];
+    if (near) {
+      const gone = near.team.find((x) => !s.team.includes(x))!, came = s.team.find((x) => !near.team.includes(x))!, more = Math.round((s.dps / near.dps - 1) * 100);
+      out.push(`The nearest known team has ${name(gone)} instead of ${name(came)}. ${more > 0 ? `This one deals about ${more}% more damage.` : more < 0 ? `This one deals about ${-more}% less damage.` : "Both deal about the same damage."}`);
+    }
+  }
+  return out;
+}
+
+export interface Build { weapon: string; set: string; main: string[]; /** How many teams use it. */ teams: number; /** Who it goes with. Empty when it fits nearly every team. */ with: string[]; best: Strength }
+
+/** Every way a character gets built across their teams, with the partners each build belongs to. */
 export function buildsFor(d: Data, id: string): Build[] {
   const mine = d.strengths.filter((s) => s.gear?.[id]), all = new Map<string, Strength[]>();
   for (const s of mine) { const k = JSON.stringify(s.gear![id]); all.set(k, [...(all.get(k) ?? []), s]); }

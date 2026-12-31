@@ -7,7 +7,7 @@ import { load } from "../genshin/data.ts";
 
 const code = (f: string) => stripTypeScriptTypes(readFileSync(new URL(f, import.meta.url), "utf8")).replace(/^import .*$/gm, "").replace(/^export /gm, "");
 const html = readFileSync(new URL("../page/index.html", import.meta.url), "utf8")
-  .replace("/*CORE*/", () => code("../core/rank.ts") + code("../genshin/index.ts"))
+  .replace("/*CORE*/", () => code("../core/rank.ts") + code("../genshin/learned.ts") + code("../genshin/index.ts"))
   .replace("/*DATA*/", () => `const DATA=${JSON.stringify(load()).replaceAll("<", "\\u003c")};`);
 const out = process.argv[2]!;
 mkdirSync(dirname(out), { recursive: true });

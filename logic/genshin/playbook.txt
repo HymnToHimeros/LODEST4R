@@ -145,3 +145,17 @@ yumemizuki-mizuki main | FIELD 18 | sacrificialfragments:5 | viridescentvenerer 
 yun-jin off | 40 | favoniuslance:5 | huskofopulentdreams,noblesseoblige | def,geo,cr | $ skill; Q
 zhongli off | 28 | favoniuslance:5 | tenacityofthemillelith,archaicpetra,noblesseoblige,instructor | hp,hp,hp | $ skill[hold=1];
 zibai main | FIELD 20 | harbingerofdawn:5 | nightoftheskysunveiling,silkenmoonsserenade,huskofopulentdreams | def,def,cr | $ skill; for let k=0; k<4; k=k+1 { B[$ burst;] $ attack:4, skill; } >> $ attack:4;
+nefer main | FIELD 18 | blackmarrowlantern:5 | nightoftheskysunveiling,gildeddreams | em,em,cr | $ skill; while .$.status.nefer-dance { $ charge, dash; } Q R[$ skill; while .$.status.nefer-dance { $ charge, dash; }] >> R[$ skill; while .$.status.nefer-dance { $ charge, dash; }] $ attack;
+lohen main | FIELD 18 | prospectorsdrill:5 | adaycarvedfromrisingwinds,finaleofthedeepgalleries,gladiatorsfinale | atk,cryo,cr | $ skill; $ attack, charge; $ attack, charge; $ skill; Q $ attack, charge; $ attack, charge; $ attack, charge; $ skill; $ attack, charge; $ attack, charge; $ attack, charge; >> R[$ skill;] $ attack, charge;
+vesna main | FIELD 18 | wolffang:5 | scarletproof,viridescentvenerer | atk,anemo,cd | $ skill; $ skill; $ skill; Q R[$ skill;] >> R[$ skill;] $ attack:3, charge; R[$ skill;]
+anastasya off | 16 | chainbreaker:5 | disenchantmentindeepshadow,blizzardstrayer,noblesseoblige | atk,cryo,cr | $ skill; Q
+anastasya main | FIELD 18 | thestringless:5 | disenchantmentindeepshadow,blizzardstrayer | atk,cryo,cr | $ skill[hold=1]; Q >> $ attack:3; R[$ skill;]
+mitya off | 14 | wanderingevenstar:5 | disenchantmentindeepshadow,gildeddreams | em,em,cr | $ skill; Q
+mitya main | FIELD 16 | wanderingevenstar:5 | disenchantmentindeepshadow,gildeddreams | em,em,cr | $ skill[hold=1]; >> if .$.beacons >= 3 { $ charge; } else { Q $ attack:2; }
+danica off | 22 | sacrificialgreatsword:5 | heartofthefurnace,noblesseoblige,instructor | atk,electro,cr | $ skill; Q
+danica main | FIELD 18 | serpentspine:1 | disenchantmentindeepshadow,thunderingfury | atk,electro,cr | $ skill; Q >> R[$ skill;] $ attack:4;
+valeriy off | 12 | favoniussword:5 | noblesseoblige,emblemofseveredfate,instructor | atk,electro,cr | $ skill, attack, charge; Q
+kachina off | 24 | favoniuslance:5 | scrolloftheheroofcindercity,goldentroupe | def,geo,cr | $ skill; Q
+pingmo off | 18 | favoniuslance:5 | noblesseoblige,tenacityofthemillelith,emblemofseveredfate | atk,hydro,cr | $ skill; Q
+pingmo main | FIELD 18 | deathmatch:1 | gladiatorsfinale,heartofdepth | atk,hydro,cr | $ skill; Q >> $ attack:4;
+qingping off | 19 | favoniuscodex:5 | blizzardstrayer,noblesseoblige | atk,cryo,cr | $ skill; Q

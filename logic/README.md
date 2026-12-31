@@ -1,21 +1,28 @@
 # The logic core
 
-It ranks teams for the characters one account owns, says why, and says who would help that account most.
+It finds the best teams for the characters one account owns, its own as well as known ones, says why, and says who would help that account most, leaked characters included.
 
 ## How it thinks
 
-1. **Known teams first.** `genshin/known.json` holds the teams that guides list, each with links to the pages that list it. The core only suggests those. The one exception: an account with fewer than eight of them also gets known teams with one stand-in, marked as such.
-2. **Then our own numbers.** Every known team is played out by [gcsim](https://gcsim.app) under the same conditions: the ordinary order of play in `genshin/playbook.txt`, level 90, talents 9, 4-star weapons, 5-star characters without constellations, and the same number of artifact rolls for everybody.
-3. **Then the account.** Only teams it can play, with its constellations. Healing, shields and how well known a team is count too.
+1. **It learns.** It tried about 71,000 teams in quick fights, most of them put together at random and in no guide (`tools/explore.ts`). From those it learned who makes whom stronger: how much each partner adds to each main fighter, which pairs lift each other, and which mixes of elements work (`tools/learn.ts`, `genshin/learned.json`).
+2. **It thinks up teams.** With what it learned it puts together the teams that should be best, plays them, learns from the result and thinks again, until no main fighter gets a better team any more.
+3. **It works them out.** Its best ideas (`genshin/finds.json`) and every known team from guides (`genshin/known.json`, with links) are fought out in full by [gcsim](https://gcsim.app) under the same conditions: the ordinary order of play in `genshin/playbook.txt`, level 90, talents 9, 4-star weapons, 5-star characters without constellations, and the same number of artifact rolls for everybody.
+4. **Then the account.** For exactly the characters someone owns it adds fresh ideas on the spot (`ideas` in `genshin/index.ts`). Constellations, healing and shields count. How many guides list a team is shown, but doesn't change its place.
 
 | Number | What it is |
 | --- | --- |
 | Strength of a team marked `played` | Estimated |
-| Strength of a team marked `guess` | A guess: the middle of similar teams, because the simulator has no version of somebody in it |
-| What constellations add | Estimated |
-| The loss without healing, or when few guides list a team (`ALIVE`, `KNOWN`) | Rules of thumb, ours |
+| Strength of a team marked `thought` | Estimated from what it learned, not fought out in full |
+| Strength of a team marked `guess` | A guess: the middle of similar teams |
+| What constellations add | Estimated. Not worked out for the 5-star characters we wrote ourselves |
+| Better weapons and sets (`genshin/better.json`) | Estimated, tried one at a time |
+| The loss without healing or shields (`ALIVE`) | Rules of thumb, ours |
 
-Checked against the comparisons in public guides: 81 of 94 pairs of teams came out in the same order, and half of the teams landed within 9 points. The playbook was written with those guides open, so this is not a blind test. Nothing was tested in the game.
+Three checks:
+
+- **What it learned:** of 71,189 teams a tenth was held back. It named the better of two teams 96.7% of the time.
+- **Its ideas:** for 48 made-up accounts its best idea was fought out in full. It came to 85% of what was expected (the middle one), and that is taken off every idea (`FRESH`). Against the best known team of the same account it won 8 of 10 times with seven 5-star characters, and 5 of 12 times both with fourteen and with twenty-five.
+- **Against public guides:** 114 of 133 pairs of teams came out in the same order, and half of the teams landed within 11 points. The playbook was written with those guides open, so this one is not a blind test.
 
 ## What is where
 
@@ -28,12 +35,19 @@ Checked against the comparisons in public guides: 81 of 94 pairs of teams came o
 gcsim is a separate program with its own licence. Nothing of it is in here, only the numbers that come out. Build it first, then:
 
 ```
-node logic/tools/run.ts <gcsim> <results file>       # every team, about 40 minutes, can be stopped and continued
+node logic/tools/run.ts <gcsim> <results file>                        # every team, can be stopped and continued
+node logic/tools/explore.ts <gcsim> <results> <trials> sweep 450      # random teams to learn from
+node logic/tools/explore.ts <gcsim> <results> <trials> own 40         # its own ideas; repeat until nothing gets better
+node logic/tools/finds.ts <trials> 8                                  # picks the best ideas; then run.ts again
+node logic/tools/learn.ts <trials> <results>                          # genshin/learned.json ("check" instead of results tests it)
+node logic/tools/gear.ts <gcsim> <results> <weapons> <sets>           # genshin/better.json, other weapons and sets
 node logic/tools/strengths.ts <results file>         # genshin/strengths.json
 node logic/tools/steps.ts <gcsim> <results file>     # genshin/steps.json, constellations
 node logic/tools/page.ts <where to put the page>
 npm test
 ```
+
+gcsim has no version of Anastasya, Danica, Kachina, Lohen, Mitya, Nefer, Valeriy, Vesna, Pingmo and Qingping. We wrote those from their kits. They build on gcsim's code, so they are kept outside this repository.
 
 After a change in `playbook.txt`, only the teams it touches are played again.
 

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { bestPair, rank, worth } from "../logic/core/rank";
 import { load } from "../logic/genshin/data";
-import { buildsFor, rate, same, teamsFor, usual, type Data, type Strength } from "../logic/genshin/index";
+import { buildsFor, chances, ideas, rate, same, teamsFor, usual, why, type Data, type Strength } from "../logic/genshin/index";
+import { expect as expected, invent, judge, shares, type Learned } from "../logic/genshin/learned";
 
 const t = (members: string, value: number) => ({ members: members.split(""), value, detail: 0 });
 const people = (["abcd", "efgh"].join("") + "x").split("").map((id) => ({ id, name: id.toUpperCase(), rarity: id === "x" ? 5 : 4, stays: id === "d" ? 2 : 0, how: id === "d" ? ("heals" as const) : undefined }));
@@ -50,12 +51,6 @@ describe("an account", () => {
     const a = (c: number) => rate(small, { ...all, a: c }).find((r) => r.members.includes("d"))!.value;
     expect(a(3) / a(6)).toBeCloseTo(0.5);
   });
-  it("helps a small account with a stand-in of the same element, and says so", () => {
-    const d = { ...small, people: people.map((p) => ({ ...p, element: p.id === "e" || p.id === "f" ? "cryo" : p.id })) };
-    const r = teamsFor(d, { a: 6, b: 6, c: 6, f: 6 });
-    expect(r.map((x) => [x.members.join(""), x.detail.swap])).toEqual([["abcf", ["e", "f"]]]);
-    expect(r[0]!.detail.weak[0]).toContain("stands in");
-  });
   it("keeps several builds and ties them to partners", () => {
     const b = buildsFor(small, "a");
     expect(b.map((x) => [x.weapon, x.with])).toEqual([["Sword", ["d"]], ["Spear", ["e"]]]);
@@ -71,16 +66,45 @@ describe("Genshin's own data", () => {
       expect(k.from.length).toBeGreaterThan(0);
     }
   });
-  it("has a strength only for known teams, and says how it was found", () => {
-    const known = new Set(d.known.map((k) => [...k.team].sort().join()));
+  it("says of every strength how it was found, and never counts a team twice", () => {
+    expect(new Set(d.strengths.map((s) => [...s.team].sort().join())).size).toBe(d.strengths.length);
     for (const s of d.strengths) {
-      expect(known.has([...s.team].sort().join()), s.team.join()).toBe(true);
       expect(["played", "guess"]).toContain(s.by);
+      expect(new Set(s.team.map(same)).size, s.team.join()).toBe(4);
       if (s.by === "played") expect(Math.abs(s.share.reduce((a, b) => a + b, 0) - 1)).toBeLessThan(0.04);
     }
   });
+  it("thinks up teams nobody listed, only from what someone owns", () => {
+    const account = Object.fromEntries(["cyno", "nahida", "xingqiu", "fischl", "kuki-shinobu", "bennett", "xiangling", "sucrose"].map((id) => [id, 0]));
+    const r = ideas(d, account), listed = new Set(d.strengths.map((s) => [...s.team].sort().join()));
+    expect(r.length).toBeGreaterThan(0);
+    for (const x of r) { expect(x.members.every((id) => id in account)).toBe(true); expect(listed.has([...x.members].sort().join())).toBe(false); expect(x.detail.good.join()).toContain("Our own idea"); }
+  });
+  it("values leaked characters, but never puts them in an account that lacks them", () => {
+    const account = Object.fromEntries(d.people.filter((p) => !p.unreleased).map((p) => [p.id, usual(p)]));
+    expect(teamsFor(d, account).some((t) => t.members.includes("pingmo"))).toBe(false);
+    const with_ = chances(d, account, ["pingmo"]).filter((t) => t.members.includes("pingmo"));
+    expect(with_.length).toBeGreaterThan(0);
+    expect(with_[0]!.detail.weak.join()).toContain("leaked");
+  });
+  it("says why a team works", () => expect(why(d, d.strengths.find((s) => s.by === "played" && s.lead === "cyno")!)[0]).toMatch(/would lose about \d+% without/));
   it("gives a full account two teams", () => {
     const r = teamsFor(d, Object.fromEntries(d.people.map((p) => [p.id, usual(p)])));
     expect(bestPair(r, same)).toBeDefined();
+  });
+});
+
+describe("what it learned", () => {
+  const el: Record<string, string> = { l: "p", a: "h", b: "h", c: "c", d: "a", e: "a" }, element = (id: string) => el[id]!;
+  const learned: Learned = { base: 1000, weights: { "l:l": 50, "w:l:a": 200, "p:b": 100, "q:p:c": 30, "d:a:b": 400, "f:p:a:c": 60, "e:l:chh": 70, "m:p:chh": 5, "h:l:h2": 11 } };
+  const j = judge(learned, Object.keys(el), element);
+  it("judges fast exactly like it learned", () => {
+    for (const o of [["a", "b", "c"], ["a", "c", "d"], ["b", "d", "e"]]) expect(j.dps(j.seat.get("l")!, ...(o.map((x) => j.seat.get(x)!) as [number, number, number]))).toBeCloseTo(expected(learned, "l", o, element));
+  });
+  it("puts the partners together that make each other stronger", () => {
+    expect(invent(j, ["l"], Object.keys(el), () => 1)[0]!.team.sort()).toEqual(["a", "b", "c", "l"]);
+    expect(invent(j, ["l"], Object.keys(el), () => 1, 28, "e").every((t) => t.team.includes("e"))).toBe(true);
+    expect(invent(j, ["l"], Object.keys(el), (t) => (t.includes("e") ? 1 : 0.1))[0]!.team).toContain("e");
+    expect(shares(j, "l", ["a", "b", "c"], ["d", "e"])[0]![0]).toBe("a");
   });
 });

@@ -3,4 +3,4 @@ import { existsSync, readFileSync } from "node:fs";
 import type { Data } from "./index.ts";
 
 const read = (f: string, none: unknown) => { const u = new URL(f, import.meta.url); return existsSync(u) ? JSON.parse(readFileSync(u, "utf8")) : none; };
-export const load = (): Data => ({ people: read("characters.json", []), known: read("known.json", []), strengths: read("strengths.json", []), steps: read("steps.json", {}) });
+export const load = (): Data => ({ people: read("characters.json", []), known: read("known.json", []), strengths: read("strengths.json", []), steps: read("steps.json", {}), learned: read("learned.json", undefined), better: read("better.json", {}) });

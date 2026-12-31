@@ -1,14 +1,14 @@
-// Plays every known team out. Usage: node logic/tools/run.ts <gcsim> <results file> [only teams with these ids]
+// Plays every known team and the core's own finds out in full. Usage: node logic/tools/run.ts <gcsim> <results file> [only teams with these ids]
 // Can be stopped and started again. Teams whose script didn't change aren't played twice.
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
-import { data, hash, orderOf, write } from "./common.ts";
+import { data, finds, hash, orderOf, write } from "./common.ts";
 import { simName, type Script } from "./build.ts";
 import { many, play, type Played } from "./play.ts";
 
 const [, , gcsim, out, ids] = process.argv as string[];
 const done = new Set(existsSync(out!) ? readFileSync(out!, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l).key) : []);
 const only = ids?.split(",");
-const jobs = [...data.known].sort((a, b) => b.from.length - a.from.length).map((k) => k.team).filter((t) => !only || t.some((id) => only.includes(id)))
+const jobs = [...data.known.toSorted((a, b) => b.from.length - a.from.length).map((k) => k.team), ...finds].filter((t) => !only || t.some((id) => only.includes(id)))
   .map((team) => ({ team, ways: write(team) })).filter((j) => j.ways.length).map((j) => ({ ...j, key: hash(j.ways) })).filter((j) => !done.has(j.key));
 console.log(jobs.length, "teams to play");
 const prior: Record<string, Record<string, number>> = {};

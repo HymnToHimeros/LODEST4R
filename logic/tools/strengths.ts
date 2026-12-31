@@ -2,13 +2,13 @@
 // Usage: node logic/tools/strengths.ts <results file>
 import { readFileSync, writeFileSync } from "node:fs";
 import type { Strength } from "../genshin/index.ts";
-import { data, fromSim, hash, write } from "./common.ts";
+import { data, finds, fromSim, hash, write } from "./common.ts";
 
 const gearNames: Record<string, string> = JSON.parse(readFileSync(new URL("../genshin/gear.json", import.meta.url), "utf8"));
 const rows = new Map(readFileSync(process.argv[2]!, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)).map((r) => [r.key, r]));
 const out: Strength[] = [], missing: string[][] = [], unnamed = new Set<string>();
 const name = (id: string) => gearNames[id] ?? (unnamed.add(id), id);
-for (const { team } of data.known) {
+for (const team of [...data.known.map((k) => k.team), ...finds]) {
   const w = write(team);
   if (!w.length) { missing.push(team); continue; }
   const r = rows.get(hash(w));
@@ -34,4 +34,4 @@ for (const team of missing) {
   if (near.length) out.push({ team, dps: Math.round(middle(near) / 1000) * 1000, lead: own?.[0]!.lead ?? "", share: [], by: "guess" });
 }
 writeFileSync(new URL("../genshin/strengths.json", import.meta.url), "[\n" + out.map((s) => "  " + JSON.stringify(s)).join(",\n") + "\n]\n");
-console.log(out.length, "teams,", out.filter((s) => s.by === "guess").length, "of them guessed; no strength for", data.known.length - out.length, "; no name for", [...unnamed].join(" ") || "nothing");
+console.log(out.length, "teams,", out.filter((s) => s.by === "guess").length, "of them guessed; no strength for", data.known.length + finds.length - out.length, "; no name for", [...unnamed].join(" ") || "nothing");
