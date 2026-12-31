@@ -1,6 +1,6 @@
 # How abilities are written down
 
-Every character is a short list of facts. `notation.ts` reads them, `fight.ts` plays them. Nothing in a list can run as a program, so a list may come from anywhere. If an ability can't be written with these words, it is a new kind of ability: see `ADDING.md`.
+Every character is a short list of facts. `notation.ts` reads them, `fight.ts` plays them turn by turn, `live.ts` in real time. Nothing in a list can run as a program, so a list may come from anywhere. If an ability can't be written with these words, it is a new kind of ability: see `ADDING.md`.
 
 ```
 # name number lead atk crit e=120
@@ -19,7 +19,7 @@ use: skill
 
 **Damage.** `atk 160/60` is 160% of attack on the target and 60% on its neighbours. `all` everybody, `split` shared out, `x5` five hits on whoever is there. `b20/10` how much of the enemy's Toughness it takes. `as=fua` counts as a follow-up attack. `hp`, `def`, `joy` (Elation), `breakdmg`, `superbreak`, `flat` instead of `atk`. `lendx name atk 300` is an attack somebody else joins with. `joy 20 of who` counts with that person's numbers.
 
-**Boosts.** `+cd 30 partner 2t`: what, how much, for whom (`self partner all allies foes who`, or a name), how long. `t` turns of whoever has it, `c` turns of whoever gave it, `f` enemy turns, `now` this ability only. `x3` stacks, `on=ult` only for ultimates.
+**Boosts.** `+cd 30 partner 2t`: what, how much, for whom (`self partner all allies foes who`, or a name), how long. `t` turns of whoever has it, `c` turns of whoever gave it, `f` enemy turns, `now` this ability only. `x3` stacks, `on=ult` only for ultimates. The same boost written in two abilities is one boost that starts again. It only adds up with `x2` and more.
 Kinds: `atk hp def spd cr cd dmg res pen vuln be el eff err true final sb`, and `atkf hpf spdf` for fixed amounts.
 
 **Everything else.** `count+1`, `count=0` own counters. `sp+1` Skill Points. `energy 20 partner`, `adv 100 partner` acts sooner, `delay 15` the enemy acts later, `dot atk 290 2f shock` damage over time, `burst 75` sets it off early, `do other` another of their abilities, `clock name 130` something with its own turns, `heal`, `lose 10 self`, `punch 5`.
@@ -27,3 +27,13 @@ Kinds: `atk hp def spd cr cd dmg res pen vuln be el eff err true final sb`, and 
 **Conditions.** `if` at the end, with `& > < >= <= ==` and `min max floor`. Useful names: `sp foes turns en atk hp spd cr cd be ehr`, `team.nihility` how many, `has.name`, `p.elation` about the partner, `who.archer` about whoever set off the event, `aha.faces` a counter of somebody else.
 
 **Factors in front**, such as `0.5*36`, are ours: how often something is there on average. They are estimates, the other numbers are the game's.
+
+## In real time
+
+- `@ex` is an attack from the game's own list (`moves.json`): damage, stun, energy, charge and build-up. `@basic/1-3` only those hits, `x0.5` half of it, `as=after el=ice` how it counts.
+- Boosts last seconds: `12s`. `cost 60` is the energy an ability uses, `t2` the seconds it takes.
+- `z100` stun and `u50` build-up for a hit that isn't on the list. `bloom 300` is an extra anomaly hit, `polar 15 32` a Disorder that leaves the anomaly there.
+- `quick` lets the next one in, `veil` and `shield` say it happened, `extend 2` a longer stun, `shut 0` ends it, `dec 300` ultimate charge.
+- Events: `on tick/2` every 2 seconds, `on ally-act/5` when a teammate attacks, at most every 5 seconds, `on anomaly`, `on disorder`, `on open` when the boss is stunned, `on dodge`, `on enter`.
+- Kinds: `imp` Impact, `ap am` anomaly, `daze bu` faster stun and build-up, `ano dis` stronger anomalies and Disorder, `stun` damage while stunned, `shred` defence, `sf sheer` Sheer Force, `lac` the second crit of Sharp agents.
+- Conditions: `open left opened anomalies is.fire wind extra front mine`.

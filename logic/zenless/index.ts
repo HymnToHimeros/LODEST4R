@@ -10,7 +10,6 @@ export interface Everything extends Files { people: (Person & { role: string })[
 export const SIZE: number = 3, HELP = ["astra-yao", "nicole-demara"];
 /** One letter for each specialty. */
 const LETTER: Record<string, string> = { attack: "a", stun: "s", anomaly: "n", support: "u", defense: "d", rupture: "r", armorer: "m" };
-const MAIN: Record<string, string> = { cr: "CRIT Rate", cd: "CRIT DMG", atk: "ATK%", hp: "HP%", def: "DEF%", ap: "Anomaly Proficiency", own: "own element", pen: "PEN Ratio", am: "Anomaly Mastery", imp: "Impact", er: "Energy Regen" };
 
 /** The best build that was found for somebody, or an ordinary one. */
 export const wears = (b: Book, builds: Record<string, Build>) => (id: string): Build => builds[id] ?? plain(b, id);
@@ -20,7 +19,7 @@ export function played(b: Book, builds: Record<string, Build>, names: Record<str
   const wear = wears(b, builds), r = strongest(b, team, wear), all = r.total || 1;
   return {
     team, dps: Math.round(r.worth), lead: r.lead, share: r.by.map((x) => Math.round(x / all * 100) / 100), by: "played",
-    gear: Object.fromEntries(team.map((id) => { const w = wear(id); return [id, [names[w.cone] ?? "any W-Engine", [`4 ${names[w.set]}`, `2 ${names[w.two]}`].join(" + "), [w.four, w.five, w.six].map((x) => MAIN[x]!)]]; })),
+    gear: Object.fromEntries(team.map((id) => { const w = wear(id); return [id, [names[w.cone] ?? "any W-Engine", [`4 ${names[w.set]}`, `2 ${names[w.two]}`].join(" + "), [w.four, w.five, w.six]]]; })),
   };
 }
 

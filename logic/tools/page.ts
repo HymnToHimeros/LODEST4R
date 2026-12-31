@@ -5,6 +5,7 @@ import { dirname } from "node:path";
 import { stripTypeScriptTypes } from "node:module";
 import { load } from "../genshin/data.ts";
 import { files } from "../star-rail/data.ts";
+import { files as zenlessFiles } from "../zenless/data.ts";
 
 const code = (f: string) => stripTypeScriptTypes(readFileSync(new URL(f, import.meta.url), "utf8")).replace(/^import .*$/gm, "").replace(/^export (\*|\{).*$/gm, "").replace(/^export /gm, "");
 /** A game's own files, kept apart so that names can't clash. Hands out one thing. */
@@ -13,8 +14,9 @@ const json = (x: unknown) => JSON.stringify(x).replaceAll("<", "\\u003c");
 const { rules: _, ...genshin } = load();
 const html = readFileSync(new URL("../page/index.html", import.meta.url), "utf8")
   .replace("/*CORE*/", () => code("../core/rank.ts") + code("../core/learned.ts") + code("../core/teams.ts") + apart("genshin", "(d)=>({...d,rules:RULES})", ["../genshin/index.ts"])
-    + apart("starRail", "data", ["../core/notation.ts", "../core/fight.ts", "../star-rail/rules.ts", "../star-rail/team.ts", "../star-rail/index.ts"]))
-  .replace("/*DATA*/", () => `const FILES={genshin:${json(genshin)},"star-rail":${json(files())}};`);
+    + apart("starRail", "data", ["../core/notation.ts", "../core/fight.ts", "../star-rail/rules.ts", "../star-rail/team.ts", "../star-rail/index.ts"])
+    + apart("zenless", "data", ["../core/notation.ts", "../core/live.ts", "../zenless/rules.ts", "../zenless/team.ts", "../zenless/index.ts"]))
+  .replace("/*DATA*/", () => `const FILES={genshin:${json(genshin)},"star-rail":${json(files())},zenless:${json(zenlessFiles())}};`);
 const out = process.argv[2]!;
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, html);

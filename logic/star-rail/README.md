@@ -20,19 +20,19 @@ Works, with our own calculator. All 96 characters with known abilities can be pl
 ## Making it again
 
 ```
-node logic/tools/turns.ts gear
-node logic/tools/turns.ts sweep <trials> 200
-node logic/tools/turns.ts own <trials> 40      # until "a new best for 0"
-node logic/tools/turns.ts check <trials>
-node logic/tools/turns.ts finish <trials>
+node logic/tools/turns.ts star-rail gear
+node logic/tools/turns.ts star-rail sweep <trials> 200
+node logic/tools/turns.ts star-rail own <trials> 40      # until "a new best for 0"
+node logic/tools/turns.ts star-rail check <trials>
+node logic/tools/turns.ts star-rail finish <trials>
 ```
 
 About five minutes on four cores. Delete the trials file first when a kit or a formula has changed.
 
 ## How well it does
 
-- The better of two teams it has never seen is named right about 98% of the time, once it has learned.
-- Against how real teams did in the four endgame modes: about 72%. The modes agree with each other 78% of the time, so more than that isn't possible.
+- The better of two teams it has never seen is named right about 96% of the time, once it has learned.
+- Against how real teams did in the four endgame modes: about 70%. The modes agree with each other 78% of the time, so more than that isn't possible.
 - Every ability was compared with hsr-optimizer.
 
 ## Weak spots
