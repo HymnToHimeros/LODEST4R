@@ -35,7 +35,7 @@ Three checks:
 | [Zenless Zone Zero](zenless/README.md) | Working with our own calculator: 67 characters, 540 known teams and 164 of its own |
 | [Wuthering Waves](wuthering-waves/README.md) | Working with our own calculator: 63 characters, 363 known teams and 160 of its own |
 | [Arknights: Endfield](endfield/README.md) | Working with our own calculator: 36 characters, 79 known teams and 56 of its own |
-| [Silver Palace](silver-palace/README.md) | Characters and known teams, no ranking yet |
+| [Silver Palace](silver-palace/README.md) | Working with our own calculator: 20 characters, 21 known teams and 45 of its own |
 
 ## What is where
 

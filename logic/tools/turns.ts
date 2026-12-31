@@ -8,7 +8,7 @@ import type { Strength } from "../core/teams.ts";
 import type { Trial } from "./learn.ts";
 
 // Every game that is played on our own calculator offers the same few things under the same names.
-const GAMES = ["star-rail", "zenless", "wuthering-waves", "endfield"] as const, game = GAMES.find((g) => g === process.argv[2]); if (!game) throw new Error(`Which game? ${GAMES.join(" or ")}`);
+const GAMES = ["star-rail", "zenless", "wuthering-waves", "endfield", "silver-palace"] as const, game = GAMES.find((g) => g === process.argv[2]); if (!game) throw new Error(`Which game? ${GAMES.join(" or ")}`);
 const { files, load } = await import(`../${game}/data.ts`) as typeof import("../star-rail/data.ts"), { ALIVE, SIZE, HELP, played, wears } = await import(`../${game}/index.ts`) as typeof import("../star-rail/index.ts"), { tries, plain, play, strongest, worth } = await import(`../${game}/team.ts`) as typeof import("../star-rail/team.ts");
 type Build = import("../star-rail/team.ts").Build;
 
@@ -62,7 +62,10 @@ else if (workerData !== "work") {
     writeFileSync(out("better.json"), `{\n${got.map((g) => `${JSON.stringify(g.id)}:${JSON.stringify({ weapons: g.cones.slice(0, 3).map(([n, x]) => [n, x, 4]), sets: g.sets.slice(0, 3) })}`).join(",\n")}\n}\n`);
     console.log(got.length, "characters dressed in", took());
   } else if (mode === "sweep") {
-    const jobs = leads.flatMap((lead) => Array.from({ length: Number(amount) }, (): Job => { let team: string[]; do team = [lead, ...Array.from({ length: SIZE - 1 }, () => ids[Math.floor(Math.random() * ids.length)]!)]; while (new Set(team.map(same)).size < SIZE); return { do: "try", lead, team }; }));
+    // Every team there is, when that isn't more than was asked for. Otherwise some of them by chance.
+    const pick = (from: string[], n: number): string[][] => (n ? from.flatMap((x, i) => pick(from.slice(i + 1), n - 1).map((t) => [x, ...t])) : [[]]);
+    let every = 1; for (let i = 0; i < SIZE - 1; i++) every *= (ids.length - 1 - i) / (i + 1);
+    const jobs = every <= Number(amount) ? leads.flatMap((lead) => pick(ids.filter((x) => same(x) !== same(lead)), SIZE - 1).map((t): Job => ({ do: "try", lead, team: [lead, ...t] }))) : leads.flatMap((lead) => Array.from({ length: Number(amount) }, (): Job => { let team: string[]; do team = [lead, ...Array.from({ length: SIZE - 1 }, () => ids[Math.floor(Math.random() * ids.length)]!)]; while (new Set(team.map(same)).size < SIZE); return { do: "try", lead, team }; }));
     jobs.push(...known.flatMap((team) => team.filter((x) => leads.includes(x)).map((lead): Job => ({ do: "try", lead, team }))));
     await attempt(jobs); console.log(jobs.length, "teams tried in", took());
   } else {

@@ -59,3 +59,15 @@ In Endfield all four fight at once. One is controlled, the others attack by them
 - Readable: `foe.heat foe.vuln foe.shock` and the like, `sp`, `links`, and `int0 str0 agi0 wil0` for attributes.
 - `+vuln` the enemy takes more of an element, `+amp` damage amplified, `+final` damage taken.
 - Flags in the first line: `help` or `lead`, `blade` basic attacks are physical, `first` their skill goes first when it is ready, `selfish` only their own skills fill their ultimate.
+
+## Swapping all the time
+
+In Silver Palace people swap so fast that attacks overlap (`live.ts`, "swaps"):
+
+- `@skill` is an attack from the game's `moves.json`: multiplier, stun, energy, seconds and how much it fills the Resonance. `s0.6` is when somebody else can take over while the attack finishes.
+- `use` lists what somebody does, best first. `ta` in it means: come in with the Tactical Assault when the one in front has full Reactor Energy. `counter` answers an attack that was parried, `exec` is the Execution while the enemy is stunned.
+- An ordinary string of attacks is played in halves. `scale` is the part that was played, so what it gives is multiplied with it.
+- `hold` says when the main fighter acts first and stays in front.
+- `on ring` answers a Resonance, `on open` a stun, `on ally-ta` somebody else's Tactical Assault. `/24` is a cooldown.
+- Kinds: `expl` Break Exploit, `be` Break DMG, `rpen` Resonance penetration, `rcr` and `rcd` its own CRIT Rate and CRIT DMG. `worn` is the Vulnerability the enemy has built up.
+- A gear effect whose name starts with `==` counts once in a team, however many wear it.

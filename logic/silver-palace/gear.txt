@@ -1,0 +1,179 @@
+// Motives (weapons) and Implement sets (four pieces) with an Epiphany beside them, in the notation of the kits. "type" is who can hold a Motive, "for" what kind of fighter it helps.
+// Five-star Motives count with one copy, four-star ones with five. A five-star one that was made for one character isn't on the list, so nobody is judged by it.
+// "==" before a name means: the same gear on two people helps the team once. That is done when a team is dressed.
+
+# peter-pan engine type=hero for=crit,res p.atkp=14 atk=498
+on ta: +dmg 6 self 4s on=skill; +dmg 6 self 8s on=skill; +dmg 6 self 12s on=skill; +dmg 6 self 16s on=skill
+# curiosity engine type=hero for=res,crit p.atkp=28 only=ignis atk=367
+on skill: +dmg 36 self 16s on=ignis
+# stolen-silver engine type=hero for=res,crit p.atkp=28 atk=341
+on ring: +dmg 36 self 10s if mine
+# hunted-hunter engine type=hero for=res,crit p.atkp=28 atk=367
+on basic: +dmg 36 self 5s
+# hatching-fledgling engine type=hero for=crit,res p.atkp=28 atk=341
+always: +dmg 50 self on=skill
+
+# cinderellas-shoe engine type=guardian for=breaker,crit,res,aid,sustain p.atkp=14 atk=498
+always: +dmg 10 self
+# formalism engine type=guardian for=breaker p.be=28 atk=367
+on dodge: +dmg 18 self 5s x2 on=fulmen
+# entwined-fates engine type=guardian for=breaker,aid,sustain p.atkp=28 atk=367
+on ta: +dmg 36 self 20s
+# remembered-figure engine type=guardian for=breaker p.atkp=28 atk=341
+on ta: +dmg 50.4 self 20s on=skill
+# heart-rate engine type=guardian for=heal p.hpp=28 atk=367
+on healed: +atk 6 all 50s if mine; +er 9.6 all 50s if mine
+# wild-ones engine type=guardian for=shield p.er=42 atk=341
+on shielded: +atk 10 all 50s if mine
+# clever-tricks engine type=guardian for=shield p.defp=28 atk=367
+on shielded: +atk 6 all 50s if mine
+always: +er 8 all
+# silent-rain engine type=guardian for=aid p.er=42 atk=367
+on skill: +dmg 6 all 50s x2 on=gravitas
+# conjuring engine type=guardian for=aid,breaker p.er=42 atk=341
+on ult: +atk 36 self 16s
+
+# little-red engine type=outlaw for=crit,res,aid p.atkp=14 atk=498
+on ult: +atk 14 self 16s
+# office engine type=outlaw for=res p.atkp=28 only=glacies atk=367
+on skill: +dmg 12 self 10s x3 on=glacies
+# undying-flesh engine type=outlaw for=crit,res p.atkp=28 atk=367
+on skill: +dmg 36 self 20s
+# toiling-bees engine type=outlaw for=crit p.atkp=28 atk=341
+on ult: +dmg 50.4 self 16s on=basic
+# buried-coffin engine type=outlaw for=crit,res p.atkp=28 atk=341
+on ult: +atk 36 self 16s
+# mechanical-creations engine type=outlaw for=aid p.er=42 atk=341
+on skill: +atk 10 all 50s
+# scaled-sojourner engine type=outlaw for=aid p.er=42 only=radiatio atk=367
+on ult: +dmg 12 all 50s on=radiatio
+
+# little-mermaid engine type=victim for=aid p.er=21 atk=498
+on ta: +atk 4 all 50s
+on ult: +atk 4 all 50s
+# prosperity engine type=victim for=aid,breaker p.er=42 atk=341
+on act: +atk 10 all 50s
+# adolescence engine type=victim for=breaker p.atkp=28 only=ignis atk=367
+on dodge: +dmg 30 self 16s on=ignis
+# wingbeats engine type=victim for=breaker p.atkp=28 atk=341
+on skill: +dmg 50.4 self 20s on=charged
+# rite-of-awakening engine type=victim for=breaker,aid p.er=42 atk=341
+always: +dmg 36 self
+
+# snow-white engine type=saviour for=aid,breaker p.er=21 atk=498
+on ult: +atk 8 all 50s
+# ivory-tower engine type=saviour for=aid,breaker p.er=42 atk=367
+on ta: +atk 6 all 50s x2
+on skill: +atk 6 all 50s x2
+# would-be-adult engine type=saviour for=breaker p.be=28 atk=367
+on charged: +dmg 36 self 5s on=radiatio
+# empty-armour engine type=saviour for=aid p.er=42 atk=367
+on any-ta: +atk 10 who 20s
+# evermore engine type=saviour for=breaker p.atkp=28 atk=341
+on basic: +dmg 50.4 self 16s on=charged
+# mind-palace engine type=saviour for=breaker p.atkp=28 atk=341
+on charged: +dmg 36 self 6s on=basic,skill
+
+# sleeping-beauty engine type=witness for=aid p.er=21 atk=498
+on ta: +dmg 8 allies 50s
+# duplicity engine type=witness for=aid p.er=42 atk=367
+on ult: +atk 12 all 50s
+# flashbulb engine type=witness for=aid p.er=42 only=fulmen atk=367
+on skill: +dmg 12 all 50s on=fulmen
+# festival-drinks engine type=witness for=aid p.er=42 atk=341
+on ult: +atk 10 all 50s
+# soulless engine type=witness for=aid p.er=42 atk=367
+on ally-ta: +atk 9 who 30s
+
+# queens-divine-right set for=crit p.own=30 p.cd=48
+on ta: +dmg 15 self 16s on=skill; +dmg 12 self 16s if cr>=50
+# embers-and-flame set for=crit p.own=30 p.cr=24
+on ult: +cd 48 self 20s
+# hunter-and-hunted set for=crit p.atkp=30 p.cr=24
+always: +atk 12 self if er>=150
+# to-serve-and-protect set for=res p.own=30 p.rcr=24 p.rcd=28.8
+always: +rcd 28.8 self if rcr>=50
+# illusion-of-life set for=res p.atkp=30 p.rcd=48
+on act: +rcd 13.5 self 16s x3
+# cogs-of-the-city set for=breaker p.own=30 p.cr=24 p.expl=220
+always: +be 8.4 self if expl>=500
+# elitism set for=breaker p.atkp=30 p.rcr=24
+on skill: +be 12 self 20s x2
+# centuries-of-wisdom set for=breaker only=alba p.own=30 p.rcr=24
+on skill: +be 24 self 20s
+# silver-spoon set for=aid p.er=48
+on ult: +atk 12 all 50s
+# seance-whispers set for=aid p.er=30
+on ta: +rcd 20.2 all 50s if er>=125
+# pre-argent-light set for=aid p.er=30
+on ta: +cd 20.2 all 50s if er>=125
+# flora-and-fate set for=aid only=ignis p.er=30
+on act: +atk 12 allies 50s if mine
+# retainers-code set for=shield p.er=30
+on ta: +er 10.5 all 50s; graced=1
+on shielded: +atk 7 all 50s if mine&graced>0
+# hippocratic-oath set for=heal p.er=30
+on healed: +atk 7 all 50s if mine
+on ult: +er 7 all 50s
+# city-grime set for=shield only=glacies p.er=30
+on shielded: +atk 10 all 50s if mine; +er 15 all 50s if mine
+
+# white-beast epi for=crit p.atkp=14 p.own=15
+on ult: +atk min(16,cr) self 16s
+# last-leaf epi for=crit,skillaid p.atkp=14 p.own=18
+on skill: +cd 57.6 all 8s
+# cinderella-epi epi for=crit only=ignis p.atkp=38
+on ult: +dmg 24 self 15s on=ignis
+# till-death epi for=crit,res,breaker only=ignis p.atkp=38
+on skill: +dmg 8 self 16s x3 on=ignis
+# morgue-street epi for=crit only=gravitas p.atkp=38
+on ta: +dmg 10 self 16s on=gravitas
+on skill/8: +dmg 7 self 16s x2 on=skill
+on ult: +dmg 10 self 5s on=ult
+# count-of-the-cavern epi for=res p.atkp=14 p.own=15
+on ta: +rcr 19.2 self 16s
+# cursed-hound epi for=res p.atkp=26 p.own=18
+always: +dmg 6 self
+# thunderous-strike epi for=res,breaker only=fulmen p.atkp=38
+on basic: +dmg 24 self 8s on=fulmen
+# killing-love epi for=res only=glacies p.atkp=38
+on basic: +dmg 3 self 16s x5 on=glacies; +dmg 8 self 16s
+on skill: +dmg 6 self 16s x2 on=glacies
+# resurrected-monstrosity epi for=breaker p.atkp=14 p.expl=300 p.cr=9.6
+# bloodline-feud epi for=breaker p.atkp=14 p.expl=300 p.rcr=19.2
+# song-of-the-paladin epi for=breaker only=alba p.atkp=14 p.expl=130
+on skill: +dmg 24 self 10s on=alba
+# flattery-and-honesty epi for=breaker p.be=14 p.own=19.5
+on dodge: +dmg 24 self 16s on=ignis
+# castaways-tale epi for=breaker p.atkp=38
+on charged: +dmg 24 self 5s on=radiatio
+# priest-and-thief epi for=aid,sustain p.atkp=14 p.er=25 share=cd19.2
+# tragedy-of-man epi for=aid p.er=40.8 share=rcd19.2
+# frustrations epi for=aid only=gravitas p.er=51
+always: +dmg min(12,atk/100) all on=gravitas
+# villainous-crown epi for=aid only=radiatio p.atkp=14 p.er=32.5
+always: +dmg 3*team.radiatio each.radiatio on=radiatio
+# red-shoes epi for=aid only=ignis p.atkp=14 p.er=30
+on ult: +dmg 12 all 50s on=ignis
+# sword-in-silvernia epi for=aid only=alba p.er=51
+on act: +dmg 12 all 50s on=alba
+# death-of-a-clerk epi for=aid only=fulmen p.er=30 p.hpp=14
+on ult: +atk 12 all 50s
+# metamorphosis epi for=aid only=alba p.atkp=14 p.er=30
+on act: +atk 12 all 50s
+# house-of-rot epi for=aid only=ferrugo p.hpp=14
+on ult: +atk 12 all 50s
+# barber-of-meadow epi for=aid,sustain only=glacies p.hpp=38
+on ult: +atk 12 all 50s
+# diamond-necklace epi for=shield p.hpp=24
+on ta: +er 10 all 50s
+on shielded: +atk 10 all 50s if mine
+# farewell-chivalrous-age epi for=shield p.atkp=14 p.hpp=24
+on shielded: +atk 10 all 50s if mine
+# return-from-the-underworld epi for=heal p.hpp=14 p.er=30
+on ta: +er 15 all 50s
+on healed: +atk 10 all 50s if mine
+# safe-passage epi for=heal p.atkp=14 p.hpp=20
+on healed: +cd 19.2 all 50s if mine&er>=140
+# shoulder-blades epi for=heal p.hpp=34
+on healed: +rcd 19.2 all 50s if mine&er>=140

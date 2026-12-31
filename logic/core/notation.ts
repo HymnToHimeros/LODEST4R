@@ -47,10 +47,10 @@ export type Do =
   | { do: "boost"; stat: string; by: Expr; to: string; lasts?: [number, string]; stacks: number; on?: string[]; if?: Expr; key: string; same?: string }
   | { do: "count"; name: string; op: string; by: Expr; to?: string; if?: Expr }
   | { do: "other"; what: string; args: string[]; by?: Expr; if?: Expr };
-export interface Move { /** Seconds until it can be used again. */ wait?: number; name: string; does: Do[]; energy?: number; sp?: number; cost: number; /** Seconds, in games that run in real time. */ time?: number }
+export interface Move { /** Seconds until it can be used again. */ wait?: number; name: string; does: Do[]; energy?: number; sp?: number; cost: number; /** Seconds, in games that run in real time. */ time?: number; /** Seconds after which somebody else can take over while this one finishes. */ leaves?: number }
 export interface Kit { id: string; base: string; flags: Set<string>; stays: number; energy: { max: number; counter?: string; cap: number }; moves: Map<string, Move>; on: Map<string, Do[]>; always: Extract<Do, { do: "boost" }>[]; use: { move: string; if?: Expr }[]; lock?: Expr; hold?: Expr; cost?: { by: Expr; if?: Expr }; reserve: number; maxsp: number; counters: Set<string>; text: string }
 
-const STATS = new Set("atk atkf hp hpf def spd spdf cr cd dmg res pen vuln be eff true el final sb sbself luster dotkind early err ehr imp impf ap am er daze bu ano dis stun sheer sf mult deff lac abl apg anocr anocd shred weak dec amp tbb".split(" "));
+const STATS = new Set("atk atkf hp hpf def spd spdf cr cd dmg res pen vuln be eff true el final sb sbself luster dotkind early err ehr imp impf ap am er daze bu ano dis stun sheer sf mult deff lac abl apg anocr anocd shred weak dec amp tbb expl rpen rcr rcd".split(" "));
 const OF = new Set("atk hp def joy flat lend lendx breakdmg superbreak truedmg imp ap flat ano bloom".split(" "));
 const WORDS = new Set("heal do energy adv clock timer stop hold go delay dot burst lose aha aha20 punch force again echo repeat turnon full extend dec ask fill polar quick shield veil tell shut proc mark con pop inflict react take again vulnerable lift knock crush breach link back cue hasten burstof".split(" "));
 /** Splits at "/" outside brackets: main target, its neighbours, everybody else. */
@@ -65,6 +65,7 @@ function one(text: string, n: number, move?: Move): Do | undefined {
     return { do: "hit", hit, ...maybe };
   }
   if (move && w.length === 1 && /^t[\d.]+$/.test(first)) { move.time = Number(first.slice(1)); return; }
+  if (move && w.length === 1 && /^s[\d.]+$/.test(first)) { move.leaves = Number(first.slice(1)); return; }
   if (move && first === "cost" && w.length === 2) { move.cost = Number(w[1]); return; }
   // Seconds until it can be used again.
   if (move && first === "wait" && w.length === 2) { move.wait = Number(w[1]); return; }

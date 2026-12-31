@@ -5,6 +5,7 @@ import { dirname } from "node:path";
 import { stripTypeScriptTypes } from "node:module";
 import { load } from "../genshin/data.ts";
 import { files as endfieldFiles } from "../endfield/data.ts";
+import { files as palaceFiles } from "../silver-palace/data.ts";
 import { files } from "../star-rail/data.ts";
 import { files as wavesFiles } from "../wuthering-waves/data.ts";
 import { files as zenlessFiles } from "../zenless/data.ts";
@@ -19,8 +20,9 @@ const html = readFileSync(new URL("../page/index.html", import.meta.url), "utf8"
     + apart("starRail", "data", ["../core/notation.ts", "../core/fight.ts", "../star-rail/rules.ts", "../star-rail/team.ts", "../star-rail/index.ts"])
     + apart("zenless", "data", ["../core/notation.ts", "../core/foe.ts", "../core/live.ts", "../zenless/rules.ts", "../zenless/team.ts", "../zenless/index.ts"])
     + apart("waves", "data", ["../core/notation.ts", "../core/foe.ts", "../core/live.ts", "../wuthering-waves/rules.ts", "../wuthering-waves/team.ts", "../wuthering-waves/index.ts"])
-    + apart("endfield", "data", ["../core/notation.ts", "../core/foe.ts", "../core/live.ts", "../endfield/rules.ts", "../endfield/team.ts", "../endfield/index.ts"]))
-  .replace("/*DATA*/", () => `const FILES={genshin:${json(genshin)},"star-rail":${json(files())},zenless:${json(zenlessFiles())},"wuthering-waves":${json(wavesFiles())},endfield:${json(endfieldFiles())}};`);
+    + apart("endfield", "data", ["../core/notation.ts", "../core/foe.ts", "../core/live.ts", "../endfield/rules.ts", "../endfield/team.ts", "../endfield/index.ts"])
+    + apart("palace", "data", ["../core/notation.ts", "../core/foe.ts", "../core/live.ts", "../silver-palace/rules.ts", "../silver-palace/team.ts", "../silver-palace/index.ts"]))
+  .replace("/*DATA*/", () => `const FILES={genshin:${json(genshin)},"star-rail":${json(files())},zenless:${json(zenlessFiles())},"wuthering-waves":${json(wavesFiles())},endfield:${json(endfieldFiles())},"silver-palace":${json(palaceFiles())}};`);
 const out = process.argv[2]!;
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, html);
