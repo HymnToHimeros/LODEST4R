@@ -56,7 +56,11 @@ const mix = <T>(l: T[]): T[][] => (l.length < 2 ? [l] : l.flatMap((x, i) => mix(
 
 /** One script for each way these four could reasonably be played. */
 export function scripts(team: string[], ways: Way[], five: (id: string) => boolean, setup: Setup = {}): Script[] {
-  const of = (id: string) => ways.filter((w) => w.id === id);
+  // A line called "with-somebody" is for teams with that partner, and replaces the usual one there.
+  const of = (id: string) => {
+    const all = ways.filter((w) => w.id === id), tied = all.filter((w) => w.way.startsWith("with-") && team.includes(w.way.slice(5)));
+    return tied.length ? tied : all.filter((w) => !w.way.startsWith("with-"));
+  };
   for (const id of team) if (!of(id).length) return [];
   const leads = team.flatMap((id) => of(id).filter((w) => w.field));
   const out: Script[] = [];

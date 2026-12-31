@@ -4,7 +4,7 @@ It ranks teams for the characters one account owns, says why, and says who would
 
 ## How it thinks
 
-1. **Known teams first.** `genshin/known.json` holds the teams that guides list, each with links to the pages that list it. The core never suggests a team that isn't in there.
+1. **Known teams first.** `genshin/known.json` holds the teams that guides list, each with links to the pages that list it. The core only suggests those. The one exception: an account with fewer than eight of them also gets known teams with one stand-in, marked as such.
 2. **Then our own numbers.** Every known team is played out by [gcsim](https://gcsim.app) under the same conditions: the ordinary order of play in `genshin/playbook.txt`, level 90, talents 9, 4-star weapons, 5-star characters without constellations, and the same number of artifact rolls for everybody.
 3. **Then the account.** Only teams it can play, with its constellations. Healing, shields and how well known a team is count too.
 
@@ -15,7 +15,7 @@ It ranks teams for the characters one account owns, says why, and says who would
 | What constellations add | Estimated |
 | The loss without healing, or when few guides list a team (`ALIVE`, `KNOWN`) | Rules of thumb, ours |
 
-Nothing was tested in the game.
+Checked against the comparisons in public guides: 81 of 94 pairs of teams came out in the same order, and half of the teams landed within 9 points. The playbook was written with those guides open, so this is not a blind test. Nothing was tested in the game.
 
 ## What is where
 

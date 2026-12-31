@@ -33,7 +33,7 @@ export async function play(gcsim: string, s: Script, fast = 25, slow = 150, quic
   const who = [...s.text.matchAll(/^(\w+) char /gm)].map((m) => m[1]!);
   const mains = Object.fromEntries([...s.text.matchAll(/^(\w+) add stats hp=4780 atk=311 (.*);/gm)].map((m) => [m[1]!, m[2]!]));
   const scale = (x: string) => (/def%/.test(mains[x]!) ? "def%" : /hp%/.test(mains[x]!) ? "hp%" : "atk%");
-  const rolls: Record<string, Rolls> = Object.fromEntries(who.map((x) => [x, start[x] ? { ...start[x] } : /em=.*em=.*em=/.test(mains[x]!) ? { em: 10, er: 10 } : /cr=/.test(mains[x]!) ? { cr: 4, cd: 10, er: 6 } : { cr: 10, cd: 6, er: 4 }]));
+  const rolls: Record<string, Rolls> = Object.fromEntries(who.map((x) => [x, start[x] ? { ...start[x] } : /em=.*em=.*em=/.test(mains[x]!) ? { em: 10, er: 10 } as Rolls : /cr=/.test(mains[x]!) ? { cr: 4, cd: 10, er: 6 } : { cr: 10, cd: 6, er: 4 }]));
   let text = s.text;
   const base = { rolls, carry: s.carry, gear: s.gear };
   try {

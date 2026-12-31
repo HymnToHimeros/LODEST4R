@@ -14,15 +14,17 @@ for (const { team } of data.known) {
   const r = rows.get(hash(w));
   if (!r || !(r.dps > 0)) { console.log("not played:", team.join(", "), r?.error ?? ""); continue; }
   const who = Object.keys(r.rolls).map((s) => fromSim.get(s)!), all = r.per.reduce((a: number, b: number) => a + b, 0);
+  // The one on the field comes first, the way players name their teams.
+  const seat = who.map((_, i) => i).sort((a, b) => Number(who[b] === r.carry) - Number(who[a] === r.carry));
   out.push({
-    team: who, dps: Math.round(r.dps / 100) * 100, lead: r.carry, share: r.per.map((x: number) => Math.round((x / all) * 100) / 100), by: "played",
+    team: seat.map((i) => who[i]!), dps: Math.round(r.dps / 100) * 100, lead: r.carry, share: seat.map((i) => Math.round((r.per[i] / all) * 100) / 100), by: "played",
     gear: Object.fromEntries(who.map((id) => { const g = r.gear[id]; return [id, [name(g.weapon), name(g.set), g.main]]; })),
-    order: r.order.map((s: string) => fromSim.get(s)!),
+    order: r.order.map((s: string) => fromSim.get(s)!).filter(Boolean),
   });
 }
 // Teams with somebody the calculator doesn't know yet are guessed from the played teams they share the most people with.
 // With a main fighter we know, that fighter's teams count. Otherwise the best team of every fighter those partners also carry.
-const middle = (l: number[]) => l.sort((a, b) => a - b)[l.length >> 1]!, played = [...out];
+const middle = (l: number[]) => l.sort((a, b) => a - b)[(l.length - 1) >> 1]!, played = [...out];
 const together = (s: Strength, team: string[]) => s.team.filter((x) => team.includes(x)).length;
 for (const team of missing) {
   const own = [3, 2].map((n) => played.filter((s) => team.includes(s.lead) && together(s, team) === n)).find((l) => l.length);

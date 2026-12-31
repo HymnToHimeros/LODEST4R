@@ -2,6 +2,7 @@
 # Written by hand for LODEST4R from public guides and the characters' own descriptions.
 # id role | order or FIELD length | weapon:refine | artifact sets, best first | sands,goblet,circlet | what they do ($ = the character)
 # "open >> loop", and optionally "early << open >> loop". Q = burst if ready, R[...] = if the skill is ready, B[...] = if the burst is ready.
+# A role called "with-somebody" is for teams with that partner only.
 # Low order acts first. FIELD means: stands on the field. What comes before "<<" is done first of all, "open" once per round, then "loop" until the round (seconds) is over.
 aino off | 20 | favoniusgreatsword:5 | silkenmoonsserenade,instructor,noblesseoblige,scrolloftheheroofcindercity | em,em,em | $ skill; Q
 albedo off | 15 | cinnabarspindle:5 | goldentroupe,huskofopulentdreams | def,geo,cr | $ skill, attack;
@@ -49,6 +50,7 @@ ganyu main | FIELD 18 | prototypecrescent:5 | wandererstroupe,shimenawasreminisc
 ganyu off | 20 | favoniuswarbow:5 | noblesseoblige,blizzardstrayer | atk,cryo,cd | $ skill; Q
 gorou off | 40 | favoniuswarbow:5 | noblesseoblige,tenacityofthemillelith,scrolloftheheroofcindercity,instructor | er,geo,cr | $ skill; Q
 hu-tao main | FIELD 20 | deathmatch:1 | crimsonwitchofflames,shimenawasreminiscence | hp,pyro,cr | $ skill; for let k=0; k<8; k=k+1 { $ attack:2, charge, jump; } Q >> $ attack:2;
+hu-tao with-xianyun | FIELD 20 | deathmatch:1 | marechausseehunter,crimsonwitchofflames | hp,pyro,cr | $ skill; for let k=0; k<8; k=k+1 { if .hutao.status.xianyun-airborne-buff { $ attack, charge, jump, high_plunge; } else { $ attack:2; } } Q >> $ attack:2;
 iansan off | 42 | favoniuslance:5 | scrolloftheheroofcindercity,noblesseoblige,instructor | er,atk,cr | $ skill; Q
 ifa off | 35 | favoniuscodex:5 | viridescentvenerer,scrolloftheheroofcindercity,instructor | er,em,em | $ attack, skill; Q
 ifa main | FIELD 20 | thewidsith:5 | viridescentvenerer | em,em,em | Q $ skill, attack:6; >> R[$ skill;] $ attack:4;
@@ -70,7 +72,7 @@ kujou-sara off | 45 | favoniuswarbow:5 | noblesseoblige,scrolloftheheroofcinderc
 kuki-shinobu off | 20 | ironsting:5 | flowerofparadiselost,gildeddreams,deepwoodmemories,tenacityofthemillelith | em,em,em | $ skill;
 lan-yan off | 38 | thrillingtalesofdragonslayers:5 | viridescentvenerer,noblesseoblige,instructor | atk,atk,cr | $ skill:2; Q
 lauma off | 30 | etherlightspindlelute:5 | silkenmoonsserenade,deepwoodmemories | em,em,em | $ skill; Q
-lauma main | FIELD 20 | etherlightspindlelute:5 | silkenmoonsserenade,deepwoodmemories | em,em,em | $ attack, skill[hold=1]; Q $ attack:3, dash; >> R[$ skill[hold=1];] $ attack:3, dash;
+lauma main | FIELD 20 | etherlightspindlelute:5 | silkenmoonsserenade,deepwoodmemories | em,em,em | $ attack; if .verdant-dew > 0 { $ skill[hold=1]; } else { $ skill; } Q $ attack:3, dash; >> R[if .verdant-dew > 0 { $ skill[hold=1]; } else { $ skill; }] $ attack:3, dash;
 layla off | 25 | favoniussword:5 | tenacityofthemillelith,noblesseoblige,scrolloftheheroofcindercity,instructor | hp,hp,cr | $ skill; Q
 linnea off | 25 | favoniuswarbow:5 | silkenmoonsserenade,huskofopulentdreams | def,geo,cr | $ skill; Q
 lisa off | 28 | favoniuscodex:5 | deepwoodmemories,noblesseoblige,instructor | em,electro,cr | Q $ skill;

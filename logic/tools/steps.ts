@@ -20,7 +20,7 @@ const got = await many(jobs, async ({ id, con, r }) => {
   const known = data.known.find((k) => [...k.team].sort().join() === r.team.join())!;
   const s = write(known.team, { con: (x) => (x === id ? con : five(x) ? 0 : 6) }).find((x) => x.carry === r.carry);
   if (!s) return 0;
-  const text = [s.text, ...s.orders].find((t) => orderOf(t).join() === r.order.join()) ?? s.text;
+  const text = [s.text, ...s.orders].find((t) => orderOf(t).join() === r.order.filter((x) => x !== "while").join()) ?? s.text;
   return (await play(gcsim!, { ...s, text, orders: [] }, 60, 60, true, r.rolls)).dps;
 });
 const steps: Record<string, Record<string, number>> = {};

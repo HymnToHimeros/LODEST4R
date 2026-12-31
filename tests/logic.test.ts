@@ -1,15 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { bestPair, rank, worth } from "../logic/core/rank";
 import { load } from "../logic/genshin/data";
-import { buildsFor, rate, same, teamsFor, usual, type Data } from "../logic/genshin/index";
+import { buildsFor, rate, same, teamsFor, usual, type Data, type Strength } from "../logic/genshin/index";
 
 const t = (members: string, value: number) => ({ members: members.split(""), value, detail: 0 });
 const people = (["abcd", "efgh"].join("") + "x").split("").map((id) => ({ id, name: id.toUpperCase(), rarity: id === "x" ? 5 : 4, stays: id === "d" ? 2 : 0, how: id === "d" ? ("heals" as const) : undefined }));
 const from = ["https://a.example/1", "https://a.example/2", "https://a.example/3"];
+const gear = (m: string): Strength["gear"] => (m === "xfgh" ? {} : { a: [m === "abcd" ? "Sword" : "Spear", "Set", ["atk"]] });
 const small: Data = {
   people,
   known: [{ team: ["a", "b", "c", "d"], from }, { team: ["a", "b", "c", "e"], from }, { team: ["x", "f", "g", "h"], from }],
-  strengths: [["abcd", 90], ["abce", 100], ["xfgh", 100]].map(([m, dps]) => ({ team: (m as string).split(""), dps: dps as number, lead: "a", share: [0.7, 0.1, 0.1, 0.1], by: "played" as const, gear: m === "xfgh" ? {} : { a: [m === "abcd" ? "Sword" : "Spear", "Set", ["atk"]] } })),
+  strengths: [["abcd", 90], ["abce", 100], ["xfgh", 100]].map(([m, dps]) => ({ team: (m as string).split(""), dps: dps as number, lead: "a", share: [0.7, 0.1, 0.1, 0.1], by: "played" as const, gear: gear(m as string) })),
   steps: { x: { "0": 1, "2": 1.5 }, a: { "0": 0.5, "4": 0.8, "6": 1 } },
 };
 const all = Object.fromEntries(people.map((p) => [p.id, usual(p)]));
@@ -48,6 +49,12 @@ describe("an account", () => {
     expect(value({ x: 1 })).toBe(value({ x: 0 }));
     const a = (c: number) => rate(small, { ...all, a: c }).find((r) => r.members.includes("d"))!.value;
     expect(a(3) / a(6)).toBeCloseTo(0.5);
+  });
+  it("helps a small account with a stand-in of the same element, and says so", () => {
+    const d = { ...small, people: people.map((p) => ({ ...p, element: p.id === "e" || p.id === "f" ? "cryo" : p.id })) };
+    const r = teamsFor(d, { a: 6, b: 6, c: 6, f: 6 });
+    expect(r.map((x) => [x.members.join(""), x.detail.swap])).toEqual([["abcf", ["e", "f"]]]);
+    expect(r[0]!.detail.weak[0]).toContain("stands in");
   });
   it("keeps several builds and ties them to partners", () => {
     const b = buildsFor(small, "a");
