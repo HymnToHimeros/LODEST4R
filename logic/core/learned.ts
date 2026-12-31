@@ -15,7 +15,8 @@ export function traits(lead: string, others: string[], element: (id: string) => 
   return out;
 }
 
-export const LETTER: Record<string, string> = { pyro: "p", hydro: "h", electro: "e", cryo: "c", anemo: "a", geo: "g", dendro: "d" };
+/** Versions of one character that can't be in a team together: the game's main character, and March 7th on her two older paths. */
+export const same = (id: string) => /^(traveler|trailblazer)-/.exec(id)?.[1] ?? (id === "march-7th-swordmaster" ? "march-7th" : id);
 
 /** Damage per second the team should reach, by what was learned. */
 export function expect(l: Learned, lead: string, others: string[], element: (id: string) => string): number {
@@ -28,16 +29,16 @@ export interface Idea { lead: string; team: string[]; dps: number; value: number
 
 /** The learned weights laid out so that a million teams can be judged in a moment. */
 export function judge(l: Learned, ids: string[], element: (id: string) => string) {
-  const n = ids.length, seat = new Map(ids.map((id, i) => [id, i])), letters = Object.values(LETTER), mine = ids.map((id) => letters.indexOf(element(id)));
+  const n = ids.length, seat = new Map(ids.map((id, i) => [id, i])), letters = [...new Set(ids.map(element))], mine = ids.map((id) => letters.indexOf(element(id)));
   const w = (t: string) => l.weights[t] ?? 0;
   const plain = new Float64Array(n * n), pair = new Float64Array(n * n);
   for (const [t, x] of Object.entries(l.weights)) if (t.startsWith("d:")) { const [, a, b] = t.split(":"), i = seat.get(a!), j = seat.get(b!); if (i !== undefined && j !== undefined) pair[i * n + j] = pair[j * n + i] = x; }
   const byElement = letters.map(() => new Float64Array(n * n));
-  for (const [t, x] of Object.entries(l.weights)) if (t.startsWith("f:")) { const [, e, a, b] = t.split(":"), i = seat.get(a!), j = seat.get(b!); if (i !== undefined && j !== undefined) { const m = byElement[letters.indexOf(e!)]!; m[i * n + j] = m[j * n + i] = x; } }
+  for (const [t, x] of Object.entries(l.weights)) if (t.startsWith("f:")) { const [, e, a, b] = t.split(":"), i = seat.get(a!), j = seat.get(b!); if (i !== undefined && j !== undefined) { const m = byElement[letters.indexOf(e!)]; if (m) m[i * n + j] = m[j * n + i] = x; } }
   for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) plain[a * n + b] = w(`p:${ids[b]}`) + w(`q:${letters[mine[a]!]}:${ids[b]}`) + w(`w:${ids[a]}:${ids[b]}`);
   const mixes = new Map<number, number>();
   const mix = (lead: number, a: number, b: number, c: number) => {
-    const k = lead * 512 + mine[a]! * 64 + mine[b]! * 8 + mine[c]!, old = mixes.get(k);
+    const k = lead * 4096 + mine[a]! * 256 + mine[b]! * 16 + mine[c]!, old = mixes.get(k);
     if (old !== undefined) return old;
     const e = [a, b, c].map((x) => letters[mine[x]!]!).sort(), id = ids[lead]!;
     let x = l.base + w(`l:${id}`) + w(`e:${id}:${e.join("")}`) + w(`m:${letters[mine[lead]!]}:${e.join("")}`);
@@ -54,7 +55,7 @@ export type Judge = ReturnType<typeof judge>;
 /** Puts together the strongest teams it can think of from these characters. `keep` is what stays when a team lacks healing or shields.
  *  With `must`, only teams with that person come back. */
 export function invent(j: Judge, leads: string[], from: string[], keep: (team: string[]) => number, wide = 28, must?: string): Idea[] {
-  const out: Idea[] = [], same = (id: string) => (id.startsWith("traveler-") ? "traveler" : id), alone = keep([]);
+  const out: Idea[] = [], alone = keep([]);
   const safe = new Set(from.filter((x) => keep([x]) > alone));
   for (const lead of leads) {
     const me = j.seat.get(lead);

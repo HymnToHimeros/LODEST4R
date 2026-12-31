@@ -12,6 +12,10 @@ Most new characters are a twist on something that exists: other numbers, a new m
 
 ## A new character
 
+**A turn-based game (Star Rail).** Write the kit in `<game>/kits.txt`, check its numbers against the ability text, add the line to `characters.json` and base values to `base.json`, then run the five commands in `star-rail/README.md`. That is all.
+
+**Genshin**, which still uses an outside simulator:
+
 1. Save the kit in the private `kits` folder, with the game version in the name. For a leaked one, use the test version and put it under `kits/leaked`.
 2. Add a line to `<game>/characters.json`: name, element, weapon or role, rarity, whether they keep a team alive (`stays`: 2 fully, 1 partly, 0 not). A leaked one also gets `"unreleased": true`. Remove that on release.
 3. Check whether the simulator knows them. If not, write them from the kit, following a similar character. For Genshin that is `kits/simulator`.

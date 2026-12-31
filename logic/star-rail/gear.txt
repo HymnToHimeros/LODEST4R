@@ -52,7 +52,7 @@ always: +atk 12 self; +cr 12 self if samepath>0
 # duran ring for=crit
 always: +dmg 25 self on=fua; +cd 25 self
 # banana ring for=crit summon
-always: +cd 16+32*summons self
+always: +cd 16 self; +cd 32 self if summons>0&summoned>0
 # bone ring for=hp
 always: +hp 12 self; +cd 28 self if hp>=5000
 # revelry ring for=dot

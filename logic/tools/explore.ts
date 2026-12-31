@@ -7,7 +7,7 @@ import { simName } from "./build.ts";
 import { data, key, people, ways, write } from "./common.ts";
 import { element, learn, trials } from "./learn.ts";
 import { many, play } from "./play.ts";
-import { invent, judge } from "../genshin/learned.ts";
+import { invent, judge } from "../core/learned.ts";
 
 const [, , gcsim, from, out, mode, amount, only] = process.argv as string[];
 const lines = (f: string) => (existsSync(f) ? readFileSync(f, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : []);

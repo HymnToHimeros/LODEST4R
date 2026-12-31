@@ -4,10 +4,12 @@ It finds the best teams for the characters one account owns, its own as well as 
 
 ## How it thinks
 
+This is how Genshin works. Star Rail thinks the same way, but its teams are played by [our own calculator](core/KITS.md), which is quick enough to try an account's best ideas while someone waits. The plan is one calculator for all the games.
+
 1. **It learns.** It tried about 71,000 teams in quick fights, most of them put together at random and in no guide (`tools/explore.ts`). From those it learned who makes whom stronger: how much each partner adds to each main fighter, which pairs lift each other, and which mixes of elements work (`tools/learn.ts`, `genshin/learned.json`).
 2. **It thinks up teams.** With what it learned it puts together the teams that should be best, plays them, learns from the result and thinks again, until no main fighter gets a better team any more.
 3. **It works them out.** Its best ideas (`genshin/finds.json`) and every known team from guides (`genshin/known.json`, with links) are fought out in full by [gcsim](https://gcsim.app) under the same conditions: the ordinary order of play in `genshin/playbook.txt`, level 90, talents 9, 4-star weapons, 5-star characters without constellations, and the same number of artifact rolls for everybody.
-4. **Then the account.** For exactly the characters someone owns it adds fresh ideas on the spot (`ideas` in `genshin/index.ts`). Constellations, healing and shields count. How many guides list a team is shown, but doesn't change its place.
+4. **Then the account.** For exactly the characters someone owns it adds fresh ideas on the spot (`ideas` in `core/teams.ts`). Constellations, healing and shields count. How many guides list a team is shown, but doesn't change its place.
 
 | Number | What it is |
 | --- | --- |
@@ -29,7 +31,7 @@ Three checks:
 | Game | State |
 | --- | --- |
 | Genshin Impact | Working: 133 characters, 2,084 known teams and 582 of its own |
-| [Star Rail](star-rail/README.md) | Characters and known teams, no ranking yet |
+| [Star Rail](star-rail/README.md) | Working with our own calculator: 96 characters, 1,109 known teams and its own |
 | [Zenless Zone Zero](zenless/README.md) | Characters and known teams, no ranking yet |
 | [Wuthering Waves](wuthering-waves/README.md) | Characters and known teams, no ranking yet |
 | [Arknights: Endfield](endfield/README.md) | Characters and known teams, no ranking yet |
@@ -39,11 +41,13 @@ Three checks:
 
 - [RULES.md](RULES.md) says how the core reasons, in every game.
 - [ADDING.md](ADDING.md) says how to add a character or a game.
-- `core/rank.ts` ranks, finds two teams that share nobody, and works out what a character adds. It knows nothing about any game.
+- `core/` belongs to every game and knows none of them. `rank.ts` ranks, finds two teams that share nobody, and works out what a character adds. `learned.ts` judges teams nobody has listed. `teams.ts` says what an account can play and why. `notation.ts` and `fight.ts` are our own calculator, and `KITS.md` explains how abilities are written down.
 - `genshin/` is everything about one game, and the example for the others. Every game has a folder of its own with the same files.
 - `tools/` makes the numbers and the trial page. `page/` is the trial page.
 
 ## Making the numbers again
+
+For Star Rail see [its own page](star-rail/README.md). For Genshin:
 
 gcsim is a separate program with its own licence. Nothing of it is in here, only the numbers that come out. Build it first, then:
 

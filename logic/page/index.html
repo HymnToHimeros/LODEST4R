@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>Your best Genshin teams</title>
-<meta name="claude:search" content="Finds the best Genshin Impact teams for the characters someone owns, its own ideas and known teams, with a percentage, the reasons, builds and who would help the account most. A dark plum team builder and team ranking tool.">
+<title>Your best teams</title>
+<meta name="claude:search" content="Finds the best Genshin Impact and Honkai: Star Rail teams for the characters someone owns, its own ideas and known teams, with a percentage, the reasons, builds and who would help the account most. A dark plum team builder and team ranking tool.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant:wght@400;500;600&family=Hanken+Grotesk:wght@400;500;600&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#120e18;--glow:#3a2338;--raise:#1d1725;--ink:#f3ebe7;--soft:#b7a8b1;--hair:#f0cdbf2b;--hair2:#f0cdbf66;--metal:#e9bfab;--hot:#f3a59a}
@@ -11,6 +11,7 @@ main{max-width:1180px;margin:auto;padding:44px 24px 80px}
 h1,h2,h3{font-family:Cormorant,serif;font-weight:500;line-height:1.08;margin:0}
 h1{font-size:clamp(36px,6vw,54px);font-weight:400}h2{font-size:32px}h3{font-size:22px}
 p{margin:0}.soft,small{color:var(--soft)}small{font-size:14px}
+.games{display:flex;flex-wrap:wrap;gap:0 28px;margin-top:20px;border-bottom:1px solid var(--hair)}.games button{border:0;border-radius:0;padding:10px 0 12px;margin-bottom:-1px;font:500 22px/1.2 Cormorant,serif;color:var(--soft);border-bottom:1px solid transparent}.games button[aria-pressed=true]{color:var(--ink);border-color:var(--metal)}
 .lead{max-width:62ch;margin-top:10px;color:var(--soft)}
 section{border-top:1px solid var(--hair);padding:34px 0 0;margin-top:40px}
 button,select,input{font:500 15px/1.2 "Hanken Grotesk",sans-serif;color:var(--ink);background:transparent;border:1px solid var(--hair);min-height:40px;padding:8px 14px;border-radius:99px}
@@ -46,7 +47,8 @@ ul{list-style:none;margin:14px 0 0;padding:0}.why li{padding-left:22px;position:
 .plain li{margin:7px 0;padding-left:16px;position:relative;max-width:80ch}.plain li::before{content:"";position:absolute;left:0;top:12px;width:7px;height:1px;background:var(--metal)}
 @media(max-width:760px){.hero{grid-template-columns:1fr;gap:20px;justify-items:center}.four{grid-template-columns:1fr 1fr}.pair,.worth{grid-template-columns:1fr}.list button{grid-template-columns:54px minmax(0,1fr)}.list em{grid-column:2;text-align:left}.el{grid-template-columns:1fr;gap:4px}}
 </style></head><body><main>
-<h1>Your best Genshin teams</h1>
+<h1>Your best teams</h1>
+<div class="games" id="games" role="group" aria-label="Game"><button data-g="genshin">Genshin Impact</button><button data-g="star-rail">Honkai: Star Rail</button></div>
 <p class="lead">The core tried <span id="tried"></span> teams, learned who makes whom stronger, and puts together the best ones for the characters you own. Known teams from guides stand next to its own finds. Every percentage is an estimate.</p>
 <details id="mine"><summary>Your characters, tap to choose who you own</summary>
 <div class="tools"><button id="all">I own everyone</button><button id="none">Start from nobody</button><input id="find" type="search" placeholder="Find a character" aria-label="Find a character"><small id="count"></small></div>
@@ -54,32 +56,39 @@ ul{list-style:none;margin:14px 0 0;padding:0}.why li{padding-left:22px;position:
 <section id="top" aria-live="polite"></section>
 <section><h2>Your teams, best first</h2><p class="soft">Teams that sit close together are about equal. Tap one to see why it is there.</p>
 <div class="tools"><select id="with" aria-label="Only teams with"></select></div><div id="builds"></div><div class="list" id="list"></div><div class="tools"><button id="more">Show more</button></div></section>
-<section><h2>Two teams at once</h2><p class="soft">The strongest pair for the Spiral Abyss, with nobody used twice.</p><div class="pair" id="pair"></div></section>
+<section><h2>Two teams at once</h2><p class="soft">The strongest pair for <span id="mode"></span>, with nobody used twice.</p><div class="pair" id="pair"></div></section>
 <section><h2>Who would help your account most</h2><div class="tools"><button id="leaks"></button></div><div id="worth"></div></section>
 <section><h2>How far to trust this</h2><ul class="plain" id="trust"></ul>
-<p class="soft" style="margin-top:22px"><small>Known teams from <a href="https://keqingmains.com">KeqingMains</a> and <a href="https://www.prydwen.gg">Prydwen Institute</a>. Played out with <a href="https://gcsim.app">gcsim</a>. Free, non-commercial and unofficial. Genshin Impact and its characters belong to HoYoverse.</small></p></section>
+<p class="soft" style="margin-top:22px"><small>Known teams from <a href="https://keqingmains.com">KeqingMains</a> and <a href="https://www.prydwen.gg">Prydwen Institute</a>. <span id="credit"></span> Free, non-commercial and unofficial. Genshin Impact, Honkai: Star Rail and their characters belong to HoYoverse.</small></p></section>
 </main>
 <script>{
 /*CORE*/
 /*DATA*/
-const C={pyro:"#e9785a",hydro:"#5aaee0",electro:"#a98be6",dendro:"#8fc25c",anemo:"#66cdb0",geo:"#dcb558",cryo:"#a5dbe8"};
-const $=i=>document.getElementById(i),P=Object.fromEntries(DATA.people.map(p=>[p.id,p])),people=DATA.people.filter(p=>!p.unreleased),leaks=DATA.people.filter(p=>p.unreleased);
-$("tried").textContent=DATA.learned.teams.toLocaleString("en");
-let leaked=true;
+const COLORS={genshin:{pyro:"#e9785a",hydro:"#5aaee0",electro:"#a98be6",dendro:"#8fc25c",anemo:"#66cdb0",geo:"#dcb558",cryo:"#a5dbe8"},"star-rail":{physical:"#c9c3cc",fire:"#e9785a",ice:"#8fcfe8",lightning:"#c08be6",wind:"#66cdb0",quantum:"#8a86e8",imaginary:"#e6cf6a"}};
+const WORDS={genshin:{mode:"the Spiral Abyss",steps:"constellation",set:", 4 pieces",sets:"Better artifact sets",low:"Better 3 and 4-star weapons",credit:'Genshin is played out with <a href="https://gcsim.app">gcsim</a>.'},
+"star-rail":{mode:"Memory of Chaos",steps:"",set:"",sets:"Relic sets that come closest",low:"Light Cones that come closest",credit:'Star Rail is played out with our own calculator. Its formulas and base values come from <a href="https://github.com/fribbels/hsr-optimizer">hsr-optimizer</a>.'}};
+const $=i=>document.getElementById(i),ready={genshin:()=>genshin(FILES.genshin),"star-rail":()=>starRail(FILES["star-rail"])},loaded={};
+let game="genshin",DATA,C,W,P,people,leaks,own,leaked=true,shown=null,limit=12,only="";
+const slot=()=>game==="genshin"?"logic-own":"logic-own-"+game;
 const full=()=>Object.fromEntries(people.map(p=>[p.id,usual(p)]));
-let own;try{own=JSON.parse(localStorage.getItem("logic-own"))}catch{}own=own||full();
-let shown=null,limit=12,only="";
+function choose(g){
+  game=g;DATA=loaded[g]??=ready[g]();C=COLORS[g];W=WORDS[g];P=Object.fromEntries(DATA.people.map(p=>[p.id,p]));people=DATA.people.filter(p=>!p.unreleased);leaks=DATA.people.filter(p=>p.unreleased);
+  own=null;try{own=JSON.parse(localStorage.getItem(slot()));localStorage.setItem("logic-game",g)}catch{}own=own||full();
+  shown=null;limit=12;only="";$("find").value="";$("tried").textContent=DATA.learned.teams.toLocaleString("en");$("mode").textContent=W.mode;$("credit").innerHTML=W.credit;
+  for(const b of $("games").children)b.setAttribute("aria-pressed",b.dataset.g===g);
+  $("trust").innerHTML=trust[g]().map(x=>`<li>${x}</li>`).join("");$("leaks").hidden=!leaks.length;who();draw();
+}
 const col=id=>C[P[id].element],names=l=>l.map(m=>P[m].name).join(", "),k=t=>[...t].sort().join("+"),pc=x=>Math.round(x*100)+"%";
-const STAT={atk:"ATK",hp:"HP",def:"DEF",em:"Elemental Mastery",er:"Energy Recharge",cr:"CRIT Rate",cd:"CRIT DMG",heal:"Healing",phys:"Physical"};
-const mains=l=>l.map(x=>STAT[x]||x[0].toUpperCase()+x.slice(1)+" DMG").join(", ");
-const best=(m,g)=>{const b=DATA.better?.[m];if(!b)return[];const w=b.weapons.filter(x=>x[0]!==g[0]&&x[1]>=.02),z=b.sets.filter(x=>x[0]!==g[1]&&x[1]>=.02);return[w.find(x=>x[2]<5),w.find(x=>x[2]===5),z[0]].filter(Boolean)};
+const STAT={atk:"ATK",hp:"HP",def:"DEF",em:"Elemental Mastery",er:"Energy Recharge",cr:"CRIT Rate",cd:"CRIT DMG",heal:"Healing",phys:"Physical",spdf:"Speed",be:"Break Effect",ehr:"Effect Hit Rate",err:"Energy Regeneration"};
+const mains=(l,m)=>l.map(x=>x==="own"?P[m].element[0].toUpperCase()+P[m].element.slice(1)+" DMG":STAT[x]||x[0].toUpperCase()+x.slice(1)+" DMG").join(", ");
+const best=(m,g)=>{const b=DATA.better?.[m];if(!b||game!=="genshin")return[];const w=b.weapons.filter(x=>x[0]!==g[0]&&x[1]>=.02),z=b.sets.filter(x=>x[0]!==g[1]&&x[1]>=.02);return[w.find(x=>x[2]<5),w.find(x=>x[2]===5),z[0]].filter(Boolean)};
 const more=(m,g)=>{const l=best(m,g);return l.length?`<small>Stronger in their best teams: ${l.map(x=>`${x[0]} +${Math.round(x[1]*100)}%`).join(", ")}</small>`:""};
-const save=()=>{try{localStorage.setItem("logic-own",JSON.stringify(own))}catch{}};
+const save=()=>{try{localStorage.setItem(slot(),JSON.stringify(own))}catch{}};
 function who(){
   const q=$("find").value.trim().toLowerCase();
   $("count").textContent=`${Object.keys(own).length} of ${people.length} owned`;
   $("who").innerHTML=Object.keys(C).map(e=>{const l=people.filter(p=>p.element===e&&p.name.toLowerCase().includes(q)).sort((a,b)=>b.rarity-a.rarity||a.name.localeCompare(b.name));
-    return l.length?`<div class="el" style="--c:${C[e]}"><span>${e}</span><div class="chips">${l.map(p=>{const c=own[p.id];return `<span class="who" data-on="${c===undefined?0:1}"><button data-id="${p.id}" aria-pressed="${c!==undefined}">${p.name}</button>${c===undefined?"":`<select data-c="${p.id}" aria-label="${p.name}, constellation">${[0,1,2,3,4,5,6].map(n=>`<option value="${n}"${n===c?" selected":""}>C${n}</option>`).join("")}</select>`}</span>`}).join("")}</div></div>`:""}).join("");
+    return l.length?`<div class="el" style="--c:${C[e]}"><span>${e}</span><div class="chips">${l.map(p=>{const c=own[p.id];return `<span class="who" data-on="${c===undefined?0:1}"><button data-id="${p.id}" aria-pressed="${c!==undefined}">${p.name}</button>${c===undefined||!W.steps?"":`<select data-c="${p.id}" aria-label="${p.name}, ${W.steps}">${[0,1,2,3,4,5,6].map(n=>`<option value="${n}"${n===c?" selected":""}>C${n}</option>`).join("")}</select>`}</span>`}).join("")}</div></div>`:""}).join("");
 }
 function draw(){
   const mine=teamsFor(DATA,own),list=only?mine.filter(t=>t.members.includes(only)):mine,t=mine.find(x=>k(x.members)===shown)||list[0]||mine[0];
@@ -87,15 +96,15 @@ function draw(){
   if(!t){$("top").innerHTML="<h2>No team yet</h2><p class=soft>Add more of your characters above.</p>";$("list").innerHTML=$("pair").innerHTML="";$("more").hidden=true;worthy();return}
   const s=t.detail.strength,d=t.detail;
   $("top").innerHTML=`<div class="hero"><div class="dial"><svg viewBox="0 0 200 200" fill="none"><circle cx="100" cy="100" r="92" stroke="var(--hair)"/><circle cx="100" cy="100" r="92" stroke="var(--metal)" stroke-width="2" stroke-dasharray="${578*t.score} 600" transform="rotate(-90 100 100)"/></svg><div><b>${Math.round(t.score*100)}</b><span>percent of your best</span></div></div><div><h2>${names(s.team)}</h2><ul class="why">${[...d.good,...why(DATA,s)].map(x=>`<li>${x}</li>`).join("")}${d.weak.map(x=>`<li class="weak">${x}</li>`).join("")}</ul></div></div>
-  <div class="four">${s.team.map((m,i)=>`<div style="--c:${col(m)}"><h3>${P[m].name}</h3>${s.share.length?`<div class="bar"><u style="width:${Math.min(100,s.share[i]*100)}%"></u></div><small>${pc(s.share[i])} of the damage</small>`:""}${s.gear?.[m]?`<small>${s.gear[m][0]}<br>${s.gear[m][1]}, 4 pieces<br>${mains(s.gear[m][2])}</small>${more(m,s.gear[m])}`:""}</div>`).join("")}</div>
+  <div class="four">${s.team.map((m,i)=>`<div style="--c:${col(m)}"><h3>${P[m].name}</h3>${s.share.length?`<div class="bar"><u style="width:${Math.min(100,s.share[i]*100)}%"></u></div><small>${pc(s.share[i])} of the damage</small>`:""}${s.gear?.[m]?`<small>${s.gear[m][0]}<br>${s.gear[m][1]}${W.set}<br>${mains(s.gear[m][2],m)}</small>${more(m,s.gear[m])}`:""}</div>`).join("")}</div>
   ${s.order?`<p class="from soft">Order of play: ${s.order.map(m=>P[m].name).join(", then ")}.</p>`:""}
   ${d.from.length?`<p class="from soft">Listed by: ${d.from.map(f=>`<a href="${f}" target="_blank" rel="noopener">${f.includes("prydwen")?"Prydwen":"KQM"}, ${decodeURIComponent(f.split("/").filter(Boolean).pop()).replace("-quickguide","").replaceAll("-"," ")}</a>`).join(", ")}</p>`:""}`;
   $("list").innerHTML=list.slice(0,limit).map(x=>`<button data-t="${k(x.members)}" aria-current="${x===t}"><strong>${pc(x.score)}</strong><span>${names(x.detail.strength.team)}</span><em>${x.detail.from.length?"known team":x.detail.strength.by==="thought"?"our idea":"our find"}, ${x.detail.strength.by==="guess"?"a guess":["no healing or shield","some protection","safe"][x.detail.stays]}</em></button>`).join("");
   $("more").hidden=list.length<=limit;
   const b=only?buildsFor(DATA,only).slice(0,6):[];
-  $("builds").innerHTML=b.length?`<div class="builds" style="--c:${col(only)}">${b.map(x=>`<div><b>${x.weapon}</b><small>${x.set}, 4 pieces<br>${mains(x.main)}</small><small>${x.with.length?"Goes with "+names(x.with.slice(0,3))+". ":""}Used in ${x.teams} team${x.teams===1?"":"s"}.</small></div>`).join("")}</div>`:"";
-  if(only&&DATA.better?.[only]){const g=DATA.better[only],row=(t,l)=>l.length?`<div><b>${t}</b><small>${l.map(x=>`${x[0]} +${Math.round(x[1]*100)}%`).join("<br>")}</small></div>`:"";
-    $("builds").innerHTML+=`<div class="builds" style="--c:${col(only)}">${row("Better 3 and 4-star weapons",g.weapons.filter(x=>x[2]<5))}${row("Better 5-star weapons",g.weapons.filter(x=>x[2]===5))}${row("Better artifact sets",g.sets)}</div>`}
+  $("builds").innerHTML=b.length?`<div class="builds" style="--c:${col(only)}">${b.map(x=>`<div><b>${x.weapon}</b><small>${x.set}${W.set}<br>${mains(x.main,only)}</small><small>${x.with.length?"Goes with "+names(x.with.slice(0,3))+". ":""}Used in ${x.teams} team${x.teams===1?"":"s"}.</small></div>`).join("")}</div>`:"";
+  if(only&&DATA.better?.[only]){const g=DATA.better[only],row=(t,l)=>l.length?`<div><b>${t}</b><small>${l.map(x=>`${x[0]} ${game==="genshin"?"+"+Math.round(x[1]*100):x[1]>0?"+"+x[1]:String(x[1]).replace("-","−")}%`).join("<br>")}</small></div>`:"";
+    $("builds").innerHTML+=`<div class="builds" style="--c:${col(only)}">${row(W.low,g.weapons.filter(x=>x[2]<5))}${row("Better 5-star weapons",g.weapons.filter(x=>x[2]===5))}${row(W.sets,g.sets)}</div>`}
   const pair=bestPair(mine,same);
   $("pair").innerHTML=pair?pair.map((x,i)=>`<div><h3>Team ${i+1}</h3><p>${names(x.detail.strength.team)}</p><small>${pc(x.value/mine[0].value)} of your best</small></div>`).join(""):"<p>Not enough characters for two known teams.</p>";
   worthy();
@@ -115,6 +124,8 @@ $("who").onchange=e=>{const x=e.target.dataset.c;if(x){own[x]=Number(e.target.va
 $("find").oninput=who;$("all").onclick=()=>{own=full();save();who();draw()};$("none").onclick=()=>{own={};save();who();draw()};
 $("with").onchange=e=>{only=e.target.value;shown=null;limit=12;draw()};$("more").onclick=()=>{limit+=24;draw()};
 $("list").onclick=e=>{const b=e.target.closest("button");if(!b)return;shown=b.dataset.t;draw();$("top").scrollIntoView({behavior:"smooth"})};
-$("trust").innerHTML=["Our finds were fought out in full, like the known teams. Our ideas are made for exactly your characters, and their strength is what the core expects from the teams it learned from.","One enemy that stands still, level 100, 10% resistance. Groups of enemies favour other teams.","Everybody is level 90 with talents at 9, 4-star weapons and the same amount of good artifact rolls. Your own weapons and artifacts aren't counted yet.","Anastasya, Danica, Kachina, Lohen, Mitya, Nefer, Valeriy and Vesna fight with a version we wrote from their kits. Their timings are our estimates.",`${leaks.map(p=>p.name).join(" and ")} are leaked. We wrote them from the test version's kits, which can still change.`,"Each round is played the ordinary way, about 20 seconds, not the way a speedrunner would.","Better weapons and sets were tried one at a time in the two strongest teams of each character. 4-star weapons count as fully refined, 5-star and battle pass ones as owned once. The teams' percentages don't include them.","Constellations of Anastasya, Danica, Lohen, Mitya, Nefer and Vesna aren't worked out yet, so they count as if they added nothing.","The losses for teams without healing or shields are our own rules of thumb."].map(x=>`<li>${x}</li>`).join("");
-who();draw();
+const trust={genshin:()=>["Our finds were fought out in full, like the known teams. Our ideas are made for exactly your characters, and their strength is what the core expects from the teams it learned from.","One enemy that stands still, level 100, 10% resistance. Groups of enemies favour other teams.","Everybody is level 90 with talents at 9, 4-star weapons and the same amount of good artifact rolls. Your own weapons and artifacts aren't counted yet.","Anastasya, Danica, Kachina, Lohen, Mitya, Nefer, Valeriy and Vesna fight with a version we wrote from their kits. Their timings are our estimates.",`${leaks.map(p=>p.name).join(" and ")} are leaked. We wrote them from the test version's kits, which can still change.`,"Each round is played the ordinary way, about 20 seconds, not the way a speedrunner would.","Better weapons and sets were tried one at a time in the two strongest teams of each character. 4-star weapons count as fully refined, 5-star and battle pass ones as owned once. The teams' percentages don't include them.","Constellations of Anastasya, Danica, Lohen, Mitya, Nefer and Vesna aren't worked out yet, so they count as if they added nothing.","The losses for teams without healing or shields are our own rules of thumb."],
+"star-rail":()=>["Every team was played out turn by turn with our own calculator, half against one enemy and half against three. For your account, the best ideas are played while you wait.","The enemies are level 95, don't die, and are weak to everything the team deals. In a real stage, a team without the right element is worse than shown here.","Everybody is level 80 without Eidolons, with a 4-star Light Cone and the same number of good rolls. Your own Light Cones, Relics and Eidolons aren't counted yet, so 4-star characters come out lower than they are at E6.","Compared with how real teams did in the game's four endgame modes, it names the better of two teams right about 7 times out of 10. The modes agree with each other about 8 times out of 10.","Teams around Archer, around Kafka, and around Weakness Break come out higher here than they do in practice. Evernight's come out lower.","A few numbers inside the calculator are our own estimates, such as how often enemies hit somebody.","Nine announced characters are missing, because their abilities aren't known yet.","The losses for teams without healing or shields are our own rules of thumb."]};
+$("games").onclick=e=>{const g=e.target.dataset.g;if(g&&g!==game)choose(g)};
+let first="genshin";try{first=localStorage.getItem("logic-game")||first}catch{}choose(ready[first]?first:"genshin");
 }</script></body></html>

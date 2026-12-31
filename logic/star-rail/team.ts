@@ -58,7 +58,8 @@ export function dress(b: Book, id: string, w: Build, same: boolean): Member {
   return { kit: { ...kit, on, counters: new Set([...kit.counters, "summons", "samepath"]) }, base: { ...base, hp: base.hp + c[0], atk: base.atk + c[1], def: base.def + c[2] }, gear: g, extra, given: { summons, samepath: +same } };
 }
 
-const LEAVE = [0, 1, 3, 5];
+/** Skill Points the helpers could leave for others. */
+export const LEAVE = [0, 1, 3, 5];
 
 /** One team, one main fighter, against a boss alone and against a boss with company. */
 export function play(b: Book, team: string[], lead: number, builds: (id: string) => Build): { one: Result; three: Result } {

@@ -64,7 +64,7 @@ export function fight(game: Game, team: Member[], leadAt: number, foes: number, 
     }
     switch (n) {
       case "sp": return sp; case "foes": return foes; case "turns": return u.turns; case "punch": return punch; case "p0": return p0; case "en": return u.en; case "emax": return u.kit.energy.max;
-      case "bang": return u.bangs.reduce((s, b) => s + b[0], 0); case "broken": return +foe[0]!.broken; case "basespd": return u.m.base.spd; case "atk0": return u.m.base.atk; case "atkown": return own(u);
+      case "bang": return u.bangs.reduce((s, b) => s + b[0], 0); case "broken": return +foe[0]!.broken; case "basespd": return u.m.base.spd; case "summoned": return +(u.clocks.size > 0); case "atk0": return u.m.base.atk; case "atkown": return own(u);
       case "debuffs": return new Set([...boosts.filter((b) => b.debuff && on(b)).map((b) => b.from.i + b.key), ...dots.map((d) => d.name)]).size;
       case "chrysospartner": return +partnerOf(u).tags.has("chrysos"); case "teamhp": return units.reduce((s, v) => s + (v === u ? v.m.base.hp * 1.5 : stat(v, "hp")), 0); case "scale": return ctx?.scale ?? 1; case "ahaspd": return ahaspd;
       case "atk": case "hp": case "def": case "spd": case "cr": case "cd": case "be": case "ehr": case "el": case "err": return stat(u, n);

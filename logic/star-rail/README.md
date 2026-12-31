@@ -1,19 +1,43 @@
 # Star Rail
 
-**State:** characters and known teams are in place. Nothing is worked out yet, so there is no ranking.
+Works, with our own calculator. All 96 characters with known abilities can be played.
 
-- **Team size:** 4
-- **What decides its fights:** Turns, not seconds. Speed, Skill Points and Energy decide how often everybody acts. Many characters are made for one single partner or one kind of team, so pairs are judged as pairs.
-- **What works out the damage (planned):** [hsr-optimizer](https://github.com/fribbels/hsr-optimizer) (MIT, still updated in December 2026). It knows the characters and works out a main fighter's damage over a rotation with a given team.
-- **Not covered:** It judges one main fighter at a time. Teams with two damage dealers and pure damage-over-time teams need extra care.
+- **Characters:** 105 pages, 96 with abilities. Nine are only announced: Berta III, Firefly Afterflare, Hearthlorn, Kafka SP, Obsidian, Terminus, Tifa, Trailblazer Finality, Xuan Quan.
+- **Known teams:** 1,109 from [Prydwen Institute](https://www.prydwen.gg)'s guides, only who is in them and the page. Thank you!
+- **Damage:** `core/fight.ts` plays every team turn by turn from the facts in `kits.txt`. The formulas, base values and Light Cone values come from [hsr-optimizer](https://github.com/fribbels/hsr-optimizer) by fribbels (MIT licence), which we also used to check ours.
 
-| File | What is in it |
+| File | What it is |
 | --- | --- |
-| `characters.json` | 105 characters. No facts yet for Berta III, Kafka SP, Obsidian, Terminus, Tifa, Xuan Quan |
-| `known.json` | 1109 teams that guides list, each with links |
+| `kits.txt` | what every character does, written as `core/KITS.md` explains |
+| `gear.txt` | Relic sets, ornaments and 4-star Light Cones in the same notation |
+| `base.json`, `cones.json`, `gear-names.json` | level 80 values and names |
+| `rules.ts` | the game's damage formulas and the enemies |
+| `team.ts` | dresses a team and lets it fight |
+| `index.ts`, `data.ts` | hands everything to the shared part, `core/teams.ts` |
+| `builds.json`, `better.json` | the best gear that was found, and what comes closest |
+| `strengths.json`, `learned.json` | how strong every team came out, and what was learned from it |
 
-In no listed team: Astra Yao, Berta III, Ellen, Firefly Afterflare, Hearthlorn, Kafka SP, Misha, Obsidian, Terminus, Tifa, Trailblazer • Destruction, Trailblazer Finality, Xuan Quan.
+## Making it again
 
-Still to come, as in `../genshin/`: `playbook.txt`, `strengths.json`, `learned.json`, `finds.json`, `better.json`.
+```
+node logic/tools/turns.ts gear
+node logic/tools/turns.ts sweep <trials> 200
+node logic/tools/turns.ts own <trials> 40      # until "a new best for 0"
+node logic/tools/turns.ts check <trials>
+node logic/tools/turns.ts finish <trials>
+```
 
-Teams come from [Prydwen Institute](https://www.prydwen.gg), names and links only.
+About five minutes on four cores. Delete the trials file first when a kit or a formula has changed.
+
+## How well it does
+
+- The better of two teams it has never seen is named right about 98% of the time, once it has learned.
+- Against how real teams did in the four endgame modes: about 72%. The modes agree with each other 78% of the time, so more than that isn't possible.
+- Every ability was compared with hsr-optimizer.
+
+## Weak spots
+
+- Teams around Archer, Kafka and Weakness Break come out too high, Evernight's too low.
+- Enemies are weak to everything the team deals, and don't die.
+- No Eidolons and no 5-star Light Cones yet, so 4-star characters come out lower than they are at E6.
+- How often enemies hit, and a few averages in `kits.txt` (factors in front of a number), are our estimates.

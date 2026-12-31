@@ -2,6 +2,9 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { fight, type Member } from "../logic/core/fight";
 import { expr, kits } from "../logic/core/notation";
+import { same } from "../logic/core/learned";
+import { files, load } from "../logic/star-rail/data";
+import { ideas, played, teamsFor, usual } from "../logic/star-rail/index";
 import { GAME, UNTIL } from "../logic/star-rail/rules";
 import { open, plain, play, strongest } from "../logic/star-rail/team";
 
@@ -61,4 +64,23 @@ describe("Star Rail", () => {
     expect(w(["jingliu", "robin", "bronya", "huohuo"])).toBeGreaterThan(1.3 * w(["jingliu", "arlan", "bronya", "huohuo"]));
   });
   it("stops after five rounds", () => { expect(UNTIL).toBe(550); });
+});
+
+describe("Star Rail's teams", () => {
+  const d = load(), from = files(), key = (t: string[]) => [...t].sort().join("+"), some = Object.fromEntries(["himeko-nova", "sunday", "sparkle", "welt", "hyacine", "huohuo", "jingliu", "robin", "bronya", "pela", "tingyun", "gallagher", "feixiao", "topaz"].map((id) => [id, 0]));
+  it("has every known team and its own, none twice", () => {
+    const all = new Set(d.strengths.map((s) => key(s.team))); expect(all.size).toBe(d.strengths.length);
+    for (const k of d.known) expect(all.has(key(k.team)), key(k.team)).toBe(true);
+    expect(d.strengths.length).toBeGreaterThan(d.known.length + 40);
+    for (const s of d.strengths) expect(new Set(s.team.map(same)).size, key(s.team)).toBe(4);
+  });
+  it("still plays the saved teams the way they were saved", () => {
+    for (const s of d.strengths.filter((_, i) => i % 150 === 0)) expect(played(d.book, from.builds, from.names, s.team).dps, key(s.team)).toBe(s.dps);
+  });
+  it("gives an account only teams from its own characters, with its ideas really played", () => {
+    const teams = teamsFor(d, some); expect(teams.length).toBeGreaterThan(5);
+    for (const t of teams) expect(t.members.every((id) => id in some)).toBe(true);
+    const mine = ideas(d, some); expect(mine.some((t) => t.detail.strength.by === "played")).toBe(true);
+    expect(d.people.every((p) => [0, 6].includes(usual(p)))).toBe(true);
+  });
 });

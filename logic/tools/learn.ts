@@ -1,7 +1,8 @@
 // Learns from every team tried so far who makes whom stronger, and writes logic/genshin/learned.json.
 // Usage: node logic/tools/learn.ts <trials file> <results file>|check   With "check", a tenth is held back and the core has to predict it.
 import { readFileSync, writeFileSync } from "node:fs";
-import { LETTER, traits } from "../genshin/learned.ts";
+import { traits } from "../core/learned.ts";
+import { LETTER } from "../genshin/index.ts";
 import { people } from "./common.ts";
 
 export interface Trial { lead: string; team: string[]; dps: number }
@@ -11,9 +12,9 @@ export const trials = (file: string): Trial[] => [...new Map(readFileSync(file, 
 const DOUBT: Record<string, number> = { l: 0.1, p: 0.3, q: 1, w: 1.5, e: 2, m: 2, h: 1, d: 2.5, f: 3.5 };
 
 /** Least squares with doubt, solved step by step (conjugate gradients). */
-export function learn(rows: Trial[], steps = 60) {
+export function learn(rows: Trial[], steps = 60, kind = element) {
   const ids = new Map<string, number>(), names: string[] = [];
-  const at = rows.map((r) => traits(r.lead, r.team.filter((x) => x !== r.lead), element).map((t) => { let i = ids.get(t); if (i === undefined) { i = names.length; ids.set(t, i); names.push(t); } return i; }));
+  const at = rows.map((r) => traits(r.lead, r.team.filter((x) => x !== r.lead), kind).map((t) => { let i = ids.get(t); if (i === undefined) { i = names.length; ids.set(t, i); names.push(t); } return i; }));
   const y = rows.map((r) => Math.log(r.dps)), base = y.reduce((a, b) => a + b, 0) / y.length, doubt = names.map((n) => DOUBT[n[0]!]!);
   const mul = (v: Float64Array) => {
     const out = v.map((x, i) => x * doubt[i]!);
@@ -33,7 +34,7 @@ export function learn(rows: Trial[], steps = 60) {
 }
 
 if (process.argv[1]!.endsWith("learn.ts")) {
-  const { expect } = await import("../genshin/learned.ts");
+  const { expect } = await import("../core/learned.ts");
   const all = trials(process.argv[2]!);
   if (process.argv[3] === "check") {
     const kept = all.filter((_, i) => i % 10 === 0), l = learn(all.filter((_, i) => i % 10));

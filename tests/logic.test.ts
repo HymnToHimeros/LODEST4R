@@ -2,14 +2,14 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { bestPair, rank, worth } from "../logic/core/rank";
 import { load } from "../logic/genshin/data";
-import { buildsFor, chances, ideas, rate, same, teamsFor, usual, why, type Data, type Strength } from "../logic/genshin/index";
-import { expect as expected, invent, judge, shares, type Learned } from "../logic/genshin/learned";
+import { RULES, buildsFor, chances, ideas, rate, same, teamsFor, usual, why, type Data, type Strength } from "../logic/genshin/index";
+import { expect as expected, invent, judge, shares, type Learned } from "../logic/core/learned";
 
 const t = (members: string, value: number) => ({ members: members.split(""), value, detail: 0 });
 const people = (["abcd", "efgh"].join("") + "x").split("").map((id) => ({ id, name: id.toUpperCase(), rarity: id === "x" ? 5 : 4, stays: id === "d" ? 2 : 0, how: id === "d" ? ("heals" as const) : undefined }));
 const from = ["https://a.example/1", "https://a.example/2", "https://a.example/3"];
 const gear = (m: string): Strength["gear"] => (m === "xfgh" ? {} : { a: [m === "abcd" ? "Sword" : "Spear", "Set", ["atk"]] });
-const small: Data = {
+const small: Data = { rules: RULES,
   people,
   known: [{ team: ["a", "b", "c", "d"], from }, { team: ["a", "b", "c", "e"], from }, { team: ["x", "f", "g", "h"], from }],
   strengths: [["abcd", 90], ["abce", 100], ["xfgh", 100]].map(([m, dps]) => ({ team: (m as string).split(""), dps: dps as number, lead: "a", share: [0.7, 0.1, 0.1, 0.1], by: "played" as const, gear: gear(m as string) })),
