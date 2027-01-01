@@ -20,7 +20,7 @@ import type { Host, Store } from "../core/host";
 import { MapPage } from "../map/MapPage";
 import { mapFor } from "../map/source";
 import { keeperFor, useKeeper } from "../ui/account";
-import { available, bundledLeaks, updateFor } from "../ui/catalog";
+import { available } from "../ui/catalog";
 import { Connector } from "../ui/connections";
 import { Everything } from "../ui/everything";
 import { dress, openGames, solid, wear } from "../ui/games";
@@ -32,6 +32,7 @@ import { Photos } from "../ui/photos";
 import { Playing } from "../ui/playing";
 import { Starts } from "../ui/starts";
 import { toolsFor } from "../ui/tools";
+import { useUpkeep } from "../ui/upkeep";
 import { wholeOf } from "../ui/whole";
 import { Accounts } from "./Accounts";
 import { ALL, Connections, listOf, Offer } from "./Connections";
@@ -72,16 +73,7 @@ export function App({ store, host }: { store: Store; host: Host }) {
   }, []);
   const go = (to: Spot) => { if (store.notice) store.say(""); setSpot(to); };
 
-  useEffect(() => {
-    if (JSON.stringify(store.state.leaks) !== JSON.stringify(bundledLeaks)) void store.do({ do: "setLeaks", leaks: bundledLeaks });
-  }, [store]);
-  // A new version of LODEST4R brings its newer game pieces along, and a backup from an older one gets them too. Nothing the person saved changes.
-  useEffect(() => {
-    for (const { pack } of Object.values(store.state.packs)) {
-      const update = updateFor(pack);
-      if (update) void store.do({ do: "updatePack", pack: update });
-    }
-  }, [store, state.packs]);
+  useUpkeep(store, state);
 
   const starts = useMemo(() => new Starts(store, host), [store, host]);
   const photos = useMemo(() => new Photos(store, host), [store, host]);

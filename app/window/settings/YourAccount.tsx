@@ -1,54 +1,19 @@
-import type { ComponentChildren } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
-import { dayOf, when } from "../../core/days";
+import { useEffect, useState } from "preact/hooks";
+import { dayOf } from "../../core/days";
 import type { AccountHere, Host, Store } from "../../core/host";
 import { backupText } from "../../core/state";
 import { comeBack, enter, erase, invite, make, newCodeFor, newPassword, type Came } from "../../core/sync/account";
 import type { Keeper } from "../../core/sync/keeper";
 import { grouped, readCode, toText, wrongName, wrongPassword } from "../../core/sync/locks";
 import type { AppState } from "../../core/types";
-import { deviceName, PAGE, type Look } from "../../ui/account";
+import { PAGE } from "../../ui/account";
+import { Devices, standsOf, useLook } from "../../ui/AccountParts";
+import { Boxes, messageOf, useJob, type Field } from "../../ui/Boxes";
 import { Dialog } from "../../ui/parts";
 import { TwoAnswers } from "../../ui/TwoAnswers";
 import { Star } from "../../../design/screens/Orbit";
 import { keep, useKept } from "../../../design/screens/parts";
 import { Code } from "./Code";
-
-const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
-/** Something the person waits for, and what went wrong with it. */
-function useJob() {
-  const [busy, set] = useState(false), [wrong, tell] = useState("");
-  const run = async (job: () => Promise<void>) => {
-    if (busy) return;
-    set(true);
-    tell("");
-    try { await job(); } catch (e) { tell(messageOf(e)); } finally { set(false); }
-  };
-  return { busy, wrong, tell, run };
-}
-
-interface Field { name: string; label: string; note?: string; secret?: "new" | "old"; code?: true; first?: string }
-/** A few boxes. What was typed stays there until it worked. */
-export function Boxes({ id, fields, button, wait, busy, wrong, danger, send, children }: { id: string; fields: Field[]; button: string; /** What stands on the button meanwhile. */ wait: string; busy: boolean; wrong: string; danger?: boolean; send: (v: Record<string, string>) => void; children?: ComponentChildren }) {
-  const [shown, show] = useState(false), first = useRef<HTMLInputElement>(null);
-  useEffect(() => first.current?.focus(), []);
-  return (
-    <form class="door-in" onSubmit={(e) => { e.preventDefault(); send(Object.fromEntries([...new FormData(e.currentTarget)].map(([k, v]) => [k, String(v)]))); }}>
-      {fields.map((f, i) => (
-        <div key={f.name}>
-          <label for={`${id}-${f.name}`}>{f.label}</label>
-          <span class="box">
-            <input ref={i === 0 ? first : undefined} id={`${id}-${f.name}`} name={f.name} type={(f.secret && !shown ? "password" : "text") as "text"} required defaultValue={f.first} spellcheck={false} autocapitalize={f.code ? "characters" : "none"} autocomplete={f.secret ? (f.secret === "new" ? "new-password" : "current-password") : f.code ? "off" : "username"} aria-describedby={f.note ? `${id}-${f.name}-note` : undefined} disabled={busy} />
-            {f.secret && <button type="button" class="link" aria-pressed={shown} onClick={() => show(!shown)}>{shown ? "Hide" : "Show"}</button>}
-          </span>
-          {f.note && <small id={`${id}-${f.name}-note`}>{f.note}</small>}
-        </div>
-      ))}
-      {wrong && <p class="wrong" role="alert">{wrong}</p>}
-      <div class="buttons"><button type="submit" class={danger ? "danger" : ""} disabled={busy}>{busy ? wait : button}</button>{children}</div>
-    </form>
-  );
-}
 
 const PASSWORD = "At least 10 letters. A few words in a row are good and easy to remember";
 const ANYWHERE = "Your games, numbers and goals are the same on this computer and on your phone, also while this computer is off.";
@@ -148,7 +113,8 @@ export function PhoneIn({ keeper, host, store, close }: { keeper: Keeper; host: 
       };
       t = window.setTimeout(look, 4000);
     }, (e) => here && tell(messageOf(e)));
-    return () => { here = false; clearTimeout(t); void line.door("invite_end").catch(() => {}); };
+    // The code still holds then: somebody may put the page on their home screen first. A new code ends the old one.
+    return () => { here = false; clearTimeout(t); };
   }, [keeper, round]);
   const link = made && `${PAGE}#${made.code}`;
   return (
@@ -172,23 +138,20 @@ export function PhoneIn({ keeper, host, store, close }: { keeper: Keeper; host: 
   );
 }
 
-type Asking = "phone" | "password" | "code" | "out" | "erase" | { day: string } | { device: string; name: string };
+type Asking = "phone" | "password" | "code" | "out" | "erase" | { day: string };
 const dayName = (day: string) => new Date(`${day}T12:00`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
 
 /** Somebody is signed in here. */
 function Inside({ keeper, host, store, state, showCode }: { keeper: Keeper; host: Host; store: Store; state: AppState; showCode: (code: string) => void }) {
-  const [look, see] = useState<Look | null>(null), [asking, ask] = useState<Asking | null>(null), [wrong, tell] = useState("");
-  const account = host.account!, { way } = account, { name } = keeper, { line } = keeper;
-  const fresh = () => void line?.door<Look>("account_look").then((l) => { see(l); tell(""); }, (e) => tell(messageOf(e)));
-  useEffect(fresh, [line]);
+  const [asking, ask] = useState<Asking | null>(null), { look, wrong, fresh } = useLook(keeper);
+  const account = host.account!, { way } = account, { name } = keeper;
   const close = () => ask(null);
-  const stands = keeper.busy ? "Looking…" : keeper.trouble || (keeper.waiting ? "Something new goes to your account in a moment" : keeper.last ? "Everything here is in your account" : "Looking…");
   const today = dayOf(Date.now()), days = look?.days ?? [];
   return (
     <>
       <section class="whose-account">
         <div class="sign" aria-hidden="true"><i /><Star /></div>
-        <div><h2>{name}</h2><p class={keeper.trouble ? "wrong" : "lede"} role="status">{stands}</p></div>
+        <div><h2>{name}</h2><p class={keeper.trouble ? "wrong" : "lede"} role="status">{standsOf(keeper)}</p></div>
       </section>
       <TwoAnswers store={store} state={state} />
       <section>
@@ -196,14 +159,7 @@ function Inside({ keeper, host, store, state, showCode }: { keeper: Keeper; host
           <li><span>Use LODEST4R on your phone<small>Anywhere, also while this computer is off. It needs no app, only its camera once</small></span><button type="button" onClick={() => ask("phone")}>Show the code</button></li>
         </ul>
       </section>
-      <section>
-        <h2>Signed in</h2>
-        {look ? (
-          <ul class="rows">
-            {look.devices.map((d) => <li key={d.id}><span>{deviceName(d.what)}<small>{d.here ? "This one" : `Seen ${when(Date.parse(d.seen))}`}</small></span>{!d.here && <button type="button" class="quiet small" aria-label={`Sign out ${deviceName(d.what)}`} onClick={() => ask({ device: d.id, name: deviceName(d.what) })}>Sign out</button>}</li>)}
-          </ul>
-        ) : <p class={wrong ? "wrong" : "note"}>{wrong || "One moment."}</p>}
-      </section>
+      <Devices {...{ keeper, look, wrong, fresh }} say={(t) => store.say(t)} />
       <section>
         <h2>Your account</h2>
         <ul class="rows">
@@ -233,13 +189,7 @@ function Inside({ keeper, host, store, state, showCode }: { keeper: Keeper; host
         await keeper.out(true);
         store.say("Your account is erased. Nothing of it is left on the server.");
       }} />}
-      {typeof asking === "object" && asking && "device" in asking && (
-        <Dialog title={`Sign out the ${asking.name}?`} onClose={close}>
-          <p>It sees nothing new any more, and what it shows is erased there as soon as somebody opens it. You can let it in again any time.</p>
-          <div class="buttons"><button type="button" class="quiet" autofocus onClick={close}>Leave it in</button><button type="button" onClick={() => { const { device } = asking; close(); void line?.door("device_end", { device }).then(fresh, (e: Error) => store.say(messageOf(e))); }}>Sign it out</button></div>
-        </Dialog>
-      )}
-      {typeof asking === "object" && asking && "day" in asking && <Earlier day={asking.day} {...{ keeper, host, store, state, close }} />}
+      {typeof asking === "object" && asking && <Earlier day={asking.day} {...{ keeper, host, store, state, close }} />}
     </>
   );
 }

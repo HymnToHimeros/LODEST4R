@@ -44,8 +44,14 @@ export class Keeper {
   name = "";
   /** Why the last try didn't work. */
   trouble = "";
+  /** How often in a row nobody answered at all. Once is nothing: a phone that was put away lets go of every line. */
+  missed = 0;
   /** Another device signed this one out, or the account is gone. */
   thrownOut = false;
+  /** Since when something was changed here that the account never got, because this device was signed out first. */
+  unsent = 0;
+  /** It is known whether somebody is signed in here. */
+  opened = false;
   /** When both were the same last. */
   last = 0;
   busy = false;
@@ -83,6 +89,11 @@ export class Keeper {
 
   /** Something changed here that the account doesn't know yet. */
   get waiting() { return this.first > 0 || this.touched.size > 0; }
+  /** Whether something that belongs in the account is only here, looked at just now. */
+  changed(): boolean {
+    this.look(split(this.store.state, this.shelf), this.store.state.sync === this.me.sign, this.latest || Date.now());
+    return this.touched.size > 0;
+  }
   /** The key, for a code that lets a phone in. */
   get data() { return this.kept?.data ? toBytes(this.kept.data) : undefined; }
 
@@ -90,6 +101,8 @@ export class Keeper {
   async open() {
     const kept = await this.ground.kept();
     if (kept) await this.begin(kept, kept.keys ?? (await keysOf(toBytes(kept.data!))));
+    this.opened = true;
+    this.tell();
   }
   /** Signs this device in. With `only`, nobody can read the key out of it again, for a device that hands out no codes. */
   async come({ name, session, data }: Came, only = false) {
@@ -125,7 +138,7 @@ export class Keeper {
       await this.ground.keep(this.kept);
     });
     [this.kept, this.keys, this.line, this.name] = [kept, keys, line, kept.name];
-    [this.thrownOut, this.trouble, this.next, this.wait, this.rev, this.done] = [false, "", 0, 0, this.store.state.rev, -1];
+    [this.thrownOut, this.unsent, this.trouble, this.missed, this.next, this.wait, this.rev, this.done] = [false, 0, "", 0, 0, 0, this.store.state.rev, -1];
     this.tell();
   }
 
@@ -173,13 +186,15 @@ export class Keeper {
       // Another device may be faster than this one. Then it is done again with what came from there.
       for (let tries = 0; await this.once(); tries++) if (tries > 5) throw new Trouble("Another device keeps changing things. This is tried again in a moment.");
       if (this.store.state.rev === this.done) { this.first = 0; this.latest = 0; this.touched.clear(); await this.remember(); }
-      [this.trouble, this.wait, this.last] = ["", 0, Date.now()];
+      [this.trouble, this.missed, this.wait, this.last] = ["", 0, 0, Date.now()];
       this.next = Date.now() + (this.first ? SETTLED : this.every());
     } catch (e) {
-      if (e instanceof SignedOut) { this.thrownOut = true; await this.out(); this.trouble = e.message; }
+      if (e instanceof SignedOut) { this.unsent = this.changed() ? this.first || Date.now() : 0; this.thrownOut = true; await this.out(); this.trouble = e.message; }
       else if (this.name) {
-        this.trouble = e instanceof ServerNo || e instanceof Trouble ? e.message : "The LODEST4R server can't be reached. Everything stays here until it answers.";
-        this.wait = Math.min(15 * MINUTE, (this.wait || 15 * SECOND) * 2);
+        const said = e instanceof ServerNo || e instanceof Trouble;
+        this.trouble = said ? e.message : "The LODEST4R server can't be reached. Everything stays here until it answers.";
+        this.missed = said ? 0 : this.missed + 1;
+        this.wait = Math.min(15 * MINUTE, (this.wait || (said ? 15 : 2) * SECOND) * 2);
         this.next = Date.now() + this.wait;
         await this.remember().catch(() => {});
       }

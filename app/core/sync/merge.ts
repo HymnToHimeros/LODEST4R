@@ -76,10 +76,10 @@ export function merge(of: string, note: Note | undefined, theirs: Pieces, mine: 
     if (untouched || same(m, t?.[1])) { keep(key, t); continue; }
     // A game taken off one device while its accounts stay is only put away there.
     if (m == null && key.startsWith("packs/") && Object.entries(mine).some(([k, v]) => k.endsWith("/packId") && v === key.slice(6))) { keep(key, t); continue; }
+    if (same(t?.[1], was)) { keep(key, m == null ? undefined : [when(key), m]); news = true; continue; }
+    // Both changed it. Something new counts for more than throwing it away, and the account knows it already.
+    if (m == null) { keep(key, t); continue; }
     news = true;
-    if (same(t?.[1], was)) { keep(key, m == null ? undefined : [when(key), m]); continue; }
-    // Both changed it. Something new counts for more than throwing it away.
-    if (m == null) { keep(key, t); news = false || news; continue; }
     if (t == null || t[1] == null) { keep(key, [when(key), m]); continue; }
     if (key.endsWith("*")) { keep(key, [now, [...new Set([...(t[1] as string[]), ...(m as string[])])]]); continue; }
     const field = key.split("/")[0]!, { is, at, lost } = choose(HOW[`${kind}/${field}`] ?? {}, m, when(key), t[1], t[0]);

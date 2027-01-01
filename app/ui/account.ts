@@ -29,10 +29,11 @@ export function useKeeper(keeper?: Keeper) {
     void keeper.open().then(() => keeper.tick(), () => {});
     const t = setInterval(() => void keeper.tick(), 3000);
     // Whoever comes back wants to see what another device did meanwhile.
-    const back = () => { if (!document.hidden && Date.now() - keeper.last > 10_000) void keeper.turn(); };
+    const back = () => { if (!document.hidden && Date.now() - keeper.last > 3000) void keeper.turn(); };
     addEventListener("focus", back);
+    addEventListener("online", back);
     document.addEventListener("visibilitychange", back);
-    return () => { off(); clearInterval(t); removeEventListener("focus", back); document.removeEventListener("visibilitychange", back); };
+    return () => { off(); clearInterval(t); removeEventListener("focus", back); removeEventListener("online", back); document.removeEventListener("visibilitychange", back); };
   }, [keeper]);
 }
 

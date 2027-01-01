@@ -312,7 +312,7 @@ describe("many changes on many devices", () => {
   it.each([1, 2, 3, 4, 5, 6])("ends the same everywhere, and keeps the last word of everything (%i)", async (seed) => {
     const roll = dice(seed), pick = <X>(l: X[]) => l[Math.floor(roll() * l.length)]!, server = accountServer(), secrets = { data: random(32) };
     // Without a password this once, because the sums for it are slow on purpose.
-    const person = { pass: "p", proof: "", locks: {}, papers: new Map(), logins: new Map() };
+    const person = { pass: "p", proof: "", locks: {}, papers: new Map(), logins: new Map(), morning: new Map() };
     server.people.set("me", person);
     const all = [await device(server, start()), await device(server), await device(server)];
     for (const [i, x] of all.entries()) {
