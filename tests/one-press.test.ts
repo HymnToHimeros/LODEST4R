@@ -436,7 +436,7 @@ describe("how each one is doing", () => {
     // As long as nothing is on in a game, nobody is told anything about it here.
     expect(asks()).toBeUndefined();
     await t.press("hub", "listen");
-    expect([asks()!.says, asks()!.parts.map((p) => p.account.id)]).toEqual([["143 Original Resin in Game one", "12,340 Primogems in Game two", "34 wishes on Weapon in Game two"], ["one-main", "two-main"]]);
+    expect([asks()!.says, asks()!.parts.map((p) => p.account.id)]).toEqual([["143 Original Resin in Game one", "12,340 Primogems in Game two", "34 wishes since the last 5-star weapon in Game two"], ["one-main", "two-main"]]);
     expect([of("one").stamina.resin!.value, of("two").wallet.primogems, of("two").counters["weapon/five"]]).toEqual([12, 50, 7]);
     await t.all.settle(asks()!.parts);
     expect(asks()).toBeUndefined();
@@ -444,6 +444,12 @@ describe("how each one is doing", () => {
     // From then on they come in without a question.
     await t.store.do({ do: "importStamina", accountId: "one-main", staminaId: "resin", value: 150, at: Date.now() });
     expect([of("one").stamina.resin!.value, asks()]).toEqual([150, undefined]);
+    // A count can be right and still miss that the next one is certain, and several banners have a prize of the same name.
+    await t.store.do({ do: "setCounter", accountId: "two-main", key: "character/five", pulls: 1 }, { do: "setCounter", accountId: "two-main", key: "standard/five", pulls: 9 },
+      { do: "importCount", accountId: "two-main", key: "character/five", found: { since: 1, sure: true } }, { do: "importCount", accountId: "two-main", key: "standard/five", found: { since: 1 } });
+    expect(asks()!.says).toEqual(["a guaranteed 5-star character next in Game two", "1 wish since the last 5-star on Standard in Game two"]);
+    await t.all.settle(asks()!.parts);
+    expect([of("two").guaranteed["character/five"], of("two").counters["standard/five"], asks()]).toEqual([true, 1, undefined]);
   });
   it("asks a website once, however many want to know", async () => {
     const t = await setup(["one"]);
