@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { GROUPS, type Pays } from "../app/core/live";
 import { agree, giftsIn, inParts, linkIn, momentsIn, rows, short, span } from "../server/notices";
@@ -10,7 +11,9 @@ import rail from "../server/sources/events-star-rail";
 import waves from "../server/sources/events-wuthering-waves";
 import zenless from "../server/sources/events-zenless";
 import { checked, field, parts, sum } from "../server/tables/kit";
+import { madeFrom } from "../server/tables/make";
 import more from "../server/tables/more.json";
+import { REPOS } from "../server/tables/where";
 
 // Every notice in here is made up. Only their form is that of the real boards.
 
@@ -169,11 +172,25 @@ describe("reading the makers' own tables", () => {
   it("goes on when one table has changed, and stops at a broken record", () => {
     const missing: string[] = [];
     parts(missing)("Shops", () => { throw new Error("no such table"); });
-    expect(missing).toEqual(["Shops: no such table"]);
+    expect(missing).toEqual(["! Shops: no such table"]);
     const good: Pays = { id: "a", name: "A", group: "day", every: "day", sure: "exact", gives: [crystal(1)] };
     expect(checked([{ ...good, gives: good.gives! }])).toHaveLength(1);
     for (const bad of [{ gives: [] }, { name: " " }, { gives: [crystal(NaN)] }, { gives: [{ ...crystal(5), most: 2 }] }]) expect(() => checked([{ ...good, gives: good.gives!, ...bad }])).toThrow();
     expect(() => checked([{ ...good, gives: good.gives! }, { ...good, gives: good.gives! }])).toThrow(/its id/);
+  });
+  it("knows which version the lists are from", () => {
+    const g: Pays = { id: "a", name: "A", group: "day", every: "day", sure: "exact", sources: [{ name: "A wiki", url: "https://example.org" }] };
+    expect(madeFrom([g, { ...g, sources: [{ name: "The game's own tables, version 7.3", url: "https://example.org" }] }])).toBe("7.3");
+    expect(madeFrom([g])).toBeUndefined();
+  });
+  it("fetches every table that is read", () => {
+    for (const [game, repo] of Object.entries(REPOS)) {
+      const code = readFileSync(`server/tables/${game}.ts`, "utf8"), asked = [...code.matchAll(/\b(?:table|files|rows)(?:<[^(]*>)?\("([\w/]+)"/g)].map((m) => m[1]!);
+      const fetched = repo.files.map((f) => new RegExp(`^${f.replace(/[.]/g, "\\.").replace(/\*/g, "[^/]*")}${f.endsWith("/") ? "" : "$"}`));
+      expect(asked.length, game).toBeGreaterThan(10);
+      const ends = ["", "ExcelConfigData.json", "ConfigData.json", "TemplateTb.json", ".json"], folders = ["/BinData/", "/ExcelOutput/", "/ExcelBinOutput/", "/FileCfg/"];
+      for (const t of asked) expect(folders.some((d) => ends.some((e) => fetched.some((f) => f.test(`${d}${t}${e}`)))), `${game}: ${t}`).toBe(true);
+    }
   });
   it("names a source and how sure it is for everything that isn't from a table", () => {
     for (const list of Object.values(more)) for (const g of checked(list as Parameters<typeof checked>[0])) {

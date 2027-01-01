@@ -1,5 +1,5 @@
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 import type { Gift, Pays as Said } from "../../app/core/live.ts";
 import { slug } from "../words.ts";
 
@@ -10,16 +10,32 @@ import { slug } from "../words.ts";
 export type Row = Record<string, any>;
 /** Nothing goes into a list here without what it gives. */
 export type Pays = Said & { gives: Gift[] };
-export interface Lists { lists: Record<string, Pays[]>; /** What couldn't be read, in plain words. */ missing: string[] }
+export interface Lists { lists: Record<string, Pays[]>; /** What isn't in the tables, in plain words. */ missing: string[] }
 
-/** Opens the folder with one game's tables. Each is read once. Numbers longer than JavaScript can count are read as words where `long` says so. */
+/** One file, from a folder or from the web. Nothing if it isn't there. The tables are read one after the other, so waiting for each is fine. */
+export function fileAt(at: string): string | undefined {
+  if (!at.startsWith("https://")) return existsSync(at) ? readFileSync(at, "utf8") : undefined;
+  let said = "";
+  for (let n = 0; n < 4; n++) {
+    // curl itself would wait as long as a busy website tells it to, which can be many minutes.
+    if (n) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, n * 3000);
+    const { stdout = "" } = spawnSync("curl", ["-sSL", "--connect-timeout", "15", "--max-time", "90", "-A", "Mozilla/5.0 (compatible; reader/1.0)", "-w", "\n%{http_code}", at], { encoding: "utf8", maxBuffer: 2 ** 29 });
+    const cut = stdout.lastIndexOf("\n");
+    said = stdout.slice(cut + 1);
+    if (said === "200") return stdout.slice(0, cut);
+    if (said === "404") return undefined;
+  }
+  throw new Error(`${at} can't be read right now (${said || "no answer"}).`);
+}
+
+/** Opens the place with one game's tables, a folder or an address. Each is read once, and only if it is needed. Numbers longer than JavaScript can count are read as words where `long` says so. */
 export function open(root: string, endings: string[] = [".json"], long?: RegExp) {
   const kept = new Map<string, unknown>();
   return <T = Row[]>(name: string): T => {
     if (!kept.has(name)) {
-      const file = ["", ...endings].map((e) => join(root, name + e)).find((f) => f.endsWith(".json") && existsSync(f));
-      if (!file) throw new Error(`The table ${name} isn't in ${root}.`);
-      const text = readFileSync(file, "utf8");
+      let text: string | undefined;
+      for (const e of ["", ...endings]) if (text === undefined && (name + e).endsWith(".json")) text = fileAt(`${root}/${name}${e}`);
+      if (text === undefined) throw new Error(`The table ${name} isn't there any more.`);
       kept.set(name, JSON.parse(long ? text.replace(long, '$1"$2"') : text));
     }
     return kept.get(name) as T;
@@ -56,8 +72,8 @@ export const groupBy = <T, K>(list: T[], key: (x: T) => K) => list.reduce((m, x)
 
 /** Takes out the signs that colour words, and blanks that are only there for the layout. */
 export const bare = (text: string) => text.replace(/<[^>]+>/g, "").replace(/\\n/g, " ").replace(/\s+/g, " ").trim();
-/** One table that has changed must not take the others down with it. */
-export const parts = (missing: string[]) => (what: string, run: () => void) => { try { run(); } catch (e) { missing.push(`${what}: ${(e as Error).message}`); } };
+/** One table that has changed must not take the others down with it. What went wrong stands in the list with a "!" in front, unlike what has never been in the tables. */
+export const parts = (missing: string[]) => (what: string, run: () => void) => { try { run(); } catch (e) { missing.push(`! ${what}: ${(e as Error).message}`); } };
 export const filled = (list: { name: string; gives: Gift[] }[]) => list.filter((s) => s.gives.length);
 export const whole = (list: { gives: Gift[] }[]) => sum(...list.map((s) => s.gives));
 /** Many things of one kind as the steps of one record. */
