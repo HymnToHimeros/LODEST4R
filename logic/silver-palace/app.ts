@@ -10,7 +10,7 @@ export const open = (e: Everything & { own: Record<string, Own> }): { data: Data
   const d = data(e); return { data: d, table: table(e.own, facts(), e.names, d.people.filter((p) => p.how === "heals").map((p) => p.id)) };
 };
 export const SAYS: Says = {
-  mode: "boss fights", real: false, copies: false,
+  mode: "boss fights", real: false, off: [2, 4], copies: false,
   trust: [
     "Every possible team was played out second by second with our own calculator: 40 to 100 seconds against one boss, with quick swapping, stuns, executions and the seven Resonances.",
     "The boss stands alone and has the same resistance to every element. In a real fight, groups of enemies and the right element matter.",

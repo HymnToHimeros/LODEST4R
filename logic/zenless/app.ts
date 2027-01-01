@@ -10,7 +10,7 @@ export const open = (e: Everything & { own: Record<string, Own> }): { data: Data
   const d = data(e); return { data: d, table: table(e.own, facts(), e.names, d.people.filter((p) => p.how === "heals").map((p) => p.id)) };
 };
 export const SAYS: Says = {
-  mode: "Shiyu Defense", real: true, copies: false,
+  mode: "Shiyu Defense", real: true, off: [3, 7], copies: false,
   trust: [
     "Every team was played out second by second with our own calculator, against one boss with stuns, anomalies, parries and chain attacks. The best ideas for you are played while you wait.",
     "The boss has no weakness and no resistance. In a real stage, the right element matters a lot.",

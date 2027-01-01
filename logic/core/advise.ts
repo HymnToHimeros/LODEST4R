@@ -57,15 +57,23 @@ export function* advise(from: Data, t: Table, ask: Ask): Generator<Told> {
   for (const [id, { c, ticked }] of have) { const f = (lead: boolean) => fit(t, id, c ?? { id, name: id, rarity: 0, level: 0, rank: 0, typed: true }, lead, known, ask.weapons); ones.set(id, { id, ...(c ? { c } : {}), ticked, lead: f(true), help: f(false) }); }
   const account: Account = Object.fromEntries([...ones].filter(([id]) => !out.has(id)).map(([id, x]) => [id, x.c ? x.c.rank : ask.ticked?.[id] ?? usual(people.get(id)!)]));
   const peak = peaks(d), share = (v: number, lead?: string) => reach(d, v / ((lead && peak.by.get(lead)) || peak.all)), missing = d.people.filter((p) => !have.has(p.id) && (ask.leaks || !p.unreleased)).map((p) => p.id);
-  const as = (s: Strength, id: string) => ones.get(id)?.[s.lead === id ? "lead" : "help"], of = (s: Strength, what: "left" | "built") => s.team.reduce((a, id) => a * (as(s, id)?.[what] ?? 1), 1);
+  const fits = new Map<string, Fit>(), as = (s: Strength, id: string): Fit | undefined => {
+    const x = ones.get(id), lead = s.lead === id, g = s.gear?.[id]; if (!x || !g || !x.c) return x?.[lead ? "lead" : "help"];
+    const k = `${id}|${lead}|${g.join("|")}`, had = fits.get(k); if (had) return had; const f = fit(t, id, x.c, lead, known, ask.weapons, g); fits.set(k, f); return f;
+  }, of = (s: Strength, what: "left" | "built") => s.team.reduce((a, id) => a * (as(s, id)?.[what] ?? 1), 1);
   const mates: Told["mates"] = Object.fromEntries(d.people.filter((p) => ask.leaks || !p.unreleased || have.has(p.id)).map((p) => [p.id, { name: p.name, ...(called.get(p.id) && called.get(p.id) !== p.name ? { as: called.get(p.id)! } : / \(.+\)$/.test(p.name) && !called.has(p.id) ? { as: p.name.replace(/ \(.+\)$/, "") } : {}), rarity: p.rarity ?? 0, ...(p.element ? { element: p.element } : {}), ...(p.unreleased ? { leaked: true } : {}) }]));
   const others = missing.filter((id) => !out.has(id));
 
   const stat = (m: string, id: string) => m.split("+").map((x) => (x === "own" ? `${title(people.get(id)?.element ?? "their own")} DMG` : t.facts.words.stats[x] ?? `${title(x)}${/^(crit|atk|hp|def)/i.test(x) ? "" : " DMG"}`)).join(" and ");
   const stats = (l: string[], id: string) => (Object.keys(t.facts.places).length ? l.map((m) => stat(m, id)).join(", ") : l.join(", "));
   const state = (x: One, f: Fit): string | undefined => {
-    const c = x.c; if (!c) return undefined;
-    return [c.level ? `Level ${c.level}` : "", c.gear?.name ? `${c.gear.name}${c.gear.level ? ` (${c.gear.level})` : ""}` : f.unknown.some((u) => u === "weapon" || u === "numbers") ? "" : "no weapon", f.unknown.some((u) => u === "gear" || u === "numbers") ? "" : f.set ? t.names[f.set]! : "no full set", f.good ? `${f.good[0]} of ${f.good[1]} good rolls` : ""].filter(Boolean).join(", ") || undefined;
+    const c = x.c; if (!c) return x.ticked ? "Ticked here, so they count as well built" : undefined;
+    // Whatever isn't known counts as well built, and that must be seen right beside the number.
+    const no = (u: Fit["unknown"][number]) => f.unknown.includes(u), blind = [no("weapon") ? "weapon" : "", no("gear") ? "gear" : ""].filter(Boolean);
+    return [
+      c.level ? `Level ${c.level}` : "", c.gear?.name ? `${c.gear.name}${c.gear.level ? ` (${c.gear.level})` : ""}` : no("weapon") || no("numbers") ? "" : "no weapon",
+      no("gear") || no("numbers") ? "" : f.set ? t.names[f.set]! : "no full set", f.good ? `${f.good[0]} of ${f.good[1]} good rolls` : "", blind.length ? `${and(blind)} not known` : "",
+    ].filter(Boolean).join(", ") || undefined;
   };
   const WORD = { level: "level", weapon: "weapon", gear: "gear", "gear stats": "the stats on their gear", abilities: t.facts.words.skills, numbers: "" };
   const unknown = (f: Fit, strange = f.strange) => [f.unknown.includes("numbers") ? "We haven't measured their gear yet, so only their level counts." : f.unknown.length ? `The app doesn't know ${and(f.unknown.map((u) => (u === "gear stats" ? WORD[u] : `their ${WORD[u]}`)))} yet, so they count as well built there.` : "", strange.length ? `${and(strange)} ${strange.length > 1 ? "aren't" : "isn't"} in our tables and ${strange.length > 1 ? "count" : "counts"} as if without any effect.` : ""].filter(Boolean).join(" ") || undefined;

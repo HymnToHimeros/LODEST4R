@@ -10,7 +10,7 @@ export const open = (e: Everything & { own: Record<string, Own> }): { data: Data
   const d = data(e); return { data: d, table: table(e.own, facts(e), e.names, d.people.filter((p) => p.how === "heals").map((p) => p.id)) };
 };
 export const SAYS: Says = {
-  mode: "the Tower of Adversity", real: false, copies: false,
+  mode: "the Tower of Adversity", real: false, off: [3, 9], copies: false,
   trust: [
     "Every team was played out second by second with our own calculator: two minutes against one boss, taking turns with Intro and Outro. The best ideas for you are played while you wait.",
     "The boss takes 20% less from every element. In a real stage, the right element matters more.",

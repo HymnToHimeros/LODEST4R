@@ -20,7 +20,7 @@ export const facts = ({ gear }: { gear: string }): Facts => {
       "Crit. Rate%": ["cr", 8.1], "Crit. DMG%": ["cd", 16.2], "ATK%": ["atkp", 8.6], "HP%": ["hpp", 8.6], "DEF%": ["defp", 10.9], "Energy Regen%": ["er", 9.2], "Basic Attack DMG Bonus%": ["basic", 8.6], "Heavy Attack DMG Bonus%": ["heavy", 8.6],
       "Resonance Skill DMG Bonus%": ["skill", 8.6], "Resonance Liberation DMG Bonus%": ["lib", 8.6], ATK: ["atkp", 78], HP: ["hpp", 900], DEF: ["defp", 120],
     },
-    full: (set) => full.get(set) ?? 5,
+    worn: 5, full: (set) => full.get(set) ?? 5,
     skill: (level) => FORTE[Math.min(10, Math.max(1, level)) - 1]! / FORTE[9]!,
     alias: { shorekeeper: "the-shorekeeper", rover: (c) => `rover-${(c.element ?? "spectro").toLowerCase()}` },
     along: (id) => (id.startsWith("rover-") ? ELEMENTS.map((e) => `rover-${e}`) : []),

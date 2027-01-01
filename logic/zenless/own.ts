@@ -9,7 +9,7 @@ export const facts = (): Facts => ({
     "Impact%": ["imp", 18], "Energy Regen%": ["er", 60], "* DMG Bonus%": ["own", 30],
   },
   stats: { "CRIT Rate%": ["cr", 2.4], "CRIT DMG%": ["cd", 4.8], "ATK%": ["atkp", 3], "HP%": ["hpp", 3], "DEF%": ["defp", 4.8], "Anomaly Proficiency": ["ap", 9], ATK: ["atkp", 45], HP: ["hpp", 232], DEF: ["defp", 30], PEN: ["atkp", 27] },
-  full: () => 4,
+  worn: 6, full: () => 4,
   // The core skill has seven steps, and even the first does most of what it is there for.
   skill: (level, name) => (/^core/i.test(name) ? 0.6 + 0.4 * (Math.min(7, Math.max(1, level)) - 1) / 6 : (1 + (Math.min(16, Math.max(1, level)) - 1) / 11) / 2),
   alias: { jane: "jane-doe", soldier0anby: "anby-demara-soldier-0", starlightbilly: "billy-starlight", anbydemara: "anby-demara", billykid: "billy-kid", nicoledemara: "nicole-demara", gracehoward: "grace-howard", ukinamiyuzuha: "ukinami-yuzuha" },

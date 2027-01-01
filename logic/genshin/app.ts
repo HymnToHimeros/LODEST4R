@@ -10,7 +10,7 @@ export const open = (e: Everything & { names: Record<string, string>; own: Recor
   const d = data(e); return { data: d, table: table(e.own, facts(), e.names, d.people.filter((p) => p.how === "heals").map((p) => p.id)) };
 };
 export const SAYS: Says = {
-  mode: "the Spiral Abyss", real: false, copies: true,
+  mode: "the Spiral Abyss", real: false, off: [5, 15], copies: true,
   trust: [
     "Known teams and our own finds were fought out in full. Our ideas for you are made for exactly your characters, and their strength is what the core expects from the teams it learned from.",
     "There is one enemy that stands still, level 100, 10% resistance. Groups of enemies favour other teams.",

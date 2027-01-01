@@ -10,7 +10,7 @@ export const open = (e: Everything & { own: Record<string, Own> }): { data: Data
   const d = data(e); return { data: d, table: table(e.own, facts(), e.names, d.people.filter((p) => p.how === "heals").map((p) => p.id)) };
 };
 export const SAYS: Says = {
-  mode: "Memory of Chaos", real: true, copies: false,
+  mode: "Memory of Chaos", real: true, off: [5, 13], copies: false,
   trust: [
     "Every team was played out turn by turn with our own calculator, half against one enemy and half against three. The best ideas for you are played while you wait.",
     "The enemies are weak to everything the team deals. In a real stage, a team without the right element is worse than shown here.",
