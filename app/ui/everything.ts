@@ -220,7 +220,15 @@ export class Everything {
     return [
       ...pack.stamina.flatMap((x) => { const found = d.pending[x.id]; return found ? [{ says: `${found.value} ${x.name} in ${game}`, take: { do: "settlePending" as const, accountId, staminaId: x.id, take } }] : []; }),
       ...pack.currencies.flatMap((c) => { const found = d.walletPending[c.id]; return found !== undefined ? [{ says: `${found.toLocaleString("en-GB")} ${c.name} in ${game}`, take: { do: "settleWallet" as const, accountId, currency: c.id, take } }] : []; }),
-      ...Object.entries(d.countPending).map(([key, { since }]) => ({ says: `${since} ${pack.pullWords[1]} on ${pack.banners.find((b) => key.startsWith(`${b.id}/`))?.name ?? pack.name} in ${game}`, take: { do: "settleCounter" as const, accountId, key, take } })),
+      ...Object.entries(d.countPending).flatMap(([key, { since, sure }]) => {
+        const b = pack.banners.find((b) => key.startsWith(`${b.id}/`)), c = b?.counters.find((c) => key === `${b.id}/${c.id}`);
+        if (!b) return [];
+        // Several banners can count towards a prize of the same name.
+        const prize = c && `${c.name}${pack.banners.filter((x) => x.counters.some((y) => y.name === c.name)).length > 1 ? ` on ${b.name}` : ""}`;
+        const pulls = `${since.toLocaleString("en-GB")} ${pack.pullWords[since === 1 ? 0 : 1].toLowerCase()}`;
+        const says = !c ? `${pulls} on ${b.name}` : since === d.counters[key] && sure !== undefined ? `${sure ? "a" : "no"} guaranteed ${prize} next` : `${pulls} since the last ${prize}`;
+        return [{ says: `${says} in ${game}`, take: { do: "settleCounter" as const, accountId, key, take } }];
+      }),
     ];
   }
   /** Takes over what these accounts say, where the person typed something else. */

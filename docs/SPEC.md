@@ -14,7 +14,7 @@ Agreed 27 December 2026. PLAN.md is the plain summary. Items are marked **Decide
 - No memory reading, injection, hooks, simulated input, opening the game process, or changing its files.
 - No stealing focus, no drawing while hidden, no meaningful performance cost.
 - No telemetry, analytics, remote crash reports or own server. Logs stay local.
-- Imports never silently overwrite typed values.
+- Imports never silently overwrite typed values. A stamina that stands one point further than a typed one has filled to is still the same number, because nobody types in how far the next point was.
 - Every number is labelled exact, estimated or rule of thumb.
 - No game or publisher name in the product, repository or domain name.
 
