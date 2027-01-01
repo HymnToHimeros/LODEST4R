@@ -2,9 +2,6 @@
 html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 .app { --high: 100dvh; height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
 .app .rail { padding-bottom: max(6px, env(safe-area-inset-bottom)); }
-/* Six games and three signs side by side: everybody gets the same share, and nobody lies on top of somebody else. */
-@media (max-width: 700px) { .app .rail { gap: 0; padding-inline: 8px; } .app .rail .switcher { display: contents; } .app .rail button { flex: 1 1 0; width: auto; min-width: 0; } }
-@media (max-width: 385px) { .app .rail .switcher .glyph { --size: 31px !important; } }
 .app :is(input, select, textarea) { font-size: max(16px, 1em); }
 .lost { position: absolute; z-index: 9; left: 50%; bottom: 14px; translate: -50% 0; width: min(420px, 100% - 28px); padding: 12px 18px !important; border-radius: 12px; background: var(--glass, var(--field)); border: 1px solid var(--hair-2); text-align: center; text-wrap: balance; }
 .phone-door > main { display: grid; align-content: center; justify-items: center; gap: 16px; padding: 32px; text-align: center; }

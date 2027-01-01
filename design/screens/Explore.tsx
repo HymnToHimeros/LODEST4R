@@ -32,7 +32,7 @@ export function Explore({ game, map, offer }: PageProps) {
       <Hall game={game} title="Explore" share={share} now={`${Math.floor(share * 100)}%`} of="explored">
         {map && <Tabs label="Explore" of={tabs} at={view} go={show} />}
         {b.chests ? <p class="say">At least <strong>{b.chests.pulls} {(b.chests.pulls === 1 ? pulls?.one : pulls?.many)?.toLowerCase()}</strong> still {b.chests.pulls === 1 ? "lies" : "lie"} in chests.</p>
-          : <p class="say">{b.areas.length === 0 ? "No areas yet." : whole === b.areas.length ? "Every area you have is finished." : `${whole || "None"} of ${b.areas.length} areas ${whole === 1 ? "is" : "are"} finished.`}</p>}
+          : <p class="say">{b.areas.length === 0 ? "No areas yet." : whole === b.areas.length ? "Every area you have is finished." : b.areas.length === 1 ? "It isn't finished yet." : `${whole || "None"} of ${b.areas.length} areas ${whole === 1 ? "is" : "are"} finished.`}</p>}
         {b.areas.length === 0 && <p>{map ? "Mark something on the map, or type an area in below." : "Type one in below."}</p>}
       </Hall>
       {offer}
