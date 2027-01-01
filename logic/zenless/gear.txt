@@ -1,4 +1,4 @@
-// Disc sets and W-Engines of the A rank that everybody can get, fully refined, in the notation of the kits. "for" says who may wear them, "p." is what stands on the character's own page.
+// Disc sets and W-Engines in the notation of the kits. "for" says who may wear them, "p." is what stands on the character's own page. Whoever has a W-Engine of their own ("only") wears that one, not refined; A-rank agents wear the A-rank ones everybody can get, fully refined.
 // woodpecker... : two pieces under p., four pieces below.
 # woodpecker set for=crit p.cr=8
 always: +atk 0.85*24 self
@@ -66,7 +66,7 @@ on anomaly: +dmg 18 self 40s if mine & el.wind
 # skyablaze set for=crit el=ether p.own=10
 always: +cd 30 self; +atk 0.9*10 self
 # feathered set for=ano,anohelp p.ap=30
-always: +ap 50 self; +ano 15 self if self.lumiflux
+always: +ap 50 self; +mult 15 self on=flash
 # rose set for=sharp p.defp=16
 always: +dmg 15 self; +cr 8 self if def0>=1000; +cr 8 self if def0>=1800
 # monument set for=sharp p.defp=16
@@ -159,3 +159,145 @@ always: +def 12+0.9*12 self
 always: +dmg min(40,0.8*max(0,cr+0.35*cd0-100)) self
 # candlelit-scheme engine for=armorer atk=356 p.defp=40
 always: +dmg 0.8*24 self
+
+// Everybody's own W-Engine, as it comes: refined once.
+# practiced-perfection engine for=anomaly atk=713 p.atkp=30 only=alice
+always: +amf 60 self; +dmg 40 self on=physical
+# severed-innocence engine for=attack atk=713 p.cd=48 only=anby-demara-soldier-0
+always: +cd 60 self; +dmg 20 self on=electric
+# angel-in-the-shell engine for=anomaly atk=713 p.amp=30 only=aria
+always: +ap 90 self; +dmg 20 self if front & is.any; +ano 10 self if front
+# elegant-vanity engine for=support atk=713 p.atkp=30 only=astra-yao
+on swap/5: energy 5 self
+on spent: +dmg 10 all 20s x2 if mine & n>=25
+# wrathful-vajra engine for=rupture atk=713 p.hpp=30 only=banyue
+always: +cr 20 self
+on ex: +sheer 9 self 20s x2 on=fire
+# starlight-rider-faceplate engine for=rupture atk=713 p.hpp=30 only=billy-starlight
+always: +cr 20 self
+on special: +sheer 10 self 30s x2 on=physical
+# flamemaker-shaker engine for=anomaly atk=713 p.atkp=30 only=burnice
+always: +er 0.6 self if front==0
+on ex: +dmg 0.9*70 self 6s; +ap 50 self 6s
+on assist: +dmg 0.9*70 self 6s; +ap 50 self 6s
+# tusks-of-fury engine for=defense atk=713 p.impp=18 only=caesar
+on any-parry: +dmg 18 all 20s; +daze 12 all 20s
+on dodge: +dmg 18 all 20s; +daze 12 all 20s
+# serpentine-seeker engine for=attack atk=713 p.erp=60 only=cissia
+start: seek=10
+on spent: seek=min(30,seek+3*floor(n/20)) if mine
+on tick: seek=max(0,seek-front)
+always: +cr 25 self; +shred 28 self on=electric if seek>0
+# crimson-thirst engine for=armorer atk=431 p.defp=48 only=claret
+always: +cr 25 self; +dmg 15 self on=electric; +final 10 self on=electric
+# yesterday-calls engine for=stun atk=713 p.cr=24 only=dialyn
+always: +er 1.5 self if front==0
+on ex: +daze 27 self 10s; +cd 30 all 40s
+# deep-sea-visitor engine for=attack atk=713 p.cr=24 only=ellen
+always: +dmg 25 self on=ice; +cr 0.95*20 self
+# heartstring-nocturne engine for=attack atk=713 p.cr=24 only=evelyn
+always: +cd 50 self; +res 0.95*25 self on=chain,ult
+# fusion-compiler engine for=anomaly atk=684 p.pen=24 only=grace-howard
+always: +atk 12 self
+on ex: +ap 25 self 8s x3
+on special: +ap 25 self 8s x3
+# zanshin-herb-case engine for=attack atk=713 p.cd=48 only=harumasa
+always: +cr 10 self; +dmg 40 self on=dash
+on anomaly: +cr 10 self 15s
+on open: +cr 10 self 15s
+# myriad-eclipse engine for=attack atk=713 p.cr=24 only=hugo
+always: +cd 45 self; +shred 25 self on=ex,chain,ult
+# sharpened-stinger engine for=anomaly atk=713 p.ap=90 only=jane-doe
+always: +dmg 0.95*36 self on=physical; +bu 0.95*40 self
+# roaring-fur-nace engine for=stun atk=713 p.atkp=30 only=ju-fufu
+always: +daze 28 self on=ex,chain,ult
+on chain: +dmg 10 all 30s x2
+on ult: +dmg 10 all 30s x2
+# requiem-araneae engine for=anomaly atk=713 p.erp=60 only=kafka
+on ex: +ap 30 self 30s x3
+always: +dmg 0.8*35 self; +dis 0.8*15 self
+# hellfire-gears engine for=stun atk=684 p.impp=18 only=koleda
+always: +er 0.6 self if front==0
+on ex: +imp 10 self 10s x2
+# blazing-laurel engine for=stun atk=713 p.impp=18 only=lighter
+always: +cd 0.9*30 all on=ice,fire
+on quick: +imp 25 self 8s
+on assist: +imp 25 self 8s
+# dreamlit-hearth engine for=support atk=713 p.hpp=30 only=lucia
+always: +er 0.4 self
+on veil: +dmg 25 all 45s if mine; +hp 15 all 45s if mine
+# the-restrained engine for=stun atk=684 p.impp=18 only=lycaon
+always: +dmg 0.8*30 self on=basic; +daze 0.8*30 self on=basic
+# hailstorm-shrine engine for=anomaly atk=743 p.cr=24 only=miyabi
+always: +cd 50 self
+on ex: +dmg 20 self 15s x2 on=ice
+on anomaly: +dmg 20 self 15s x2 on=ice
+# neon-fantasies engine for=stun atk=713 p.amp=30 only=nangong-yu
+always: +ap 90+0.95*60 self
+on ex: +dmg 15 all 40s x2
+on basic: +dmg 15 all 40s x2
+# steel-cushion engine for=attack atk=684 p.cr=24 only=nekomata
+always: +dmg 20 self on=physical; +dmg 0.5*25 self
+# chief-sidekick engine for=stun atk=713 p.cr=24 only=norma
+always: +impf 30 self; +res 15 self on=fire; +er 0.4 self if front==0
+on ex: +dmg 12.5 all 30s x2
+# bellicose-blaze engine for=attack atk=713 p.erp=60 only=orphie-and-magus
+always: +cr 20 self; +shred 0.85*30 self
+# plume-of-rebirth engine for=anomaly atk=713 p.amp=30 only=phoenix
+always: +ap 90 self; +dmg 0.9*40 self on=fire
+# frostfall-sickle engine for=anomaly atk=713 p.amp=30 only=promeia
+always: +dmg 40 self on=ice; +dmg 35 self on=bloom
+# sol-exuvia engine for=attack atk=713 p.atkp=30 only=pyrois
+always: +cr 20 self; +res 16 self on=ether
+# ice-jade-teapot engine for=stun atk=713 p.impp=18 only=qingyi
+on basic: +imp 21 self 8s; +dmg 20 all 10s
+# ode-of-resurrected-wings engine for=anomaly atk=743 p.atkp=36 only=remielle
+always: +ap 96 self
+always: +mult 20 self on=flash; +dmg 30 all
+# weeping-cradle engine for=support atk=684 p.pen=24 only=rina
+always: +er 0.6 self if front==0; +dmg 0.85*20.2 all
+# iridescent-starsong engine for=defense atk=713 p.hpp=30 only=robin
+always: +lac 15 all; +dmg 0.95*17 all
+# crimson-moon-casket engine for=stun atk=713 p.erp=60 only=roxy
+always: +cr 24 self; +res 15 self on=wind
+on ex: +daze 16 self 50s; +dmg 20 allies 50s
+# cordis-germina engine for=attack atk=713 p.cr=24 only=seed
+always: +cr 15 self; +dmg 25 self on=electric; +shred 20 self on=basic,ult
+# incarcerating-grip engine for=attack atk=713 p.cr=24 only=severian
+always: +cr 20 self; +atk 10 self; +res 15 self on=wind
+# knights-extolment engine for=attack atk=713 p.cd=48 only=sigrid
+always: +cd 64 self; +res 20 self on=ice
+# the-brimstone engine for=attack atk=684 p.atkp=30 only=soldier-11
+always: +atk 0.9*28 self
+# dragonfire-mirage engine for=armorer atk=446 p.defp=48 only=sunbringer
+always: +cr 20 self; +dmg 20 self on=fire; +final 10 self on=fire
+# thoughtbop engine for=support atk=713 p.erp=60 only=sunna
+always: +er 0.6 self if front==0
+on ex: +dmg 12.5 all 40s x2; +atk 10 all 40s
+# spectral-gaze engine for=stun atk=713 p.cr=24 only=trigger
+always: +imp 0.9*20 self if front==0
+on ally-act/3: +shred 25 all 5s
+# metanukimorphosis engine for=support atk=713 p.erp=60 only=ukinami-yuzuha
+on ex: +amf 30 self 40s
+on ult: +amf 30 self 40s
+on ally-act/8: +ap 60 all 40s
+# joyau-dore engine for=anomaly atk=713 p.erp=60 only=velina
+always: +ap 70 self
+on ex: gold=min(2,gold+1); +ano 7 self 40s x2 on=wind,vortex; +ap 60 all 40s if gold>=2
+# flight-of-fancy engine for=anomaly atk=713 p.ap=90 only=vivian
+always: +bu 40 self; +ap 0.95*120 self
+# timeweaver engine for=anomaly atk=713 p.atkp=30 only=yanagi
+always: +bu 30 self on=electric; +ap 75 self if is.any; +dis 25 self if ap>=375
+# cloudcleave-radiance engine for=attack atk=743 p.cd=48 only=ye-shunguang
+always: +res 20 self on=physical
+on veil: +dmg 25 self 40s if mine; +cd 25 self 40s if mine
+# krakens-cradle engine for=rupture atk=713 p.hpp=30 only=yidhari,hugie
+on loss: +sheer 6 self 25s x3 on=ice if mine
+always: +cr 0.8*20 self
+# qingming-birdcage engine for=rupture atk=743 p.hpp=30 only=yixuan
+always: +cr 20 self; +dmg 16 self on=ether; +sheer 20 self on=ult,ex
+# half-sugar-bunny engine for=defense atk=713 p.hpp=30 only=zhao
+always: +er 0.46 self; +atk 10 all; +hp 10 all
+on veil: +cd 30 all 60s if mine
+# riot-suppressor-mark-vi engine for=attack atk=713 p.cd=48 only=zhu-yuan
+always: +cr 15 self; +dmg 0.9*35 self on=basic

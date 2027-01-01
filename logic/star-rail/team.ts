@@ -1,10 +1,11 @@
 // Dresses a Star Rail team and lets it fight. Gear is the same quality for everybody: level 80, 4-star Light Cones, the same number of good rolls.
+import type { Worn } from "../core/dress.ts";
 import { fight, type Base, type Member, type Result } from "../core/fight.ts";
 import { kits, type Kit } from "../core/notation.ts";
 import { GAME, UNTIL } from "./rules.ts";
 
 export interface Files { kits: string; gear: string; base: Record<string, Base>; cones: Record<string, [hp: number, atk: number, def: number]> }
-export interface Build { cone: string; set: string; ring: string; body: string; feet: string; sphere: string; rope: string; /** Good rolls by stat. */ rolls: Record<string, number> }
+export interface Build extends Worn { cone: string; ring: string; body: string; feet: string; sphere: string; rope: string; /** Good rolls by stat. */ rolls: Record<string, number> }
 export interface Book { kits: Map<string, Kit>; gear: Map<string, Kit>; base: Files["base"]; cones: Files["cones"] }
 export const open = (f: Files): Book => ({ kits: kits(f.kits), gear: kits(f.gear), base: f.base, cones: f.cones });
 

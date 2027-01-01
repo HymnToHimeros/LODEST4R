@@ -1,11 +1,12 @@
-// Dresses a Zenless team and lets it fight. Gear is the same quality for everybody: level 60, A-rank W-Engines fully refined, the same number of good rolls.
+// Dresses a Zenless team and lets it fight. Gear is the same quality for everybody: level 60, their own W-Engine, the same number of good rolls.
 import { live, type Attack, type Fighter, type Report, type Way } from "../core/live.ts";
+import { spread, type Worn } from "../core/dress.ts";
 import { kits, type Kit } from "../core/notation.ts";
 import { GAME, UNTIL } from "./rules.ts";
 
 export interface Base { element: string; role: string; camp: string; rank: number; atk: number; hp: number; def: number; imp: number; am: number; ap: number; cr: number; cd: number; er: number; pen: number; /** % on top that the core skill gives. */ hpp?: number; atkp?: number }
 export interface Files { kits: string; gear: string; base: Record<string, Base>; moves: Record<string, Record<string, Attack>> }
-export interface Build { cone: string; set: string; two: string; four: string; five: string; six: string; /** Good rolls by stat. */ rolls: Record<string, number> }
+export interface Build extends Worn { cone: string; two: string; four: string; five: string; six: string; /** Good rolls by stat. */ rolls: Record<string, number> }
 export interface Book { kits: Map<string, Kit>; gear: Map<string, Kit>; base: Files["base"]; moves: Files["moves"] }
 /** A kit only writes down what is special: an attack without a line of its own is the plain one from the game's list. */
 const PLAIN = kits(`# plain x\n${["basic", "chain", "ult", "assist", "counter"].map((m) => `${m}: @${m}`).join("\n")}`).get("plain")!.moves;
@@ -27,8 +28,10 @@ const kind = (k: Kit) => (k.flags.has("sharp") ? "sharp" : k.flags.has("sheer") 
 /** Which pieces of one kind somebody may wear. */
 export function choices(b: Book, id: string, what: "set" | "cone"): string[] {
   const k = b.kits.get(id)!, base = b.base[id]!, lead = k.flags.has("lead"), out: string[] = [];
+  // Whoever has a W-Engine of their own wears it.
+  if (what === "cone") { const own = [...b.gear.values()].find((g) => val(g, "only")?.split(",").includes(id)); if (own) return [own.id]; }
   for (const g of b.gear.values()) {
-    const f = (val(g, "for") ?? "").split(","), el = val(g, "el"), only = val(g, "only"); if ((what === "cone") !== (g.base === "engine") || (el && el !== base.element) || (only && only !== id)) continue;
+    const f = (val(g, "for") ?? "").split(","), el = val(g, "el"); if ((what === "cone") !== (g.base === "engine") || (el && el !== base.element) || val(g, "only")) continue;
     if (what === "cone" ? f.includes(base.role) : lead ? f.includes(kind(k)) || (k.flags.has("sheer") || k.flags.has("sharp")) && f.includes("crit") && ["woodpecker", "branch", "puffer"].includes(g.id) || f.includes("after") && k.flags.has("after")
       : f.includes("help") || f.includes(base.role) || f.includes("shield") && /shield/.test(k.text) || f.includes("anohelp") && k.flags.has("ano")) out.push(g.id);
   }
@@ -53,35 +56,41 @@ export function tries(b: Book, id: string): Partial<{ [K in keyof Build]: Build[
   return { ...base, ...(k.flags.has("crit") ? { four: ["cr", "cd"], rolls: [{ cr: 14, cd: 6, [pct]: 4 }, { cr: 14, [pct]: 10 }] } : { rolls: [{ [pct]: 16, cr: 8 }, { [pct]: 10, cr: 7, cd: 7 }] }), six: [...new Set([...(role === "stun" ? ["imp"] : []), main, "er", ...(k.flags.has("am") ? ["am"] : [])])] };
 }
 
+/** What gear gives to others helps the team once, however many wear it. */
+const named = (p: Kit, to: string, key: string) => `${to === "self" ? "" : "=="}${p.id}/${key}`;
+
+/** How many copies of somebody count: all six of the lower rank, and two of the agents everybody gets over time without trying. */
+export const copies = (b: Book, id: string) => (b.base[id]!.rank === 4 ? 6 : b.kits.get(id)!.flags.has("standard") ? 2 : 0);
+
 export function dress(b: Book, id: string, w: Build): Fighter {
   const kit = b.kits.get(id)!, base = b.base[id]!, engine = b.gear.get(w.cone), set = b.gear.get(w.set), g: Record<string, number> = {};
   const add = (k: string, n: number) => { g[k] = (g[k] ?? 0) + n; };
   for (const x of [w.four, w.five, w.six]) add(...MAIN[x]!);
   for (const [k, n] of Object.entries(w.rolls)) add(k, n * ROLL[k]!);
-  for (const p of [engine, set, b.gear.get(w.two)]) for (const [k, n] of panel(p)) add(k, n);
+  for (const p of [engine, set, w.two === w.set ? undefined : b.gear.get(w.two)]) for (const [k, n] of panel(p)) add(k, n);
   const pct = (k: string, more = 0) => 1 + ((g[`${k}p`] ?? 0) + more) / 100, main = base.role === "armorer" ? "def" : "atk", weapon = Number(engine && val(engine, "atk") || 594);
   const stats: Record<string, number> = {
     // Armorers' W-Engines carry DEF where the others carry ATK.
     atk: (base.atk + (main === "atk" ? weapon : 0)) * pct("atk", base.atkp) + 316 + 38, hp: base.hp * pct("hp", base.hpp) + 2200 + 112, def: (base.def + (main === "def" ? weapon : 0)) * pct("def") + 184 + 15,
-    imp: base.imp * pct("imp"), am: base.am * pct("am"), ap: base.ap + (g.ap ?? 0), cr: base.cr + (g.cr ?? 0), cd: base.cd + (g.cd ?? 0), er: (base.er || 2) * pct("er"), pen: base.pen + (g.pen ?? 0), own: g.own ?? 0, daze: g.daze ?? 0,
+    imp: base.imp * pct("imp"), am: base.am * pct("am"), ap: base.ap + (g.ap ?? 0), cr: base.cr + (g.cr ?? 0), cd: base.cd + (g.cd ?? 0), er: (base.er || 2) * pct("er"), pen: base.pen + (g.pen ?? 0), own: g.own ?? 0, daze: g.daze ?? 0, copies: copies(b, id),
   };
-  const on = new Map(kit.on), worn = [engine, set].filter((x): x is Kit => !!x); for (const p of worn) for (const [ev, does] of p.on) on.set(ev, [...(on.get(ev) ?? []), ...does.map((d) => ("key" in d ? { ...d, key: `${p.id}/${d.key}` } : d))]);
-  return { id, kit: { ...kit, on, rules: worn.flatMap((p) => [...p.on]) } as Kit, element: base.element, role: base.role, camp: base.camp, moves: b.moves[id]!, stats, extra: worn.flatMap((p) => p.always.map((a, i) => ({ ...a, key: `${p.id}/${i}` }))) };
+  const on = new Map(kit.on), worn = [engine, set].filter((x): x is Kit => !!x); for (const p of worn) for (const [ev, does] of p.on) on.set(ev, [...(on.get(ev) ?? []), ...does.map((d) => (d.do === "boost" ? { ...d, key: named(p, d.to, d.key) } : d))]);
+  return { id, kit: { ...kit, on, counters: new Set([...kit.counters, ...worn.flatMap((p) => [...p.counters])]), rules: worn.flatMap((p) => [...p.on]) } as Kit, element: base.element, role: base.role, camp: base.camp, moves: b.moves[id]!, stats, extra: worn.flatMap((p) => p.always.map((a, i) => ({ ...a, key: named(p, a.to, String(i)) }))) };
 }
 
 /** Nobody knows beforehand who should share the front and how long, so every way is played and the best one counts. */
 const SHARES = [0, 0.3, 0.6];
 export function play(b: Book, team: string[], lead: number, builds: (id: string) => Build): Report & { way: Way } {
-  const f = team.map((id) => dress(b, id, builds(id))); let top: Report & { way: Way } | undefined;
-  for (const wait of [false, true]) for (const share of SHARES) for (const second of share ? team.map((_, i) => i).filter((i) => i !== lead) : [0]) {
-    const way = { second, share, wait }, r = live(GAME, f, lead, UNTIL, way); if (!top || r.total > top.total) top = { ...r, way };
-  }
+  const f = team.map((id) => dress(b, id, builds(id))); let top: (Report & { way: Way }) | undefined;
+  const go = (way: Way) => { const r = live(GAME, f, lead, UNTIL, way); if (!top || r.total > top.total) top = { ...r, way }; };
+  for (const wait of [false, true]) for (const share of SHARES) for (const second of share ? team.map((_, i) => i).filter((i) => i !== lead) : [0]) go({ second, share, wait });
+  go({ ...top!.way, first: true });
   return top!;
 }
 /** Damage per second. */
 export const worth = (r: { total: number }) => r.total / UNTIL;
 /** The best way to play a team: everybody who can be the main fighter gets a try. Without one, anybody does. */
 export function strongest(b: Book, team: string[], builds: (id: string) => Build) {
-  const can = team.filter((id) => b.kits.get(id)!.flags.has("lead"));
-  return (can.length ? can : team).map((id) => { const r = play(b, team, team.indexOf(id), builds); return { lead: id, ...r, worth: worth(r) }; }).reduce((a, x) => (x.worth > a.worth ? x : a));
+  const can = team.filter((id) => b.kits.get(id)!.flags.has("lead")), wear = spread(b.gear, team, builds);
+  return (can.length ? can : team).map((id) => { const r = play(b, team, team.indexOf(id), wear); return { lead: id, ...r, worth: worth(r) }; }).reduce((a, x) => (x.worth > a.worth ? x : a));
 }

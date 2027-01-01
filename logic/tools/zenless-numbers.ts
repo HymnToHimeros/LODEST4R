@@ -6,6 +6,11 @@ import type { Base } from "../zenless/team.ts";
 
 type Raw = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 const [, , folder, mode] = process.argv as string[], ELEMENT: Record<string, string> = { 200: "physical", 201: "fire", 202: "ice", 203: "electric", 204: "wind", 205: "ether", 300: "lumiflux" }, ROLE: Record<string, string> = { 1: "attack", 2: "stun", 3: "anomaly", 4: "support", 5: "defense", 6: "rupture", 7: "armorer" };
+/** How often one part of an attack lands, going by how the game writes its number: "{part}*2" lands twice, "{{part}/3}*3" is the whole shown in three pieces and counts once. A part shown only divided ("{part}/29") keeps its whole number. */
+export const often = (shown: string | undefined, part: string): number => {
+  const m = new RegExp(`\\{Skill:${part},[^}]*\\}\\s*(?:/\\s*([\\d.]+))?\\s*\\}?\\s*(?:\\*\\s*([\\d.]+))?`).exec(shown ?? "");
+  return m?.[2] ? +m[2] / +(m[1] ?? 1) : 1;
+};
 /** What an attack is, by how its name begins. */
 const KINDS: [RegExp, string][] = [[/^EX Special/, "ex"], [/^Special/, "special"], [/^Ultimate/, "ult"], [/^Chain/, "chain"], [/^Dash/, "dash"], [/^Dodge Counter/, "counter"], [/^Quick/, "quick"], [/^Assist Follow/, "assist"], [/^(Defensive|Evasive|Counter)/, "parry"], [/^Basic/, "basic"]];
 export function convert(d: Raw): { base: Base; moves: Record<string, Attack> } {
@@ -30,10 +35,11 @@ export function convert(d: Raw): { base: Base; moves: Record<string, Attack> } {
       if (!reworked(p) && (p.potential ?? []).length && (m.param as Raw[]).some((q) => q.name === p.name && reworked(q))) continue;
       let a = seen.get(m.name);
       const row = [0, 0, 0, 0, 0, 0] as Attack["hits"][number];
-      for (const q of Object.values((p.param ?? {}) as Record<string, Raw>)) {
+      for (const [part, q] of Object.entries((p.param ?? {}) as Record<string, Raw>)) {
         if (q.damage_percentage === undefined) continue;
+        const x = often(p.desc, part);
         const v = (k: string) => (q[k] ?? 0) + (q[`${k}_growth`] ?? 0) * grown;
-        [v("damage_percentage") / 100, v("stun_ratio") / 100, (v("sp_recovery") || v("rp_recovery")) / 10000, v("fever_recovery") / 10000, (q.attribute_infliction ?? 0) / 100, (q.sp_consume ?? 0) / 10000].forEach((y: number, i: number) => { row[i] = Math.round((row[i]! + y) * 100) / 100; });
+        [v("damage_percentage") / 100, v("stun_ratio") / 100, (v("sp_recovery") || v("rp_recovery")) / 10000, v("fever_recovery") / 10000, (q.attribute_infliction ?? 0) / 100, (q.sp_consume ?? 0) / 10000].forEach((y: number, i: number) => { row[i] = Math.round((row[i]! + x * y) * 100) / 100; });
       }
       if (!row.some((y) => y > 0)) continue;
       if (!a) { const kind = KINDS.find(([r]) => r.test(m.name))?.[1] ?? group.replace("dodge", "counter"), i = (count[kind] = (count[kind] ?? 0) + 1); a = { name: m.name, kind, hits: [] }; seen.set(m.name, a); moves[i > 1 ? kind + i : kind] = a; }

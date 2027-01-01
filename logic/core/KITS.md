@@ -37,6 +37,14 @@ Kinds: `atk hp def spd cr cd dmg res pen vuln be el eff err true final sb`, and 
 - Events: `on tick/2` every 2 seconds, `on ally-act/5` when a teammate attacks, at most every 5 seconds, `on anomaly`, `on disorder`, `on open` when the boss is stunned, `on dodge`, `on enter`.
 - Kinds: `imp` Impact, `ap am` anomaly, `daze bu` faster stun and build-up, `ano dis` stronger anomalies and Disorder, `stun` damage while stunned, `shred` defence, `sf sheer` Sheer Force, `lac` the second crit of Sharp agents.
 - Conditions: `open left opened anomalies is.fire wind extra front mine`.
+- Only attacks that really happen take time, and several hits of one attack take it once. Somebody who is struck parries, unless their first line says `noparry` or `evades`. Those with `parries` block themselves. Nobody is struck while the enemy is stunned.
+- Anomalies follow what players measured (sources in `zenless/README.md`). Whoever fills the gauge leaves their strength in it, in proportion. Boosts can be meant for one kind only: `on=ano-electric` the whole anomaly, `on=new-physical` its first hit, `on=dis-ether` a Disorder. `+amf` is anomaly mastery as a fixed amount, `+stirs` what direct hits gain while wind blows. `el=partner` means the partner's element, and `pale` a hit that fills the gauge but doesn't count for how strong the anomaly gets.
+- `bloom 300` takes its strength from whoever made the anomaly. `polar 15 32 light` leaves it there, and neither stuns nor gives Decibels.
+- `capture 3` keeps the newest anomalies, three at most. `flash 320` sets the kept ones off again, `drop` lets them go, `kept` counts them. `on vortex` answers a Vortex.
+- `hold:` in a kit keeps the ultimate back as long as it is true. `shut 25` ends the stun and leaves a quarter of it.
+- `copies` is how many copies somebody has (`standard` agents two, A-rank six, limited ones none), so `+dmg 20 self if copies>=2` belongs to the second copy.
+- `got.sf` is what the team adds to a stat. Somebody who has none of their own can only use that.
+- `==` in front of a gear effect's name: it counts once in a team, however many wear it. Sets that help everybody are worn by one person only (`dress.ts`).
 
 ## Taking turns
 

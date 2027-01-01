@@ -41,18 +41,18 @@ export function expr(text: string): Expr {
   out.names = names; out.text = text; return out;
 }
 
-export interface Hit { of: string; main: Expr; near?: Expr; far?: Expr; spread: "one" | "all" | "split" | "bounce"; times?: Expr; tough?: Expr; toughNear?: Expr; tags: string[]; as?: string[]; el?: string; fixed?: [cr: number, cd: number]; p?: [string, number]; who?: string; /** Fights in real time: an attack from the game's own list, and which of its hits. */ move?: string; from?: number; to?: number; daze?: Expr; build?: Expr }
+export interface Hit { of: string; main: Expr; near?: Expr; far?: Expr; spread: "one" | "all" | "split" | "bounce"; times?: Expr; tough?: Expr; toughNear?: Expr; tags: string[]; as?: string[]; el?: string; fixed?: [cr: number, cd: number]; p?: [string, number]; who?: string; /** Fights in real time: an attack from the game's own list, and which of its hits. */ move?: string; from?: number; to?: number; daze?: Expr; build?: Expr; /** Fills the anomaly's gauge, but doesn't count for how strong the anomaly gets. */ pale?: boolean }
 export type Do =
   | { do: "hit"; hit: Hit; if?: Expr }
   | { do: "boost"; stat: string; by: Expr; to: string; lasts?: [number, string]; stacks: number; on?: string[]; if?: Expr; key: string; same?: string }
   | { do: "count"; name: string; op: string; by: Expr; to?: string; if?: Expr }
   | { do: "other"; what: string; args: string[]; by?: Expr; if?: Expr };
-export interface Move { /** Seconds until it can be used again. */ wait?: number; name: string; does: Do[]; energy?: number; sp?: number; cost: number; /** Seconds, in games that run in real time. */ time?: number; /** Seconds after which somebody else can take over while this one finishes. */ leaves?: number }
+export interface Move { /** Seconds until it can be used again. */ wait?: number; name: string; does: Do[]; energy?: number; sp?: number; cost: number; /** Seconds, in games that run in real time. */ time?: number; /** Seconds after which somebody else can take over while this one finishes. */ leaves?: number; /** What kinds of attacks from the game's list it uses, besides its own name. */ kinds?: string[] }
 export interface Kit { id: string; base: string; flags: Set<string>; stays: number; energy: { max: number; counter?: string; cap: number }; moves: Map<string, Move>; on: Map<string, Do[]>; always: Extract<Do, { do: "boost" }>[]; use: { move: string; if?: Expr }[]; lock?: Expr; hold?: Expr; cost?: { by: Expr; if?: Expr }; reserve: number; maxsp: number; counters: Set<string>; text: string }
 
-const STATS = new Set("atk atkf hp hpf def spd spdf cr cd dmg res pen vuln be eff true el final sb sbself luster dotkind early err ehr imp impf ap am er daze bu ano dis stun sheer sf mult deff lac abl apg anocr anocd shred weak dec amp tbb expl rpen rcr rcd".split(" "));
+const STATS = new Set("atk atkf hp hpf def spd spdf cr cd dmg res pen vuln be eff true el final sb sbself luster dotkind early err ehr imp impf ap am er daze bu ano dis stun stirs sheer sf mult deff lac abl apg anocr anocd amf shred weak dec amp tbb expl rpen rcr rcd".split(" "));
 const OF = new Set("atk hp def joy flat lend lendx breakdmg superbreak truedmg imp ap flat ano bloom".split(" "));
-const WORDS = new Set("heal do energy adv clock timer stop hold go delay dot burst lose aha aha20 punch force again echo repeat turnon full extend dec ask fill polar quick shield veil tell shut proc mark con pop inflict react take again vulnerable lift knock crush breach link back cue hasten burstof".split(" "));
+const WORDS = new Set("heal do energy adv clock timer stop hold go delay dot burst lose aha aha20 punch force again echo repeat turnon full extend dec ask fill polar quick shield veil tell shut proc mark con pop inflict react take again vulnerable lift knock crush breach link back cue hasten burstof capture flash drop".split(" "));
 /** Splits at "/" outside brackets: main target, its neighbours, everybody else. */
 const parts = (s: string) => { const out = [""]; let d = 0; for (const c of s) { if (c === "(") d++; if (c === ")") d--; if (c === "/" && !d) out.push(""); else out[out.length - 1] += c; } return out; };
 
@@ -61,7 +61,7 @@ function one(text: string, n: number, move?: Move): Do | undefined {
   if (first.startsWith("@")) {
     const m = first.match(/^@([a-z]+\d*)(?:\/(\d+)(?:-(\d+))?)?$/); if (!m) throw new Error(`can't read "${first}"`);
     const hit: Hit = { of: "move", move: m[1]!, main: expr("1"), spread: "one", tags: [], ...(m[2] ? { from: Number(m[2]), to: Number(m[3] ?? m[2]) } : {}) };
-    for (const x of w.slice(1)) if (/^x[\d(.a-z]/.test(x)) hit.main = expr(x.slice(1)); else if (x.startsWith("as=")) hit.as = x.slice(3).split(","); else if (x.startsWith("el=")) hit.el = x.slice(3); else throw new Error(`"${text}": what is ${x}?`);
+    for (const x of w.slice(1)) if (/^x[\d(.a-z]/.test(x)) hit.main = expr(x.slice(1)); else if (x.startsWith("as=")) hit.as = x.slice(3).split(","); else if (x.startsWith("el=")) hit.el = x.slice(3); else if (x === "pale") hit.pale = true; else throw new Error(`"${text}": what is ${x}?`);
     return { do: "hit", hit, ...maybe };
   }
   if (move && w.length === 1 && /^t[\d.]+$/.test(first)) { move.time = Number(first.slice(1)); return; }
@@ -94,7 +94,7 @@ function one(text: string, n: number, move?: Move): Do | undefined {
   if (first === "sp0") { move!.sp = 0; return; }
   if (WORDS.has(first)) {
     const out: Do = { do: "other", what: first, args: w.slice(1), ...maybe };
-    const at: Record<string, number> = { do: 2, energy: 1, adv: 1, clock: 2, timer: 2, delay: 1, dot: 2, burst: 1, lose: 1, aha: 1, aha20: 1, punch: 1, echo: 1, repeat: 1, force: 2, extend: 1, dec: 1, fill: 1, polar: 1, shut: 1, con: 1, mark: 2, pop: 2, react: 2, vulnerable: 1, lift: 1, knock: 1, crush: 1, breach: 1, back: 1, hasten: 1, burstof: 2 }, v = w[at[first] ?? 99];
+    const at: Record<string, number> = { do: 2, energy: 1, adv: 1, clock: 2, timer: 2, delay: 1, dot: 2, burst: 1, lose: 1, aha: 1, aha20: 1, punch: 1, echo: 1, repeat: 1, force: 2, extend: 1, dec: 1, fill: 1, polar: 1, shut: 1, con: 1, mark: 2, pop: 2, react: 2, vulnerable: 1, lift: 1, knock: 1, crush: 1, breach: 1, back: 1, hasten: 1, burstof: 2, capture: 1, flash: 1 }, v = w[at[first] ?? 99];
     // "do fua 0.6" plays it at 60%; "do basic3 astra-yao" lets somebody else do it.
     if (v !== undefined && !(first === "do" && /^[a-z][\w-]*$/.test(v) && !/^(frac|scale)$/.test(v))) out.by = expr(v.replace(/%$/, ""));
     return out;
@@ -129,6 +129,7 @@ export function kits(text: string): Map<string, Kit> {
         else { const m: Move = { name, does: [], cost: 0 }; if (name === "basic") m.sp = 1; if (name === "skill") m.sp = -1; m.does = list(rest, m); kit.moves.set(name, m); }
       } catch (err) { throw new Error(`${id}, "${name}": ${(err as Error).message}`); }
     }
+    for (const m of kit.moves.values()) m.kinds = [...new Set(m.does.flatMap((d) => (d.do === "hit" && d.hit.move ? [d.hit.move.replace(/\d+$/, "")] : [])))].filter((k) => k !== m.name.replace(/\d+$/, ""));
     // The same boost given by two abilities is one boost that starts again, not two that add up.
     for (const does of [...[...kit.moves.values()].map((m) => m.does), ...kit.on.values()]) {
       const seen = new Map<string, number>();

@@ -1,6 +1,7 @@
 // Zenless Zone Zero's part of the logic core. Like Star Rail's, its fights are quick enough to be played on the spot.
 import type { Better, Data, Known, Person, Reason, Rules, Steps, Strength } from "../core/teams.ts";
 import type { Learned } from "../core/learned.ts";
+import { spread } from "../core/dress.ts";
 import { open, plain, strongest, type Book, type Build, type Files } from "./team.ts";
 export * from "../core/teams.ts";
 export { same } from "../core/learned.ts";
@@ -16,7 +17,7 @@ export const wears = (b: Book, builds: Record<string, Build>) => (id: string): B
 
 /** Plays a team and tells how it went, the way every game's teams are written down. */
 export function played(b: Book, builds: Record<string, Build>, names: Record<string, string>, team: string[]): Strength {
-  const wear = wears(b, builds), r = strongest(b, team, wear), all = r.total || 1;
+  const wear = spread(b.gear, team, wears(b, builds)), r = strongest(b, team, wear), all = r.total || 1;
   return {
     team, dps: Math.round(r.worth), lead: r.lead, share: r.by.map((x) => Math.round(x / all * 100) / 100), by: "played",
     gear: Object.fromEntries(team.map((id) => { const w = wear(id); return [id, [names[w.cone] ?? "any W-Engine", [`4 ${names[w.set]}`, `2 ${names[w.two]}`].join(" + "), [w.four, w.five, w.six]]]; })),

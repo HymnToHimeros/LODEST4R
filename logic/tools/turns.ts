@@ -3,6 +3,7 @@
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
+import { helps, spread } from "../core/dress.ts";
 import { expect, invent, judge, same } from "../core/learned.ts";
 import { backed, BIG, fits, gain, reason, type Strength } from "../core/teams.ts";
 import type { Trial } from "./learn.ts";
@@ -20,7 +21,7 @@ type Job = { do: "try"; lead: string; team: string[] } | { do: "team"; team: str
 /** Tries one thing after the other in somebody's strongest team, and keeps what makes the team stronger. */
 function outfit(id: string, team: string[]) {
   const wear = wears(b, all.builds), who = strongest(b, team, wear).lead, at = team.indexOf(who), first = plain(b, id);
-  const value = (w: Build) => worth(play(b, team, at, (q) => (q === id ? w : wear(q))));
+  const value = (w: Build) => worth(play(b, team, at, spread(b.gear, team, (q) => (q === id ? w : wear(q)), id)));
   let best: Build = all.builds[id] ?? first, top = value(best); const seen = { cone: new Map<string, number>(), set: new Map<string, number>() };
   const options = tries(b, id);
   for (let round = 0; round < 2; round++) for (const [part, list] of Object.entries(options) as [keyof Build, never[]][]) {
@@ -28,12 +29,13 @@ function outfit(id: string, team: string[]) {
     for (const x of list) { const w = { ...best, [part]: x }, v = value(w); if (part === "cone" || part === "set") seen[part].set(x, v); if (v > top * 1.0005) { top = v; best = w; } }
   }
   const list = (m: Map<string, number>, now: string) => { const base = m.get(now) ?? top; return [...m].filter(([x]) => x !== now).map(([x, v]) => [all.names[x]!, Math.round((v / base - 1) * 1000) / 10] as [string, number]).sort((a, c) => c[1] - a[1]); };
+  const next = [...seen.set].filter(([x]) => x !== best.set).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([x, v]) => [x, Math.round((1 - v / top) * 1000) / 10] as [string, number]); if (helps(b.gear.get(best.set)) && next.length) best = { ...best, others: next }; else delete best.others;
   return { id, build: best, cones: list(seen.cone, best.cone), sets: list(seen.set, best.set) };
 }
 function work(j: Job): unknown {
   if (j.do === "gear") return outfit(j.id, j.team);
   if (j.do === "team") return played(b, all.builds, all.names, j.team);
-  const r = play(b, j.team, j.team.indexOf(j.lead), wears(b, all.builds)); return { lead: j.lead, team: [...j.team].sort(), dps: Math.round(worth(r)) };
+  const r = play(b, j.team, j.team.indexOf(j.lead), spread(b.gear, j.team, wears(b, all.builds))); return { lead: j.lead, team: [...j.team].sort(), dps: Math.round(worth(r)) };
 }
 
 /** Hands the jobs out to every core of the machine. */
