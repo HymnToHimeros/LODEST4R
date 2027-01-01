@@ -122,3 +122,11 @@
 
 /* ---- Account manager ---- */
 .app .terms .wallet { align-items: end; } .app .terms .buttons { margin-top: 20px; } .app .terms { margin-bottom: 30px; } .app input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(.8) sepia(.3); opacity: .8; } [data-style="porcelain"].app input[type="date"]::-webkit-calendar-picker-indicator { filter: none; }
+
+/* ---- Connections: the places it can come from stand in one row, what is open under them ---- */
+.app .game-page > .book { display: block; } .app .game-page > .book > .parts { position: static; display: flex; flex-wrap: wrap; gap: 4px 26px; margin: 0 0 34px !important; padding-bottom: 16px; border-bottom: 1px solid var(--hair-2); }
+.app .game-page > .book > .parts button { min-height: 40px; padding: 0; font-size: 19px; white-space: nowrap; } .app .game-page > .book > .parts button::before { content: none; } .app .game-page > .book > .parts small { display: block; margin-top: 4px; font: 450 14.5px/1.2 var(--text); } .app .game-page > .book > .parts { gap: 10px 30px; padding: 0; } .app .game-page > .book > .parts button { padding: 0 0 12px; border-bottom: 1px solid transparent; border-radius: 0; margin-bottom: -1px; } .app .game-page > .book > .parts button[aria-current] { border-color: var(--metal); }
+.app .game-page .at-once { grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: clamp(24px, 3cqw, 48px); } .app .game-page .at-once h2 { font-size: 30px; } .app .game-page .at-once .say { font: 400 16.5px/1.45 var(--text); color: var(--soft); text-wrap: pretty; }
+.app .game-page .leaf .connection { padding: 20px 0 !important; } .app .game-page .leaf .lede { font-size: 17px; margin-bottom: 14px; }
+.app .game-page:has(> .ground) .report-row { grid-template-columns: minmax(104px, 1fr) repeat(var(--days, 4), minmax(0, 22px)) 42px; gap: 5px; } .app .game-page:has(> .ground) .report-row .mark { width: 20px; height: 20px; } .app .game-page:has(> .ground) .report > header h2 { font-size: 36px; } .app .game-page:has(> .ground) .report-row > b { font-size: 20px; } .app .game-page:has(> .ground) .rounds .report-row { grid-template-columns: minmax(104px, 1fr) repeat(4, 22px) 42px; }
+.app .game-page:has(> .ground) .job-groups { grid-template-columns: minmax(0, 1fr); gap: 44px; }

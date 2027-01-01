@@ -12,6 +12,7 @@ import { Sky } from "../../design/screens/whole/Sky";
 import { PictureLoader } from "../../design/screens/Picture";
 import { move } from "../../design/screens/move";
 import { enter, keep } from "../../design/screens/parts";
+import { Ground } from "../../design/screens/Ground";
 import { ToolsHere } from "../../design/screens/Prints";
 import { toSay } from "../core/reminders";
 import { viewForApp } from "../core/state";
@@ -201,7 +202,7 @@ export function App({ store, host }: { store: Store; host: Host }) {
           // Whoever watches it sees it there.
           void everything.start(groups).then(() => everything.watched || store.say(saidAfter(everything.view(whoOf(games)))), (e: Error) => store.say(e.message));
         }} />}
-        {parts && at.page === "connections" && <Connections key={parts.account.id} {...parts} />}
+        {game && parts && at.page === "connections" && <div class={`game-page skin-${game.skin.id}`}><Ground game={game} place="connections" /><Connections key={parts.account.id} {...parts} /></div>}
         {game && parts && !own && (
           <GamePage key={`${game.account.id} ${jump}`} game={game} page={at.page} go={(page) => go({ game: game.pack.id, page })}
             map={source && (() => <MapPage store={store} state={state} accountId={game.account.id} source={source} regions={game.pack.collection?.regions} />)}

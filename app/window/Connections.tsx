@@ -202,7 +202,7 @@ export function Connections(props: Props) {
     <>
       <Head title="Connections" side={`${pack.connections.filter((c) => isOn(state, account.id, c.id)).length} of ${pack.connections.length} on, for ${account.name}`} />
       <Whose {...props} />
-      <Book id={`${pack.id}/connections`} label="Where it comes from" pages={[{ id: ALL, name: `Everything at once, ${whole.on} of ${whole.parts.length}`, leaf: () => <AllAtOnce {...props} /> }, ...groups.map((g) => ({ id: g.name, name: `${g.name}, ${g.of.filter((k) => isOn(state, account.id, k.def.id)).length} of ${g.of.length}`, leaf: () => (
+      <Book id={`${pack.id}/connections`} label="Where it comes from" pages={[{ id: ALL, name: "Everything at once", note: `${whole.on} of ${whole.parts.length} on`, leaf: () => <AllAtOnce {...props} /> }, ...groups.map((g) => ({ id: g.name, name: g.name, note: `${g.of.filter((k) => isOn(state, account.id, k.def.id)).length} of ${g.of.length} on`, leaf: () => (
         <section>
           <h2 class="unseen">{g.name}</h2>
           {g.note && <p class="lede">{g.note}</p>}
