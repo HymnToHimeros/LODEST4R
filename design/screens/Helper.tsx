@@ -1,5 +1,6 @@
 import { useRef, useState } from "preact/hooks";
-import { Head, Panel, Sure, Toggle, type PageProps } from "./parts";
+import { Ground, Hall } from "./Ground";
+import { Panel, Sure, Toggle, type PageProps } from "./parts";
 import { Report } from "./Report";
 import type { Game, GameContent, HelperJob, HelperView, Moves, ServiceView } from "./types";
 
@@ -48,16 +49,6 @@ const Seen = ({ of: s }: { of: ServiceView["seen"] }) => (
   </p>
 );
 
-/** How far a service is, day by day. */
-const Progress = ({ of: s }: { of: ServiceView }) => (
-  <div class="service-time">
-    {s.state === "ahead" ? <p class="huge small">{s.total ? `${n(s.total)} ${days(s.total)}` : "Planned"}<span>from {dayName(s.begin)}{s.until && ` to ${dayName(s.until)}`}</span></p>
-      : s.total ? <p class="huge small">Day {n(s.done + 1)} of {n(s.total)}<span>{n(s.left!)} {days(s.left!)} left, today included. Until {dayName(s.until)}</span></p>
-      : <p class="huge small">Day {n(s.done + 1)}<span>since {dayName(s.begin)}, no last day</span></p>}
-    {s.total !== undefined && <i class="bar" role="img" aria-label={`${s.done} of ${s.total} days done`} style={{ "--at": s.done / s.total }} />}
-  </div>
-);
-
 /** Services that are over, and a place to write down one from before LODEST4R. */
 function Earlier({ game, helper: h }: { game: Game; helper: HelperView }) {
   const { act } = game;
@@ -88,12 +79,26 @@ function Earlier({ game, helper: h }: { game: Game; helper: HelperView }) {
   );
 }
 
-const sideOf = ({ service: s }: HelperView) => (!s ? "Off" : s.state === "ahead" ? "Planned" : s.left !== undefined ? `${n(s.left)} ${days(s.left)} left` : "On");
+/** How far the service is stands on the clock. */
+function Top({ game, helper: h }: { game: Game; helper: HelperView }) {
+  const { service: s } = h, { Mark } = game.skin, who = h.who || "Somebody else";
+  const [share, now, of] = !s ? [0, <i class="pin"><Mark /></i>, ""] as const
+    : s.state === "ahead" ? [0, s.total ?? "–", s.total ? "days planned" : "planned"] as const
+    : [s.total ? s.done / s.total : 1, s.done + 1, s.total ? `of ${n(s.total)} days` : s.done ? "days so far" : "day so far"] as const;
+  return (
+    <Hall game={game} title="Account manager" share={share} now={now} of={of}>
+      {!s ? <><p class="say">Somebody else plays this account for you?</p><p>Say who, since when and for how long, and tick what they do. It can have begun long ago. LODEST4R then looks whether it gets done and counts what it pays.</p></>
+        : <><p class="say"><strong>{who}</strong> {s.state === "ahead" ? `begins on ${dayName(s.begin)}` : s.left !== undefined ? `has ${n(s.left)} ${days(s.left)} left, today included` : `has looked after it since ${dayName(s.begin)}`}</p>
+          <p>{s.until && `Until ${dayName(s.until)}. `}{h.next && <>{h.next} still to come by {h.nextTo}. <Sure>Estimated</Sure></>}</p></>}
+    </Hall>
+  );
+}
 
 /** The page of its own, so it is found without knowing where to look. */
 export const Manager = ({ game, go }: PageProps) => (game.content.helper ? (
   <>
-    <Head title="Account manager" side={sideOf(game.content.helper)} />
+    <Ground game={game} place="manager" />
+    <Top game={game} helper={game.content.helper} />
     <Helper game={game} helper={game.content.helper} go={go} />
   </>
 ) : null);
@@ -116,17 +121,18 @@ export function Helper({ game, helper: h, go }: { game: Game; helper: HelperView
   const checked = h.jobs.filter((j) => j.check === "on").length, could = h.jobs.filter((j) => j.check === "off").length, never = h.jobs.length - checked - could;
   return (
     <div class="helper">
-      <section class="handover">
-        {h.service && <Progress of={h.service} />}
-        {h.on && h.next && <div class="to-come"><p class="huge small">{h.next}<span>still to come by {h.nextTo}</span></p><Sure>Estimated</Sure></div>}
-        <div class="terms">
-          <p class="lede">{h.on ? <><strong>{h.who || "Somebody else"}</strong> {h.service?.state === "ahead" ? "will play" : "plays"} this account. Everything ticked below is added to your savings once its day, week or round is over, unless a login or listening saw that it wasn't done.</> : "Somebody else plays this account for you? Say who, since when and for how long, and tick what they do. It can have begun long ago. LODEST4R then looks whether it gets done and counts what it pays."}</p>
-          <div class="wallet">
-            <Terms id="helper" now={now} change={change} />
-            <button type="button" id="helper-on" class={h.on ? "quiet" : ""} aria-pressed={h.on} onClick={() => act.setHelper?.(h.on ? null : latest.current)}>{h.on ? (h.service?.state === "ahead" ? "Call it off" : "End it today") : "Begin"}</button>
-          </div>
-        </div>
-      </section>
+      {h.on ? (
+        <details class="by-hand terms"><summary>Change who it is, or the days</summary>
+          <div class="wallet"><Terms id="helper" now={now} change={change} /></div>
+          <div class="buttons"><button type="button" id="helper-on" class="quiet" aria-pressed="true" onClick={() => act.setHelper?.(null)}>{h.service?.state === "ahead" ? "Call it off" : "End it today"}</button></div>
+          <p class="note">Everything ticked below is added to your savings once its day, week or round is over, unless a login or listening saw that it wasn't done.</p>
+        </details>
+      ) : (
+        <section class="terms">
+          <div class="wallet"><Terms id="helper" now={now} change={change} /></div>
+          <div class="buttons"><button type="button" id="helper-on" aria-pressed="false" onClick={() => act.setHelper?.(latest.current)}>Begin</button></div>
+        </section>
+      )}
       {h.service && h.service.state === "now" && <section class="proof"><Seen of={h.service.seen} /><p class="note">{h.eyes.length ? `Seen by ${h.eyes.join(", ")}. ` : "No connection is looking right now. Turn one on under Connections and it proves what gets done. "}Only what a login or listening saw counts as seen. The rest is added to your savings as an estimate.</p></section>}
       <Report game={game} />
       <p class="checks-line"><span><b>{checked}</b> checked by itself</span>{could > 0 && <span><b>{could}</b> could be, <button type="button" class="link" onClick={() => go("connections")}>turn on more</button></span>}{never > 0 && <span><b>{never}</b> only by hand</span>}</p>

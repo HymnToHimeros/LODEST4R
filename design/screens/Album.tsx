@@ -1,57 +1,70 @@
 import { useState } from "preact/hooks";
-import { Doors, Form, Head, Line, Sure, useKept, type PageProps } from "./parts";
-import { Picture } from "./Picture";
+import { Case, usePicked, type Shelf } from "./Case";
+import { Ground, Nothing } from "./Ground";
+import { Form, Head, Sure, useKept, type PageProps } from "./parts";
 
-/** A collection to complete: what is still missing and where it is, then everything already found. */
+const SHOW = [["all", "All"], ["missing", "Missing"], ["found", "Found"]] as const;
+/** "Code 2026. Meadow, Morgue St." says two things: what to turn the lock to, and where it is. */
+const codeOf = (where = "") => /^Code ([^.\s]+)\.?\s*(.*)$/.exec(where);
+
+/** A collection in its case: what was found shines, what is missing is only a shape, and the one that was picked says where it is. */
 export function Album({ game, offer }: PageProps) {
   const { name, album: a } = game.content;
-  const [kind, pick] = useKept(`${name}/album`, "");
+  const [kind, pickKind] = useKept(`${name}/album`, "");
+  const [show, see] = useKept<string>(`${name}/album/show`, "all");
   const [find, look] = useState("");
-  if (!a) return null;
+  const { own, keep, drop } = game.act;
   const word = find.trim().toLowerCase();
-  const shown = a.items.filter((i) => (!kind || i.kind === kind) && `${i.name} ${i.where ?? ""}`.toLowerCase().includes(word));
-  const missing = shown.filter((i) => !i.have);
-  const found = shown.filter((i) => i.have);
-  // A list nobody has pictures for is a list of names. Empty frames would only look as if something failed to load.
-  const drawn = a.items.some((i) => i.pic);
-  return (
+  const shelves: Shelf[] = (a?.kinds ?? []).filter((k) => !kind || k === kind).flatMap((k) => {
+    const all = a!.items.filter((i) => i.kind === k);
+    const items = all.filter((i) => (show === "all" || i.have === (show === "found")) && `${i.name} ${i.where ?? ""}`.toLowerCase().includes(word));
+    return items.length ? [{ name: k, side: `${all.filter((i) => i.have).length} of ${all.length}`, items: items.map((i) => { const code = codeOf(i.where); return { id: i.name, name: i.name, pic: i.pic, dark: !i.have, note: code ? code[2] : i.where }; }) }] : [];
+  });
+  const [at, pick] = usePicked(`${name}/album`, shelves);
+  if (!a) return null;
+  const one = a.items.find((i) => i.name === at?.id), code = codeOf(one?.where), { luck } = a;
+  const missing = a.items.filter((i) => !i.have && (!kind || i.kind === kind)).length;
+  const typing = (
+    <details class="by-hand" open={a.of === 0}><summary>Add one by hand</summary>
+      <Form id="album" button="Add" fields={[{ name: "name", label: "Name" }, { name: "kind", label: "Kind", of: a.kinds.map((k) => [k, k]) }, { name: "where", label: "Where it is", free: true }]} send={(v) => keep?.("album", v)} />
+    </details>
+  );
+  const head = (
     <>
-      <Head title={a.name}>
-        <div class="tools">
+      <Head title={a.name} side={a.of > 0 ? `${a.found} of ${a.of} found` : undefined}>
+        {luck && <p class="luck-line"><span class="pearls" aria-hidden="true">{Array.from({ length: luck.of }, (_, i) => <i key={i} class={i < luck.left ? "on" : ""} />)}</span><span title={luck.note}>{luck.left} {luck.name}</span><button type="button" class="link" disabled={luck.left === 0} onClick={() => game.act.tick(luck.id, luck.of - luck.left + 1)}>Used one</button></p>}
+        {a.of > 0 && <div class="tools">
           <input class="find" type="search" aria-label="Search" placeholder="Search" value={find} onInput={(e) => look(e.currentTarget.value)} />
-          <div class="chips plain" role="group" aria-label="Show only">{["", ...a.kinds].map((k) => <button key={k} type="button" aria-pressed={k === kind} onClick={() => pick(k)}>{k || "All"}</button>)}</div>
-        </div>
+          <div class="kinds" role="group" aria-label="Show">{SHOW.map(([id, label]) => <button key={id} type="button" aria-pressed={show === id} onClick={() => see(id)}>{label}</button>)}</div>
+          {a.kinds.length > 1 && <select class="end" aria-label="Kind" value={kind} onChange={(e) => pickKind(e.currentTarget.value)}><option value="">Every kind</option>{a.kinds.map((k) => <option key={k} value={k}>{k}</option>)}</select>}
+        </div>}
       </Head>
       {offer}
-      {a.of === 0 && <section class="start"><h2>No {a.many.toLowerCase()} here yet</h2><p>Turn on the list under Connections, or type in the ones you want.</p></section>}
-      {(a.of > 0 || a.luck) && <div class="tally">
-        {a.of > 0 && <section>
-          <p class="huge">{a.found}<span>of {a.of} {a.many.toLowerCase()} found</span></p>
-          <Line game={game} at={a.found / a.of} />
-          {missing.length > 1 && !word && <button type="button" class="quiet small" onClick={() => game.act.own?.("album", `*${kind}`, 1)}>I have all of {kind || "them"}</button>}
-        </section>}
-        {a.luck && <section>
-          <p class="huge">{a.luck.left}<span>{a.luck.name}</span></p>
-          <Line game={game} at={a.luck.left / a.luck.of} />
-          <button type="button" class="quiet small" disabled={a.luck.left === 0} onClick={() => game.act.tick(a.luck!.id, a.luck!.of - a.luck!.left + 1)}>Used one</button>
-          <p class="note">{a.luck.note}</p>
-        </section>}
-      </div>}
-      <Doors id={`${name}/album/room`} label={a.name} doors={[
-        ...(a.of > 0 ? [{ id: "missing", name: "Still missing", note: missing.length ? `${missing.length} to find` : "Nothing", room: () => missing.length ? (
-          <ul class={`needs ${drawn ? "" : "bare"}`}>{missing.map((i) => (
-            <li key={i.name}>
-              {drawn && <Picture of={i.pic} width={76} class="round" />}
-              <p><strong>{i.name}</strong><small>{[i.kind, i.where].filter(Boolean).join(". ")}</small></p>
-              <button type="button" class="quiet small" onClick={() => game.act.own?.("album", i.name, 1)}>Found it</button>
-              {i.typed && <button type="button" class="link" onClick={() => game.act.drop?.("album", i.name)}>Remove</button>}
-            </li>
-          ))}</ul>
-        ) : <p class="note">{word ? "Nothing here matches that." : "You have all of them."}</p> },
-        { id: "found", name: "Found", note: `${a.found}`, room: () => found.length ? <ul class={`stock ${drawn ? "" : "bare"}`}>{found.map((i) => <li key={i.name}>{drawn && <Picture of={i.pic} width={90} class="round" />}<small>{i.name}</small><button type="button" class="link" aria-label={`${i.name} is still missing`} onClick={() => game.act.own?.("album", i.name, 0)}>Undo</button></li>)}</ul> : <p class="note">{word ? "Nothing here matches that." : "None yet."}</p> }] : []),
-        { id: "own", name: "Your own", note: "Add one by hand", room: () => <Form id="album" button="Add" fields={[{ name: "name", label: "Name" }, { name: "kind", label: "Kind", of: a.kinds.map((k) => [k, k]) }, { name: "where", label: "Where it is", free: true }]} send={(v) => game.act.keep?.("album", v)} /> },
-      ]} />
-      <p class="note"><Sure>Ticked off by you, or read by a connection</Sure></p>
+    </>
+  );
+  return (
+    <>
+      <Ground game={game} place="album" quiet={a.of > 0} />
+      {a.of === 0 ? <>{head}<Nothing game={game} title={`No ${a.many.toLowerCase()} here yet`}><p>Turn on the list under Connections, or type in the ones you want.</p>{typing}</Nothing></> : (
+        <Case game={game} label={a.name} head={head} shelves={shelves} at={at} pick={pick} share={a.found / a.of}
+          face={one && code ? <><small>Code</small><b class="code">{code[1]}</b></> : undefined}
+          locket={one && <>
+            <p class="set-kind">{one.kind}</p>
+            <h2>{one.name}</h2>
+            {(code ? code[2] : one.where) && <p>{code ? code[2] : one.where}</p>}
+            <div class="buttons">
+              {one.have ? <button type="button" class="quiet" onClick={() => own?.("album", one.name, 0)}>Not found after all</button> : <button type="button" onClick={() => own?.("album", one.name, 1)}>{code ? "Opened it" : "Found it"}</button>}
+              {one.typed && <button type="button" class="link" onClick={() => drop?.("album", one.name)}>Remove</button>}
+            </div>
+          </>}>
+          {!shelves.length && <p class="note">{word ? "Nothing here matches that." : show === "missing" ? "You have all of them." : "None yet."}</p>}
+          <footer class="shelf-foot">
+            {missing > 1 && !word && <button type="button" class="link" onClick={() => own?.("album", `*${kind}`, 1)}>I have all of {kind || "them"}</button>}
+            {typing}
+            <p class="note"><Sure>Ticked off by you, or read by a connection</Sure></p>
+          </footer>
+        </Case>
+      )}
     </>
   );
 }

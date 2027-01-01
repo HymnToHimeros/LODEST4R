@@ -1,0 +1,39 @@
+import type { ComponentChildren } from "preact";
+import { ChangeArt } from "./ArtPicker";
+import { Art, Glyph } from "./parts";
+import type { Cover, Game, Side } from "./types";
+
+/**
+ * What lies behind a page: the game's own clock, engraved as large as the wall, and somebody standing before it.
+ * It stays where it is while the page moves over it. `who` is whoever the page is about right now, `quiet` leaves the wall to a page that shows a thing instead.
+ */
+export function Ground({ game, place, who, quiet }: { game: Game; place: Side; who?: Cover; quiet?: boolean }) {
+  const { covers, choices } = game.content, { Dial } = game.skin;
+  const c = quiet ? undefined : who?.art && !choices?.[place] && !choices?.all ? who : covers?.[place];
+  return (
+    <div class={`ground ${c?.art ? "" : "nobody"}`} style={{ "--tone": c?.tone }}>
+      <div class="behind" aria-hidden="true">
+        <div class="great"><Dial share={1} /></div>
+        {c?.art && <Art key={c.art} of={c.art} face={c.face} at={c.at} />}
+      </div>
+      {!quiet && <ChangeArt game={game} spot={{ place }} />}
+    </div>
+  );
+}
+
+/** How a page begins: its one number on the game's own clock, and beside it what that number means. */
+export function Hall({ game, title, share, now, of, sign, children }: { game: Game; title: string; /** How far the clock has come, 0 to 1. */ share: number; now: ComponentChildren; of?: ComponentChildren; /** One of the game's own icons. */ sign?: string; children?: ComponentChildren }) {
+  const { Dial } = game.skin;
+  return (
+    <header class="hall of-page">
+      <Dial share={Math.max(0, Math.min(1, share))}>{sign && <Glyph game={game} of={sign} size={44} />}<b class={/^(string|number)$/.test(typeof now) && String(now).length > 3 ? "long" : ""}>{now}</b>{of && <span>{of}</span>}</Dial>
+      <div class="hall-text"><h1>{title}</h1>{children}</div>
+    </header>
+  );
+}
+
+/** Nothing here yet: what would stand here, and the way to it. */
+export function Nothing({ game, title, children }: { game: Game; title: string; children?: ComponentChildren }) {
+  const { Mark } = game.skin;
+  return <section class="nothing"><i class="pin"><Mark /></i><h2>{title}</h2>{children}</section>;
+}

@@ -1,7 +1,9 @@
 
 import { useState } from "preact/hooks";
+import { coverOf } from "./art";
+import { Ground, Hall } from "./Ground";
 import { move } from "./move";
-import { an, Doors, Head, Sure, TypeIn, type Door, type PageProps } from "./parts";
+import { an, Sure, TypeIn, useKept, type PageProps } from "./parts";
 import { Picture } from "./Picture";
 import type { Game, NeedView, Planner as Data } from "./types";
 
@@ -11,20 +13,21 @@ function For({ who }: { who: NonNullable<NeedView["who"]> }) {
   return <span class="for" title={who.map((w) => w.name).join(", ")} aria-label={`For ${who.map((w) => w.name).join(", ")}`} role="img">{faces.slice(0, 3).map((w) => <Picture key={w.name} of={w.face} width={34} class="round" />)}{who.length > 3 && <small>+{who.length - 3}</small>}</span>;
 }
 
-/** Things to farm. One typed in by hand can be counted down here. */
+/** Things to farm, each with its picture, where it comes from and how much is still missing. One typed in by hand can be counted down here. */
 export function Needs({ game, items }: { game: Game; items: NeedView[] }) {
   const [counting, count] = useState("");
   return (
-    <ul class="needs">
+    <ul class="stuff">
       {items.map((n) => {
         const seen = n.who?.some((w) => w.face);
         const names = !seen && n.who?.length ? `for ${n.who.map((w) => w.name).join(", ")}` : "";
         return (
           <li key={n.id}>
-            {n.pic ? <Picture of={n.pic} width={60} class="tile" /> : <span class="picture tile plain"><game.skin.Mark /></span>}
-            <p><strong>{n.name}</strong><small>{[n.note, names, n.cost].filter(Boolean).join(", ")}</small>{n.of && <span class="track" style={{ "--at": 1 - n.left / n.of }} />}</p>
+            <i class="token">{n.pic ? <Picture of={n.pic} width={64} /> : <span class="pin"><game.skin.Mark /></span>}</i>
+            <p><strong>{n.name}</strong><small>{[n.note, names, n.cost].filter(Boolean).join(", ")}</small></p>
             {seen && <For who={n.who!} />}
-            {n.typed ? <button type="button" class="quiet small" aria-label={`Got some ${n.name}, ${n.left} left`} onClick={() => count(counting === n.id ? "" : n.id)}>{n.left}</button> : <b>{n.left.toLocaleString("en-GB")}{n.of && <small>of {n.of.toLocaleString("en-GB")}</small>}</b>}
+            {n.typed ? <button type="button" class="quiet" aria-label={`Got some ${n.name}, ${n.left} left`} onClick={() => count(counting === n.id ? "" : n.id)}>{n.left}</button> : <b>{n.left.toLocaleString("en-GB")}{n.of && <small>of {n.of.toLocaleString("en-GB")}</small>}</b>}
+            {n.of && <span class="track" style={{ "--at": 1 - n.left / n.of }} />}
             {counting === n.id && <TypeIn label="How many did you get?" max={99999} set={(x) => game.act.gotNeed(n.id, x)} close={() => count("")} />}
           </li>
         );
@@ -33,7 +36,7 @@ export function Needs({ game, items }: { game: Game; items: NeedView[] }) {
   );
 }
 
-/** The week in one row. A day shows how many of the needed things are open on it. */
+/** The week in one row. A day shows what of the needed things is open on it. */
 function Week({ game, p }: { game: Game; p: Data }) {
   const week = p.week!;
   const [day, pick] = useState(() => week.find((d) => d.today)?.day ?? week[0]!.day);
@@ -42,12 +45,12 @@ function Week({ game, p }: { game: Game; p: Data }) {
   const at = week.find((d) => d.day === day)!;
   return (
     <>
-      <div class="week" role="group" aria-label="Pick a day">
-        {week.map((d) => (
-          <button key={d.day} type="button" class={d.today ? "today" : ""} aria-pressed={d.day === day} aria-label={`${d.name}${d.today ? ", today" : ""}, ${open(d.day).length} open`} onClick={() => pick(d.day)}>
-            <span>{d.name.slice(0, 3)}</span><b>{open(d.day).length || "–"}</b><small>{d.today ? "today" : ""}</small>
+      <div class="days" role="group" aria-label="Pick a day">
+        {week.map((d) => { const some = open(d.day); return (
+          <button key={d.day} type="button" class={d.today ? "today" : ""} aria-pressed={d.day === day} aria-label={`${d.name}${d.today ? ", today" : ""}, ${some.length} open`} onClick={() => pick(d.day)}>
+            <span>{d.name.slice(0, 3)}</span><i class="pearls">{some.map((n) => <i key={n.id} class="on" />)}</i>
           </button>
-        ))}
+        ); })}
       </div>
       {open(day).length ? <Needs game={game} items={open(day)} /> : <p class="note">Nothing you need is open on {at.name}.</p>}
     </>
@@ -70,49 +73,42 @@ function ByHand({ game, p }: { game: Game; p: Data }) {
   );
 }
 
-/** Whoever is being raised stands on top. What they still need is behind one door for each time it can be had. */
+type Goal = Data["goals"][number];
+const reached = (g: Goal) => (g.steps?.length ? g.steps.reduce((n, s) => n + Math.min(1, s.now / s.to), 0) / g.steps.length : 0);
+
+/** Whoever is being raised stands at the side, with how far they are. What is still needed for everybody follows below. */
 export function Planner({ game, go, offer }: PageProps) {
   const { name, planner: p, roster: r } = game.content;
+  const [who, pick] = useKept(`${name}/goal`, "");
   if (!p) return null;
-  const { act } = game;
+  const { act } = game, { Dial } = game.skin;
   const groups = p.week ? p.groups.map((g) => ({ ...g, items: g.items.filter((n) => !n.on) })).filter((g) => g.items.length) : p.groups;
-  const things = (n: number) => `${n} ${n === 1 ? "thing" : "things"}`;
-  const today = p.week?.find((d) => d.today)?.day;
-  const open = p.groups.flatMap((g) => g.items).filter((n) => today !== undefined && n.on?.includes(today)).length;
-  const doors: Door[] = [
-    ...(p.week ? [{ id: "week", name: "Only on certain days", note: open ? `${things(open)} today` : "Nothing today", room: () => <Week game={game} p={p} /> }] : []),
-    ...groups.map((g) => ({ id: g.name, name: g.name, note: things(g.items.length), room: () => <Needs game={game} items={g.items} /> })),
-    { id: "own", name: "Your own list", note: "Add a material by hand", room: () => <ByHand game={game} p={p} /> },
-  ];
+  const at = p.goals.find((g) => g.id === who) ?? p.goals[0], left = at?.steps?.filter((s) => s.now < s.to) ?? [];
+  const counted = p.groups.flatMap((g) => g.items).filter((n) => n.of);
+  const share = counted.length ? 1 - counted.reduce((n, x) => n + x.left / x.of!, 0) / counted.length : p.goals.length ? p.goals.reduce((n, g) => n + reached(g), 0) / p.goals.length : 0;
   return (
     <>
-      <Head title="Planner">
-        {r && p.goals.length > 0 && <button type="button" class="quiet" onClick={() => move(() => go("people"))}>Add a goal</button>}
-      </Head>
+      <Ground game={game} place="planner" who={at && coverOf(game.content, at.name)} />
+      <Hall game={game} title="Planner" share={share} now={p.effort ? p.effort.days : p.goals.length} of={p.effort ? (p.effort.days === 1 ? "day" : "days") : p.goals.length === 1 ? "goal" : "goals"}>
+        {p.effort ? <><p class="say">of {p.effort.unit} for all of it, about <strong>{p.effort.amount}</strong></p><p>{p.effort.left} <Sure>Rule of thumb</Sure></p></>
+          : p.goals.length > 0 ? <p class="say">{p.goals.length === 1 ? "One goal is" : `${p.goals.length} goals are`} on your list.</p>
+          : <><p class="say">Nobody to raise yet</p>{r && <p>Pick {an(r.one)} and say how far you want to take them. What they still need is gathered here.</p>}</>}
+        {p.goals.length === 0 && r && <div class="buttons"><button type="button" onClick={() => move(() => go("people"))}>Pick {an(r.one)}</button></div>}
+      </Hall>
       {offer}
-      {p.goals.length === 0 && r && (
-        <section class="start">
-          <h2>Nobody to raise yet</h2>
-          <p>Pick {an(r.one)} and say how far you want to take them. What they still need is gathered here.</p>
-          <button type="button" onClick={() => move(() => go("people"))}>Pick {an(r.one)}</button>
+      {at && (
+        <section class="aims" aria-label="Goals">
+          <ul>
+            {p.goals.map((g) => <li key={g.id}><button type="button" aria-pressed={g === at} title={g.name} style={{ "--tone": g.tone }} onClick={() => pick(g.id)}><Dial share={reached(g)}><Picture of={g.face} width={96} class="round" /></Dial><span>{g.name}</span></button></li>)}
+            {r && <li><button type="button" class="add" onClick={() => move(() => go("people"))}><Dial share={0}><i class="pin"><game.skin.Mark /></i></Dial><span>Add a goal</span></button></li>}
+          </ul>
+          <header><h2>{at.name}</h2><button type="button" class="link" aria-label={`Remove the goal for ${at.name}`} onClick={() => act.setGoal(at.id, null)}>Remove this goal</button></header>
+          {left.length > 0 ? <dl>{left.map((s) => <div key={s.name}><dt>{s.name}</dt><dd><b>{s.now}</b><span>of {s.to}</span></dd><i class="track" style={{ "--at": Math.min(1, s.now / s.to) }} /></div>)}</dl> : <p>{at.steps?.length ? "Everything is reached." : at.text}</p>}
         </section>
       )}
-      {p.goals.length > 0 && (
-        <ul class="goals">
-          {p.goals.map((g) => { const left = g.steps?.filter((s) => s.now < s.to) ?? []; return (
-            <li key={g.id} style={{ "--tone": g.tone }}>
-              <Picture of={g.face} width={96} class="bust" />
-              <div>
-                <strong>{g.name}</strong>
-                {g.steps?.length ? (left.length ? left.map((s) => <p key={s.name} class="step"><span>{s.name}</span><b>{s.now}<i>to</i>{s.to}</b><span class="track" style={{ "--at": Math.min(1, s.now / s.to) }} /></p>) : <small>Everything is reached</small>) : <small>{g.text}</small>}
-              </div>
-              <button type="button" class="link aside" aria-label={`Remove the goal for ${g.name}`} title="Remove this goal" onClick={() => act.setGoal(g.id, null)}>×</button>
-            </li>
-          ); })}
-        </ul>
-      )}
-      {p.effort && <p class="effort-line"><b>{p.effort.days}</b> {p.effort.days === 1 ? "day" : "days"} of {p.effort.unit} for all of it, about {p.effort.amount}. {p.effort.left} <Sure>Rule of thumb</Sure></p>}
-      <Doors id={`${name}/planner`} label="What is still needed" doors={doors} />
+      {p.week && p.groups.some((g) => g.items.some((n) => n.on)) && <section class="shelf-of"><h2>Only on certain days</h2><Week game={game} p={p} /></section>}
+      {groups.map((g) => <section class="shelf-of" key={g.name}><h2>{g.name}</h2><Needs game={game} items={g.items} /></section>)}
+      <details class="by-hand"><summary>Add a material by hand</summary><ByHand game={game} p={p} /></details>
       {p.groups.length > 0 && <p class="note">{p.read ?? "Typed in by hand."}</p>}
     </>
   );
