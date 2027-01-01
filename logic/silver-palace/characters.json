@@ -14,7 +14,7 @@
   {"id":"gucia","name":"Gucia","rarity":4,"element":"alba","role":"resonance-support"},
   {"id":"lorin","name":"Lorin","rarity":4,"element":"fulmen","role":"resonance-breaker"},
   {"id":"morgane","name":"Morgane","rarity":5,"element":"ferrugo","role":"resonance-support"},
-  {"id":"red-rose","name":"Red Rose","rarity":5,"element":"ignis","role":"skill-support"},
+  {"id":"red-rose","name":"Red Rose","rarity":5,"element":"ignis","role":"skill-support","out":"2027-01-04"},
   {"id":"rex","name":"Rex","rarity":5,"element":"fulmen","role":"resonance-striker"},
   {"id":"skink","name":"Skink","rarity":4,"element":"radiatio","role":"universal-support"},
   {"id":"susan","name":"Susan","rarity":4,"element":"gravitas","role":"universal-support"},

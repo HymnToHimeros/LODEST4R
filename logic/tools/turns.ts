@@ -1,5 +1,5 @@
 // Lets our own calculator learn a game: finds gear, tries out teams, learns who makes whom stronger, thinks up its own teams and plays them.
-// Usage: node logic/tools/turns.ts <game> gear [only these characters, with commas] | sweep <trials file> <per fighter> | own <trials file> <per fighter> | check <trials file> | finish <trials file> | lift <trials file>
+// Usage: node logic/tools/turns.ts <game> gear [only these characters, with commas] | sweep <trials file> <per fighter> [only teams with these characters] | own <trials file> <per fighter> | check <trials file> | finish <trials file> | lift <trials file>
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
@@ -95,7 +95,7 @@ async function settle(fresh: Record<string, Build>, strong: Strength[]): Promise
 
 if (!isMainThread) parentPort!.on("message", (m: { at: number; jobs: Job[] }) => parentPort!.postMessage({ at: m.at, got: m.jobs.map(work) }));
 else if (workerData !== "work") {
-  const [, , mode, file, amount] = process.argv.slice(1) as string[], started = Date.now(), took = () => `${Math.round((Date.now() - started) / 1000)} s`;
+  const [, , mode, file, amount, those] = process.argv.slice(1) as string[], started = Date.now(), took = () => `${Math.round((Date.now() - started) / 1000)} s`;
   const trials = (): Trial[] => (existsSync(file!) ? [...new Map(readFileSync(file!, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Trial).filter((t) => t.dps > 0).map((t) => [`${t.lead}|${key(t.team)}`, t])).values()] : []);
   const attempt = async (jobs: Job[]) => { const got = await many<Trial>(jobs); appendFileSync(file!, got.map((t) => JSON.stringify(t)).join("\n") + "\n"); return got; };
   const known = d.known.map((k) => k.team);
@@ -123,8 +123,10 @@ else if (workerData !== "work") {
     // Every team there is, when that isn't more than was asked for. Otherwise some of them by chance.
     const pick = (from: string[], n: number): string[][] => (n ? from.flatMap((x, i) => pick(from.slice(i + 1), n - 1).map((t) => [x, ...t])) : [[]]);
     let every = 1; for (let i = 0; i < SIZE - 1; i++) every *= (ids.length - 1 - i) / (i + 1);
-    const jobs = every <= Number(amount) ? leads.flatMap((lead) => pick(ids.filter((x) => same(x) !== same(lead)), SIZE - 1).map((t): Job => ({ do: "try", lead, team: [lead, ...t] }))) : leads.flatMap((lead) => Array.from({ length: Number(amount) }, (): Job => { let team: string[]; do team = [lead, ...Array.from({ length: SIZE - 1 }, () => ids[Math.floor(Math.random() * ids.length)]!)]; while (new Set(team.map(same)).size < SIZE); return { do: "try", lead, team }; }));
-    jobs.push(...known.flatMap((team) => team.filter((x) => leads.includes(x)).map((lead): Job => ({ do: "try", lead, team }))));
+    const some = those?.split(","), has = (t: string[]) => !some || t.some((x) => some.includes(x)), all = every <= Number(amount);
+    const chance = (lead: string, n: number, and: string[] = []): Job[] => Array.from({ length: n }, () => { let team: string[]; do team = [lead, ...and, ...Array.from({ length: SIZE - 1 - and.length }, () => ids[Math.floor(Math.random() * ids.length)]!)]; while (new Set(team.map(same)).size < SIZE); return { do: "try", lead, team }; });
+    const jobs = leads.flatMap((lead): Job[] => (all ? pick(ids.filter((x) => same(x) !== same(lead)), SIZE - 1).filter((t) => has([lead, ...t])).map((t) => ({ do: "try", lead, team: [lead, ...t] })) : !some ? chance(lead, Number(amount)) : some.flatMap((x) => (x === lead ? chance(lead, Number(amount) * 5) : same(x) === same(lead) ? [] : chance(lead, Number(amount), [x])))));
+    jobs.push(...known.filter(has).flatMap((team) => team.filter((x) => leads.includes(x)).map((lead): Job => ({ do: "try", lead, team }))));
     await attempt(jobs); console.log(jobs.length, "teams tried in", took());
   } else {
     const { learn } = await import("./learn.ts"), had = trials(), others = (t: Trial) => t.team.filter((x) => x !== t.lead);

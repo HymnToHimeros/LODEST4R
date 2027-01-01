@@ -32,9 +32,10 @@ describe.each(GAMES)("an account in %s", (game) => {
 
   it("never names a character that isn't out while leaks are off, and marks them while they are on", async () => {
     const g = await open(game), early = g.data.people.filter((p) => p.unreleased).map((p) => p.id); if (!early.length) return;
-    reseed(9); const acc = account(game, g, 8, 0.8), off = all(g, acc), on = all(g, { ...acc, leaks: true }).at(-1)!;
+    reseed(9); const acc = account(game, g, 8, 0.8), off = all(g, { ...acc, today: "2027-01-01" }), on = all(g, { ...acc, leaks: true, today: "2027-01-01" }).at(-1)!;
+    const late = all(g, { ...acc, today: "2099-01-01" }).at(-1)!; for (const p of g.data.people) if (p.out) expect(late.mates[p.id]?.leaked, p.id).toBeUndefined();
     for (const t of off) { expect(named(t).filter((id) => early.includes(id))).toEqual([]); expect(Object.keys(t.mates).filter((id) => early.includes(id))).toEqual([]); }
-    expect(Object.entries(on.mates).filter(([, m]) => m.leaked).map(([id]) => id).sort()).toEqual([...early].sort()); for (const w of on.wished.filter((x) => early.includes(x.id))) expect(w.note).toMatch(/Not out yet/);
+    expect(Object.entries(on.mates).filter(([, m]) => m.leaked).map(([id]) => id).sort()).toEqual([...early].sort()); for (const w of on.wished.filter((x) => early.includes(x.id))) expect(w.note).toMatch(/Not out yet|Comes out on \d+ \w+, and can still change/);
   }, 60000);
 
   it("counts what it doesn't know as well built, and says so", async () => {

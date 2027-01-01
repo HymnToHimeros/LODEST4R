@@ -12,6 +12,7 @@ export interface Ask {
   /** Not to be counted. */ out?: string[];
   /** Characters that aren't out yet may be named. */ leaks?: boolean;
   /** How the app writes everybody's name. Those names are used then. */ names?: string[];
+  /** The day it is, as 2027-01-04. */ today?: string;
 }
 export interface Lift { who: string; text: string; to: number }
 export interface Seat { id: string; role: string; lead?: boolean; share?: number; ready?: number; state?: string; wears?: [string, string, string] }
@@ -50,8 +51,9 @@ export function* advise(from: Data, t: Table, ask: Ask): Generator<Told> {
   // Everybody is called what the app calls them. "Traveler" alone would be several people.
   const called = new Map<string, string>(); for (const n of ask.names ?? []) { const id = who(t, from.people, { id: n, name: n, rarity: 0, level: 0, rank: 0 }); if (id && !called.has(id)) called.set(id, n); }
   const nameOf = (p: Person) => { const n = called.get(p.id); return n && !p.name.startsWith(`${n} (`) ? n : p.name; };
-  // Whoever somebody has is out, whatever the files say.
-  const d: Data = { ...from, people: from.people.map((p) => ({ ...p, name: nameOf(p), ...(p.unreleased && have.has(p.id) ? { unreleased: false } : {}) })) }, people = new Map(d.people.map((p) => [p.id, p]));
+  // Whoever somebody has is out, whatever the files say, and so is everybody whose day has come.
+  const today = ask.today ?? new Date().toISOString().slice(0, 10), day = (x: string) => new Date(x).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+  const d: Data = { ...from, people: from.people.map((p) => ({ ...p, name: nameOf(p), ...(p.unreleased && (have.has(p.id) || p.out && p.out <= today) ? { unreleased: false } : {}) })) }, people = new Map(d.people.map((p) => [p.id, p]));
   const name = (id: string) => people.get(id)?.name ?? id, knows = [...have.values()].some(({ c }) => c && !c.typed && (c.gear || c.pieces?.length || c.level));
   const known = ask.people.some((c) => !c.typed && (c.gear || c.pieces?.length)), ones = new Map<string, One>();
   for (const [id, { c, ticked }] of have) { const f = (lead: boolean) => fit(t, id, c ?? { id, name: id, rarity: 0, level: 0, rank: 0, typed: true }, lead, known, ask.weapons); ones.set(id, { id, ...(c ? { c } : {}), ticked, lead: f(true), help: f(false) }); }
@@ -126,7 +128,7 @@ export function* advise(from: Data, t: Table, ask: Ask): Generator<Told> {
   const built = (r: Rated<Detail>): Rated<Detail> => ({ ...r, value: r.value * of(r.detail.strength, "built") }), score = (p: [number, number]) => (share(p[0]) + (p[1] ? share(p[1]) : 0)) / 2, two = (p: [number, number]): [number, number?] => [pc(share(p[0])), ...(p[1] ? [pc(share(p[1]))] : [])] as [number, number?];
   const wished = worth([...chances(d, account, others), ...found].map(built), Object.keys(account), others, same).filter((w) => w.with.length).map((w): Wish => ({
     id: w.id, ...(w.from[0] ? { from: two(w.from) } : {}), to: two(w.to), more: Math.round((score(w.to) - score(w.from)) * 1000) / 10, with: w.with,
-    note: [w.opens > 1 ? `Opens ${w.opens} strong teams` : "", people.get(w.id)?.unreleased ? "Not out yet, and can still change" : ""].filter(Boolean).join(". "),
+    note: [w.opens > 1 ? `Opens ${w.opens} strong teams` : "", people.get(w.id)?.unreleased ? `${people.get(w.id)!.out ? `Comes out on ${day(people.get(w.id)!.out!)}` : "Not out yet"}, and can still change` : ""].filter(Boolean).join(". "),
   })).sort((a, b) => b.more - a.more);
   const enough = wished.filter((w) => w.more >= 0.5 || !w.from); yield answer(found, [...enough.filter((w) => !people.get(w.id)?.unreleased).slice(0, 16), ...wished.filter((w) => people.get(w.id)?.unreleased)], false);
 }
