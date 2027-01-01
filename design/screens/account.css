@@ -22,3 +22,17 @@
 /* A computer and a phone that show the same */
 .both-devices { display: block; width: min(100%, 460px); height: auto; margin: -8px 0 0; fill: none; stroke-linecap: round; } .both-devices :is(.case, .line) { stroke: var(--metal); stroke-width: 1.5; } .both-devices .case { fill: color-mix(in oklab, var(--bg), var(--light) 16%); } .both-devices .soft { stroke: var(--hair-2); } .both-devices .run { stroke: var(--metal-a); stroke-width: 1.6; } .both-devices .star { fill: var(--metal-a); width: auto; height: auto; }
 .both-devices .way { transform-origin: 230px 371px; animation: cross 1.3s var(--sweep) both; } @keyframes cross { from { rotate: -34deg; opacity: 0; } 30% { opacity: 1; } } [data-motion="calm"] .both-devices .way { animation: none; }
+
+/* ---- Game logins: one sign-in after the other, headed by the games it is for ---- */
+.app .settings .leaf .login { margin-top: 40px; padding: 0; } .login > header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 20px; padding-bottom: 20px; border-bottom: 1px solid var(--hair-2); }
+.login .of-games { display: flex; } .login .of-games .glyph { border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 3px var(--bg); } .login .of-games .glyph + .glyph { margin-inline-start: -9px; }
+.app .settings .leaf .login h2 { margin: 0; font-size: 27px; } .app .login header p { display: flex; align-items: center; gap: 9px; margin-top: 4px; color: var(--soft); font-size: 16.5px; line-height: 1.35; } .app .login.is-lost header p { color: var(--hot); }
+.login .light { flex: none; align-self: start; width: 20px; height: 20px; margin-top: 1px; overflow: visible; } .login .light path { transform: scale(.72) !important; } .login .light.is-wrong path { fill: var(--hot); opacity: 1; }
+@container app (max-width: 760px) { .login > header { grid-template-columns: auto minmax(0, 1fr); } .login > header > button { grid-column: 1 / -1; justify-self: start; } }
+
+/* Typing a login in once: on the left what becomes of it, on the right the two boxes. */
+:is(.app, .overlay) dialog.sign-back { width: min(980px, calc(100% - 48px)); } .app .sign-back .risk { margin-bottom: 8px; } .app .sign-back dl { display: grid; gap: 3px; margin-top: 18px; } .app .sign-back dd { margin-bottom: 12px; } .app .sign-back dd:last-child { margin: 0; } .app .sign-back .note { margin-top: 18px; }
+@container app (min-width: 820px) {
+  .sign-back > div:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; column-gap: 88px; position: relative; } .sign-back > div::before { content: ""; position: absolute; inset-block: 6px; left: calc((100% - 88px) * .5283 + 44px); width: 1px; background: linear-gradient(transparent, var(--hair-2) 12% 88%, transparent); }
+  .sign-back > div > * { grid-column: 1; } .app .sign-back > div > form { grid-column: 2; grid-row: 1 / 4; align-self: start; margin: 0; } .app .sign-back > div > .note { grid-column: 2; grid-row: 4; } .sign-back > div > dl { grid-row: 3 / 5; }
+}

@@ -29,7 +29,7 @@ export function SettingsPage({ host, store, state, connector, icons, games, mana
       <Wheel id="settings" title="Settings" pages={[
         { id: "account", name: "Your account", own: true, leaf: () => <YourAccount host={host} store={store} state={state} keeper={keeper} /> },
         { id: "phone", name: "Your phone", leaf: () => <YourPhone host={host} store={store} state={state} keeper={keeper} /> },
-        { id: "logins", name: "Game logins", leaf: () => <GameLogins {...{ host, store, state, connector, keeper, wires, toAccount }} {...renew} /> },
+        { id: "logins", name: "Game logins", leaf: () => <GameLogins {...{ host, store, state, connector, keeper, games, wires, toAccount }} {...renew} /> },
         { id: "backup", name: "Your data", leaf: () => <YourData {...all} wires={wires} keeper={keeper} /> },
         { id: "look", name: "Look", apart: true, leaf: () => <Look store={store} state={state} games={games} icons={icons} /> },
         { id: "start", name: "Starting up", leaf: () => <Starting {...all} /> },

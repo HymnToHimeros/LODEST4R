@@ -10,13 +10,16 @@ import type { Connector } from "../../ui/connections";
 import type { SignIn } from "../../ui/logins";
 import { Dialog, Switch } from "../../ui/parts";
 import type { Renew } from "../SignBackIn";
+import { STAR } from "../../../design/screens/Orbit";
+import { Glyph } from "../../../design/screens/parts";
+import type { Game } from "../../../design/screens/types";
 
-interface Props extends Renew { host: Host; store: Store; state: AppState; connector: Connector; keeper?: Keeper; /** Opens a game's connections. */ wires: (gameId: string) => void; /** Goes to where somebody makes an account or signs in to it. */ toAccount: () => void }
+interface Props extends Renew { host: Host; store: Store; state: AppState; connector: Connector; keeper?: Keeper; games: Game[]; /** Opens a game's connections. */ wires: (gameId: string) => void; /** Goes to where somebody makes an account or signs in to it. */ toAccount: () => void }
 const and = (names: string[]) => new Intl.ListFormat("en-GB").format([...new Set(names)]);
 const gamesOf = (s: SignIn) => and(s.uses.map((x) => x.pack.shortName ?? x.pack.name));
 
 /** Every sign-in for the games in one place: whether it renews itself, and who may use it besides this computer. */
-export function GameLogins({ host, store, state, connector, keeper, logins, renew, wires, toAccount }: Props) {
+export function GameLogins({ host, store, state, connector, keeper, games, logins, renew, wires, toAccount }: Props) {
   const all = logins.signIns(), inside = Boolean(keeper?.name), [asking, ask] = useState<{ what: "keep" } | { what: "leave"; s: SignIn } | null>(null);
   const { look, fresh } = useLook(keeper), { busy, wrong, run, tell } = useJob();
   const say = (job: Promise<unknown>) => void job.catch((e) => store.say(messageOf(e)));
@@ -36,10 +39,13 @@ export function GameLogins({ host, store, state, connector, keeper, logins, rene
         const { plan: { name, again, alone, typed }, browser } = s, lost = s.uses.find((x) => connector.trouble.get(`${x.account.id}/${x.id}`)?.signIn), twice = all.filter((x) => x.plan.id === s.plan.id).length > 1, copy = there(s);
         const open = () => { const x = lost ?? s.uses[0]!; return typed ? wires(x.pack.id) : say(connector.openSite(x.pack, x.account, x.id)); };
         return (
-          <section key={browser}>
-            <h2>{name}{twice && `, ${s.uses[0]!.account.name}`}</h2>
+          <section key={browser} class={`login ${lost ? "is-lost" : ""}`}>
+            <header>
+              <span class="of-games">{games.filter((g) => s.uses.some((x) => x.pack.id === g.content.id)).map((g) => <Glyph key={g.content.id} game={g} of="game" size={40} />)}</span>
+              <div><h2>{name}{twice && `, ${s.uses[0]!.account.name}`}</h2><p><svg class={`light is-${lost ? "wrong" : "good"}`} viewBox="-10 -10 20 20" aria-hidden="true"><path d={STAR} /></svg>{lost ? "Signed out" : "Signed in"} for {gamesOf(s)}{lost && `. ${connector.trouble.get(`${lost.account.id}/${lost.id}`)!.text}`}</p></div>
+              <button type="button" class={lost ? "" : "quiet"} onClick={open}>{lost ? "Sign in" : typed ? "Connections" : `Open ${name}`}</button>
+            </header>
             <ul class="rows">
-              <li><span>{lost ? "Signed out" : "Signed in"}<small>For {gamesOf(s)}{lost && `. ${connector.trouble.get(`${lost.account.id}/${lost.id}`)!.text}`}</small></span><button type="button" class={lost ? "" : "quiet"} onClick={open}>{lost ? "Sign in" : typed ? "Connections" : `Open ${name}`}</button></li>
               {again && host.renewing ? (
                 <li><span>Sign back in by itself<small class={s.again?.over ? "wrong" : ""}>{s.again?.over ? `${name} no longer takes the key it gave for this. Type your login in once more` : s.again ? `The last new login came ${when(s.again.at)}` : again.why}</small></span>
                   {s.again?.over && <button type="button" onClick={() => renew(s)}>Type it in</button>}
