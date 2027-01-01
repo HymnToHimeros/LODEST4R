@@ -78,6 +78,8 @@ async function check() {
   }
   // Nobody can have a picture of the invented character, but the drawn sign in its place is fine everywhere except on a banner card.
   for (const e of root.querySelectorAll(".picture:not(.ready)")) if (seen(e) && box(e).width > 24 && !e.closest("li, button")?.textContent.includes("Somebody Brandnew")) say("Picture missing", e);
+  // A picture that is larger than its frame only shows a corner of itself. The games' icons beside the page count too.
+  for (const e of document.querySelectorAll(".picture.ready > img")) { const f = e.parentElement; if (seen(f) && (e.offsetWidth > f.clientWidth * 1.3 || e.offsetHeight > f.clientHeight * 1.3)) say("Only a corner of a picture shows", f); }
   // A banner card may have its own way of standing in, but it is never just a coloured box.
   for (const e of root.querySelectorAll("ul.running > li")) if (seen(e) && !e.querySelector(".ready, [data-stand-in]")) say("Banner without a picture", e);
   const tiles = [...root.querySelectorAll(".person .bust .picture.ready img")].filter(seen), round = [];

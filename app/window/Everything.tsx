@@ -143,6 +143,8 @@ function Need({ w, store, connector, show, type, quiet }: Pick<Props, "store" | 
 export function AllAtOnce({ store, state, connector, everything, games, turnOn, show }: Props) {
   const [typing, type] = useState<Part | null>(null), [ending, end] = useState(false);
   const who = whoOf(games), { parts, on, waits, apart, wrong } = everything.view(who), total = parts.length, most = on > total / 2, { asks, going } = everything;
+  // Switching off is for every account, also for those that nobody is looking at.
+  const lit = everything.view(everything.everybody(who)).parts.filter((p) => p.on);
   // Whoever leaves while something is asked of them hears where it goes on.
   useEffect(() => {
     everything.watched++;
@@ -164,7 +166,7 @@ export function AllAtOnce({ store, state, connector, everything, games, turnOn, 
             <div class="buttons"><button type="button" class="quiet" onClick={skip.go}>{skip.name}</button></div>
           </> : asks?.way === "typed" ? <>
             <h2>Sign in to {asks.site} {step}</h2>
-            <p class="say">There is no page of theirs for this, so you type it in here. It goes to {asks.site} once and is never saved.</p>
+            <p class="say">There is no page of theirs for this, so you type it in here{state.accounts.filter((a) => a.packId === asks.part.pack.id).length > 1 && `, for ${asks.part.account.name}`}. It goes to {asks.site} once and is never saved.</p>
             <TypedLogin key={asks.part.account.id} fields={asks.fields} wrong={asks.wrong} busy={asks.sending} send={(v) => everything.typed(v)} leave={skip} />
           </> : asks ? <>
             <h2>Windows has a question {step}</h2>
@@ -185,7 +187,7 @@ export function AllAtOnce({ store, state, connector, everything, games, turnOn, 
       {!going && waits.length > 0 && <section class="needs-you"><h3>Waiting for you</h3><ul class="rows">{waits.map((w) => <Need key={w.key} {...{ w, store, connector, show, type }} quiet={!most} />)}</ul></section>}
       {!going && apart.length > 0 && <section class="needs-you"><h3>Stayed off</h3><ul class="rows">{apart.map((x) => <li key={x.text}><Sign at="off" /><span><strong>{whatOf(x.parts)}</strong><small>{x.text}</small></span></li>)}</ul></section>}
       {!going && wrong.length > 0 && <section class="needs-you"><h3>Tried again by itself</h3><ul class="rows">{wrong.map((x) => <li key={x.text}><Sign at="wrong" /><span><strong>{whatOf(x.parts)}</strong><small>{x.text}</small></span></li>)}</ul></section>}
-      {on > 0 && !going && <p class="all-off"><button type="button" class="link" onClick={() => end(true)}>Turn everything off…</button></p>}
+      {lit.length > 0 && !going && <p class="all-off"><button type="button" class="link" onClick={() => end(true)}>Turn everything off…</button></p>}
       {typing && (
         <Dialog title={`Sign in to ${connector.kind(typing.def.id).site}`} onClose={() => type(null)}>
           <p>It goes to {connector.kind(typing.def.id).site} once, over an encrypted connection. It is never saved or written down anywhere.</p>
@@ -198,7 +200,7 @@ export function AllAtOnce({ store, state, connector, everything, games, turnOn, 
       )}
       {ending && (
         <Dialog title="Turn everything off" onClose={() => end(false)}>
-          <p>{on === 1 ? "The one connection" : `All ${on} connections`} in {and(parts.filter((p) => p.on).map((p) => nameOf(p.pack)))} {on === 1 ? "goes" : "go"} off, and every sign-in is erased from this computer. What was read so far stays, and you can go on by typing.</p>
+          <p>{lit.length === 1 ? "The one connection" : `All ${lit.length} connections`} in {gamesOf(lit)} {lit.length === 1 ? "goes" : "go"} off, and the sign-ins for them are erased from this computer. What was read so far stays, and you can go on by typing.</p>
           <div class="buttons"><button type="button" class="quiet" autofocus onClick={() => end(false)}>Keep it on</button><button type="button" class="danger" onClick={() => { end(false); void everything.off(who).then(() => store.say("Everything is off, and the sign-ins are erased."), (e: Error) => store.say(e.message)); }}>Turn everything off</button></div>
         </Dialog>
       )}

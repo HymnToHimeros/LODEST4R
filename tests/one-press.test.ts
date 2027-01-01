@@ -49,7 +49,7 @@ const game = (id: string): GamePack => ({
 });
 
 interface User { uids: string[] }
-const USERS: Record<string, User> = { me: { uids: ["one1", "two1"] }, other: { uids: ["two2"] }, nobody: { uids: [] } };
+const USERS: Record<string, User> = { me: { uids: ["one1", "two1"] }, other: { uids: ["two2"] }, nobody: { uids: [] }, both: { uids: ["one1", "one3"] }, /** Signed in long ago. */ gone: { uids: [] } };
 
 /** A pretend Windows side: browsers that remember who is signed in, saved logins, and a person at the window. */
 async function setup(games: string[], { person = () => "me" as string | null, slow = 0, history = "link", windows = true, stuck = false } = {} as { person?: (site: string, time: number) => string | null; /** How many looks the part for codes comes later. */ slow?: number; history?: string; windows?: boolean; /** The browser doesn't let go of its files. */ stuck?: boolean }) {
@@ -86,6 +86,7 @@ async function setup(games: string[], { person = () => "me" as string | null, sl
       const login = logins.get(key);
       asked.push(`${key} ${a.url.split("/").at(-1)}`);
       if (!login) throw new Error("There is no login. Sign in again.");
+      if (a.url.endsWith("/works")) return login.user === "gone" ? "no" : "yes";
       if (a.url.endsWith("/whose")) return JSON.stringify(USERS[login.user]!.uids);
       if (a.url.endsWith("/codes") || a.url.endsWith("-codes")) return login.codes ? "yes" : "over";
       return "yes";
@@ -180,6 +181,25 @@ describe("one press on everything", () => {
     expect(t.log.filter((l) => /^(open|close|erase)/.test(l))).toEqual(["open one-main_hub", "close", "erase one-main_hub", "open one-main_hub", "close"]);
     expect(t.stands()["one-codes"]).toBe("good");
   });
+  it("opens an empty page by itself when whoever is signed in there from before is of no use", async () => {
+    const t = await setup(["one"]);
+    t.browsers.set("one-main_hub", { user: "gone", codes: true, since: 0 });
+    await t.press("listen");
+    expect(t.log.filter((l) => /^(open|close|erase)/.test(l))).toEqual(["open one-main_hub", "close", "erase one-main_hub", "open one-main_hub", "close"]);
+    expect([t.stands()["one-notes"], t.store.notice]).toEqual(["good", ""]);
+    // A page that somebody opened to look something up there isn't taken away from them.
+    t.browsers.get("one-main_hub")!.user = "gone";
+    t.log.length = 0;
+    await t.connector.openSite(t.who()[0]!.pack, t.who()[0]!.account, "one-notes");
+    expect([t.log, t.store.notice]).toEqual([["open one-main_hub"], "Hub doesn't accept this sign-in any more. Log out in that window and sign in again."]);
+  });
+  it("says what to do where the sign-in from before can't be erased", async () => {
+    const t = await setup(["one"], { stuck: true });
+    t.browsers.set("one-main_hub", { user: "gone", codes: true, since: 0 });
+    await t.press("listen");
+    expect(t.store.notice).toBe("Hub doesn't accept this sign-in any more. Log out in that window and sign in again.");
+    expect(t.all.view(t.who()).apart.map((x) => x.text)).toEqual(["The window was closed before you were signed in."]);
+  });
   it("waits a moment for a part that comes late instead of asking again", async () => {
     const t = await setup(["one"], { slow: 3 });
     await t.press();
@@ -211,6 +231,16 @@ describe("one sign-in for several games", () => {
     await t.press("listen");
     expect(t.stands()).toMatchObject({ "one-notes": "good", "two-notes": "off", "two-list": "good" });
     expect(t.all.stayed.get("two-main/two-notes")).toBe("This Hub sign-in belongs to Game two UID two1, but Main has UID two9 here.");
+  });
+  it("says so when every account of a sign-in is here already", async () => {
+    const t = await setup(["one"], { person: () => "both" }), { pack } = t.who()[0]!;
+    const third = { id: "one-c", packId: "one", name: "Third", server: "europe" };
+    await t.store.do({ do: "editAccount", accountId: "one-main", name: "Main", server: "europe", uid: "one1" }, { do: "addAccount", account: { id: "one-b", packId: "one", name: "Second", server: "europe", uid: "one3" } }, { do: "addAccount", account: third });
+    await expect(t.connector.turnOn(pack, third, "one-notes")).rejects.toThrow("All Game one accounts of this Hub sign-in are here already, as Main and Second.");
+    await t.store.do({ do: "removeAccount", accountId: "one-b" });
+    // Now one of them is free.
+    await t.connector.turnOn(pack, third, "one-notes");
+    expect(t.on()).toEqual(["one-notes"]);
   });
   it("leaves a game's own sign-in alone if it is somebody else's", async () => {
     const t = await setup(["one", "two"], { person: (_, time) => (time === 1 ? "other" : "me") });
@@ -324,6 +354,14 @@ describe("one sign-in for several games", () => {
     expect(t.all.view(t.who()).apart.map((x) => x.text)).toEqual(["The window was closed before you were signed in."]);
     await t.all.off(t.who());
     expect([t.on(), t.logins.size, t.store.notice]).toEqual([[], 0, "The login is erased. Some of its files are still in use."]);
+  });
+  it("switches everything off in every account, also in one that nobody is looking at", async () => {
+    const t = await setup(["one"]), { pack } = t.who()[0]!;
+    await t.store.do({ do: "addAccount", account: { id: "one-b", packId: "one", name: "Second", server: "europe" } });
+    for (const account of t.store.state.accounts) await t.connector.turnOn(pack, account, "one-list");
+    expect(t.on()).toHaveLength(2);
+    await t.all.off(t.who());
+    expect(t.on()).toEqual([]);
   });
   it("switches everything off again and leaves no login behind", async () => {
     const t = await setup(["one", "two", "three"]);

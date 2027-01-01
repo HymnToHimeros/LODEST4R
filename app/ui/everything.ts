@@ -158,10 +158,13 @@ export class Everything {
     else this.answer?.(null);
   }
 
-  /** Switches everything off in these games, and erases the logins. */
+  /** These games with every account in them, also those that nobody is looking at. */
+  everybody(of: Who[]): Who[] { return of.flatMap(({ pack }) => this.store.state.accounts.filter((a) => a.packId === pack.id).map((account) => ({ pack, account }))); }
+
+  /** Switches everything off in these games, for every account in them, and erases the logins. */
   async off(of: Who[]) {
     let wrong: Error | undefined;
-    for (const { pack, account } of of) for (const def of pack.connections) if (isOn(this.store.state, account.id, def.id)) await this.connector.turnOff(pack, account, def.id).catch((e: Error) => { wrong ??= e; });
+    for (const { pack, account } of this.everybody(of)) for (const def of pack.connections) if (isOn(this.store.state, account.id, def.id)) await this.connector.turnOff(pack, account, def.id).catch((e: Error) => { wrong ??= e; });
     this.stayed.clear();
     if (wrong) throw wrong;
   }
