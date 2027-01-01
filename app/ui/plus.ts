@@ -101,11 +101,14 @@ const since = (from: number, now: number) => {
 export function awayView(state: AppState, games: { pack: GamePack; account: Account }[], now: number, pictures?: (packId: string) => Pictures | undefined): AwayView | undefined {
   const from = state.visit?.from;
   if (from === undefined) return undefined;
+  let found = 0;
   const parts = games.flatMap(({ pack, account }) => {
     const d = state.data[account.id];
     if (!d) return [];
-    const { news, pulls } = awayOf(pack, account, d, from, now);
+    const { codes, leaks, newcomers } = state.live?.[pack.id] ?? {};
+    const { news, pulls } = awayOf(pack, account, d, from, now, { codes, ...(state.settings.showLeaks && { leaks, newcomers }) });
     if (!news.length) return [];
+    found += news.find((x) => x.kind === "codes")?.n ?? 0;
     const [one, many] = pack.pullWords, pics = pictures?.(pack.id);
     const sums = (g: Record<string, number> = {}) => Object.entries(g).filter(([, n]) => n > 0).map(([c, n]) => `+${amount(n)} ${pack.currencies.find((x) => x.id === c)?.name ?? c}`).join(", ");
     const say = (x: News): Omit<AwayView["games"][number]["news"][number], "id" | "sure"> => {
@@ -118,6 +121,9 @@ export function awayView(state: AppState, games: { pack: GamePack; account: Acco
         case "full": return { text: `${x.name} ran full`, note: `${duration(now - x.at)} ago${x.n ? `, about ${amount(x.n)} lost so far` : ""}`, bad: true };
         case "played": return { text: "Somebody played, not on this computer", note: x.n! > 1 ? `${x.n} times` : undefined };
         case "left": return { text: `The banner with ${x.name} left` };
+        case "codes": return { text: x.n === 1 ? `A new gift code, ${x.name}` : `${x.n} new gift codes`, note: x.n === 1 ? undefined : x.name };
+        case "coming": return { text: `${x.name} turned up in the test version`, note: "Leaked, not confirmed" };
+        case "leaks": return { text: x.n === 1 ? "A new leak" : `${x.n} new leaks`, note: x.n === 1 ? x.name : undefined };
         case "over": return { text: `The last day of ${x.who ?? "your account manager"} is over`, note: "Everything is yours to do again" };
       }
     };
@@ -128,6 +134,7 @@ export function awayView(state: AppState, games: { pack: GamePack; account: Acco
   const codes = n((id) => id.startsWith("code ")), full = n((id) => id.startsWith("full ")), prizes = all.filter((x) => x.id.startsWith("prize "));
   const line = [
     ...prizes.slice(0, 1).map((x) => x.text), full && (full === 1 ? all.find((x) => x.id.startsWith("full "))!.text : `${full} staminas ran full`), codes && `${count(codes, "gift code", "gift codes")} redeemed`,
+    found && count(found, "new gift code", "new gift codes"),
     ...parts.filter((p) => p.pulls && p.pulls.now > p.pulls.was).slice(0, 2).map((p) => `${p.pulls!.now - p.pulls!.was} more ${p.pulls!.now - p.pulls!.was === 1 ? games.find((g) => g.pack.id === p.game)!.pack.pullWords[0] : games.find((g) => g.pack.id === p.game)!.pack.pullWords[1]}`),
   ].filter(Boolean).slice(0, 3) as string[];
   return { since: since(from, now), line: line.length ? line.join(", ") : count(all.length, "thing happened", "things happened"), games: parts };

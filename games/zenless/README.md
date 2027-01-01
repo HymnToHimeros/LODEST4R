@@ -4,6 +4,7 @@ The numbers and names the app needs, as plain data. No code and no images. Looke
 
 | What | Value | How sure |
 |---|---|---|
+| Version 3.5 on 13 January 2027, second half on 3 February | | [Announced](https://www.gematsu.com/2026/12/zenless-zone-zero-version-3-5-update-in-our-times-launches-january-13-2027) on 30 December 2026. The day of the second half is from [one site](https://allthings.how/zzz-hugie/) that quotes the banner's own times. After that every 42 days, a **rule of thumb** |
 | Battery Charge | 240 at most, 1 every 6 minutes | Several current guides agree |
 | Daily and weekly reset | 04:00 on the server's clock, weekly on Monday | Several guides agree. A few give other hours |
 | Server clocks | America UTC-5, Europe UTC+1, Asia and TW/HK/MO UTC+8 | Matches HoYoverse's other games and open projects |

@@ -47,7 +47,7 @@ export function YourData({ host, store, state, games, wires }: { host: Host; sto
       <section>
         <h2>Who it asks for you</h2>
         <ul class="rows">
-          <li><span>The LODEST4R server<small>Leaks, gift codes and what is new, gathered in one place. It hears which games you have here, and nothing about you</small></span><Switch id="server-on" on={state.settings.server} label="The LODEST4R server" onChange={(server) => void store.do({ do: "settings", change: { server } })} /></li>
+          <li><span>The LODEST4R server<small>Leaks, gift codes and what is new, in one place. It hears which games you have here, and nothing else</small></span><Switch id="server-on" on={state.settings.server} label="The LODEST4R server" onChange={(server) => void store.do({ do: "settings", change: { server } })} /></li>
           {asked.map(({ game, names }) => <li key={game.content.id}><Glyph game={game} of="game" size={36} /><span>{game.content.name}<small>{names.length ? names.join(", ") : "Nobody. You type everything in"}</small></span><button type="button" class="quiet small" onClick={() => wires(game.content.id)}>Connections</button></li>)}
         </ul>
         {state.settings.pictures && <p class="note">Pictures come from sites made by players. They see which picture was asked for, and nothing about your account.</p>}

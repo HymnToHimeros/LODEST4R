@@ -3,8 +3,9 @@
 //   TICKET=… node hand-in.mjs list <game> <list> <items.json> add     only adds or changes these items
 //   TICKET=… node hand-in.mjs file <lists/genshin-shops.json> <file>  a long list or other data, which the app fetches when somebody needs it
 //   TICKET=… node hand-in.mjs piece <game.json>                       a newer piece of a game. Apps take it by themselves if only the last number of its version went up
+//   node hand-in.mjs newest <game> <game.json>                        puts the server's newest piece of a game into that file, if it is newer than what is there
 //   node hand-in.mjs look <game> [list]                               what the app gets right now
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 
 const AT = "https://hydvptmlrpbrufzwyxss.supabase.co";
 // Not a secret: it only says which project is meant. The ticket is what opens anything.
@@ -18,6 +19,10 @@ const ask = async (name, body) => {
   if (!r.ok) stop(`The server said ${r.status}: ${text.slice(0, 400)}`);
   return text ? JSON.parse(text) : null;
 };
+const pieces = async (game) => (await ask("live", { game, only_list: "pieces" })).lists.pieces?.items ?? [];
+const at = (game, line) => `games/${game}-${line.replace(".", "-")}.json`;
+/** Above 0 if `a` is the newer version. */
+const newer = (a, b) => { const [x, y] = [a, b].map((v) => v.split(".").map(Number)); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; };
 const read = (file) => { try { return JSON.parse(readFileSync(file, "utf8")); } catch (e) { return stop(`${file} can't be read: ${e.message}`); } };
 async function put(file, data) {
   const text = JSON.stringify(data);
@@ -44,11 +49,22 @@ if (what === "list") {
 else if (what === "piece") {
   const piece = read(a), [line] = /^\d+\.\d+(?=\.\d+$)/.exec(piece.version ?? "") ?? [];
   if (piece.schema !== 1 || !GAMES.includes(piece.id) || !line) stop("That isn't a game's own file, such as games/genshin/game.json.");
-  const old = (await ask("live", { game: piece.id })).lists.pieces?.items.find((p) => p.id === line)?.name, last = (v) => Number(v.split(".")[2]);
-  if (old && last(old) >= last(piece.version)) stop(`The server has ${old} already. Raise the last number of the version.`);
-  await put(`games/${piece.id}-${line.replace(".", "-")}.json`, piece);
+  const old = (await pieces(piece.id)).find((p) => p.id === line)?.name;
+  if (old && newer(piece.version, old) <= 0) stop(`The server has ${old} already. Raise the last number of the version.`);
+  await put(at(piece.id, line), piece);
   console.log(JSON.stringify(await ask("hand_in", { game: piece.id, list: "pieces", items: [{ id: line, name: piece.version }], whole: false })));
+} else if (what === "newest") {
+  if (!GAMES.includes(a) || !b) stop("Say which game, and which file to put it into.");
+  const [top] = (await pieces(a)).sort((x, y) => newer(y.name, x.name)), here = read(b).version;
+  if (!top || newer(top.name, here) <= 0) console.log(`${a}: ${here} is the newest already.`);
+  else {
+    // The open folder may hand out what it had for up to five minutes, unless the address is a new one.
+    const r = await fetch(`${AT}/storage/v1/object/public/open/${at(a, top.id)}?as=${top.name}`, { signal: AbortSignal.timeout(40_000) }), text = await r.text();
+    if (!r.ok || JSON.parse(text).version !== top.name) stop(`The server's ${top.name} can't be read right now. Try again in a few minutes.`);
+    writeFileSync(b, `${JSON.stringify(JSON.parse(text), null, 2)}\n`);
+    console.log(`${a}: ${top.name} from the server instead of ${here}.`);
+  }
 } else if (what === "look") {
   const { lists } = await ask("live", { game: a, ...(b && { only_list: b }) });
   for (const [name, l] of Object.entries(lists)) console.log(`${name}: ${l.items.length}${b ? `\n${JSON.stringify(l.items, null, 1)}` : ` · ${l.items.slice(0, 4).map((x) => x.name).join(" · ")}`}`);
-} else stop("Say list, file, piece or look.");
+} else stop("Say list, file, piece, newest or look.");

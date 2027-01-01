@@ -41,7 +41,7 @@ Some features need a login cookie (a saved proof that you're signed in) or even 
 - **Off by default.** Nothing connects until you switch it on.
 - **One switch and one plain warning each.** The warning says what it uses, what could go wrong, and what you get for it.
 - **Or one press for all of them.** It shows one warning that names every way, and you can leave any of them out. Decided on 1 January 2027.
-- **Your login stays with you.** It is stored encrypted on your computer and sent only to that game company's own servers. It is never written into logs or given to connected apps.
+- **Your login stays with you.** It is stored encrypted on your computer and sent only to that game company's own servers. It is never written into logs or given to connected apps. The one exception is the check-in with the PC off, which has its own switch and says so.
 - **A "Forget this login" button** wipes it from the app.
 - **Typing things in always works instead.**
 
@@ -168,19 +168,21 @@ Hold every new idea against this list first. If it is only a quicker way to some
 
 The app keeps its own converted copy, so it doesn't stop when one of these sites does. No game data goes into the GitHub page while it is public, because its notice says anyone may do anything with the contents, and that can't be said of other people's work.
 
-## Later: an optional server, and a safe place for secrets
+## The server, and a safe place for secrets
 
-Himeros wants this later, set up together. It is not being built now. It has two jobs:
+Built on 1 January 2027. It is a small place on the internet that belongs to LODEST4R and costs nothing. It works day and night, also while your PC is off:
 
-- **Leaks and other live content.** The server gathers them and the app reads them from there. The GitHub page holds only the program. It starts with one public Telegram channel, [Seele Leaks](https://t.me/Seele_Leaks), including posts it forwards from other channels. Each forwarded post keeps the name of the channel it came from. The channel's public web page opened without an account on 27 December 2026.
-- **Things that should work while the PC is off,** such as the daily check-in.
+- **Leaks.** It looks every half hour at one public Telegram channel, [Seele Leaks](https://t.me/Seele_Leaks), including posts it forwards from other channels. Each forwarded post keeps the name of the channel it came from. Twice a day Claude looks at the new ones, pictures included, and writes in plain words what they show.
+- **What is new in the games.** Gift codes, characters that are coming, events and what they give, and the dates of new versions. The app takes them by itself, without a new installer.
+- **The daily check-in with the PC off.** It is off until you switch it on, because a copy of your login is then kept on the server.
 
-How it will be:
+How it is:
 
-- It will be its own separate piece in its own folder. The app keeps working fully without it.
-- Reading leaks from it needs no login. The daily check-in through it is off until switched on, with the same kind of warning as the risky connections, because a login would then be kept somewhere other than your own computer.
-- Secrets such as logins and keys never go into the GitHub page, a chat, a log or a backup. On the PC they stay encrypted. For the server they go into the secret storage of whichever service runs it.
-- Reset times don't need a server. Each region runs on a fixed clock, so the app works them out by itself.
+- It is its own separate piece in its own folder. The app keeps working without it and shows what it heard last. One switch in Settings, "Your data", turns it off.
+- The app tells it which games you have here, and nothing about you.
+- Everything that needs a head is done by Claude in scheduled tasks of this project. They count towards your Claude plan, so they run rarely. Nothing else costs money.
+- Secrets such as logins and keys never go into the GitHub page, a chat, a log or a backup. On the PC they stay encrypted. On the server they lie in its own locked storage.
+- Reset times don't need a server. Each region runs on a fixed clock, so the app works them out by itself. The server only tells the app if your PC's clock is wrong.
 
 ## What works for which game
 
@@ -202,7 +204,7 @@ How it will be:
 | Gift codes | Yes | Yes | Yes | Yes | Yes | Yes |
 | Codes redeemed by themselves | Yes, not tried yet | Yes, not tried yet | Yes, not tried yet | Not possible, only in the game | Not possible, only in the game | Not possible yet |
 | Who played while you were away | Estimated | Estimated | Estimated | Estimated | Exact | Not found |
-| Leaks | Partly | Partly | Partly | Partly | Not checked | Not checked |
+| Leaks | Yes | Yes | Yes | Yes, when the channel has some | Yes, when the channel has some | Yes, when the channel has some |
 | Team scores | We build it | We build it | We build it | We build it | We build it | We build it |
 
 **The catches**
@@ -211,7 +213,7 @@ How it will be:
 - **Silver Palace:** no website or app tells your stamina, a daily sign-in or your characters (looked again on 1 January 2027). The stamina is read off the game's screen whenever it shows there, and it counts up from that. The rest you type in. It has two kinds of stamina, so it gets two dials. Pulls can be imported, from the file of another tool. The game only came out on 14 December 2026, so tools are still new.
 - **Silver Palace odds:** the featured character is guaranteed by pull 100 and the featured weapon by pull 80. Losing a 50/50 does not guarantee the next one.
 - **Star Rail exploration:** only a total chest count, not a percent per area.
-- **Leaks:** Nanoka can be read for Genshin, Star Rail and Zenless, and it marks which data is live and which is a test version. It also lists Wuthering Waves. I found no terms of use.
+- **Leaks:** the channel is mostly about Genshin, Star Rail and Zenless. Characters and weapons that stand in a test version come from Nanoka, for those three and Wuthering Waves. I found no terms of use there.
 
 ## How your trickier ideas would work
 
@@ -232,13 +234,14 @@ One folder for each thing, with a short note inside saying what it holds. A fold
 - **games:** one folder per game, plus a blank one to copy and two made-up test games
 - **connections:** HoYoLAB, wish history, leak sources and automatic import
 - **link:** the socket for other apps, with instructions for using it
+- **server:** what gathers leaks, codes and news while your PC is off
 - **docs:** this plan, the detailed version and guides
 - **art:** icons and pictures
 - **tests:** checks that everything still works
 
 ## Good to know
 
-- Live resin and daily sign-in work only while your computer is on and LODEST4R is running. The server that checks in while it is off is being built in a thread of its own.
+- Live resin works only while your computer is on and LODEST4R is running. So does the daily sign-in, unless you let the server do it.
 - HoYoverse ends the part of a sign-in that gift codes need every few days. LODEST4R then asks you to sign in once more, for all three games together.
 - The connections to HoYoLAB and to SKPORT, Endfield's companion site, are unofficial. They can break after an update, and sign-in can sometimes ask for a "prove you're human" check that you do yourself.
 - Wuthering Waves' fan rules leave software out, so they don't give the app permission. Endfield's and Silver Palace's don't mention software. The app says clearly that it is unofficial.
@@ -247,7 +250,7 @@ One folder for each thing, with a short note inside saying what it holds. A fold
 
 ## Still open
 
-1. **How the server is set up,** and when. Leak source decided: Seele Leaks on Telegram. Nanoka can still fill in numbers for test versions.
+1. **The server with your own account.** The daily check-in with the PC off is tried with made-up logins only. HoYoLAB let a server do it in LODEST4R's previous version. For SKPORT nobody knows yet.
 2. **The look.** Himeros found the first three styles cheap and rough and asked for cool, luxurious and refined. The second version has fine lines, elegant lettering and a star dial, in three colourings: Midnight, Porcelain and Emerald. Himeros liked it at first, then asked for a complete overhaul on 28 December 2026. That is version 1.0's design ([PAGES.md](PAGES.md)); the direction still waits for their verdict.
 
 The socket for other apps is planned for both Himeros's own tools and other people's apps.
