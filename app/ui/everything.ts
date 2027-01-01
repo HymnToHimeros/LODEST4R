@@ -160,8 +160,10 @@ export class Everything {
 
   /** Switches everything off in these games, and erases the logins. */
   async off(of: Who[]) {
-    for (const { pack, account } of of) for (const def of pack.connections) if (isOn(this.store.state, account.id, def.id)) await this.connector.turnOff(pack, account, def.id);
+    let wrong: Error | undefined;
+    for (const { pack, account } of of) for (const def of pack.connections) if (isOn(this.store.state, account.id, def.id)) await this.connector.turnOff(pack, account, def.id).catch((e: Error) => { wrong ??= e; });
     this.stayed.clear();
+    if (wrong) throw wrong;
   }
 
   private ask(what: Asks) { this.step++; this.show(what); }

@@ -100,7 +100,9 @@ export class Connector {
   /** The browser that holds an account's sign-in. What has the same one lives from the same sign-in. */
   browser(account: Account, id: string) { const site = this.find(id)?.login?.id ?? ""; return `${this.holder(account, site) ?? account.id}_${site}`; }
   private using(holder: string, site: string) { return this.on(site).filter((x) => x.holder === holder); }
-  private async eraseUnused(holder: string, site: string) { if (!this.using(holder, site).length) await this.host.forgetBrowser(`${holder}_${site}`); }
+  /** Tidying up. Files that are still in use go the next time LODEST4R starts, which is no reason for anything else to fail. */
+  private async erase(holder: string, site: string) { await this.host.forgetBrowser(`${holder}_${site}`).catch(() => {}); }
+  private async eraseUnused(holder: string, site: string) { if (!this.using(holder, site).length) await this.erase(holder, site); }
 
   /** Why an account can't use the login that was saved under `key`. Nothing if its game is in there. */
   private async unfit(key: string, { pack, account, plan }: Slip): Promise<string | undefined> {
@@ -214,7 +216,7 @@ export class Connector {
         return fits;
       }, { again: todo.some((t) => t.ids.some((id) => planOf(id).runsOut && this.trouble.get(`${t.account.id}/${id}`)?.signIn)) });
       // Somebody else signed in there, which helps nobody here. The next one has to find an empty page.
-      if (saved && !saved.size) await this.host.forgetBrowser(`${from}_${site}`);
+      if (saved && !saved.size) await this.erase(from, site);
       else if (!saved) await this.eraseUnused(from, site);
     }
     for (const t of wanted) {
@@ -341,7 +343,7 @@ export class Connector {
       this.memos.delete(loginKey(account, login.part));
       await this.host.forgetLogin(loginKey(account, login.part));
     }
-    if (login && holder && this.using(holder, login.id).length < 2) await this.host.forgetBrowser(`${holder}_${login.id}`);
+    if (login && holder && this.using(holder, login.id).length < 2) await this.host.forgetBrowser(`${holder}_${login.id}`).catch((e: Error) => this.store.say(`The login is erased. ${e.message}`));
     await this.store.do({ do: "disconnect", accountId: account.id, connectionId: id });
     this.wrong(account, id, null);
     if (screen) await this.watchTops();

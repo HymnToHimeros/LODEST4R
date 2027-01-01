@@ -52,7 +52,7 @@ interface User { uids: string[] }
 const USERS: Record<string, User> = { me: { uids: ["one1", "two1"] }, other: { uids: ["two2"] }, nobody: { uids: [] } };
 
 /** A pretend Windows side: browsers that remember who is signed in, saved logins, and a person at the window. */
-async function setup(games: string[], { person = () => "me" as string | null, slow = 0, history = "link", windows = true } = {} as { person?: (site: string, time: number) => string | null; /** How many looks the part for codes comes later. */ slow?: number; history?: string; windows?: boolean }) {
+async function setup(games: string[], { person = () => "me" as string | null, slow = 0, history = "link", windows = true, stuck = false } = {} as { person?: (site: string, time: number) => string | null; /** How many looks the part for codes comes later. */ slow?: number; history?: string; windows?: boolean; /** The browser doesn't let go of its files. */ stuck?: boolean }) {
   let text: string | null = null, allowed: "yes" | "no" = "no", times = 0;
   const log: string[] = [], asked: string[] = [];
   const browsers = new Map<string, { user: string; codes: boolean; since: number }>(), logins = new Map<string, { user: string; codes: boolean }>();
@@ -80,7 +80,7 @@ async function setup(games: string[], { person = () => "me" as string | null, sl
     },
     closeLogin: async () => { if (open) log.push("close"); open = null; },
     forgetLogin: async (key) => { logins.delete(key); if (!key.endsWith("-new")) log.push(`forget ${key}`); },
-    forgetBrowser: async (browser) => { browsers.delete(browser); log.push(`erase ${browser}`); },
+    forgetBrowser: async (browser) => { if (stuck) throw new Error("Some of its files are still in use."); browsers.delete(browser); log.push(`erase ${browser}`); },
     signIn: async (key, _plan, typed) => { if (typed.password !== "right") return "no"; logins.set(key, { user: "me", codes: true }); return "fine"; },
     ask: async (key, a: Ask) => {
       const login = logins.get(key);
@@ -317,6 +317,13 @@ describe("one sign-in for several games", () => {
     await t.connector.turnOff(two.pack, two.account, "two-codes");
     expect(t.log.at(-1)).toBe("erase one-main_hub");
     expect(t.logins.size).toBe(0);
+  });
+  it("still says why something stayed off, and switches everything off, when a browser holds on to its files", async () => {
+    const t = await setup(["one", "three"], { person: (site) => (site === "port" ? null : "me"), stuck: true });
+    await t.press();
+    expect(t.all.view(t.who()).apart.map((x) => x.text)).toEqual(["The window was closed before you were signed in."]);
+    await t.all.off(t.who());
+    expect([t.on(), t.logins.size, t.store.notice]).toEqual([[], 0, "The login is erased. Some of its files are still in use."]);
   });
   it("switches everything off again and leaves no login behind", async () => {
     const t = await setup(["one", "two", "three"]);
