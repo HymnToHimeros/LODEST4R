@@ -329,7 +329,17 @@ export interface Leak {
   source: string;
   url?: string;
   fetched: string;
+  /** "7.4", or "after 7.3" as long as nobody says which one it is. Empty if it belongs to none. */
   version: string;
+  /** Somebody or something that stands in a test version, in a few words each. Anything else has none. */
+  about?: string[];
+  face?: string;
+  art?: string;
+  pictures?: string[];
+  total?: number;
+  videos?: number;
+  spoiler?: true;
+  plain?: true;
 }
 
 export interface Account {
@@ -553,6 +563,8 @@ export interface AccountData {
 export interface ConnectionState {
   on: boolean;
   warningAcceptedAt?: number;
+  /** The account whose sign-in it lives from, if that isn't its own. One sign-in on a website can serve several games. */
+  via?: string;
 }
 
 export type LinkScope = "stamina" | "resets" | "checklist" | "pulls" | "collection" | "plans" | "leaks";

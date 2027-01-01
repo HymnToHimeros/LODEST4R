@@ -45,7 +45,7 @@ function Stage({ game, b, r }: { game: Game; b: Banner; r: Rehearsal }) {
       <section class="hall pretend">
         <Dial share={stand.since / b.hard}><Glyph game={game} of={b.pays[0]?.id} size={44} /><b class={String(stand.since).length > 2 ? "long" : ""}>{stand.since}</b><span>of {b.hard}</span></Dial>
         <div class="pretend-text">
-          <p class="where">Only pretend<span>Your real count stays as it is</span></p>
+          <p class="where">Only pretend. Your real count stays as it is.</p>
           <div class={`shown ${just ? (just.won === false ? "lost" : "won") : ""}`} key={pulled.length} role="status">
             {just ? <>{face(just.name) && <Picture of={face(just.name)} width={110} class="round" />}<div><h2>{just.name}</h2><p>after {just.pulls} {word(just.pulls)}{just.won === false ? ", not the one you wanted" : just.sure ? ", because it had to be" : ""}</p></div></>
               : <div><h2>{pulled.length ? `Nothing in ${fresh === 1 ? "that one" : `those ${fresh}`}` : `See how it could go`}</h2><p>{pulled.length ? `${b.hard - stand.since} at most until the next ${b.prize}.` : `It starts where you are now, at ${stand.since} of ${b.hard}${stand.sure ? `, and the next ${b.prize} is guaranteed to be the featured one` : ""}.`}</p></div>}

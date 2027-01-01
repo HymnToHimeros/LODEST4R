@@ -16,8 +16,15 @@ export interface Gem {
   rarity?: number;
   /** Said under its name where things have no pictures. */
   note?: string;
+  /** A word in its corner, such as how far it was raised. */
+  tag?: string;
+  /** What stands under it, such as how many there are. */
+  under?: string;
 }
-export interface Shelf { name: string; side?: string; items: Gem[] }
+/** `row` shows no more than one row of it, and `open` pulls all of it out. */
+export interface Shelf { name: string; side?: string; row?: boolean; open?: () => void; items: Gem[] }
+
+const ROW = 14;
 
 /** Which one is open in a case, so a page can speak about it too. */
 export const usePicked = (id: string, shelves: Shelf[]): [Gem | undefined, (id: string) => void] => {
@@ -39,7 +46,7 @@ export function Case({ game, label, shelves, at, pick, share, head, face, locket
   const box = useRef<HTMLDivElement>(null);
   // Arrow keys go from picture to picture, as in a game's own inventory.
   const step = (e: KeyboardEvent) => {
-    const all = [...box.current!.querySelectorAll<HTMLElement>("button.gem")], i = all.indexOf(document.activeElement as HTMLElement);
+    const all = [...box.current!.querySelectorAll<HTMLElement>("button.gem")].filter((b) => b.offsetParent), i = all.indexOf(document.activeElement as HTMLElement);
     if (i < 0) return;
     const row = all.filter((b) => Math.abs(b.getBoundingClientRect().top - all[0]!.getBoundingClientRect().top) < 4).length || 1;
     const to = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: row, ArrowUp: -row }[e.key];
@@ -55,16 +62,18 @@ export function Case({ game, label, shelves, at, pick, share, head, face, locket
       <div class="shelves" role="group" aria-label={label} ref={box} onKeyDown={step}>
         {head}
         {shelves.map((s) => (
-          <section class="gem-shelf" key={s.name} aria-label={s.name || label}>
-            {s.name && <h2>{s.name}{s.side && <small>{s.side}</small>}</h2>}
+          <section class={`gem-shelf ${s.row ? "one-row" : ""}`} key={s.name} aria-label={s.name || label}>
+            {s.name && <h2>{s.name}{s.side && <small>{s.side}</small>}{s.open && <button type="button" class={`link ${s.items.length > ROW ? "many" : ""}`} aria-label={`All of ${s.name}`} onClick={s.open}>See all</button>}</h2>}
             <ul class={`gems ${words ? "words" : ""}`}>
-              {s.items.map((g) => (
+              {(s.row ? s.items.slice(0, ROW) : s.items).map((g) => (
                 <li key={g.id}>
                   <button type="button" class={`gem ${g.dark ? "dark" : ""} ${g.rarity ? `r${g.rarity}` : ""}`} data-id={g.id} title={g.name} aria-label={g.dark ? `${g.name}, still missing` : g.name} aria-current={g.id === at?.id ? "true" : undefined} style={g.at === undefined ? undefined : { "--at": g.at }} onClick={() => pick(g.id)}>
                     {g.pic ? <Picture of={g.pic} width={104} /> : <i class="pin"><Mark /></i>}
                     {words && <span>{g.name}{g.note && <small>{g.note}</small>}</span>}
                     {g.at !== undefined && <i class="along-it" />}
+                    {g.tag && !words && <i class="tag">{g.tag}</i>}
                   </button>
+                  {g.under && !words && <b class="under">{g.under}</b>}
                 </li>
               ))}
             </ul>

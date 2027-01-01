@@ -8,6 +8,7 @@ import { chromium } from "playwright-core";
 import { checkGlance } from "./glance.mjs";
 import { checkMap } from "./map.mjs";
 import { checkMaps } from "./maps.mjs";
+import { checkAllOff, checkPress, checkTop } from "./once.mjs";
 import { checkPhone } from "./phone.mjs";
 import { checkPrints } from "./prints.mjs";
 import { checkQuietStart, checkSettings, startLine } from "./settings.mjs";
@@ -77,6 +78,7 @@ try {
   await wait(1500);
   shot("1-app");
   await typedAndPictured(main);
+  const call = (name, args) => main.evaluate(([name, args]) => window.__TAURI_INTERNALS__.invoke(name, args), [name, args]);
 
   const clicks = join(out, "clicks.txt");
   game = spawn("powershell", args("game", "Genshin Impact", clicks), { stdio: "inherit" });
@@ -124,6 +126,7 @@ try {
 
   await main.click(".switcher button[title*='Genshin']");
   await main.click(".more button:has-text('Connections')");
+  await main.click(".parts button:has-text('HoYoLAB')");
   await main.click("#wire-hoyolab-notes");
   await main.click("text=I understand, turn it on");
   const site = await connect(join(home, "logins", "genshin-main_hoyolab"));
@@ -146,16 +149,27 @@ try {
   // A made-up login. HoYoLAB must be asked with it, and it must not count as signed in.
   await sites()[0].context().addCookies(["ltoken_v2", "ltuid_v2", "ltmid_v2"].map((name) => ({ name, value: "1", domain: ".hoyolab.com", path: "/", secure: true, httpOnly: true })));
   await wait(6000);
-  const asked = await main.evaluate(() => window.__TAURI_INTERNALS__.invoke("login_ask", { key: "genshin-main_hoyolab", ask: { method: "GET", url: "https://api-os-takumi.mihoyo.com/binding/api/getUserGameRolesByCookie", headers: {} } }).catch((e) => `refused: ${e}`));
+  const ask = (key, url) => call("login_ask", { key, ask: { method: "GET", url, headers: {} } }).catch((e) => `refused: ${e}`);
+  const roles = "https://api-os-takumi.mihoyo.com/binding/api/getUserGameRolesByCookie";
+  // Until it is known to be a good one, it is kept under a name of its own.
+  const asked = await ask("genshin-main_hoyolab-new", roles);
   check("the login is picked up by itself and HoYoLAB answers", asked.includes("-100"), asked);
-  const elsewhere = await main.evaluate(() => window.__TAURI_INTERNALS__.invoke("login_ask", { key: "genshin-main_hoyolab", ask: { method: "GET", url: "https://example.com/", headers: {} } }).catch((e) => `refused: ${e}`));
+  const elsewhere = await ask("genshin-main_hoyolab-new", "https://example.com/");
   check("the login goes nowhere else", elsewhere.startsWith("refused"), elsewhere);
+  const share = (key) => call("login_look", { browser: "genshin-main_hoyolab", key, page: "https://www.hoyolab.com/", hosts: ["api-os-takumi.mihoyo.com"], open: [], cookies: [["ltoken_v2", "ltuid_v2", "ltmid_v2"]] }).catch((e) => `refused: ${e}`);
+  const other = await share("star-rail-main_hoyolab"), others = await ask("star-rail-main_hoyolab", roles), foreign = await share("endfield-main_skport");
+  check("one sign-in serves another game on the same website", other === "new" && others.includes("-100"), `${other} ${others}`);
+  check("and no other website gets it", foreign.startsWith("refused"), foreign);
+  await call("login_forget", { key: "star-rail-main_hoyolab" });
   check("a login that doesn't work keeps the window open", windows().some((w) => w.title.includes("sign-in") && w.visible));
   await main.evaluate(() => window.__TAURI_INTERNALS__.invoke("login_close"));
   await wait(3500);
   shot("10-closed");
   const said = (await main.locator(".notice").allTextContents()).join(" ");
   check("it says why nothing was switched on", said.includes("closed before"), said);
+  const left = () => readdirSync(join(home, "logins")).filter((f) => f.includes("hoyolab"));
+  for (let i = 0; i < 30 && left().length; i++) await wait(500);
+  check("a login that never worked and its browser are gone by themselves", !left().length, left().join(" "));
 
   // The wish history: the game's own files are made up here, and so is the link in them. The app has to find it by itself and ask HoYoverse with it.
   const wishes = async () => { await main.click("li.connection:has(#wire-genshin-history) button:has-text('Read my')"); await main.waitForFunction(() => !document.body.textContent.includes("Reading…"), null, { timeout: 60000 }); await wait(800); return (await main.locator(".notice").allTextContents()).join(" "); };
@@ -176,13 +190,6 @@ try {
   for (const d of [dirname(data), notes]) rmSync(d, { recursive: true, force: true });
   await main.click("#wire-genshin-history");
   await wait(500);
-
-  await main.evaluate(async () => {
-    const { invoke } = window.__TAURI_INTERNALS__;
-    for (const key of ["genshin-main_hoyolab"]) await invoke("login_forget", { key });
-    await invoke("browser_forget", { browser: "genshin-main_hoyolab" });
-  });
-  check("the login and its browser are erased", !existsSync(join(home, "logins", "genshin-main_hoyolab")) && !existsSync(join(home, "logins", "genshin-main_hoyolab.bin")));
 
   // Another app may read what it was granted, and nothing else gets in.
   const read = (headers = {}, method = "GET") => new Promise((done) => {
@@ -210,7 +217,6 @@ try {
   check("switching it off closes the address", (await read({ authorization: `Bearer ${secret}` }))[0] === 0);
 
   // This machine says yes to administrator rights by itself. There is no game, so the helper only gets as far as listening.
-  const call = (name, args) => main.evaluate(([name, args]) => window.__TAURI_INTERNALS__.invoke(name, args), [name, args]);
   const list = readdirSync(dirname(exe)).filter((f) => f.endsWith(".exe")).sort();
   check("the folder holds only LODEST4R and its uninstaller", list.join(" ") === "lodest4r.exe uninstall.exe", list.join(" "));
   // The one with the window is always there. A second one listens, or its copy that Windows has the permission for.
@@ -278,7 +284,11 @@ try {
     ["reading aloud", () => checkStory({ main, over: pages().find((p) => p.url().includes("overlay")), home, out, desk, args, shot, check, wait, log, windows })],
     ["looking things up", () => checkGuide({ main, over: pages().find((p) => p.url().includes("overlay")), home, out, desk, args, shot, check, wait, log, windows, connect })],
     ["the phone", () => checkPhone({ main, out, args, shot, check, wait, log })],
+    ["the one press", () => checkPress({ main, home, shot, check, wait, log, connect })],
+    ["the stamina on the screen", () => checkTop({ main, home, out, args, shot, check, wait, log, windows })],
+    ["everything off again", () => checkAllOff({ main, home, shot, check, wait, call })],
   ]) await job().catch((e) => { log(e); problems.push(`the check of ${what} broke`); try { shot("broken"); } catch { /* the error above says more */ } });
+  check("the permission can be given after everything was off", (await permit(true)) === "done" && (await permitted()) === "yes");
   await checkWhole({ main, check, shot, wait });
   await checkSettings({ main, desk, windows, check, shot, wait });
 } catch (e) {

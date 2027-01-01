@@ -222,7 +222,7 @@ export interface BagView {
   items: (PieceView & { set: string; who?: string; stars: number; left?: string; /** What it will probably reach. */ likely?: string; /** Whose set and stats it suits best. */ suits?: string; worth?: boolean; spare?: boolean })[];
   sets: string[];
   /** `kind` is the group the game itself sorts it into, if anybody knows it. */
-  weapons: { name: string; note: string; pic?: string; kind?: string }[];
+  weapons: { name: string; note: string; pic?: string; kind?: string; /** How far it has been levelled, 0 to 1. */ at?: number }[];
   things: { name: string; count: number; pic?: string; kind?: string }[];
   /** The groups of things that are there, in the order they stand in. */
   kinds: string[];
@@ -477,7 +477,7 @@ export interface GameContent {
   headline: string;
   /** `daily` marks the one that starts again every day. */
   lists: { name: string; ends: string; items: Item[]; daily?: boolean }[];
-  timers: { name: string; left: string; share: number }[];
+  timers: { name: string; left: string; share: number; /** How often it comes round, if it does so by the calendar. */ every?: string }[];
   challenges?: Challenge[];
   /** Whoever is on the cover. */
   cover?: Cover;
@@ -525,11 +525,45 @@ export interface GameContent {
   /** A line the game's owner wants to be shown. */
   notice?: string;
   leaksOn: boolean;
-  leaks: { version: string; when?: string; items: { name: string; kind: string; note: string; source?: string }[] }[];
+  /** What is said about versions that aren't out yet, the next one first. What belongs to none comes last. */
+  leaks: LeakedVersion[];
+  /** Where all that comes from and how fresh it is, or why there is nothing. */
+  leaksFrom?: string;
   /** `icon` is one of `signs`, if there is one for it. */
   next: { hours: number; time: string; what: string; icon?: string }[];
   /** What ends or begins in the days after that, and isn't done yet. */
   soon?: { hours: number; left: string; what: string }[];
+}
+
+/** A version that isn't out yet. Everything in it is leaked and unconfirmed. */
+export interface LeakedVersion {
+  version: string;
+  /** `sure` says whether the day is announced or only follows from the usual rhythm. */
+  begins?: { iso: string; day: string; left: string; sure: string };
+  /** Who and what is new in it. Pictures can be missing. */
+  people: { id: string; name: string; kind: string; about: string[]; face?: string; art?: string }[];
+  items: LeakView[];
+}
+export interface LeakView {
+  id: string;
+  name: string;
+  /** "Banner", "Event", "Story" ... The same word groups them. */
+  kind: string;
+  note: string;
+  when?: string;
+  by?: string;
+  /** The post it comes from. */
+  page?: string;
+  /** Plain addresses on the web, eight at most. One in five fails at first and works when asked again. */
+  pictures?: string[];
+  /** How many pictures and videos the post has in all. */
+  more?: string;
+  /** It gives away the story, so everything but its name stays covered until somebody presses it. */
+  spoiler?: boolean;
+  /** Nobody has looked at it yet, so this is only how the post was sorted. */
+  plain?: boolean;
+  /** It came in within the last day. */
+  fresh?: boolean;
 }
 
 /** Everything a person can do on the screens. Whoever shows a screen decides what happens. */

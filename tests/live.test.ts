@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
+import type { Job } from "../app/core/connection";
 import { Store, type Host } from "../app/core/host";
 import { askFor, haveOf, mergeLive, momentAt, type Live } from "../app/core/live";
 import { forPhone } from "../app/core/phone";
 import { backupText } from "../app/core/state";
 import { available } from "../app/ui/catalog";
 import { Content } from "../app/ui/live";
+import codes, { toldCodes } from "../connections/codes";
 
 const NOW = Date.parse("2027-01-02T10:00:00Z");
 const said = (lists: object, now = "2027-01-02T10:00:00Z") => JSON.stringify({ now, game: "genshin", lists });
@@ -101,5 +103,50 @@ describe("the copy on this PC", () => {
     await c.tick(NOW + 3 * 3_600_000);
     expect(x.store.state.live?.genshin?.leaks).toEqual([A]);
     expect(x.asked).toHaveLength(2);
+  });
+
+  it("takes a newer piece of the game by itself, but only from the line that came with the program", async () => {
+    const x = await setup(), has = () => x.store.state.packs.genshin!.pack, line = has().version.split(".").slice(0, 2).join("."), newer = `${line}.9`;
+    let piece: object = { ...has(), version: newer, notice: "From the server" };
+    x.say(() => (x.asked.at(-1)!.includes("/storage/") ? JSON.stringify(piece) : said({ pieces: { stamp: "1", items: [{ id: "99.9", name: "99.9.9" }, { id: line, name: newer }] } })));
+    const good = piece;
+    for (const bad of [{ ...good, version: `${line}.8` }, { ...good, id: "zenless" }, { ...good, stamina: "none" }]) {
+      piece = bad;
+      await x.make().tick(NOW);
+      expect(has().notice).not.toBe("From the server");
+    }
+    piece = good;
+    await x.store.do({ do: "typeStamina", accountId: "genshin-main", staminaId: "resin", value: 50 });
+    await x.make().tick(NOW);
+    expect([has().version, has().notice, x.store.state.data["genshin-main"]!.stamina.resin!.value]).toEqual([newer, "From the server", 50]);
+    expect(x.asked.at(-1)).toContain(`/open/games/genshin-${line.replace(".", "-")}.json`);
+    const before = x.asked.length;
+    await x.make().tick(NOW);
+    expect(x.asked).toHaveLength(before + 1);
+  });
+
+  it("says once that this PC's clock is wrong", async () => {
+    const x = await setup(), c = x.make();
+    x.say(() => said({}, new Date(Date.now() + 30_000).toISOString()));
+    await c.tick(NOW);
+    expect(x.store.notice).toBe("");
+    x.say(() => said({}, new Date(Date.now() + 5 * 60_000).toISOString()));
+    await c.tick(NOW + 3_600_000);
+    expect(x.store.notice).toMatch(/clock is 5 minutes slow/);
+    x.store.say("");
+    await c.tick(NOW + 2 * 3_600_000);
+    expect(x.store.notice).toBe("");
+  });
+});
+
+describe("gift codes", () => {
+  const live = { at: NOW, stamps: {}, codes: [{ id: "x", name: "NEWCODE", gives: ["Primogems, 60"], note: "Ends soon" }, { id: "y", name: "OTHER", gives: [] }] } as Live;
+  it("come from the server while it is fresh, and otherwise from where they came before", async () => {
+    expect(toldCodes({ live }, NOW + 3_600_000)).toEqual([{ code: "NEWCODE", gives: ["Primogems, 60"], note: "Ends soon" }, { code: "OTHER", gives: [] }]);
+    expect([toldCodes({ live }, NOW + 25 * 3_600_000), toldCodes({}), toldCodes({ live: { at: NOW, stamps: {} } }, NOW)]).toEqual([undefined, undefined, undefined]);
+    const job = (more: Partial<Job>) => ({ ask: async () => '[{"code":"OLDPLACE","rewards":[]}]', ...more }) as Job;
+    const run = async (more: Partial<Job>) => (await codes.find((c) => c.id === "genshin-codes")!.run!(job(more))).about?.codes?.map((c) => c.code);
+    expect(await run({ live: { ...live, at: Date.now() } })).toEqual(["NEWCODE", "OTHER"]);
+    expect(await run({})).toEqual(["OLDPLACE"]);
   });
 });

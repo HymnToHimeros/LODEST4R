@@ -6,6 +6,7 @@ mod find;
 pub mod glance;
 mod screen;
 pub mod story;
+pub mod top;
 
 use std::{
     sync::{atomic::{AtomicU64, Ordering::Relaxed}, Arc, Mutex},
@@ -29,6 +30,8 @@ pub struct Looking {
     story: AtomicU64,
     /// While all of the window is read once.
     once: AtomicU64,
+    /// Looks for the stamina at the top. Our own bar may be in that picture: it only ever says what is known already.
+    top: AtomicU64,
     /// Where the overlay found the piece of gear.
     piece: Mutex<Option<glance::Spot>>,
 }

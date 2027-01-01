@@ -52,7 +52,7 @@ export function Picture({ of, width, height = width, class: name = "", alt = "",
   }, [near, load, key, again]);
   const show = () => { remember(key, now.src); setGot({ key, src: now.src, ready: true }); };
   return (
-    <span ref={place} class={`picture ${name} ${now.ready ? "ready" : ""} ${had && had === now.src ? "at-once" : ""}`}>
+    <span ref={place} class={`picture ${name} ${now.ready ? "ready" : ""} ${had && had === now.src ? "there-already" : ""}`}>
       {now.src && <img src={now.src} alt={alt} decoding={had ? "sync" : "auto"} onLoad={(e) => { if (now.ready) return; before ? void before(e.currentTarget).finally(show) : show(); }} onError={() => { setGot({ key, src: "", ready: false }); /* Its address may simply have run out. */ if (shown.delete(key)) retry(again + 1); else failed?.(); }} />}
     </span>
   );

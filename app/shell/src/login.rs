@@ -155,9 +155,16 @@ async fn cookies(w: &WebviewWindow, url: Url) -> Option<Vec<(String, String)>> {
     Some(w.cookies_for_url(url).ok()?.iter().map(|c| (c.name().to_string(), c.value().to_string())).collect())
 }
 
+/// Whether a login may come out of this browser. One sign-in can serve several accounts of the person's, but only on the website it was made for.
+/// Both names say which that is after their last underscore: "account_website" for the browser, "account_website-part" for a login.
+fn belongs(browser: &str, key: &str) -> bool {
+    let (Some((_, site)), Some((_, part))) = (browser.rsplit_once('_'), key.rsplit_once('_')) else { return false };
+    !site.is_empty() && part.strip_prefix(site).is_some_and(|rest| rest.is_empty() || rest.starts_with('-'))
+}
+
 /// Checks whether the person is signed in by now, and saves the login if it is a new one.
 pub async fn look(app: &AppHandle, dir: &Path, (browser, key): (&str, &str), page: &str, (hosts, open): (Vec<String>, Vec<String>), sets: Vec<Vec<String>>) -> Result<Look, String> {
-    if !key.starts_with(browser) {
+    if !belongs(browser, key) {
         return Err("That login doesn't belong to this window.".into());
     }
     let url = Url::parse(page).map_err(|_| "The sign-in page has a wrong address.".to_string())?;
@@ -194,11 +201,16 @@ pub async fn forget(app: &AppHandle, dir: &Path, key: &str) -> Result<(), String
     Err("Some of its files are still in use. They are erased the next time LODEST4R starts.".into())
 }
 
-/// Erases browser folders that no saved login belongs to any more. A login's name starts with its folder's name.
+/// Erases what a sign-in that was cut short left behind, and then browser folders that no saved login belongs to any more. A login's name starts with its folder's name.
 pub fn sweep(dir: &Path) {
     let Ok(all) = std::fs::read_dir(dir.join("logins")) else { return };
     let (folders, files): (Vec<_>, Vec<_>) = all.flatten().map(|f| f.path()).partition(|f| f.is_dir());
     let name = |f: &Path| f.file_name().unwrap_or_default().to_string_lossy().into_owned();
+    // A login that is only being tried is called so (see app/ui/connections.ts).
+    let (tried, files): (Vec<_>, Vec<_>) = files.into_iter().partition(|f| name(f).ends_with("-new.bin"));
+    for f in tried {
+        let _ = std::fs::remove_file(f);
+    }
     for f in folders.iter().filter(|f| !files.iter().any(|x| name(x).starts_with(&name(f)))) {
         let _ = std::fs::remove_dir_all(f);
     }
@@ -380,6 +392,17 @@ mod tests {
     }
 
     #[test]
+    fn one_sign_in_serves_other_accounts_but_only_on_its_own_website() {
+        for fine in ["first-main_site", "first-main_site-codes", "second-k3x_site", "second-k3x_site-record"] {
+            assert!(belongs("first-main_site", fine), "{fine}");
+        }
+        for not in ["first-main_other", "first-main_sites", "second-k3x_other-site", "first-main", "site", "first-main_", ""] {
+            assert!(!belongs("first-main_site", not), "{not}");
+        }
+        assert!(!belongs("first-main", "first-main_site") && !belongs("first-main_", "first-main_site"));
+    }
+
+    #[test]
     fn keeps_only_the_cookies_it_needs() {
         let c = |n: &str, v: &str| (n.to_string(), v.to_string());
         let want = vec![vec!["a".to_string(), "b".to_string()], vec!["old".to_string()]];
@@ -427,8 +450,10 @@ mod tests {
         }
         std::fs::write(d.join("logins").join("keep.bin"), "x").unwrap();
         std::fs::write(d.join("logins").join("more-account.bin"), "x").unwrap();
+        std::fs::write(d.join("logins").join("gone-new.bin"), "x").unwrap();
         sweep(&d);
         assert!(folder(&d, "keep").exists() && folder(&d, "more").exists() && !folder(&d, "gone").exists());
+        assert!(d.join("logins").join("keep.bin").exists() && !d.join("logins").join("gone-new.bin").exists());
         std::fs::remove_dir_all(d).unwrap();
     }
 }

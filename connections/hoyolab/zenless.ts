@@ -1,7 +1,7 @@
 import { type Connection, type Job, type Reading } from "../../app/core/connection";
 import type { About, Owned } from "../../app/core/types";
 import { ELEMENTS, RARITY, SKILL_ORDER, SKILLS, SPECIALTIES, statName } from "../names/zenless";
-import { checkInFor, cleared, get, loginFor, maybe, mine, NOTES_OFF, readMarks, stamped, switchNotesOn, trouble, type Role, type Site } from "./site";
+import { CHECK_IN, checkInFor, cleared, get, loginFor, maybe, mine, NOTES_OFF, readMarks, stamped, switchNotesOn, trouble, type Role, type Site } from "./site";
 
 // What HoYoLAB knows about Zenless Zone Zero, turned into the names used in games/zenless.
 // Shapes follow genshin.py 1.7.32 (MIT) and what other open projects have written down. games/zenless/README.md lists them.
@@ -11,7 +11,7 @@ const RECORD = `https://${HOST}/event/game_record_zzz/api/zzz`;
 const STATISTICS = `https://${HOST}/event/nap_gacha_record/api/zzz`;
 
 // HoYoLAB's own page for Zenless records. It asks people to sign in.
-const login = loginFor("https://act.hoyolab.com/app/zzz-game-record/index.html#/zzz", [HOST, "sg-public-api.hoyolab.com"]);
+const login = loginFor("nap_global", "https://act.hoyolab.com/app/zzz-game-record/index.html#/zzz", [HOST, "sg-public-api.hoyolab.com"]);
 export const site: Site = {
   name: "Zenless", biz: "nap_global", login,
   regions: { europe: "prod_gf_eu", america: "prod_gf_us", asia: "prod_gf_jp", "tw-hk-mo": "prod_gf_sg" },
@@ -60,8 +60,8 @@ const notes: Connection = {
   id: "zenless-notes",
   login,
   everyMinutes: 10,
-  async run({ pack, server, ask }) {
-    const { role, moved } = await mine(site, ask, server);
+  async run({ uid, others, pack, server, ask }) {
+    const { role, moved } = await mine(site, ask, server, uid, others);
     const read = () => look<Notes>(ask, RECORD, "note", asRole(role), [0, NOTES_OFF]);
     let answer = await read();
     if (answer.retcode === NOTES_OFF) {
@@ -74,7 +74,7 @@ const notes: Connection = {
   },
 };
 
-const checkIn: Connection = { ...checkInFor(login, "https://sg-public-api.hoyolab.com/event/luna/zzz/os", "act_id=e202406031448091&lang=en-us", "zzz"), id: "zenless-check-in" };
+const checkIn: Connection = { ...checkInFor(login, ...CHECK_IN.zenless), id: "zenless-check-in" };
 
 interface Prop { property_name: string; property_id: number; base: string; add?: number }
 interface Agent {
@@ -152,8 +152,8 @@ const collection: Connection = {
   login,
   everyMinutes: 180,
   async run(job) {
-    const { server, ask, pause } = job;
-    const { role, moved } = await mine(site, ask, server);
+    const { uid, others, server, ask, pause } = job;
+    const { role, moved } = await mine(site, ask, server, uid, others);
     const offset = offsetOf(job, moved.server);
     const now = Date.now();
     const about: About = {};

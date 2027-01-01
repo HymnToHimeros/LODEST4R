@@ -130,7 +130,7 @@ export type Action =
   | { do: "typePiece"; accountId: string; piece: BagPiece & { id: string } }
   | { do: "dropPiece"; accountId: string; id: string }
   | { do: "setWallet"; accountId: string; currency: string; amount: number }
-  | { do: "connect"; accountId: string; connectionId: string; warningAccepted: boolean }
+  | { do: "connect"; accountId: string; connectionId: string; warningAccepted: boolean; /** The account whose sign-in it uses. */ via?: string }
   | { do: "disconnect"; accountId: string; connectionId: string }
   | { do: "map"; accountId: string; change: MapChange }
   | { do: "redeemed"; accountId: string; code: string; what: Omit<Redeemed, "at"> }
@@ -753,7 +753,7 @@ export function act(old: AppState, a: Action, now: number): AppState {
       const known = packOf(a.accountId)?.connections.some((c) => c.id === a.connectionId);
       // Off by default, and only ever on after its own warning was accepted.
       if (!known || !a.warningAccepted) return old;
-      s.connections[`${a.accountId}/${a.connectionId}`] = { on: true, warningAcceptedAt: now };
+      s.connections[`${a.accountId}/${a.connectionId}`] = { on: true, warningAcceptedAt: now, ...(a.via && a.via !== a.accountId && { via: a.via }) };
       break;
     }
     case "disconnect":
@@ -973,7 +973,11 @@ export const isOn = (s: AppState, accountId: string, connectionId: string) =>
 /** Leaks that may be shown. Empty when the switch is off, everywhere in the app. */
 export function visibleLeaks(s: AppState): Leak[] {
   if (!s.settings.showLeaks) return [];
-  return s.leaks.filter((l) => s.packs[l.packId]?.enabled);
+  const told = Object.entries(s.live ?? {}).flatMap(([packId, l]) => [
+    ...(l.newcomers ?? []).map(({ id, name, kind, version, about, face, art, since, sources }): Leak => ({ id, packId, kind: kind === "character" ? "Character" : "Weapon", name, note: "", source: sources?.[0]?.name ?? "", url: sources?.[0]?.url, fetched: since ?? "", version, about, face, art })),
+    ...(l.leaks ?? []).map(({ at, by, version, since: _, ...x }): Leak => ({ ...x, packId, source: by ?? x.id.split("/")[0]!.replaceAll("_", " "), fetched: at, version: version ?? "" })),
+  ]);
+  return [...s.leaks, ...told].filter((l) => s.packs[l.packId]?.enabled);
 }
 
 export function activeAccount(s: AppState, packId: string): Account | undefined {

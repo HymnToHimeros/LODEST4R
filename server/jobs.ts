@@ -1,3 +1,4 @@
+import { checkIn } from "./check-in";
 import { gather } from "./gather";
 import { leaks } from "./leaks/job";
 import type { Ask } from "./source";
@@ -24,7 +25,7 @@ const doors: Job = async ({ store, now, more }) => {
   return { files: files.length };
 };
 
-export const JOBS: Record<string, Job> = { gather, leaks, doors };
+export const JOBS: Record<string, Job> = { gather, leaks, doors, "check-in": checkIn };
 
 const answer = (status: number, said: unknown) => new Response(JSON.stringify(said), { status, headers: { "content-type": "application/json" } });
 

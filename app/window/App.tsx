@@ -11,7 +11,8 @@ import { Savings } from "../../design/screens/whole/Savings";
 import { Sky } from "../../design/screens/whole/Sky";
 import { PictureLoader } from "../../design/screens/Picture";
 import { move } from "../../design/screens/move";
-import { keep } from "../../design/screens/parts";
+import { enter, keep } from "../../design/screens/parts";
+import { Ground } from "../../design/screens/Ground";
 import { ToolsHere } from "../../design/screens/Prints";
 import { toSay } from "../core/reminders";
 import { viewForApp } from "../core/state";
@@ -20,7 +21,9 @@ import { MapPage } from "../map/MapPage";
 import { mapFor } from "../map/source";
 import { available, bundledLeaks, updateFor } from "../ui/catalog";
 import { Connector } from "../ui/connections";
+import { Everything } from "../ui/everything";
 import { dress, openGames, solid, wear } from "../ui/games";
+import { Content } from "../ui/live";
 import { useNow, useStore } from "../ui/hooks";
 import { loadOwn, loadPicture, usePictures } from "../ui/pictures";
 import { awayView } from "../ui/plus";
@@ -30,11 +33,14 @@ import { Starts } from "../ui/starts";
 import { toolsFor } from "../ui/tools";
 import { wholeOf } from "../ui/whole";
 import { Accounts } from "./Accounts";
-import { Connections, Offer } from "./Connections";
+import { ALL, Connections, listOf, Offer } from "./Connections";
+import { saidAfter, TurnOn, whoOf } from "./Everything";
 import { SettingsPage } from "./Settings";
 import { useDoor } from "./door";
 import { Start } from "./Start";
 
+/** Where it is remembered that somebody would rather not switch everything on. */
+const LATER = "later/all/home";
 /** The pages of all games together. */
 const WHOLE = [{ id: "home", name: "Now" }, { id: "calendar", name: "Calendar" }, { id: "savings", name: "Savings" }, { id: "journal", name: "Journal" }, { id: "sky", name: "Sky" }];
 /** What of the app itself the search finds. */
@@ -46,6 +52,8 @@ export function App({ store, host }: { store: Store; host: Host }) {
   const now = useNow(true);
   const [spot, setSpot] = useState<Spot | null>(null);
   const [finding, find] = useState(false);
+  const [asking, ask] = useState(false);
+  const [later, leave] = useState(() => localStorage.getItem(LATER) !== null);
   // Going to somewhere on the page that is open already has to open it anew.
   const [jump, again] = useState(0);
   useEffect(() => solid(state.settings.solid), [state.settings.solid]);
@@ -74,6 +82,7 @@ export function App({ store, host }: { store: Store; host: Host }) {
   const starts = useMemo(() => new Starts(store, host), [store, host]);
   const photos = useMemo(() => new Photos(store, host), [store, host]);
   const connector = useMemo(() => new Connector(store, host), [store, host]);
+  const everything = useMemo(() => new Everything(connector, store, host), [connector, store, host]);
   useEffect(() => {
     void connector.tick();
     const t = setInterval(() => void connector.tick(), 60_000);
@@ -150,6 +159,16 @@ export function App({ store, host }: { store: Store; host: Host }) {
     void host.setLink(on, views, starts).catch((e: Error) => store.say(e.message));
   }, [host, store, state]);
 
+  // What the LODEST4R server knows: the copy on this PC at once, and whatever is new since then. Looked at once a minute, asked about once an hour.
+  const content = useMemo(() => new Content(store, host), [store, host]);
+  const { server } = state.settings;
+  useEffect(() => content.open(), [content]);
+  useEffect(() => {
+    void content.tick();
+    const t = setInterval(() => void content.tick(), 60_000);
+    return () => clearInterval(t);
+  }, [content, here, server]);
+
   useDoor(store, host, state);
 
   const shown = Object.keys(state.packs).filter((id) => state.packs[id]!.enabled);
@@ -171,7 +190,15 @@ export function App({ store, host }: { store: Store; host: Host }) {
   const source = game && mapFor(game.pack.id);
   const tools = useMemo(() => toolsFor(host, store, game?.pack.id), [host, store, game?.pack.id]);
   const whole = useMemo(() => wholeOf(store, host, state, games, now, pictures, photos), [store, host, state, games, now, pictures, photos, turn]);
-  const parts = game && { store, state, connector, host, pack: game.pack, account: game.account };
+  // The page of connections, opened at the leaf for all games or at the list of one of them.
+  const wires = (id: string, leaf: string) => {
+    const key = `${id}/connections`;
+    if (at.page === "connections" && game?.pack.id === id) return enter(key, leaf);
+    keep(key, leaf);
+    move(() => go({ game: id, page: "connections" }));
+  };
+  const press = { everything, games, turnOn: () => ask(true), show: (id: string, page?: string) => (page ? move(() => go({ game: id, page })) : wires(id, listOf(connector, games.find((g) => g.pack.id === id)!.pack))) };
+  const parts = game && { store, state, connector, host, pack: game.pack, account: game.account, ...press };
   return (
     <PictureLoader.Provider value={state.settings.pictures ? loadPicture : loadOwn}><ToolsHere.Provider value={tools}>
       <Frame games={games} at={at} go={go} whole={games.length ? WHOLE : []} find={games.length ? () => find(true) : undefined} look={look.class} style={look["data-style"]} settings opening={state.settings.opening}
@@ -180,20 +207,27 @@ export function App({ store, host }: { store: Store; host: Host }) {
         account={parts && <Accounts store={store} state={state} pack={parts.pack} account={parts.account} connector={connector} manage={game.content.helper ? () => go({ game: game.pack.id, page: "manager" }) : undefined} />}>
         {store.notice && <div class="notice" role="status"><p>{store.notice}</p><button type="button" class="quiet" onClick={() => store.say("")}>Close</button></div>}
         {finding && <Find games={games} own={FINDS} close={() => find(false)} open={(f) => move(() => { for (const [k, v] of f.opens ?? []) keep(k, v); again(jump + 1); go({ game: f.game?.content.id, page: f.page }); })} />}
-        {parts && at.page === "connections" && <Connections key={parts.account.id} {...parts} />}
+        {asking && <TurnOn {...{ state, connector, everything, games }} close={() => ask(false)} begin={(groups) => {
+          ask(false);
+          wires(game?.pack.id ?? games[0]!.pack.id, ALL);
+          // Whoever watches it sees it there.
+          void everything.start(groups).then(() => everything.watched || store.say(saidAfter(everything.view(whoOf(games)))), (e: Error) => store.say(e.message));
+        }} />}
+        {game && parts && at.page === "connections" && <div class={`game-page skin-${game.skin.id}`}><Ground game={game} place="connections" /><Connections key={parts.account.id} {...parts} /></div>}
         {game && parts && !own && (
           <GamePage key={`${game.account.id} ${jump}`} game={game} page={at.page} go={(page) => go({ game: game.pack.id, page })}
             map={source && (() => <MapPage store={store} state={state} accountId={game.account.id} source={source} regions={game.pack.collection?.regions} />)}
             offer={<Offer key={`${game.account.id} ${at.page}`} page={at.page} all={() => go({ game: game.pack.id, page: "connections" })} {...parts} />} />
         )}
         {at.page === "home" && (games.length ? (
-          <Home games={games} day={today.toLocaleDateString("en-GB", { weekday: "long" })} date={today.toLocaleDateString("en-GB", { day: "numeric", month: "long" })} open={(id, page = "today") => go({ game: id, page })} away={awayView(state, games, now, pictures)} read={() => void store.do({ do: "caughtUp" })} route={{ open: () => go({ page: "route" }), going: Boolean(state.route && !state.route.ended) }} />
+          <Home games={games} day={today.toLocaleDateString("en-GB", { weekday: "long" })} date={today.toLocaleDateString("en-GB", { day: "numeric", month: "long" })} open={(id, page = "today") => go({ game: id, page })} away={awayView(state, games, now, pictures)} read={() => void store.do({ do: "caughtUp" })} route={{ open: () => go({ page: "route" }), going: Boolean(state.route && !state.route.ended) }}
+            hint={later || everything.going || Object.keys(state.connections).length > 0 ? undefined : { text: "Sign in once, and all your games fill themselves in.", name: "Turn everything on…", go: press.turnOn, later: () => { localStorage.setItem(LATER, "1"); leave(true); } }} />
         ) : (
           <Start store={store} state={state} icons={icons} own={() => { keep("settings", "games"); go({ page: "settings" }); }} />
         ))}
         {games.length > 0 && at.page === "route" && <Route games={games} route={whole.route} back={() => go({ page: "home" })} />}
         {games.length > 0 && at.page === "calendar" && <Calendar view={whole.calendar()} />}
-        {games.length > 0 && at.page === "savings" && <Savings views={whole.savings()} typeLog={whole.typeLog} offer={(id) => { const g = games.find((x) => x.pack.id === id)!; return <Offer key={g.account.id} page="savings" all={() => go({ game: id, page: "connections" })} store={store} state={state} connector={connector} host={host} pack={g.pack} account={g.account} />; }} />}
+        {games.length > 0 && at.page === "savings" && <Savings views={whole.savings()} typeLog={whole.typeLog} offer={(id) => { const g = games.find((x) => x.pack.id === id)!; return <Offer key={g.account.id} page="savings" all={() => go({ game: id, page: "connections" })} {...press} store={store} state={state} connector={connector} host={host} pack={g.pack} account={g.account} />; }} />}
         {games.length > 0 && at.page === "journal" && <Journal games={games} view={whole.journal()} whole={whole} {...(host.speaker && { book: { read: host.speaker.story, drop: host.speaker.drop, keys: state.settings.hotkeys.voice } })} />}
         {games.length > 0 && at.page === "sky" && <Sky parts={whole.sky()} savePicture={whole.savePicture} wallpaper={whole.wallpaper} />}
         {at.page === "settings" && <SettingsPage key={jump} starts={starts} host={host} store={store} state={state} connector={connector} icons={icons} games={games} manage={(id) => go({ game: id, page: "manager" })} wires={(id) => move(() => go({ game: id, page: "connections" }))} />}

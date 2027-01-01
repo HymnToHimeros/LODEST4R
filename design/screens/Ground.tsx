@@ -1,15 +1,16 @@
 import type { ComponentChildren } from "preact";
 import { ChangeArt } from "./ArtPicker";
 import { Art, Glyph } from "./parts";
-import type { Cover, Game, Side } from "./types";
+import type { Cover, Game, Place } from "./types";
 
 /**
  * What lies behind a page: the game's own clock, engraved as large as the wall, and somebody standing before it.
- * It stays where it is while the page moves over it. `who` is whoever the page is about right now, `quiet` leaves the wall to a page that shows a thing instead.
+ * It stays where it is while the page moves over it. `who` is whoever the page is about, as long as nobody was chosen for it. `now` was picked a moment ago and stands there in any case.
+ * `quiet` leaves the wall to a page that shows a thing instead.
  */
-export function Ground({ game, place, who, quiet }: { game: Game; place: Side; who?: Cover; quiet?: boolean }) {
+export function Ground({ game, place, who, now, quiet }: { game: Game; place: Exclude<Place, "start">; who?: Cover; now?: Cover; quiet?: boolean }) {
   const { covers, choices } = game.content, { Dial } = game.skin;
-  const c = quiet ? undefined : who?.art && !choices?.[place] && !choices?.all ? who : covers?.[place];
+  const c = quiet ? undefined : now?.art ? now : who?.art && !choices?.[place] && !choices?.all ? who : covers?.[place];
   return (
     <div class={`ground ${c?.art ? "" : "nobody"}`} style={{ "--tone": c?.tone }}>
       <div class="behind" aria-hidden="true">

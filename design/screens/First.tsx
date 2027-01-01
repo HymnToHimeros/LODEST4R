@@ -39,6 +39,8 @@ function undo(x: Todo) {
   act.aside?.(x.id, 0);
 }
 const TICKED = new Set(["item", "event", "trial"]);
+/** The drawn sign for something the game has no picture of. */
+const signOf = (x: Todo) => (x.kind === "item" ? (x.when === "day" ? "today" : "calendar") : x.kind === "banner" ? "pulls" : x.kind);
 
 /** Whatever was just done stays where it was, so nothing jumps and a slip can be taken back. */
 export function useDone(all: Todo[], few?: number) {
@@ -56,10 +58,10 @@ export function useDone(all: Todo[], few?: number) {
 }
 type Done = ReturnType<typeof useDone>;
 
-const Act = ({ x, list, go }: { x: Todo; list: Done; go: (page: string) => void }) => {
+const Act = ({ x, list, go, worded }: { x: Todo; list: Done; go: (page: string) => void; worded?: boolean }) => {
   const word = x.kind === "stamina" ? "I spent it" : x.kind === "codes" ? "Show them" : x.kind === "banner" ? "See my savings" : "Done";
   return TICKED.has(x.kind)
-    ? <button type="button" class="tick lone" aria-pressed={list.isDone(x)} aria-label={`${x.name}: ${list.isDone(x) ? "not done after all" : "done"}`} onClick={() => list.press(x, go)}><i style={{ "--at": x.of ? (x.done ?? 0) / x.of : 0 }} /><span>{list.isDone(x) ? "Done" : x.of ? `${x.done} of ${x.of}` : "Done?"}</span></button>
+    ? <button type="button" class="tick lone" aria-pressed={list.isDone(x)} title={list.isDone(x) ? "Not done after all" : "Done"} aria-label={`${x.name}: ${list.isDone(x) ? "not done after all" : "done"}`} onClick={() => list.press(x, go)}>{(x.of || worded) && <span>{list.isDone(x) ? "Done" : x.of ? `${x.done} of ${x.of}` : "Done?"}</span>}<i style={{ "--at": x.of ? (x.done ?? 0) / x.of : 0 }} /></button>
     : <button type="button" class="quiet small" onClick={() => list.press(x, go)}>{word}</button>;
 };
 
@@ -72,25 +74,25 @@ export function FirstThree({ list, go, named }: { list: Done; go: (game: string,
         {named && <small>{x.game.content.name}</small>}
         <h3>{x.name}</h3>
         <p>{x.why}</p>
-        <Act x={x} list={list} go={(page) => go(x.game.content.id, page)} />
+        <Act x={x} list={list} go={(page) => go(x.game.content.id, page)} worded />
       </li>
     ))}</ol>
   );
 }
 
-/** The whole list, by how soon it has to be done. */
-export function FirstAll({ list, go, named, all }: { list: Done; go: (game: string, page: string) => void; named?: boolean; all: Todo[] }) {
+/** The whole list, by how soon it has to be done. `ends` says how long the day and the week still last. */
+export function FirstAll({ list, go, named, all, ends }: { list: Done; go: (game: string, page: string) => void; named?: boolean; all: Todo[]; ends?: { day?: string; week?: string } }) {
   const aside = all.filter((x) => x.aside && !list.isDone(x));
   return (
-    <div class="first-all">
+    <div class="all-to-dos">
       {(["day", "week", "later"] as const).map((when) => {
         const items = list.shown.filter((x) => x.when === when);
         return items.length > 0 && (
-          <section class="panel wide" key={when}>
-            <header class="panel-head"><h2>{WHEN[when]}</h2><p>{items.filter((x) => !list.isDone(x)).length || "All done"}</p></header>
+          <section class="to-dos-of" key={when}>
+            <header><h2>{WHEN[when]}</h2>{items.every((x) => list.isDone(x)) ? <p>All done</p> : when !== "later" && ends?.[when] ? <p><b>{ends[when]}</b> left</p> : null}</header>
             <ul>{items.map((x) => (
               <li key={keyOf(x)} class={`skin-${x.game.skin.id} ${list.isDone(x) ? "is-done" : ""}`}>
-                <Glyph game={x.game} of={named ? "game" : x.icon} size={named ? 36 : 30} label={named ? x.game.content.name : undefined} />
+                <span class={`token ${named ? "of-game" : x.icon ? "" : "drawn"}`}>{named || x.icon ? <Glyph game={x.game} of={named ? "game" : x.icon} size={named ? 56 : 34} label={named ? x.game.content.name : undefined} /> : <Icon of={signOf(x)} />}</span>
                 <p><strong>{x.name}</strong><small>{[x.why, about(x.minutes)].filter(Boolean).join(" ")}</small></p>
                 {x.game.act.aside && !list.isDone(x) && x.kind !== "codes" && <button type="button" class="link later" onClick={() => x.game.act.aside!(x.id, x.until)}>Not this time</button>}
                 <Act x={x} list={list} go={(page) => go(x.game.content.id, page)} />

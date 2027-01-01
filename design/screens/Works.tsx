@@ -1,10 +1,9 @@
 import { Ground, Hall } from "./Ground";
-import { Amount, Form, Sure, Tabs, useKept, type PageProps } from "./parts";
-import { Picture } from "./Picture";
+import { Amount, Form, Sure, Tabs, Token, useKept, type PageProps } from "./parts";
 import { Prints } from "./Prints";
-import type { FlowStep } from "./types";
+import type { FlowStep, Game } from "./types";
 
-const Step = ({ s }: { s: FlowStep }) => <li class={s.slow ? "slow" : ""}><i class="token"><Picture of={s.pic} width={64} /></i><strong>{s.name}</strong><small>{s.note}</small></li>;
+const Step = ({ game, s }: { game: Game; s: FlowStep }) => <li class={s.slow ? "slow" : ""}><Token game={game} of={s.pic} /><strong>{s.name}</strong><small>{s.note}</small></li>;
 
 /** A factory: the lines somebody runs, what a new line takes, and layouts worth keeping. */
 export function Works({ game, offer }: PageProps) {
@@ -29,7 +28,7 @@ export function Works({ game, offer }: PageProps) {
           {w.lines.map((l) => (
             <li key={l.id}>
               <header><h2>{l.name}</h2><b>{l.rate}</b><p class={l.wrong ? "wrong" : ""}>{l.note}</p></header>
-              <ol class="belt">{l.steps.map((s) => <Step key={s.note} s={s} />)}</ol>
+              <ol class="belt">{l.steps.map((s) => <Step game={game} key={s.note} s={s} />)}</ol>
               <footer>{!l.wrong && <button type="button" class="quiet" aria-label={`Build ${l.name} over the game`} onClick={() => build(l.name, l.each)}>Build it over the game</button>}{act.drop && <button type="button" class="link" aria-label={`Remove the line for ${l.name}`} onClick={() => act.drop!("lines", l.id)}>Remove</button>}</footer>
             </li>
           ))}
@@ -49,8 +48,8 @@ export function Works({ game, offer }: PageProps) {
           </div>
           <h2>What it takes</h2>
           <div class="meets">
-            <div>{plan.branches.map((b, i) => <ol class="belt" key={i}>{b.map((s) => <Step key={s.note} s={s} />)}</ol>)}</div>
-            <ol class="belt end"><Step s={plan.end} /></ol>
+            <div>{plan.branches.map((b, i) => <ol class="belt" key={i}>{b.map((s) => <Step game={game} key={s.note} s={s} />)}</ol>)}</div>
+            <ol class="belt end"><Step game={game} s={plan.end} /></ol>
           </div>
           <dl class="totals">{plan.totals.map((t) => <div key={t.name}><dt>{t.name}</dt><dd>{t.value}</dd></div>)}</dl>
           <p class="note"><Sure>{plan.sure}</Sure></p>

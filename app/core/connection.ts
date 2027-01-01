@@ -1,3 +1,4 @@
+import type { Live } from "./live";
 import type { About, Bag, Earned, GamePack, Goal, Owned, PullRecord, Redeemed } from "./types";
 
 /**
@@ -47,6 +48,10 @@ export interface LoginPlan {
   runsOut?: string;
   /** Asks the website whether the login really works. */
   works(ask: (a: Ask) => Promise<string>): Promise<boolean>;
+  /** The UIDs in this connection's game that belong to the login. Only where one sign-in serves several games, so that none of them gets somebody else's. */
+  whose?(ask: (a: Ask) => Promise<string>): Promise<string[]>;
+  /** For one press on everything: what LODEST4R then does with this account, also in the person's name, and what could go wrong. */
+  once: { does: string; wrong: string };
 }
 
 /** What a connection found out. Everything is optional. */
@@ -101,12 +106,25 @@ export interface Job {
   /** What is in the bag, if anything ever read it. */
   bag?: Bag;
   uid?: string;
+  /** The numbers of this game's other accounts here. What belongs to them is never meant. */
+  others?: string[];
+  /** What the LODEST4R server knows about the game, if it is switched on and has ever answered. */
+  live?: Live;
   /** Gift codes nobody has used on this account yet. */
   codes: () => string[];
   /** Writes down at once what became of a code, so nothing is lost if the next one fails. False if the connection was switched off meanwhile. */
   redeemed: (code: string, what: Omit<Redeemed, "at">) => Promise<boolean>;
   /** The newest pull already saved for a banner, from the game's own history. */
   newest: (banner: string) => string | undefined;
+}
+
+/**
+ * Which of somebody's game accounts on a website is meant: the one whose number stands here, else the one on the server picked here,
+ * else the one that has come furthest, because a server nobody plays on was picked by mistake.
+ */
+export function whichOf<T>(all: T[], { uid, others = [] }: Pick<Job, "uid" | "others">, number: (x: T) => string, here: (x: T) => boolean, level: (x: T) => unknown): T | undefined {
+  const free = all.filter((x) => !others.includes(number(x)));
+  return all.find((x) => number(x) === uid?.trim()) ?? free.find(here) ?? [...free].sort((a, b) => (Number(level(b)) || 0) - (Number(level(a)) || 0))[0];
 }
 
 export interface Connection {
@@ -122,6 +140,8 @@ export interface Connection {
   trail?: string;
   /** An older connection this one took the place of, and the saved login that was only for it. Whoever had it on gets that login erased. */
   replaces?: { id: string; part?: string; browser: string };
+  /** It reads how much stamina is left off the game's own screen, whenever the game shows it. */
+  screen?: true;
   /** Understands the small numbers a helper tells while the game runs. */
   readLive?(live: unknown, job: Job): Reading;
   /** The file isn't plain text: each letter of `text` is one byte of it. */

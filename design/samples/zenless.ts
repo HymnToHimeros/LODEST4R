@@ -34,8 +34,11 @@ export const content: GameContent = {
   },
   leaksOn: true,
   leaks: [
-    { version: "Next version", when: "in about 3 weeks", items: [{ name: "New S-rank agent", kind: "Ice, Anomaly", note: "Joins an existing faction, sample text." }, { name: "New Bangboo", kind: "Helper", note: "Pulls enemies together, sample text." }] },
-    { version: "The one after", when: "in about 9 weeks", items: [{ name: "New district", kind: "City", note: "Another part of New Eridu, sample text." }] },
+    { version: "The next version", begins: { iso: "2027-01-13", day: "13 January", left: "in 17 days", sure: "Rule of thumb" },
+      people: [{ id: "new-one", name: "Somebody New", kind: "Character", about: ["S-rank", "Ice", "Anomaly"] }, { id: "new-arm", name: "Frozen Engine", kind: "Weapon", about: ["S-rank", "Anomaly"] }],
+      items: [{ id: "1", name: "Who comes back in the second half", kind: "Banner", note: "Sample text about two returning characters.", by: "Sample source", when: "2h ago", fresh: true }, { id: "2", name: "Scenes from the next chapter", kind: "Story", note: "Sample text that gives the story away.", by: "Sample source", when: "20 December", spoiler: true }] },
+    { version: "No version named", people: [], items: [{ id: "3", name: "Another part of New Eridu", kind: "World", note: "Sample text about a place nobody has seen yet.", by: "Sample source", when: "18 December" }] },
   ],
+  leaksFrom: "Sample text that says where it comes from and how fresh it is.",
   next: [{ hours: 0.9, time: "20:37", what: "Battery full" }, { hours: 2.5, time: "22:13", what: "Bangboo errand is done" }],
 };

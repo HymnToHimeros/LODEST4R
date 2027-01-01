@@ -12,11 +12,13 @@ import { Store, type Host } from "../app/core/host";
 import type { GamePack, PullRecord, Recipe } from "../app/core/types";
 import { lineFor, totals } from "../app/core/works";
 import { Connector } from "../app/ui/connections";
+import { Everything } from "../app/ui/everything";
 import { actionsFor, contentOf } from "../app/ui/content";
 import akedata, { readMakes, readMatches, readRecipes } from "../connections/akedata";
 import { parse } from "../connections/akedata/tables";
 import skport, { readNotes, readPeople, readRow, type Card } from "../connections/skport";
 import codeLists, { readReported } from "../connections/codes";
+import screen from "../connections/screen";
 import { readCalendar, readSafes } from "../connections/silver-palace/lab";
 import { readBoard as readEndfieldBoard } from "../connections/skport/notices";
 import { readBoard as readWavesBoard } from "../connections/wuthering/notices";
@@ -32,7 +34,7 @@ import { featuredOn, readSchedule, type Schedule } from "../connections/wutherin
 
 const packs = [endfieldRaw, wutheringRaw, silverRaw] as unknown as GamePack[];
 const [endfield, waves, silver] = packs as [GamePack, GamePack, GamePack];
-const all: Connection[] = [...skport, ...enkaEndfield, ...akedata, ...wuthering, ...silverFiles, ...codeLists];
+const all: Connection[] = [...skport, ...enkaEndfield, ...akedata, ...wuthering, ...silverFiles, ...codeLists, ...screen];
 const banner = (p: GamePack, id: string) => p.banners.find((b) => b.id === id)!;
 const HOUR = 3_600_000;
 
@@ -52,7 +54,9 @@ async function setup(pack: GamePack, server: string, answer: (a: Ask, key?: stri
   await store.do({ do: "addPack", pack, server });
   const connector = new Connector(store, host, (x) => all.find((c) => c.id === x), async () => {});
   const account = store.state.accounts[0]!;
+  const everything = new Everything(connector, store, host);
   return {
+    open: (p: GamePack) => everything.ways([{ pack: p, account }], ["open"]).flatMap((g) => g.parts.map((x) => x.def.id)),
     store, connector, asked, account, data: () => store.state.data[account.id]!, content: () => contentOf(store.state, pack, store.state.accounts[0]!, Date.now()),
     run: async (id: string) => { await connector.turnOn(pack, account, id); await connector.run(pack, account, id); },
   };
@@ -282,15 +286,13 @@ describe("what the games themselves announce", () => {
     expect(got).toEqual({ running: [{ name: "The Fine Case", ends: Date.UTC(2027, 0, 4, 4), prizes: ["New Star"] }], events: [{ name: "Warrant", ends: Date.UTC(2027, 1, 17, 2, 59, 59), done: false }] });
     expect(readSafes([{ code: "0009", region_group: "x", district: { en: "First · North" }, title: { en: "Fine Safe" } }, { code: "?", region_group: "x", title: { en: "Bad" } }])).toEqual([{ name: "Fine Safe", kind: "City", where: "Code 0009. First, North" }]);
   });
-  it("offers what only looks things up in one go, never a login or a file", async () => {
-    const t = await setup(waves, "asia", () => "{}");
-    const easy = () => t.connector.easy(waves, t.account).map((c) => c.id);
-    expect(easy()).toEqual(expect.arrayContaining(["wuthering-codes", "wuthering-calendar"]));
-    expect(easy()).not.toContain("wuthering-file");
-    expect(waves.connections.filter((c) => easy().includes(c.id)).every((c) => c.risk === "low")).toBe(true);
+  it("knows what comes on without asking anybody for anything", async () => {
+    const t = await setup(waves, "asia", () => "{}"), open = t.open(waves);
+    expect(open).toEqual(expect.arrayContaining(["wuthering-codes", "wuthering-calendar", "wuthering-file"]));
+    expect(open.filter((id) => t.connector.kind(id).site || t.connector.kind(id).trail)).toEqual([]);
+    expect(waves.connections.filter((c) => open.includes(c.id)).every((c) => c.risk === "low")).toBe(true);
     // Someone's number has to be there before anything can ask with it.
-    const e = await setup(endfield, "asia", () => "{}");
-    expect(e.connector.easy(endfield, e.account).map((c) => c.id)).not.toContain("endfield-profile");
+    expect(t.connector.kind("endfield-profile").needsUid).toBe(true);
   });
   it("says one thing when the internet is gone, and tries again soon", async () => {
     const t = await setup(waves, "asia", () => { throw new Error("The website couldn't be reached. Are you online?"); });
