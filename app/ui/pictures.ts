@@ -20,7 +20,7 @@ const FIRST = 8_000, LONGEST = 5 * 60_000;
 
 const nothing = () => undefined;
 /** Just the small icons, for a view that shows no pictures of things. Nothing has to be looked up for them. */
-const plain = new Map(sources.map((s): [string, Pictures] => [s.packId, { person: nothing, gear: nothing, piece: nothing, thing: nothing, signs: s.signs }]));
+const plain = new Map(sources.map((s): [string, Pictures] => [s.packId, { person: nothing, gear: nothing, piece: nothing, thing: nothing, signs: s.signs, early: true }]));
 
 /** The lists for these games, as soon as they are here. Screens work without them. `small` asks only for the icons. */
 export function usePictures(packIds: string[], on: boolean, small = false) {

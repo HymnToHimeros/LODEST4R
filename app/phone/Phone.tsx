@@ -20,6 +20,8 @@ import { dress, openGames, solid, wear } from "../ui/games";
 import { useNow, useStore } from "../ui/hooks";
 import { loadOwn, loadPicture, usePictures } from "../ui/pictures";
 import { Photos } from "../ui/photos";
+import type { Advisor } from "../ui/advisor";
+import { Teams } from "../ui/teams";
 import { awayView } from "../ui/plus";
 import { wholeOf } from "../ui/whole";
 import { listen, type Standing } from "./line";
@@ -31,7 +33,7 @@ const FINDS = [...WHOLE.map((w) => ({ ...w, ...(w.id === "home" && { name: "All 
 const READING = 20_000;
 
 /** The same pages as on the PC, on a phone beside it. It opens the game that is being played by itself. */
-export function Phone({ store, host }: { store: FarStore; host: Host }) {
+export function Phone({ store, host, advisor }: { store: FarStore; host: Host; advisor: Advisor }) {
   const state = useStore(store);
   const now = useNow(true);
   const [standing, stand] = useState<Standing>("opening");
@@ -53,7 +55,8 @@ export function Phone({ store, host }: { store: FarStore; host: Host }) {
   const shown = Object.keys(state.packs).filter((id) => state.packs[id]!.enabled);
   const pictures = usePictures(shown, state.settings.pictures);
   const { turn } = store;
-  const games = useMemo(() => openGames(store, state, now, pictures).map((g) => ({ ...g, map: Boolean(mapFor(g.pack.id)) })), [store, state, now, pictures, turn]);
+  const teams = useMemo(() => new Teams(store, host, advisor), [store, host, advisor]);
+  const games = useMemo(() => openGames(store, state, now, pictures, undefined, teams).map((g) => ({ ...g, map: Boolean(mapFor(g.pack.id)) })), [store, state, now, pictures, teams, turn]);
   const playing = title ? games.find((g) => g.pack.windowTitles.includes(title))?.pack.id : undefined;
   useEffect(() => {
     if (playing && Date.now() - touched.current > READING && !document.querySelector("dialog[open]")) move(() => setSpot((s) => (s?.game === playing ? s : { game: playing, page: "today" })));

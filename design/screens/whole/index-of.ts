@@ -17,6 +17,8 @@ export function everything(games: Game[], own: { id: string; name: string; what?
         it(n, "Game", "today", { icon: "game", words: c.short }),
         ...pagesOf(game).flatMap((p) => [p, ...(p.rooms ?? [])]).map((p) => it(p.name, "Page", p.id, { icon: p.id })),
         ...(c.pulls ? [["past", "history"], ["save", "the way to somebody"], ["next", "coming up"], ["try", "rehearsal"]].map(([id, name]) => it(`${c.pulls!.many}, ${name}`, "Page", "pulls", { icon: "pulls", opens: [[`${n}/pulls`, id!]] })) : []),
+        ...(c.team?.teams.length ? [["all", "All teams"], ...(c.team.pair ? [["two", "Two teams at once"]] : []), ...(c.team.wished.length ? [["get", "Who to get"]] : [])].map(([id, name]) => it(name!, "Team", "team", { icon: "team", opens: [[`${n}/team-room`, id!]], words: "builder best" })) : []),
+        ...(c.team?.fighters ?? []).flatMap((f) => (f.best ? [it(`Best team for ${f.name}`, `With ${f.best.with.map((m) => m.name).join(", ")}`, "team", { icon: "team", opens: [[`${n}/team-room`, "own"], [`${n}/fighter`, f.id]], pic: f.face })] : [])),
         ...(c.roster?.people ?? []).map((p) => it(p.name, `${c.roster!.one}, level ${p.level}, ${p.rank}`, "people", { opens: [[`${n}/person`, p.id]], pic: p.face, words: `${p.kind} ${p.gear?.name ?? ""} ${p.sets.join(" ")}` })),
         ...(c.pulls?.running ?? []).flatMap((r) => r.prizes.map((x) => it(x.name, `${r.name}, ${r.ends}`, "pulls", { opens: [[`${n}/pulls`, "now"]], pic: x.pic ?? x.card, words: "banner" }))),
         ...(c.planner?.goals ?? []).map((g) => it(g.name, `Goal: ${g.text}`, "planner", { pic: g.face })),

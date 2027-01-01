@@ -116,7 +116,7 @@ export function Team({ game, offer }: PageProps) {
   useEffect(() => { act.teams?.(); });
   if (!t) return null;
   const once = later && t.knows, teams = once ? t.byOnce.flatMap((id) => t.teams.find((x) => x.id === id) ?? []) : t.teams, at = teams.find((x) => x.id === picked) ?? teams[0], percent = (x: TeamCard) => (once ? x.once : x.now);
-  const lead = at && (at.seats.find((s) => s.lead) ?? at.seats[0]!), door = `${name}/team-room`, pair = (once ? t.pairOnce : t.pair)?.map((id) => t.teams.find((x) => x.id === id)!), nobody = !t.fighters.length;
+  const lead = at && (at.seats.find((s) => s.lead) ?? at.seats[0]!), door = `${name}/team-room`, pair = (once ? t.pairOnce : t.pair)?.map((id) => t.teams.find((x) => x.id === id)!), nobody = !t.fighters.length && t.others.length > 0;
   const open = (id: string) => move(() => { pick(id); enter(door, "this"); document.querySelector("main")?.scrollTo(0, 0); });
   const doors: Door[] = at ? [
     { id: "this", name: "This team", note: at.kind, room: () => <This x={at} once={once} /> },
@@ -141,7 +141,7 @@ export function Team({ game, offer }: PageProps) {
       {offer}
       {at && <ul class="posters lineup">{at.seats.map((s) => <li key={s.id}><Poster game={game} of={{ name: s.name, art: s.art ?? s.card, face: s.gameFace ?? s.face, tone: s.tone, at: s.artAt }} ware={s.face}><small>{s.role}{s.leaked && ", leaked"}</small>{!once && s.ready !== undefined && <span class="track" role="img" aria-label={`${Math.round(s.ready * 100)}% ready`} style={{ "--at": Math.min(1, s.ready) }} />}{!once && s.state && <small>{s.state}</small>}</Poster></li>)}</ul>}
       {doors.length > 0 && <Doors id={door} label="Team" doors={doors} />}
-      {nobody && t.others.length > 0 ? <Add game={game} t={t} /> : t.others.length > 0 && <details class="by-hand"><summary>Add somebody you have</summary><Add game={game} t={t} /></details>}
+      {nobody ? <Add game={game} t={t} /> : t.others.length > 0 && <details class="by-hand"><summary>Add somebody you have</summary><Add game={game} t={t} /></details>}
       <details class="by-hand"><summary>How sure is this?</summary><ul class="reasons">{t.trust.map((x) => <li key={x}>{x}</li>)}</ul><Thanks of={t.thanks} /></details>
     </>
   );
