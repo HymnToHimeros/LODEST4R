@@ -17,11 +17,13 @@ import type { Host, Store } from "../core/host";
 import type { AppState } from "../core/types";
 import { MapPage } from "../map/MapPage";
 import { mapFor } from "../map/source";
+import type { Advisor } from "../ui/advisor";
 import { dress, openGames, solid, wear } from "../ui/games";
 import { useNow, useStore } from "../ui/hooks";
 import { loadOwn, loadPicture, usePictures } from "../ui/pictures";
 import { Photos } from "../ui/photos";
 import { awayView } from "../ui/plus";
+import { Teams } from "../ui/teams";
 import { wholeOf } from "../ui/whole";
 
 const WHOLE = [{ id: "home", name: "Now" }, { id: "calendar", name: "Calendar" }, { id: "savings", name: "Savings" }, { id: "journal", name: "Journal" }];
@@ -31,8 +33,10 @@ const SETTINGS = { id: "settings", name: "Your account", what: "This phone and y
 const READING = 20_000;
 
 /** The same pages as on the PC, held in one hand. */
-export function Pages({ store, host, title = null, lost, settings, hint }: {
+export function Pages({ store, host, advisor, title = null, lost, settings, hint }: {
   store: Store; host: Host;
+  /** Works the teams out. */
+  advisor?: Advisor;
   /** The title of the game in front on the PC. Its page then opens by itself. */
   title?: string | null;
   /** What is wrong right now, in a strip at the bottom. */
@@ -60,7 +64,8 @@ export function Pages({ store, host, title = null, lost, settings, hint }: {
   const shown = Object.keys(state.packs).filter((id) => state.packs[id]!.enabled);
   const pictures = usePictures(shown, state.settings.pictures);
   const { turn } = store;
-  const games = useMemo(() => openGames(store, state, now, pictures).map((g) => ({ ...g, map: Boolean(mapFor(g.pack.id)) })), [store, state, now, pictures, turn]);
+  const teams = useMemo(() => advisor && new Teams(store, host, advisor), [store, host, advisor]);
+  const games = useMemo(() => openGames(store, state, now, pictures, undefined, teams).map((g) => ({ ...g, map: Boolean(mapFor(g.pack.id)) })), [store, state, now, pictures, teams, turn]);
   const playing = title ? games.find((g) => g.pack.windowTitles.includes(title))?.pack.id : undefined;
   useEffect(() => {
     if (playing && Date.now() - touched.current > READING && !document.querySelector("dialog[open]")) move(() => setSpot((s) => (s?.game === playing ? s : { game: playing, page: "today" })));

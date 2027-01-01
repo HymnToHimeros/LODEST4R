@@ -7,14 +7,21 @@ import type { Account, AppState, GamePack, Tempo } from "../core/types";
 import { givesUp, restUntil, tempoOf } from "../core/tempo";
 import { actionsFor, contentOf } from "./content";
 import type { Starts } from "./starts";
+import { countKey, countOf, type Teams } from "./teams";
 
 export interface OpenGame extends Game { pack: GamePack; account: Account }
 
 /** Every game that is switched on, dressed in its skin and ready for a screen. */
-export function openGames(store: Store, state: AppState, now: number, pictures?: (packId: string) => Pictures | undefined, starts?: Starts): OpenGame[] {
+export function openGames(store: Store, state: AppState, now: number, pictures?: (packId: string) => Pictures | undefined, starts?: Starts, teams?: Teams): OpenGame[] {
   return Object.values(state.packs).filter((p) => p.enabled).flatMap(({ pack }) => {
     const account = activeAccount(state, pack.id);
-    return account ? [{ pack, account, skin: skinFor(pack.id), content: contentOf(state, pack, account, now, pictures?.(pack.id)), act: actionsFor(store, pack, account.id, pictures?.(pack.id)), start: starts?.view(pack, now), tempo: tempoView(store, state, pack, account, now) }] : [];
+    if (!account) return [];
+    const pics = pictures?.(pack.id), team = pack.collection && teams?.view(pack, account.id, pics, state.art[pack.id]);
+    return [{
+      pack, account, skin: skinFor(pack.id), start: starts?.view(pack, now), tempo: tempoView(store, state, pack, account, now),
+      content: { ...contentOf(state, pack, account, now, pics), ...(team && { team }) },
+      act: { ...actionsFor(store, pack, account.id, pics), ...(team && { teams: () => teams!.open(pack.id, account.id, pics), count: (id: string, as: "in" | "out" | number | null) => void store.do({ do: "own", accountId: account.id, key: countKey(id), value: countOf(as) }) }) },
+    }];
   }).sort((a, b) => a.skin.order - b.skin.order);
 }
 

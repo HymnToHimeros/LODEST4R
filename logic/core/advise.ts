@@ -11,6 +11,7 @@ export interface Ask {
   /** Ticked by hand as owned: our name, and how many extra copies. */ ticked?: Record<string, number>;
   /** Not to be counted. */ out?: string[];
   /** Characters that aren't out yet may be named. */ leaks?: boolean;
+  /** How the app writes everybody's name. Those names are used then. */ names?: string[];
 }
 export interface Lift { who: string; text: string; to: number }
 export interface Seat { id: string; role: string; lead?: boolean; share?: number; ready?: number; state?: string; wears?: [string, string, string] }
@@ -26,7 +27,7 @@ export interface Fighter {
 export interface Told {
   /** More is on its way. */ more?: boolean;
   none?: string; knows: boolean; teams: Team[]; byOnce: string[]; pair?: [string, string]; pairOnce?: [string, string]; wished: Wish[]; fighters: Fighter[]; others: string[];
-  /** Everybody that is named above. */ mates: Record<string, { name: string; rarity: number; element?: string; leaked?: boolean }>;
+  /** Everybody that is named above. */ mates: Record<string, { name: string; /** What the app finds their pictures by, where that is another name. */ as?: string; rarity: number; element?: string; leaked?: boolean }>;
   /** Names from the account that the core doesn't know. */ strangers: string[];
 }
 
@@ -46,15 +47,18 @@ export function* advise(from: Data, t: Table, ask: Ask): Generator<Told> {
   // The game's main character can turn into others of theirs.
   for (const [id, x] of [...have]) for (const o of t.facts.along?.(id) ?? []) if (!have.has(o) && from.people.some((p) => p.id === o)) have.set(o, x);
   for (const id of Object.keys(ask.ticked ?? {})) if (!have.has(id) && from.people.some((p) => p.id === id)) have.set(id, { ticked: true });
+  // Everybody is called what the app calls them. "Traveler" alone would be several people.
+  const called = new Map<string, string>(); for (const n of ask.names ?? []) { const id = who(t, from.people, { id: n, name: n, rarity: 0, level: 0, rank: 0 }); if (id && !called.has(id)) called.set(id, n); }
+  const nameOf = (p: Person) => { const n = called.get(p.id); return n && !p.name.startsWith(`${n} (`) ? n : p.name; };
   // Whoever somebody has is out, whatever the files say.
-  const d: Data = { ...from, people: from.people.map((p) => (p.unreleased && have.has(p.id) ? { ...p, unreleased: false } : p)) }, people = new Map(d.people.map((p) => [p.id, p]));
+  const d: Data = { ...from, people: from.people.map((p) => ({ ...p, name: nameOf(p), ...(p.unreleased && have.has(p.id) ? { unreleased: false } : {}) })) }, people = new Map(d.people.map((p) => [p.id, p]));
   const name = (id: string) => people.get(id)?.name ?? id, knows = [...have.values()].some(({ c }) => c && !c.typed && (c.gear || c.pieces?.length || c.level));
   const known = ask.people.some((c) => !c.typed && (c.gear || c.pieces?.length)), ones = new Map<string, One>();
   for (const [id, { c, ticked }] of have) { const f = (lead: boolean) => fit(t, id, c ?? { id, name: id, rarity: 0, level: 0, rank: 0, typed: true }, lead, known, ask.weapons); ones.set(id, { id, ...(c ? { c } : {}), ticked, lead: f(true), help: f(false) }); }
   const account: Account = Object.fromEntries([...ones].filter(([id]) => !out.has(id)).map(([id, x]) => [id, x.c ? x.c.rank : ask.ticked?.[id] ?? usual(people.get(id)!)]));
   const peak = peaks(d), share = (v: number, lead?: string) => reach(d, v / ((lead && peak.by.get(lead)) || peak.all)), missing = d.people.filter((p) => !have.has(p.id) && (ask.leaks || !p.unreleased)).map((p) => p.id);
   const as = (s: Strength, id: string) => ones.get(id)?.[s.lead === id ? "lead" : "help"], of = (s: Strength, what: "left" | "built") => s.team.reduce((a, id) => a * (as(s, id)?.[what] ?? 1), 1);
-  const mates: Told["mates"] = Object.fromEntries(d.people.filter((p) => ask.leaks || !p.unreleased || have.has(p.id)).map((p) => [p.id, { name: p.name, rarity: p.rarity ?? 0, ...(p.element ? { element: p.element } : {}), ...(p.unreleased ? { leaked: true } : {}) }]));
+  const mates: Told["mates"] = Object.fromEntries(d.people.filter((p) => ask.leaks || !p.unreleased || have.has(p.id)).map((p) => [p.id, { name: p.name, ...(called.get(p.id) && called.get(p.id) !== p.name ? { as: called.get(p.id)! } : / \(.+\)$/.test(p.name) && !called.has(p.id) ? { as: p.name.replace(/ \(.+\)$/, "") } : {}), rarity: p.rarity ?? 0, ...(p.element ? { element: p.element } : {}), ...(p.unreleased ? { leaked: true } : {}) }]));
   const others = missing.filter((id) => !out.has(id));
 
   const stat = (m: string, id: string) => m.split("+").map((x) => (x === "own" ? `${title(people.get(id)?.element ?? "their own")} DMG` : t.facts.words.stats[x] ?? `${title(x)}${/^(crit|atk|hp|def)/i.test(x) ? "" : " DMG"}`)).join(" and ");

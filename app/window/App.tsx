@@ -31,6 +31,8 @@ import { awayView } from "../ui/plus";
 import { Photos } from "../ui/photos";
 import { Playing } from "../ui/playing";
 import { Starts } from "../ui/starts";
+import { Teams } from "../ui/teams";
+import type { Advisor } from "../ui/advisor";
 import { toolsFor } from "../ui/tools";
 import { useUpkeep } from "../ui/upkeep";
 import { wholeOf } from "../ui/whole";
@@ -50,7 +52,7 @@ const WHOLE = [{ id: "home", name: "Now" }, { id: "calendar", name: "Calendar" }
 const FINDS = [...WHOLE.map((w) => ({ ...w, ...(w.id === "home" && { name: "All games", what: "Start page", icon: "sky" }) })), { id: "route", name: "I have 20 minutes", what: "What to do in the time you have" }, { id: "settings", name: "Settings", what: "LODEST4R" },
   ...[["account", "Your account: the same on every device"], ["look", "Look, colours, movement and size"], ["start", "Starting up: opening page, start with Windows"], ["over", "Over the game: overlay, bar and cards"], ["keys", "Shortcuts"], ["remind", "Reminders and quiet hours"], ["games", "Add or remove games"], ["accounts", "Game accounts and who looks after them"], ["phone", "Your phone: LODEST4R beside the game"], ["apps", "Other apps"], ["backup", "Your data and backup"], ["about", "About, version and rights"]].map(([id, name]) => ({ id: "settings", name: name!, what: "Settings", opens: [["settings", id!]] as [string, string][] }))];
 
-export function App({ store, host }: { store: Store; host: Host }) {
+export function App({ store, host, advisor }: { store: Store; host: Host; /** Works the teams out. */ advisor: Advisor }) {
   const state = useStore(store);
   const now = useNow(true);
   const [spot, setSpot] = useState<Spot | null>(null);
@@ -175,7 +177,8 @@ export function App({ store, host }: { store: Store; host: Host }) {
   const pictures = usePictures(shown.length && spot?.page !== "settings" ? shown : available.map((p) => p.id), state.settings.pictures);
   // Going from page to page changes none of this, and working it out for every game takes longer than a picture on the screen may.
   const { turn } = store;
-  const games = useMemo(() => openGames(store, state, now, pictures, starts).map((g) => ({ ...g, map: Boolean(mapFor(g.pack.id)) })), [store, state, now, pictures, starts, turn]);
+  const teams = useMemo(() => new Teams(store, host, advisor), [store, host, advisor]);
+  const games = useMemo(() => openGames(store, state, now, pictures, starts, teams).map((g) => ({ ...g, map: Boolean(mapFor(g.pack.id)) })), [store, state, now, pictures, starts, teams, turn]);
   const icons = (id: string) => games.find((g) => g.pack.id === id)?.content.signs?.game ?? pictures(id)?.signs?.game;
   // With one game there is nothing to choose, so the app opens right on it.
   const first = games.length === 1 ? games[0] : games.find((g) => g.pack.id === state.settings.start);

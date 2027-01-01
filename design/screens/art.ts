@@ -25,13 +25,16 @@ export function coverOf(c: Pick<GameContent, "roster" | "anyone">, name: string)
   return p && { name: p.name, art: p.art, card: p.card, face: p.gameFace ?? p.face, tone: p.tone, at: p.artAt };
 }
 
+/** Gives somebody the pictures the person chose for them. What isn't chosen stays as it is. */
+export const dresser = (choices: Record<string, ArtChoice>) => <P extends { name: string; art?: string; card?: string; face?: string; tone?: string }>(p: P): P & Pick<Person, "artAt" | "gameArt" | "gameFace"> => {
+  const a = choices[artOf("art", p.name)], f = choices[artOf("face", p.name)]?.pic;
+  return { ...p, ...(a && { art: a.pic ?? p.art, card: a.pic ?? p.card, artAt: still(a, p.art), gameArt: p.art }), ...(f && { face: f, gameFace: p.face }) };
+};
+
 /** Puts everything the person chose in place of the game's own pictures. What isn't chosen stays as it is. */
 export function dressed(c: GameContent, choices: Record<string, ArtChoice> = {}): GameContent {
   const face = (name: string) => choices[artOf("face", name)]?.pic;
-  const dress = <P extends { name: string; art?: string; card?: string; face?: string; tone?: string }>(p: P): P & Pick<Person, "artAt" | "gameArt" | "gameFace"> => {
-    const a = choices[artOf("art", p.name)], f = face(p.name);
-    return { ...p, ...(a && { art: a.pic ?? p.art, card: a.pic ?? p.card, artAt: still(a, p.art), gameArt: p.art }), ...(f && { face: f, gameFace: p.face }) };
-  };
+  const dress = dresser(choices);
   const people = c.roster?.people.map(dress);
   const anyone = c.anyone?.map(dress);
   const look = (name: string) => coverOf({ ...(c.roster && { roster: { ...c.roster, people: people! } }), anyone }, name);
