@@ -10,7 +10,7 @@ use tauri::{webview::NewWindowResponse, AppHandle, Manager, Url, WebviewUrl, Web
 
 use crate::secrets;
 
-const WINDOW: &str = "sign-in";
+pub const WINDOW: &str = "sign-in";
 const LARGEST_ANSWER: usize = 16_000_000;
 
 /// The list of websites is locked away together with the login, so it can't be widened later.
@@ -48,9 +48,29 @@ pub struct Ask {
     form: Option<BTreeMap<String, String>>,
     #[serde(default)]
     seal: Option<Seal>,
-    /// Parts of the answer that belong to the login, each with the names it may have there. They are locked away and never shown to a window.
+    /// Parts of the answer that belong to the login, each with the places it may have there. They are locked away and never shown to a window.
     #[serde(default)]
     keep: HashMap<String, Vec<String>>,
+    /// Parts of a key that are sent as cookies.
+    #[serde(default)]
+    cookies: Vec<String>,
+    /// What stands at the head of the answer under these names comes along with it.
+    #[serde(default)]
+    show: Vec<String>,
+}
+
+/// What a person's typed login was swapped for, so that a website hands out new logins. It does nothing else, and `renew` is the only way to use it.
+const KEY: &str = "-again";
+/// A login that is only being tried, before it takes the place of the one before.
+const NEXT: &str = "-next";
+fn is_key(name: &str) -> bool {
+    name.strip_suffix(NEXT).unwrap_or(name).ends_with(KEY)
+}
+fn read(dir: &Path, key: &str) -> Result<Login, String> {
+    serde_json::from_str(&secrets::open(dir, key)?).map_err(|_| "The saved login is damaged. Sign in again.".to_string())
+}
+fn write_down(dir: &Path, key: &str, login: &Login) -> Result<(), String> {
+    secrets::save(dir, key, &serde_json::to_string(login).map_err(|e| e.to_string())?)
 }
 
 fn allowed(url: &str, hosts: &[String]) -> Result<Url, String> {
@@ -74,7 +94,7 @@ fn pick(have: &[(String, String)], sets: &[Vec<String>]) -> Option<String> {
 }
 
 /// The browser folder of one login. The name was checked by `secrets`.
-fn folder(dir: &Path, key: &str) -> PathBuf {
+pub fn folder(dir: &Path, key: &str) -> PathBuf {
     dir.join("logins").join(key)
 }
 
@@ -206,8 +226,8 @@ pub fn sweep(dir: &Path) {
     let Ok(all) = std::fs::read_dir(dir.join("logins")) else { return };
     let (folders, files): (Vec<_>, Vec<_>) = all.flatten().map(|f| f.path()).partition(|f| f.is_dir());
     let name = |f: &Path| f.file_name().unwrap_or_default().to_string_lossy().into_owned();
-    // A login that is only being tried is called so (see app/ui/connections.ts).
-    let (tried, files): (Vec<_>, Vec<_>) = files.into_iter().partition(|f| name(f).ends_with("-new.bin"));
+    // A login that is only being tried is called so (see app/ui/connections.ts for the first).
+    let (tried, files): (Vec<_>, Vec<_>) = files.into_iter().partition(|f| name(f).ends_with("-new.bin") || name(f).ends_with("-next.bin"));
     for f in tried {
         let _ = std::fs::remove_file(f);
     }
@@ -217,6 +237,9 @@ pub fn sweep(dir: &Path) {
 }
 
 pub async fn ask(dir: &Path, key: &str, a: Ask) -> Result<String, String> {
+    if is_key(key) {
+        return Err("This only brings new logins.".into());
+    }
     let changing = if a.keep.is_empty() { None } else { Some(CHANGING.lock().await) };
     let saved = secrets::open(dir, key)?;
     let mut login: Login = serde_json::from_str(&saved).map_err(|_| "The saved login is damaged. Sign in again.".to_string())?;
@@ -253,20 +276,100 @@ pub async fn sign_in(dir: &Path, key: &str, (hosts, open): (Vec<String>, Vec<Str
     let keep = std::mem::take(&mut a.keep);
     let (answer, found) = take_out(send(url, a, None).await?, &keep);
     if !keep.is_empty() && found.len() == keep.len() {
-        let login = Login { hosts, open, cookie: with(&start, &found), typed: true };
-        secrets::save(dir, key, &serde_json::to_string(&login).map_err(|e| e.to_string())?)?;
+        write_down(dir, key, &Login { hosts, open, cookie: with(&start, &found), typed: true })?;
     }
     Ok(answer)
 }
 
-/// Whether this is a login at all, before one from the account takes the place of another.
-pub fn check(text: &str) -> Result<(), String> {
-    serde_json::from_str::<Login>(text).map(|_| ()).map_err(|_| "That login can't be read.".into())
+/// What is to be made anew with a key.
+#[derive(Deserialize)]
+pub struct Anew {
+    /// The saved logins, each with the cookies it needs.
+    slots: Vec<(String, Vec<String>)>,
+    /// What each cookie is: a part of the key or of the answer.
+    parts: HashMap<String, String>,
+    /// A login is the same person's if one of these cookies says the same as that part of the key.
+    whose: (Vec<String>, String),
 }
-/// The parts of a login by name. Only for the account, and only for a login the person leaves on the server on purpose.
-pub fn parts(text: &str) -> Result<BTreeMap<String, String>, String> {
-    let login: Login = serde_json::from_str(text).map_err(|_| "The saved login is damaged. Sign in again.".to_string())?;
-    Ok(login.cookie.split("; ").filter_map(|p| p.split_once('=')).map(|(n, v)| (n.into(), v.into())).collect())
+#[derive(Serialize)]
+pub struct Renewed {
+    answer: String,
+    /// Those that wait beside the old ones now, to be tried.
+    slots: Vec<String>,
+}
+
+/// What may stand in a cookie as it is.
+fn bare(v: &str) -> bool {
+    !v.is_empty() && v.bytes().all(|b| b.is_ascii_graphic() && !matches!(b, b'"' | b',' | b';' | b'\\'))
+}
+/// The parts of a login by name, as the website wrote them.
+fn named(login: &Login) -> BTreeMap<String, String> {
+    let as_is = |v: &str| if login.typed { percent_encoding::percent_decode_str(v).decode_utf8_lossy().into_owned() } else { v.to_string() };
+    login.cookie.split("; ").filter_map(|p| p.split_once('=')).map(|(n, v)| (n.into(), as_is(v))).collect()
+}
+/// The new login in the place of an old one, for the same websites. Nothing if the old one is somebody else's, or if a part is missing.
+fn made(old: Login, names: &[String], have: &BTreeMap<String, String>, n: &Anew) -> Option<Login> {
+    let (mine, me) = (named(&old), have.get(&n.whose.1)?);
+    if old.typed || !n.whose.0.iter().any(|c| mine.get(c) == Some(me)) {
+        return None;
+    }
+    let all: Option<Vec<String>> = names.iter().map(|c| have.get(n.parts.get(c)?).filter(|v| bare(v)).map(|v| format!("{c}={v}"))).collect();
+    Some(Login { cookie: all.filter(|a| !a.is_empty())?.join("; "), ..old })
+}
+
+/// Only what stands at the very top of an answer, because anything further down could be part of a login.
+fn top(answer: &str) -> String {
+    match serde_json::from_str(answer) {
+        Ok(serde_json::Value::Object(all)) => serde_json::Value::Object(all.into_iter().filter(|(_, v)| !v.is_object() && !v.is_array()).collect()).to_string(),
+        _ => String::new(),
+    }
+}
+
+/// Asks for a new login with the key, and puts it beside each old one under `NEXT`. The old ones stay until `settle` says that the new ones work.
+pub async fn renew(dir: &Path, key: &str, a: Ask, n: Anew) -> Result<Renewed, String> {
+    let browser = key.strip_suffix(NEXT).unwrap_or(key).strip_suffix(KEY).ok_or("That brings no new logins.")?;
+    let _changing = CHANGING.lock().await;
+    let login = read(dir, key)?;
+    let url = allowed(&a.url, &login.hosts)?;
+    let mut a = fill(a, "cookie", &login.cookie);
+    let (keep, mut have) = (std::mem::take(&mut a.keep), named(&login));
+    let sent: Vec<String> = a.cookies.iter().filter_map(|c| have.get(c).filter(|v| bare(v)).map(|v| format!("{c}={v}"))).collect();
+    let (answer, found) = take_out(send(url, a, (!sent.is_empty()).then(|| sent.join("; "))).await?, &keep);
+    let mut slots = Vec::new();
+    if !found.is_empty() && found.len() == keep.len() {
+        have.extend(found);
+        for (slot, names) in &n.slots {
+            let old = (belongs(browser, slot) && !is_key(slot)).then(|| read(dir, slot).ok()).flatten();
+            if let Some(new) = old.and_then(|old| made(old, names, &have, &n)) {
+                write_down(dir, &format!("{slot}{NEXT}"), &new)?;
+                slots.push(slot.clone());
+            }
+        }
+    }
+    Ok(Renewed { answer: top(&answer), slots })
+}
+
+/// Puts a login beside the one that is there, to be tried first. It comes from the account.
+pub fn beside(dir: &Path, slot: &str, text: &str) -> Result<(), String> {
+    serde_json::from_str::<Login>(text).map_err(|_| "That login can't be read.".to_string())?;
+    secrets::save(dir, &format!("{slot}{NEXT}"), text)
+}
+/// The one that was tried takes its place, or is thrown away. Where there was one before and it is gone, it was switched off meanwhile, so only with `first` it may be the first.
+pub async fn settle(dir: &Path, slot: &str, good: bool, first: bool) -> Result<bool, String> {
+    let _changing = CHANGING.lock().await;
+    let next = format!("{slot}{NEXT}");
+    let goes = good && (first || secrets::open(dir, slot).is_ok());
+    if goes {
+        secrets::save(dir, slot, &secrets::open(dir, &next)?)?;
+    }
+    secrets::forget(dir, &next)?;
+    Ok(goes)
+}
+
+/// The cookies of a login by name. Only for one that the person leaves on the server on purpose, and never for anything that was made from a password.
+pub fn cookies_of(dir: &Path, slot: &str) -> Result<BTreeMap<String, String>, String> {
+    let login = read(dir, slot)?;
+    if login.typed || is_key(slot) { Err("This login stays on this computer.".into()) } else { Ok(named(&login)) }
 }
 
 /// A login with some of its parts replaced or added.
@@ -278,22 +381,30 @@ fn with(login: &str, new: &HashMap<String, String>) -> String {
     parts.iter().map(|(n, v)| format!("{n}={v}")).collect::<Vec<_>>().join("; ")
 }
 
+/// A place in an answer: names with "/" between them, and "[name=value]" for the thing in a list where that is so.
+fn place<'a>(all: &'a mut serde_json::Value, path: &str) -> Option<&'a mut serde_json::Value> {
+    path.split('/').try_fold(all, |at, step| match step.strip_prefix('[').and_then(|s| s.strip_suffix(']')?.split_once('=')) {
+        Some((name, value)) => at.as_array_mut()?.iter_mut().find(|x| x.get(name).is_some_and(|v| v.as_str().map_or_else(|| v.to_string() == value, |s| s == value))),
+        None => at.get_mut(step),
+    })
+}
 /// Takes the parts that belong to the login out of an answer.
 fn take_out(answer: String, keep: &HashMap<String, Vec<String>>) -> (String, HashMap<String, String>) {
     let mut found = HashMap::new();
-    let Ok(serde_json::Value::Object(mut all)) = serde_json::from_str(&answer) else { return (answer, found) };
+    let Ok(mut all @ serde_json::Value::Object(_)) = serde_json::from_str(&answer) else { return (answer, found) };
     for (name, places) in keep {
-        for place in places {
-            let value = match all.get(place) {
-                Some(serde_json::Value::String(s)) if !s.is_empty() => s.clone(),
-                Some(serde_json::Value::Number(n)) => n.to_string(),
+        for at in places {
+            let Some(there) = place(&mut all, at) else { continue };
+            let value = match &*there {
+                serde_json::Value::String(s) if !s.is_empty() => s.clone(),
+                serde_json::Value::Number(n) => n.to_string(),
                 _ => continue,
             };
             found.entry(name.clone()).or_insert(value);
-            all.insert(place.clone(), "kept".into());
+            *there = "kept".into();
         }
     }
-    (serde_json::Value::Object(all).to_string(), found)
+    (all.to_string(), found)
 }
 
 /// Puts parts of the login where a website wants them: {{cookie:NAME}} in a header, a form or a body.
@@ -368,6 +479,8 @@ async fn send(url: Url, a: Ask, cookie: Option<String>) -> Result<String, String
     if !answer.status().is_success() {
         return Err(format!("It answered with error {}.", answer.status().as_u16()));
     }
+    // What a website puts into the browser's own store is part of a login, so that is never shown.
+    let head: serde_json::Map<String, serde_json::Value> = a.show.iter().filter(|n| !n.eq_ignore_ascii_case("set-cookie")).filter_map(|n| Some((n.clone(), answer.headers().get(n.as_str())?.to_str().ok()?.into()))).collect();
     let mut bytes = Vec::new();
     while let Some(part) = answer.chunk().await.map_err(|_| "The answer broke off.".to_string())? {
         bytes.extend_from_slice(&part);
@@ -375,7 +488,13 @@ async fn send(url: Url, a: Ask, cookie: Option<String>) -> Result<String, String
             return Err("The answer was far too long.".into());
         }
     }
-    String::from_utf8(bytes).map_err(|_| "The answer was unreadable.".into())
+    let text = String::from_utf8(bytes).map_err(|_| "The answer was unreadable.".to_string())?;
+    Ok(if head.is_empty() { text } else { with_head(text, head) })
+}
+fn with_head(text: String, head: serde_json::Map<String, serde_json::Value>) -> String {
+    let Ok(serde_json::Value::Object(mut all)) = serde_json::from_str(&text) else { return text };
+    all.insert("head".into(), head.into());
+    serde_json::Value::Object(all).to_string()
 }
 
 #[cfg(test)]
@@ -453,6 +572,57 @@ mod tests {
     }
 
     #[test]
+    fn finds_parts_of_a_login_deep_in_an_answer() {
+        let keep = |all: &[(&str, &str)]| all.iter().map(|(n, p)| (n.to_string(), vec![p.to_string()])).collect::<HashMap<_, _>>();
+        let answer = r#"{"retcode":0,"data":{"token":{"token":"v2_secret.==","type":1},"user":{"aid":"77","mid":"abc_hy"},"tokens":[{"token_type":2,"token":"L"},{"token_type":4,"token":"C"}]}}"#;
+        let (shown, found) = take_out(answer.into(), &keep(&[("k", "data/token/token"), ("aid", "data/user/aid"), ("l", "data/tokens/[token_type=2]/token"), ("c", "data/tokens/[token_type=4]/token"), ("none", "data/tokens/[token_type=9]/token"), ("lost", "data/nothing/here")]));
+        assert_eq!(found, HashMap::from([("k", "v2_secret.=="), ("aid", "77"), ("l", "L"), ("c", "C")].map(|(a, b)| (a.to_string(), b.to_string()))));
+        for gone in ["v2_secret", "\"77\"", "\"L\"", "\"C\""] {
+            assert!(!shown.contains(gone), "{shown}");
+        }
+        assert!(shown.contains("abc_hy"));
+        // Whatever is left below the top could still be part of a login.
+        assert_eq!(top(&shown), r#"{"retcode":0}"#);
+        assert_eq!(top("<html>"), "");
+    }
+
+    #[test]
+    fn a_new_login_is_only_for_the_same_person_and_the_same_websites() {
+        let login = |cookie: &str| Login { hosts: vec!["api.example.com".into()], open: vec![], cookie: cookie.into(), typed: false };
+        let text = |s: &[&str]| s.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        let n = Anew {
+            slots: vec![], whose: (text(&["uid_v2", "uid"]), "aid".into()),
+            parts: HashMap::from([("token_v2", "fresh"), ("uid_v2", "aid"), ("code_v2", "code")].map(|(a, b)| (a.to_string(), b.to_string()))),
+        };
+        let have = BTreeMap::from([("aid", "77"), ("fresh", "v2_x.=="), ("bad", "a;b")].map(|(a, b)| (a.to_string(), b.to_string())));
+        let wanted = text(&["token_v2", "uid_v2"]);
+        let new = made(login("token_v2=old; uid_v2=77"), &wanted, &have, &n).unwrap();
+        assert_eq!((new.cookie.as_str(), new.hosts), ("token_v2=v2_x.==; uid_v2=77", text(&["api.example.com"])));
+        // An older login of the same person is brought up to date.
+        assert!(made(login("token=old; uid=77"), &wanted, &have, &n).is_some());
+        assert!(made(login("token_v2=old; uid_v2=78"), &wanted, &have, &n).is_none());
+        // A part that isn't there, and one that would break out of its cookie.
+        assert!(made(login("uid=77"), &text(&["token_v2", "code_v2"]), &have, &n).is_none());
+        let broken = Anew { parts: HashMap::from([("token_v2".to_string(), "bad".to_string())]), slots: vec![], whose: n.whose.clone() };
+        assert!(made(login("uid=77"), &text(&["token_v2"]), &have, &broken).is_none());
+        assert!(made(Login { typed: true, ..login("uid=77") }, &wanted, &have, &n).is_none());
+        assert!(made(login("uid=77"), &[], &have, &n).is_none());
+    }
+
+    #[test]
+    fn a_key_only_brings_new_logins() {
+        for key in ["a_site-again", "a_site-again-next"] {
+            assert!(is_key(key));
+        }
+        for not in ["a_site", "a_site-next", "a_site-again-codes", "again"] {
+            assert!(!is_key(not), "{not}");
+        }
+        let shown = with_head(r#"{"retcode":-1}"#.into(), serde_json::Map::from_iter([("x".to_string(), "1".into())]));
+        assert_eq!(shown, r#"{"head":{"x":"1"},"retcode":-1}"#);
+        assert_eq!(with_head("plain".into(), serde_json::Map::new()), "plain");
+    }
+
+    #[test]
     fn sweeps_only_folders_without_a_login() {
         let d = std::env::temp_dir().join(format!("lodest4r-sweep-{}", std::process::id()));
         for f in ["keep", "more", "gone"] {
@@ -461,9 +631,10 @@ mod tests {
         std::fs::write(d.join("logins").join("keep.bin"), "x").unwrap();
         std::fs::write(d.join("logins").join("more-account.bin"), "x").unwrap();
         std::fs::write(d.join("logins").join("gone-new.bin"), "x").unwrap();
+        std::fs::write(d.join("logins").join("keep-next.bin"), "x").unwrap();
         sweep(&d);
         assert!(folder(&d, "keep").exists() && folder(&d, "more").exists() && !folder(&d, "gone").exists());
-        assert!(d.join("logins").join("keep.bin").exists() && !d.join("logins").join("gone-new.bin").exists());
+        assert!(d.join("logins").join("keep.bin").exists() && !d.join("logins").join("gone-new.bin").exists() && !d.join("logins").join("keep-next.bin").exists());
         std::fs::remove_dir_all(d).unwrap();
     }
 }

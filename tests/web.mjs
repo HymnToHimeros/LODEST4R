@@ -67,6 +67,7 @@ async function phone(kind, server) {
     try { const { status, text } = await server.way(url.pathname + url.search, q.postDataJSON(), q.headers()); await r.fulfill({ status, body: text, headers: { ...OPEN, "content-type": "application/json" } }); } catch { await r.abort(); }
   });
   const page = await context.newPage();
+  page.setDefaultTimeout(15_000);
   page.on("pageerror", (e) => wrong.push(`${kind}: ${e.message}`));
   page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|ERR_|CORS policy/.test(m.text())) wrong.push(`${kind}: ${m.text()}`); });
   return { context, page, shot: (n) => page.screenshot({ path: join(out, `web-${n}.png`) }) };
@@ -164,6 +165,33 @@ async function password() {
   await until("signing out leaves nothing behind", async () => (await held(page)).filter((k) => k !== "state").length === 0);
 }
 
+/** Teams, worked out on the phone itself. What that takes is large, so it only comes once somebody opens that page, and then it stays. */
+async function teams() {
+  const { server, pc, keeper, first, code } = await world(), { context, page, shot } = await phone("iPhone 15", server);
+  const kept = () => page.evaluate(async () => { const out = []; for (const k of await caches.keys()) if (k.startsWith("lodest4r-page-")) for (const r of await (await caches.open(k)).keys()) out.push(r.url); return out; });
+  const answer = () => page.evaluate((id) => JSON.parse(localStorage.getItem(`lodest4r-teams-${id}`) ?? "null"), first.id);
+  const open = async () => { await button(page.locator(".rail"), pc.state.packs[first.packId].pack.name).click(); await button(page, "Team").click(); }, add = page.locator(".to-add button"), more = page.getByText("Add somebody you have");
+  await page.goto(`${PAGE}#${await code()}`); await button(page, "Use it here in the browser instead").click(); await button(page, "Open my games here").click(); await page.locator(".rail").waitFor({ timeout: 20_000 });
+  await page.waitForFunction(async () => (await navigator.serviceWorker.getRegistration())?.active?.state === "activated");
+  check("what works the teams out isn't fetched before somebody wants it", !(await kept()).some((u) => /advisor/.test(u)));
+  await open(); await add.first().waitFor({ timeout: 30_000 }); await page.waitForTimeout(400); await shot("17-who");
+  await add.first().click(); await more.click();
+  for (let i = 0; i < 7; i++) await add.nth(i * 2).click();
+  await until("teams are worked out on the phone", async () => (await page.locator(".lineup:not(.to-come) > li").count()) > 1 && (await answer())?.said.told.teams.length > 0, 25_000);
+  await page.evaluate(() => document.querySelector("main").scrollTo(0, 0)); await page.waitForTimeout(1500); await shot("18-team");
+  await page.waitForTimeout(3100); await look(page);
+  await until("who was ticked there counts on the PC too", async () => { await keeper.turn(); return Object.keys(pc.state.data[first.id].own).filter((k) => k.startsWith("team/")).length === 8; });
+  check("what it took stays on the phone", (await kept()).some((u) => /advisor/.test(u)));
+
+  const { of } = await answer();
+  await context.setOffline(true); server.away = true;
+  await page.reload(); await page.locator(".rail").waitFor({ timeout: 10_000 }); await open(); await more.click(); await add.first().click();
+  await until("it works without the internet then", async () => { const a = await answer(); return a && a.of !== of && a.said.told.teams.length > 0; }, 25_000);
+  await context.setOffline(false); server.away = false;
+  await page.locator(".rail .low").click(); await page.locator("li", { hasText: "Sign out here" }).getByRole("button").click(); await page.locator("dialog").getByRole("button", { name: "Sign out", exact: true }).click(); await page.getByText("LODEST4R on your phone").waitFor({ timeout: 20_000 });
+  await until("no team stays behind after signing out", async () => (await answer()) === null, 5000);
+}
+
 /** Somebody else's page around it. */
 async function around() {
   const { page } = await phone("Pixel 7", accountServer());
@@ -197,7 +225,7 @@ async function maps() {
   }
 }
 
-const all = { camera, twice, password, around }, wanted = process.argv[2]?.split(",") ?? Object.keys(all);
+const all = { camera, twice, password, teams, around }, wanted = process.argv[2]?.split(",") ?? Object.keys(all);
 for (const r of await Promise.allSettled(wanted.map((w) => ({ ...all, maps })[w]()))) if (r.status === "rejected") wrong.push(String(r.reason));
 await browser.close(); await parts.close(); site.close(); rmSync(made, { recursive: true, force: true });
 console.log(wrong.length ? `\n${wrong.length} wrong:\n${wrong.join("\n")}` : "\nNothing wrong.");

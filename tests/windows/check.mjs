@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, wri
 import { request } from "node:http";
 import { dirname, join, resolve } from "node:path";
 import { chromium } from "playwright-core";
+import { checkAccount, checkHuman } from "./account.mjs";
 import { checkGlance } from "./glance.mjs";
 import { checkMap } from "./map.mjs";
 import { checkMaps } from "./maps.mjs";
@@ -287,6 +288,8 @@ try {
     ["the one press", () => checkPress({ main, home, shot, check, wait, log, connect })],
     ["the stamina on the screen", () => checkTop({ main, home, out, args, shot, check, wait, log, windows })],
     ["everything off again", () => checkAllOff({ main, home, shot, check, wait, call })],
+    ["the question whether somebody is human", () => checkHuman({ main, home, shot, check, wait, log, windows, connect })],
+    ["the account", () => checkAccount({ main, home, shot, check, wait, log })],
   ]) await job().catch((e) => { log(e); problems.push(`the check of ${what} broke`); try { shot("broken"); } catch { /* the error above says more */ } });
   check("the permission can be given after everything was off", (await permit(true)) === "done" && (await permitted()) === "yes");
   await checkWhole({ main, check, shot, wait });

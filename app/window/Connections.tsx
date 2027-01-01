@@ -125,9 +125,9 @@ function groupsOf(connector: Connector, pack: GamePack) {
   const kinds = pack.connections.map((def) => ({ def, kind: connector.kind(def.id) }));
   const sites = [...new Set(kinds.flatMap((k) => k.kind.site ?? []))];
   return [
-    ...sites.map((site) => ({ name: `With your ${site} account`, note: kinds.some((k) => k.kind.site === site && k.kind.typed) ? "You type your login in once. Only what comes back for it is kept, encrypted on this computer." : "You sign in once, on their own page. After that each of these has its own switch.", of: kinds.filter((k) => k.kind.site === site) })),
+    ...sites.map((site) => ({ name: site, note: kinds.some((k) => k.kind.site === site && k.kind.typed) ? "You type your login in once. Only what comes back for it is kept, encrypted on this computer." : "You sign in once, on their own page. After that each of these has its own switch.", of: kinds.filter((k) => k.kind.site === site) })),
     { name: ALONE, note: "", of: kinds.filter((k) => !k.kind.site && !k.kind.helper) },
-    { name: "From the running game", note: "", of: kinds.filter((k) => k.kind.helper) },
+    { name: "Running game", note: "", of: kinds.filter((k) => k.kind.helper) },
     // Typing a password in is the last resort, so it stands last.
   ].filter((g) => g.of.length).sort((a, b) => Number(a.of.some((k) => k.kind.typed)) - Number(b.of.some((k) => k.kind.typed)));
 }
@@ -137,7 +137,7 @@ export const listOf = (connector: Connector, pack: GamePack) => groupsOf(connect
 
 /** Everything that can fill this account by itself, grouped by where it comes from. */
 export function Connections(props: Props) {
-  const { state, connector, everything, games, pack, account } = props;
+  const { state, connector, everything, games, pack, account, renew } = props;
   const w = useWires(props);
   // Windows may have been told something else since the last time.
   useEffect(() => void connector.lookAllowed(), [connector]);
@@ -145,7 +145,7 @@ export function Connections(props: Props) {
 
   const row = ({ def, kind }: (typeof groups)[number]["of"][number]) => {
     const on = isOn(state, account.id, def.id);
-    const wrong = on ? connector.trouble.get(`${account.id}/${def.id}`) : undefined;
+    const wrong = on ? connector.trouble.get(`${account.id}/${def.id}`) : undefined, itself = wrong?.signIn && renew(account, def.id);
     const listening = connector.listening === `${account.id}/${def.id}`;
     return (
       <li class="connection" key={def.id} data-on={on}>
@@ -193,6 +193,7 @@ export function Connections(props: Props) {
             )}
             {kind.typed && <button type="button" class={wrong?.signIn ? "" : "quiet"} onClick={() => w.type(def)}>Sign in again</button>}
             {kind.site && !kind.typed && <button type="button" class={wrong?.signIn ? "" : "quiet"} onClick={() => w.openSite(def, kind.site!)}>{wrong?.signIn ? "Sign in again" : `Open ${kind.site}`}</button>}
+            {itself && <button type="button" class="link" onClick={itself}>Let it do this by itself…</button>}
           </div>
         )}
       </li>
@@ -202,7 +203,7 @@ export function Connections(props: Props) {
     <>
       <Head title="Connections" side={`${pack.connections.filter((c) => isOn(state, account.id, c.id)).length} of ${pack.connections.length} on, for ${account.name}`} />
       <Whose {...props} />
-      <Book id={`${pack.id}/connections`} label="Where it comes from" pages={[{ id: ALL, name: "Everything at once", note: `${whole.on} of ${whole.parts.length} on`, leaf: () => <AllAtOnce {...props} /> }, ...groups.map((g) => ({ id: g.name, name: g.name, note: `${g.of.filter((k) => isOn(state, account.id, k.def.id)).length} of ${g.of.length} on`, leaf: () => (
+      <Book id={`${pack.id}/connections`} label="Where it comes from" pages={[{ id: ALL, name: "Everything", note: `${whole.on} of ${whole.parts.length} on`, leaf: () => <AllAtOnce {...props} /> }, ...groups.map((g) => ({ id: g.name, name: g.name, note: `${g.of.filter((k) => isOn(state, account.id, k.def.id)).length} of ${g.of.length} on`, leaf: () => (
         <section>
           <h2 class="unseen">{g.name}</h2>
           {g.note && <p class="lede">{g.note}</p>}

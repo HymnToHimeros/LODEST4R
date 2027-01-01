@@ -4,7 +4,7 @@ import { STAR } from "../../design/screens/Orbit";
 import { Glyph } from "../../design/screens/parts";
 import { Ring } from "../../design/screens/Ring";
 import type { Store } from "../core/host";
-import type { AppState, GamePack, Risk } from "../core/types";
+import type { Account, AppState, GamePack, Risk } from "../core/types";
 import type { Connector } from "../ui/connections";
 import type { Everything, Group, Part, View, Wait } from "../ui/everything";
 import type { OpenGame } from "../ui/games";
@@ -18,9 +18,13 @@ export interface Press {
   turnOn: () => void;
   /** Opens a page of a game, or the list of its connections. */
   show: (packId: string, page?: string) => void;
+  /** Opens the form that lets the sign-in of this connection renew itself. Missing where it can't, or already does. */
+  renew: (account: Account, connectionId: string) => (() => void) | undefined;
 }
 interface Props extends Press { store: Store; state: AppState; connector: Connector }
 
+/** Where it is remembered that somebody would rather sign in by hand. */
+const LATER = "later/all/sign-back";
 export const RISK: Record<Risk, string> = { low: "Low risk", medium: "Some risk", high: "High risk" };
 const and = (names: string[]) => new Intl.ListFormat("en-GB").format([...new Set(names)]);
 const nameOf = (p: GamePack) => p.shortName ?? p.name;
@@ -69,7 +73,7 @@ function told(g: Group, bare: string[]): { name: string; does: string; wrong: st
 }
 
 /** The one warning before everything is switched on. It says what each way does and what could go wrong, and any of them can be left out. */
-export function TurnOn({ state, connector, everything, games, close, begin }: Omit<Props, "turnOn" | "show" | "store"> & { close: () => void; begin: (groups: Group[]) => void }) {
+export function TurnOn({ state, connector, everything, games, close, begin }: Omit<Props, "turnOn" | "show" | "store" | "renew"> & { close: () => void; begin: (groups: Group[]) => void }) {
   const [who, choose] = useState(() => new Set(games.map((g) => g.account.id)));
   const [without, leave] = useState(() => new Set<string>());
   const flip = (all: Set<string>, id: string) => { const next = new Set(all); if (!next.delete(id)) next.add(id); return next; };
@@ -114,14 +118,14 @@ export function saidAfter({ on, parts, waits }: View) {
 const Sign = ({ at }: { at: string }) => <svg class={`light is-${at}`} viewBox="-10 -10 20 20" aria-hidden="true"><path d={STAR} /></svg>;
 
 /** One thing that only the person can do, with the button for it. */
-function Need({ w, store, connector, everything, show, type, quiet }: Pick<Props, "store" | "connector" | "everything" | "show"> & { w: Wait; type: (p: Part) => void; quiet: boolean }) {
+function Need({ w, store, connector, everything, show, renew, type, quiet }: Pick<Props, "store" | "connector" | "everything" | "show" | "renew"> & { w: Wait; type: (p: Part) => void; quiet: boolean }) {
   const p = w.parts[0]!, game = nameOf(p.pack), site = w.site ?? p.def.name;
   const press = (name: string, go: () => unknown) => <button type="button" class={quiet ? "quiet" : ""} onClick={() => void go()}>{name}</button>;
   const open = () => connector.openSite(p.pack, p.account, p.def.id).catch((e: Error) => store.say(`${site} didn't open. ${e.message}`));
   const still = `${w.text} Until then ${w.parts.length > 1 ? "these stand" : "this stands"} still: ${whatOf(w.parts)}.`;
   const [title, text, button] = ((): [string, string | undefined, ComponentChildren?] => {
     switch (w.fix) {
-      case "sign in": return [`Sign in to ${site} once more`, still, press("Sign in", open)];
+      case "sign in": { const itself = renew(p.account, p.def.id); return [`Sign in to ${site} once more`, still, <>{press("Sign in", open)}{itself && <button type="button" class="link" onClick={itself}>Let it do this by itself…</button>}</>]; }
       case "type": return [`Sign in to ${site} once more`, still, press("Sign in", () => type(p))];
       case "website": return [`${site} needs you`, w.text, press(`Open ${site}`, open)];
       case "allow": return ["Windows has to allow the listening once", `For ${gamesOf(w.parts)}. Until then it doesn't start by itself.`, press("Allow it", () => connector.allow().catch((e: Error) => store.say(`Nothing changed. ${e.message}`)))];
@@ -141,8 +145,8 @@ function Need({ w, store, connector, everything, show, type, quiet }: Pick<Props
 }
 
 /** The first leaf of the Connections page: one press for every game, how it is going, and what still needs somebody. */
-export function AllAtOnce({ store, state, connector, everything, games, turnOn, show }: Props) {
-  const [typing, type] = useState<Part | null>(null), [ending, end] = useState(false);
+export function AllAtOnce({ store, state, connector, everything, games, turnOn, show, renew }: Props) {
+  const [typing, type] = useState<Part | null>(null), [ending, end] = useState(false), [later, leave] = useState(() => localStorage.getItem(LATER) !== null);
   const who = whoOf(games), { parts, on, waits, apart, wrong } = everything.view(who), total = parts.length, most = on > total / 2, { asks, going } = everything;
   // Switching off is for every account, also for those that nobody is looking at.
   const lit = everything.view(everything.everybody(who)).parts.filter((p) => p.on);
@@ -155,6 +159,8 @@ export function AllAtOnce({ store, state, connector, everything, games, turnOn, 
     const mine = parts.filter((p) => p.account.id === g.account.id);
     return { id: g.pack.id, name: nameOf(g.pack), skin: g.skin.id, sign: <Glyph game={g} of="game" size={34} />, on: mine.filter((p) => p.on).length, lights: mine.map((p) => ({ id: p.def.id, name: `${nameOf(g.pack)}: ${p.def.name}`, at: p.stand.at })) };
   });
+  // Once everything stands, the one thing that would still ask for somebody every few days.
+  const ends = going || later ? undefined : parts.find((p) => p.on && p.stand.at === "good" && connector.kind(p.def.id).runsOut && renew(p.account, p.def.id)), site = ends && connector.kind(ends.def.id).site;
   const step = everything.steps > 1 && <small>{everything.step} of {everything.steps}</small>, skip = { name: "Skip this one", go: () => void everything.skip() };
   return (
     <section aria-label="Everything at once">
@@ -185,9 +191,10 @@ export function AllAtOnce({ store, state, connector, everything, games, turnOn, 
           </>}
         </div>
       </div>
-      {!going && waits.length > 0 && <section class="needs-you"><h3>Waiting for you</h3><ul class="rows">{waits.map((w) => <Need key={w.key} {...{ w, store, connector, everything, show, type }} quiet={!most} />)}</ul></section>}
+      {!going && waits.length > 0 && <section class="needs-you"><h3>Waiting for you</h3><ul class="rows">{waits.map((w) => <Need key={w.key} {...{ w, store, connector, everything, show, renew, type }} quiet={!most} />)}</ul></section>}
       {!going && apart.length > 0 && <section class="needs-you"><h3>Stayed off</h3><ul class="rows">{apart.map((x) => <li key={x.text}><Sign at="off" /><span><strong>{whatOf(x.parts)}</strong><small>{x.text}</small></span></li>)}</ul></section>}
       {!going && wrong.length > 0 && <section class="needs-you"><h3>Tried again by itself</h3><ul class="rows">{wrong.map((x) => <li key={x.text}><Sign at="wrong" /><span><strong>{whatOf(x.parts)}</strong><small>{x.text}</small></span></li>)}</ul></section>}
+      {ends && <aside class="offer"><p><strong>{site} can sign itself back in.</strong> Part of its sign-in ends every few days. Type your login in once, and LODEST4R does the rest from then on.</p><div class="buttons"><button type="button" class={waits.length ? "quiet" : ""} onClick={renew(ends.account, ends.def.id)}>Show me</button><button type="button" class="quiet" onClick={() => { localStorage.setItem(LATER, "1"); leave(true); }}>Not now</button></div></aside>}
       {lit.length > 0 && !going && <p class="all-off"><button type="button" class="link" onClick={() => end(true)}>Turn everything off…</button></p>}
       {typing && (
         <Dialog title={`Sign in to ${connector.kind(typing.def.id).site}`} onClose={() => type(null)}>

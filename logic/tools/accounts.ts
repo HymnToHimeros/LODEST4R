@@ -8,7 +8,8 @@ let seed = 7;
 /** The same number always gives the same accounts. */
 export const reseed = (n: number) => { seed = n; };
 export const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
-const pick = <T,>(l: T[]): T => l[Math.floor(rnd() * l.length)]!, r1 = (x: number) => Math.round(x * 10) / 10, cap = (x: string) => x[0]!.toUpperCase() + x.slice(1);
+export const pick = <T,>(l: T[]): T => l[Math.floor(rnd() * l.length)]!;
+const r1 = (x: number) => Math.round(x * 10) / 10, cap = (x: string) => x[0]!.toUpperCase() + x.slice(1);
 interface Look { slots: [string, string[]][]; subs: [string, string, number][]; skills: [string, number][]; levels: [number, number]; piece: number }
 /** What the games write on gear. An @ stands for the element of whoever wears it. */
 const LOOK: Record<string, Look> = {

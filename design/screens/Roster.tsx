@@ -69,7 +69,7 @@ export function Roster({ game, offer }: PageProps) {
               <ul class="people">
                 {g.people.map((p) => (
                   <li key={p.id}>
-                    <button type="button" class={`person r${p.rarity}`} style={{ "--tone": p.tone }} aria-current={p === looked ? "true" : undefined} onClick={(e) => move(() => open(p.id), e.currentTarget.querySelector(".bust"))} onPointerEnter={() => glance(p.id)} onFocus={() => glance(p.id)}>
+                    <button type="button" class={`person r${p.rarity}`} style={{ "--tone": p.tone }} aria-current={p === looked ? "true" : undefined} onClick={() => move(() => open(p.id), null, "step")} onPointerEnter={() => glance(p.id)} onFocus={() => glance(p.id)}>
                       <span class="bust"><Picture of={p.face ?? p.card ?? p.art} width={132} class="art" />{p.group && <Glyph game={game} of={p.group} size={26} label={p.group} />}{p.goal && <span class="aim" title="On your Planner"><Icon of="planner" /></span>}</span>
                       <span class="plaque"><strong>{p.name}</strong><small>Lv. {p.level}<b>{sort === "weak" && p.score ? p.score : p.rank}</b></small></span>
                     </button>
@@ -88,7 +88,7 @@ export function Roster({ game, offer }: PageProps) {
             <h2>{looked.name}</h2>
             <Kind game={game} p={looked} />
             <p class="reckon"><span>Level <b>{looked.level}</b></span><span><b>{looked.rank}</b></span>{looked.score && <span>{r.pieces} <b>{looked.score}</b></span>}</p>
-            <button type="button" onClick={() => move(() => open(looked.id))}>Open</button>
+            <button type="button" onClick={() => move(() => open(looked.id), null, "step")}>Open</button>
           </aside>
         )}
       </div>
@@ -199,13 +199,13 @@ function Sheet({ game, p, back, open }: { game: Game; p: Person; back: () => voi
         {p.ranks.length > 0 && !here.room && <ul class="set-stones" role="img" aria-label={`${p.rank} of ${p.ranks.length}`}>{p.ranks.map((x, i) => <li key={i} class={x.on ? "on" : ""} style={{ "--i": i - (p.ranks.length - 1) / 2 }}>{x.pic ? <Picture of={x.pic} width={34} /> : <b>{i + 1}</b>}</li>)}</ul>}
       </Ground>
       <div class="sheet" style={{ "--tone": p.tone }}>
-        <Crumbs of={[[r.many, () => move(back)]]} />
+        <Crumbs of={[[r.many, () => move(back, null, "step")]]} />
         <header class="who-is">
           <Rarity r={r} of={p.rarity} />
           <h1 class={p.name.length > 14 ? "long" : ""}>{p.name}</h1>
           <Kind game={game} p={p} />
           <p class="reckon"><span>Level <b>{p.level}</b></span><span title={r.rankName}><b>{p.rank}</b></span></p>
-          <nav class="parts" aria-label={p.name}>{parts.map((x) => <button key={x.id} type="button" aria-current={x === here ? "true" : undefined} onClick={() => move(() => turn(x.id))}>{x.name}{x.fact && <small>{x.fact}</small>}</button>)}</nav>
+          <nav class="parts" aria-label={p.name}>{parts.map((x) => <button key={x.id} type="button" aria-current={x === here ? "true" : undefined} onClick={() => move(() => turn(x.id), null, "step")}>{x.name}{x.fact && <small>{x.fact}</small>}</button>)}</nav>
         </header>
         {here.room ? <section class="reader" key={here.id} aria-label={here.name}>{here.room}</section> : (
           <div class="doing">

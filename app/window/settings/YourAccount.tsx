@@ -229,6 +229,8 @@ function Earlier({ day, keeper, host, store, state, close }: { day: string; keep
 /** Signs this computer in, and hands over the key for the game logins. */
 async function bring(keeper: Keeper, account: AccountHere, came: Came) {
   await keeper.come(came);
+  // Whoever signs out later begins at the beginning, not at the form they used last.
+  keep(DOOR, "start" satisfies Door);
   if (came.logins) await account.key(toText(came.logins));
   void keeper.turn();
 }

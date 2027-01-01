@@ -39,6 +39,7 @@ export const login: LoginPlan = {
   page: "",
   hosts: [SIGN_IN, LAUNCHER],
   cookies: [],
+  alone: "It renews itself whenever it is used, so it can only be on one computer.",
   typed: {
     fields: [{ name: "email", label: "Email of your game account" }, { name: "password", label: "Password", secret: true }],
     ask: ({ email = "", password = "" }) => ({

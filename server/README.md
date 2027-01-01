@@ -8,7 +8,7 @@ It is a project called LODEST4R at Supabase, a hosting service, in Zurich, on th
 
 | When | What | Where |
 |---|---|---|
-| Every hour, 7 minutes past | **gather:** gift codes, characters and weapons that stand in a test version, and which version of a game runs | `gather.ts`, `sources/` |
+| Every hour, 7 minutes past | **gather:** gift codes every hour. Every three hours the running events from the games' own notice boards, characters and weapons that stand in a test version, and which version of a game runs. Each place keeps to its own rhythm | `gather.ts`, `sources/` |
 | 17 and 47 minutes past | **leaks:** new posts of the public Telegram channel, sorted by simple rules for now | `leaks/` |
 | 12:11 and 15:11 UTC | **check-in:** the daily sign-in on HoYoLAB and SKPORT, only for logins somebody left there for it | `check-in.ts` |
 | 03:23 UTC | **tidy:** throws away what is over | `database/` |
@@ -36,7 +36,7 @@ What needs judgement is done by Claude in scheduled tasks of the project, not by
 3. The database only ever gets a new step, a new file in `database/`. Steps that ran are never changed. The accounts have theirs from 100 on. A step names the functions it opens or closes, never all of them, because the accounts' are there too.
 4. What each job did stands in the table `runs`, which place didn't answer in `sources`.
 5. The files in `tasks/` are copies of the scheduled tasks' words, with COMMIT for the commit their programs are loaded from. A change there changes nothing by itself: the task has to be given the new words, and the owner has to allow it.
-6. After every new installer, hand in the six files of `games/` it came with (`hand-in.mjs piece`), so that the weekly upkeep goes on from there.
+6. After every new installer, hand in the six files of `games/` it came with (`hand-in.mjs piece`), so that the weekly upkeep goes on from there. The weekly task works in an older state of the program, the one named in its words. Run its tests there once with the new files. If one fails, the task needs the new commit.
 7. Supabase's own security check always names three things, and none of them is a fault:
    - Tables without a rule about who may read them. Nobody may, only the functions do.
    - Functions that can be called from outside. Those are the doors: `live` is for everybody and only hands things out, `hand_in`, `open_door`, `leaks_unread` and `leaks_seen` ask for a ticket, and the accounts' ask for a sign-in.

@@ -163,20 +163,19 @@ pub fn shut(dir: &Path, slot: &str) -> Result<Option<Shut>, String> {
     let Ok(login) = secrets::open(dir, slot) else { return Ok(None) };
     Ok(Some(Shut { text: shut_with(&key, slot, &login)?, mark: mark_of(&key, &login) }))
 }
-/// Puts a game login from the account in the place of the one on this PC.
+/// Puts a game login from the account beside the one on this PC, to be tried. `login::settle` decides about it.
 pub fn open(dir: &Path, slot: &str, text: &str) -> Result<String, String> {
     secrets::check(slot)?;
     let key = my_key(dir)?;
     let login = open_with(&key, slot, text)?;
-    login::check(&login)?;
-    secrets::save(dir, slot, &login)?;
+    login::beside(dir, slot, &login)?;
     Ok(mark_of(&key, &login))
 }
 
 /// Leaves a copy of a game login on the server, for the one thing the person switched on. It goes straight from here, and no window sees it.
 pub async fn give(dir: &Path, slot: &str, site: &str, headers: &BTreeMap<String, String>) -> Result<Said, String> {
     secrets::check(slot)?;
-    let cookies = login::parts(&secrets::open(dir, slot)?)?;
+    let cookies = login::cookies_of(dir, slot)?;
     let body = serde_json::json!({ "slot": slot, "site": site, "cookies": cookies, "what": ["check-in"] });
     ask("/rest/v1/rpc/login_give", body.to_string(), headers).await
 }
@@ -238,7 +237,9 @@ mod tests {
         let s = shut(&d, "a_b").unwrap().unwrap();
         secrets::forget(&d, "a_b").unwrap();
         assert_eq!(open(&d, "a_b", &s.text).unwrap(), s.mark);
-        assert_eq!(secrets::open(&d, "a_b").unwrap(), login);
+        // It waits beside its place until it was tried.
+        assert!(secrets::open(&d, "a_b").is_err());
+        assert_eq!(secrets::open(&d, "a_b-next").unwrap(), login);
         keep(&d, None).unwrap();
         assert!(kept(&d).is_none() && shut(&d, "a_b").is_err());
         fs::remove_dir_all(d).unwrap();

@@ -4,7 +4,7 @@
 /* ---- The ground: the game's own clock, engraved as large as the wall, and somebody standing before it ---- */
 .app .game-page > .ground { --art: 81; position: sticky; z-index: -1; top: -124px; display: grid; height: 0; margin: -124px calc(-1 * var(--side)) 124px; }
 .app .game-page:has(> .ground) > .crumbs { height: 40px; margin-bottom: 12px !important; } .app .game-page > .crumbs + .ground { margin-top: -176px; margin-bottom: 176px; }
-.game-page:has(> .ground) { --pane: max(540px, 56cqw); isolation: isolate; min-height: calc(var(--high) - 124px); }
+.game-page:has(> .ground) { --pane: max(540px, 56cqw); isolation: isolate; min-height: calc(var(--high) - 194px); }
 .behind { position: absolute; inset: 0 0 auto; height: var(--high); overflow: hidden; pointer-events: none;
   background: radial-gradient(56% 74% at calc(var(--art) * 1%) 36%, color-mix(in oklab, var(--bg), var(--tone, var(--light)) 62%), color-mix(in oklab, var(--bg), var(--tone, var(--light)) 18%) 56%, transparent 84%); }
 /* Where a thing is shown instead of somebody, the wall keeps the game's own colour. */
@@ -70,7 +70,7 @@
 .waiting { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 20px; margin-bottom: 18px; padding-bottom: 18px; border-bottom: 1px solid var(--hair-2); color: var(--soft); } .app .waiting .say { font-size: 26px; } .waiting button { grid-area: 1 / 2 / 3; }
 
 /* ---- Nothing here yet ---- */
-.app .nothing { display: grid; justify-items: start; gap: 12px; max-width: 520px; padding-block: 6vh; color: var(--soft); } .nothing > .pin { width: 46px; height: 46px; margin-bottom: 10px; } .app .nothing h2 { font-size: 34px; color: var(--ink); } .app .nothing .by-hand { width: 100%; }
+.app .nothing { display: grid; justify-items: start; align-content: start; gap: 12px; max-width: 520px; padding-block: clamp(20px, 5vh, 56px); color: var(--soft); text-align: start; } .app .room-of .nothing { padding-top: 12px; } .nothing > .pin { width: 46px; height: 46px; margin-bottom: 10px; } .app .nothing h2 { font-size: 34px; color: var(--ink); } .app .nothing .by-hand { width: 100%; }
 
 /* ---- World: the ways to go, and every region on a small clock ---- */
 .app .places { display: grid; gap: 12px; margin-bottom: 52px; }
@@ -283,7 +283,7 @@
 .app .leave ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 20px 24px; } .app .leave li { display: flex; align-items: center; gap: 16px; color: var(--soft); } .app .leave li b { font: 400 36px/1 var(--display); color: var(--ink); } .leave small { display: block; margin-top: 2px; }
 /* One line of news, as a ribbon that fades at both ends. */
 .app .away-line { --line: linear-gradient(90deg, transparent, color-mix(in srgb, var(--metal) 70%, transparent) 16% 84%, transparent); justify-content: center; margin-bottom: 14px; padding-inline: 22px; border: 0; border-radius: 0; background: var(--line) top / 100% 1px no-repeat, var(--line) bottom / 100% 1px no-repeat, linear-gradient(90deg, transparent, color-mix(in srgb, var(--metal) 9%, transparent) 20% 80%, transparent); font-weight: 450; } .app .away-line > strong { flex: 0 1 auto; font: 400 19px/1.25 var(--display); } .app .away-line .link { margin-inline-start: 10px; }
-.world::after { inset-block-start: 22%; background: linear-gradient(transparent, color-mix(in srgb, color-mix(in oklab, var(--bg), var(--light) 8%) 66%, transparent) 46%, color-mix(in oklab, var(--bg), var(--light) 8%) 82%); }
+.world::after { inset: 22% 0 0; background: linear-gradient(transparent, color-mix(in srgb, color-mix(in oklab, var(--bg), var(--light) 8%) 66%, transparent) 46%, color-mix(in oklab, var(--bg), var(--light) 8%) 82%); }
 /* Everything on a poster fits the width that is left of it while another one opens, and the words stay below the faces. */
 @container app (min-width: 761px) {
   .app .worlds .world-name { font-size: clamp(19px, calc(var(--s) * .128), 30px); } .app .worlds .world-now b { font-size: clamp(30px, calc(var(--s) * .225), 58px); } .app .worlds .world-now i { margin: 0 0 .3em .28em; font-size: clamp(13px, calc(var(--s) * .082), 18px); }
@@ -344,9 +344,9 @@
 /* Twenty minutes: what to do in the time there is */
 .app .route-page .hall .chips { margin: 6px 0 0; } .route-page .hall input[type="range"] { width: min(100%, 320px); margin: 4px 0 2px; } .app .route-page .hall .buttons { margin-top: 10px; } .app .route-page .of-whom { color: var(--metal); } .app .route-page .then { margin-bottom: 6px; font-size: 24px; } .app .route-page > .hint { margin-top: 24px; }
 .app .route-page .hall h1 { font-size: clamp(34px, 3.600cqw, 54px); line-height: 1.06; text-wrap: balance; } .app .route-page .steps-ahead > li { min-height: 74px; }
-.app .story dt { display: flex; align-items: center; justify-content: flex-end; gap: 12px; align-self: start; } .story dt .round { flex: none; width: 34px; } .story .nothing { justify-items: start; text-align: start; }
+.app .story dt { display: flex; align-items: center; justify-content: flex-end; gap: 12px; align-self: start; } .story dt .round { flex: none; width: 34px; }
 .app .ground.of-app .behind { background: radial-gradient(56% 74% at 81% 36%, color-mix(in oklab, var(--bg), var(--metal) 13%), transparent 84%); } .app .ground.of-app .great { opacity: .2; }
-.app .route-page .hall .buttons { align-items: center; } .app .route-page .hall .buttons > button { min-height: 50px; margin: 0; font-size: 16.5px; } .app .game-page input[type="range"] { accent-color: var(--metal); } .app .story .nothing { min-height: 0; padding-top: 34px; }
+.app .route-page .hall .buttons { align-items: center; } .app .route-page .hall .buttons > button { min-height: 50px; margin: 0; font-size: 16.5px; } .app .game-page input[type="range"] { accent-color: var(--metal); }
 
 /* ---- The team: everybody side by side as tall as the window, and whole teams as one picture ---- */
 .app .game-page:has(> .parade) > .ground { --art: 13; } .app .game-page > .parade { display: grid; grid-template-columns: clamp(250px, 27cqw, 430px) minmax(0, 1fr); gap: clamp(24px, 3.200cqw, 60px); align-items: center; max-width: none; margin-bottom: 30px; }
@@ -363,7 +363,7 @@
 .app button.squad { position: relative; display: grid; grid-template: auto 1fr / auto minmax(0, 1fr); gap: 0 18px; align-items: start; width: 100%; height: 100%; padding: 0 0 18px; overflow: hidden; border: 1px solid var(--hair); border-radius: 18px; corner-shape: scoop; background: linear-gradient(color-mix(in oklab, var(--raise), var(--light) 26%), var(--field)); color: var(--ink); text-align: start; white-space: normal; }
 .as-one { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1px; height: clamp(140px, 15cqw, 220px); mask: linear-gradient(#000 62%, transparent); } .two .as-one { height: clamp(190px, 24cqw, 340px); } .as-one > span { position: relative; overflow: hidden; background: linear-gradient(color-mix(in oklab, var(--raise), var(--tone, var(--light)) 70%), color-mix(in oklab, var(--raise), var(--tone, var(--light)) 24%)); } .app .as-one .picture { position: absolute; inset: 0; width: 100%; height: 100%; } .as-one img { object-fit: cover; object-position: 50% 12%; transition: opacity .4s, scale .6s var(--settle); } .as-one i { display: grid; place-items: center; height: 80%; font: 400 34px/1 var(--display); }
 .app .squad b { padding-inline-start: 20px; font: 400 38px/1 var(--display); color: var(--metal); } .squad b + span { padding-inline-end: 18px; } .app .squad strong { display: block; font: 400 18px/1.25 var(--display); } .squad small { display: block; margin-top: 4px; } .app .squad[aria-current] { border-color: var(--metal); } @media (hover: hover) { .app .squad:hover { filter: none; border-color: var(--metal); } .squad:hover .as-one img { scale: 1.05; } }
-.app .wanted { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); max-width: calc(var(--n) * 350px); } .app .wanted .poster { height: clamp(360px, calc(var(--high) * .6), 620px); } .app .wanted b { font: 400 40px/1 var(--display); color: var(--metal); } .app .room-of > .say { margin-bottom: 22px; }
+.app .wanted { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); max-width: calc(var(--n) * 350px); } .app .wanted .poster { height: clamp(400px, calc(var(--high) * .6), 620px); } .wanted .poster::after { inset: 34% 0 0; background: linear-gradient(transparent, color-mix(in srgb, var(--field) 74%, transparent) 38%, color-mix(in srgb, var(--field) 96%, transparent) 78%); } .wanted .poster .art-at.framed > .art { --at-y: 23; } .app .wanted b { font: 400 40px/1 var(--display); color: var(--metal); } .app .room-of > .say { margin-bottom: 22px; }
 .own-people { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, .9fr); gap: clamp(30px, 4cqw, 80px); align-items: start; } .app .own-people .tools { margin-bottom: 20px; } .about-one { display: grid; gap: 26px; animation: introduce .35s var(--settle) both; color: var(--soft); } .app .about-one header h2 { font-size: 36px; color: var(--ink); } .app .about-one :is(h2, h3, strong) { color: var(--ink); }
 .art-slip { display: block; position: relative; height: 210px; margin-bottom: 14px; overflow: hidden; border-radius: 18px; corner-shape: scoop; background: linear-gradient(120deg, color-mix(in oklab, var(--raise), var(--tone, var(--light)) 66%), color-mix(in oklab, var(--raise), var(--tone, var(--light)) 20%)); } .app .art-slip .picture { position: absolute; inset: 0; width: 100%; height: 100%; } .art-slip img { object-fit: cover; object-position: 50% 14%; }
 .app .to-add { margin-bottom: 34px; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 22px 10px; } .app .to-add button { display: grid; justify-items: center; gap: 9px; width: 100%; min-height: 0; padding: 0; border: 0; background: none; color: var(--soft); white-space: normal; font-size: 15px; font-weight: 450; line-height: 1.2; } .to-add .round { transition: scale .3s var(--settle), box-shadow .2s; } @media (hover: hover) { .app .to-add button:hover { filter: none; color: var(--ink); } .to-add button:hover .round { scale: 1.06; box-shadow: 0 0 0 2px var(--metal); } } .left-out { opacity: .5; }
@@ -373,3 +373,33 @@
   .about-team, .own-people { grid-template-columns: minmax(0, 1fr); } .app .reasons { columns: 1; }
 }
 @container app (max-width: 560px) { .app .lineup { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } .app .parade > .hall.of-page { grid-template-columns: minmax(0, 1fr); } .squads.two { grid-template-columns: minmax(0, 1fr); } }
+
+/* A small window: whoever stands there steps aside, so that the words and the numbers keep a calm wall. */
+@container app (min-width: 761px) and (max-width: 930px) {
+  .app .drawer.large { padding-right: 52%; } .app .drawer.large .drawer-text strong { font-size: 29px; } .drawer.large .inside { width: 50%; } .drawer.large .inside .picture { width: 122px; }
+  .app .shelves .tools { gap: 14px; } .app .shelves .tools .find { flex: 1 1 110px; } .app .shelves .tools .kinds { gap: 14px; } .app .shelves .tools select { flex: none; width: auto; }
+  .app .game-page > .ground:not(.of-one, .of-app, .nobody) { --art: 88; } .app .game-page > .ground:not(.of-one) .great { mask: linear-gradient(90deg, transparent 20%, #000 64%); }
+  .ground:not(.of-one) .art-at.framed > .art { --at-y: 30; --face: 8.8; mask: linear-gradient(90deg, transparent 63%, #0006 72%, #000 82%), linear-gradient(#000 82%, transparent); mask-composite: intersect; }
+  .app .ground:not(.of-one) .art-at.placed > .art { mask: linear-gradient(90deg, transparent 58%, #000 80%), linear-gradient(#000 80%, transparent); mask-composite: intersect; }
+  .ground:not(.of-one) > .behind::after { background: linear-gradient(90deg, var(--bg) 46%, color-mix(in srgb, var(--bg) 88%, transparent) 64%, color-mix(in srgb, var(--bg) 46%, transparent) 74%, transparent 86%), linear-gradient(transparent 74%, var(--bg)); }
+}
+
+/* ---- A sky without a star yet ---- */
+.app .dark-sky > .nothing { min-height: calc(var(--high) - 194px); align-content: center; padding-block: 0 9vh; } .app .dark-sky .nothing h1 { font-size: clamp(38px, 4.600cqw, 62px); max-width: 9ch; text-wrap: balance; }
+.unlit { position: absolute; z-index: -1; right: max(var(--side), 5cqw); top: 50%; translate: 0 -54%; width: min(44cqw, 78vh); overflow: visible; fill: none; stroke: var(--metal); stroke-width: .8; } .unlit > path { stroke-dasharray: 2 7; stroke-linecap: round; opacity: .55; vector-effect: non-scaling-stroke; } .unlit > .place { stroke-dasharray: none; stroke-width: 1.2; opacity: .9; fill: var(--bg); }
+
+/* ---- What the light look needs of its own ---- */
+[data-style="porcelain"] .set-stones li { color: #fff; background: color-mix(in oklab, var(--tone, var(--metal)) 46%, #2c1420); } [data-style="porcelain"] .set-stones li:not(.on) { background: color-mix(in srgb, color-mix(in oklab, var(--tone, var(--metal)) 46%, #2c1420) 58%, var(--bg)); } [data-style="porcelain"] .set-stones li:not(.on) .picture { opacity: .8; }
+@container app (min-width: 761px) { [data-style="porcelain"] .world::after { --shade: color-mix(in oklab, var(--bg), var(--light) 8%); background: linear-gradient(transparent, color-mix(in srgb, var(--shade) 70%, transparent) 26%, color-mix(in srgb, var(--shade) 92%, transparent) 50%, var(--shade) 74%); } } [data-style="porcelain"] .world :is(.world-name, .world-name *) { text-shadow: 0 0 5px color-mix(in srgb, var(--bg) 70%, transparent), 0 0 16px var(--bg); }
+/* The games draw many of their signs in white, so on a light ground each sits in a small dark setting. */
+[data-style="porcelain"] :is(.kind > span, .signs button, .bust) > .glyph { border-radius: 50%; background: #3d2533; box-shadow: 0 0 0 4px #3d2533; scale: .8; filter: none; color: #f4e3da; --metal: #ecd0bf; } [data-style="porcelain"] .signs button { opacity: .92; } [data-style="porcelain"] :is(.kind > span, .signs button, .bust) > .glyph .real img { filter: none; }
+[data-style="porcelain"] .rail .switcher .glyph { opacity: .84; filter: saturate(.85); }
+
+/* ---- Movement: whoever stands on the wall goes on standing there ----
+   While a page changes, the wall behind it is a piece of its own, below the words. The same person stays, or steps over to their new
+   place (move.ts). Somebody else comes in exactly as much as the last one leaves, so it never gets dark in between. */
+:is([data-move="page"], [data-move="step"]) .app .game-page > .ground > .behind { view-transition-name: wall; } [data-move="step"] .app main { view-transition-name: page; }
+::view-transition-group(*) { z-index: 1; } ::view-transition-group(root), ::view-transition-group(wall) { z-index: 0; } ::view-transition-group(wall) { animation: none; }
+::view-transition-image-pair(wall), [data-move="step"]::view-transition-image-pair(page) { isolation: isolate; } ::view-transition-old(wall), ::view-transition-new(wall), [data-move="step"]::view-transition-old(page), [data-move="step"]::view-transition-new(page) { mix-blend-mode: plus-lighter; }
+::view-transition-old(wall) { animation: leave .42s linear both; } ::view-transition-new(wall) { animation: come .42s linear both; } [data-move="step"]::view-transition-old(page) { animation: leave .28s linear both; } [data-move="step"]::view-transition-new(page) { animation: come .28s linear both; }
+[data-same]::view-transition-old(wall) { display: none; } [data-same]::view-transition-new(wall) { animation: none; mix-blend-mode: normal; }

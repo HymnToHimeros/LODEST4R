@@ -39,16 +39,28 @@ const hand = (d: HTMLElement | null) => d && `${d.className.replace(" settled", 
 /** The part of a page that changes while the rest of it stays. With two of them nobody can say which one is meant. */
 const room = () => { const all = document.querySelectorAll<HTMLElement>(".app main :is(.room-of, .leaf)"); return all.length === 1 ? all[0]! : null; };
 
+/** Whoever stands on the wall of a page, and the great clock behind them. */
+const standing = () => {
+  const wall = document.querySelector<HTMLElement>(".app .game-page > .ground > .behind"), img = wall?.querySelector<HTMLImageElement>(".art-at.framed > .ready img"), clock = wall?.querySelector<HTMLElement>(".great");
+  return img && clock ? { img, clock, at: img.getBoundingClientRect(), round: clock.getBoundingClientRect(), seen: getComputedStyle(clock).opacity } : null;
+};
+/** Lets something begin where it stood before and go over to where it stands now. */
+const over = (el: HTMLElement, a: DOMRect, b: DOMRect, seen?: string) =>
+  el.animate([{ transformOrigin: "0 0", transform: `translate(${a.x - b.x}px, ${a.y - b.y}px) scale(${a.width / b.width})`, ...(seen && { opacity: seen }) }, { transformOrigin: "0 0", transform: "none" }], { duration: 620, easing: "cubic-bezier(.22, 1, .36, 1)" });
+const near = (a: DOMRect, b: DOMRect) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.width - b.width) < 2;
+
 /**
  * Makes a change to the screen as one movement. `from` is the small picture that grows into the large one.
- * `kind` names a movement with rules of its own: "page" for another page, and then `way` says on which side it lies (1 or -1).
+ * `kind` names a movement with rules of its own: "page" for another page, and then `way` says on which side it lies (1 or -1);
+ * "step" when somebody steps forward or aside. In both, the same person goes on standing there while the words around them change.
  */
 export function move(change: () => void, from?: Element | null, kind = "", way = 0) {
   if (!document.startViewTransition || document.hidden || calm() || deep) return change();
   const root = document.documentElement, name = kind || "opened";
   root.dataset.move = kind;
+  delete root.dataset.same;
   root.style.setProperty("--way", String(way));
-  const stood = hand(clock()), was = kind ? null : room();
+  const stood = hand(clock()), was = kind && kind !== "step" ? null : room(), before = kind === "page" || kind === "step" ? standing() : null;
   let is: HTMLElement | null = null;
   if (was) was.style.viewTransitionName = "room";
   if (from instanceof HTMLElement) { from.style.viewTransitionName = name; from.dataset.opens = ""; }
@@ -61,6 +73,12 @@ export function move(change: () => void, from?: Element | null, kind = "", way =
     // The large pictures have to be there before the new screen is taken, or they jump in afterwards. Nobody waits long for one.
     await Promise.race([Promise.allSettled([...document.querySelectorAll<HTMLImageElement>(".art-at img")].map((i) => i.decode())), new Promise((done) => setTimeout(done, 150))]);
     deep--;
+    const after = before && standing();
+    if (before && after && after.img.src === before.img.src) {
+      const still = near(before.at, after.at);
+      if (still || root.dataset.motion !== "calm") root.dataset.same = "";
+      if (!still && root.dataset.motion !== "calm") { over(after.img, before.at, after.at); over(after.clock, before.round, after.round, before.seen); }
+    }
     // The same clock with the same hand simply goes on. It doesn't start from nothing on every page.
     const stands = clock();
     if (stood && hand(stands) === stood) stands!.classList.add("settled");
@@ -78,5 +96,6 @@ export function move(change: () => void, from?: Element | null, kind = "", way =
     now = null;
     if (is) is.style.viewTransitionName = "";
     delete root.dataset.move;
+    delete root.dataset.same;
   });
 }

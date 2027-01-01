@@ -194,6 +194,7 @@ const map: Connection = {
 const signIn: Connection = {
   id: "endfield-sign-in",
   login,
+  away: "skport",
   everyMinutes: 60,
   untilDone: "sign-in",
   async run(job) {

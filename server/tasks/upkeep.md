@@ -3,7 +3,7 @@ This is the weekly upkeep of LODEST4R, a free companion app for six games: gensh
 What you find goes to the app's server, and the apps fetch it from there. Change nothing in the repository and push nothing. Use as little as you can: most weeks little has changed.
 
 1. Get ready. In the shell:
-   git clone --quiet https://github.com/HymnToHimeros/LODEST4R /tmp/lodest4r && cd /tmp/lodest4r && git checkout --quiet COMMIT && npm ci --silent
+   git clone --quiet https://github.com/HymnToHimeros/LODEST4R /tmp/lodest4r && cd /tmp/lodest4r && git checkout --quiet f94cd6ba6d3a90066dc9b757edfd2d3dbafb704f && npm ci --silent
    for g in genshin star-rail zenless wuthering-waves endfield silver-palace; do node server/tools/hand-in.mjs newest $g games/$g/game.json; done; cp -r games /tmp/games-before
    Now games/<game>/game.json holds what the apps know. With the Supabase connector, run on the project hydvptmlrpbrufzwyxss: select public.ticket('claude');
    It gives back a word that is good for one hour. Use it only in the commands below, where it says THE-WORD, and get a new one when it has run out.
@@ -23,8 +23,24 @@ What you find goes to the app's server, and the apps fetch it from there. Change
    TICKET=THE-WORD node server/tools/hand-in.mjs piece games/<game>/game.json
    If a test fails because of your change, copy the file back from /tmp/games-before and hand in nothing for that game.
 
-4. Events and rewards.
-   (the events thread's part)
+4. Events and rewards. The server reads the running events of all games by itself. What is left: lists for a new version, Silver Palace's events, and amounts nobody has written on a notice board.
+
+   a) Lists. Run: node server/tables/renew.ts
+      It compares the version that runs by games/<game>/game.json with the one the lists were made from, and only works where they differ. Each game gets a line.
+      "Nothing to do" or "nobody has put its tables on the web yet": go on, the next run tries again.
+      "Good to hand in": run the command that stands there, with THE-WORD. If something stands under "Pays something else now", first search the web whether the mode or the daily really changed with this version. If you find the opposite, hand nothing in for that game.
+      "DON'T HAND IN": leave that game as it is. Its old lists stay good enough. Don't try to repair the program. It counts as a failed step only if the same game said so for three weeks, which you see by its lists being two versions behind.
+
+   b) Silver Palace's events. Its makers publish no list of them. Only needed if a new version or its second half began in the last ten days, or if node server/tools/hand-in.mjs look silver-palace happenings shows nothing that still runs.
+      Search the web for "Silver Palace <version> events list end dates rewards" and "Silver Palace <version> phase 2 events". Good so far: allthings.how, which reads the clocks in the game, and for what is still to come ldshop.gg. Two places that don't copy each other are better than one.
+      Write /tmp/silver-palace.json, a list with everything that runs or is known to come, also what stays for good:
+      [{"id": "opening-sign-in-2026-12-14", "name": "Opening Sign In", "kind": "login", "from": "2026-12-14T03:00:00Z", "until": "2027-01-24T03:59", "how": "Log in on seven days.", "needs": "...", "gives": [{"name": "Judgement Shot", "amount": 10, "currency": "judgement"}], "tasks": "opening-sign-in", "version": "1.0", "sure": "exact", "seen": "<today>", "sources": [{"name": "...", "url": "https://..."}]}]
+      id: the name in small letters and the day it begins, never changed later. kind: event, web, login, gift (waits in the mail), challenge, pass, banner or shop. Times with a Z are the same everywhere, times without one are the game server's own clock. "stays": true for what never ends, and no "until" where nobody knows. currency: crystals, judgement, deduction or simulation, for nothing else.
+      Amounts come from https://hydvptmlrpbrufzwyxss.supabase.co/storage/v1/object/public/open/lists/silver-palace-events.json, if the event is in there; then "tasks" is its id. Dates from the clocks in the game or from the makers are "exact", those from data before the start are "estimated". Leave out what you don't find. Never guess. How and needs in your own words, one short sentence each.
+      TICKET=THE-WORD node server/tools/hand-in.mjs list silver-palace happenings /tmp/silver-palace.json
+
+   c) Unknown amounts. Where step a says "Nobody says yet how much these give", search the web once for each event. If a guide names the amount, copy the event's line into a list in /tmp/amounts.json, put the amount in place of the 0, and add "sure": "estimated" and "sources": [{"name": "...", "url": "https://..."}]. Keep its other gifts.
+      TICKET=THE-WORD node server/tools/hand-in.mjs list <game> happenings /tmp/amounts.json add
 
 5. The end. If all went well, resolve this thread, without a message and without a checklist, so that it doesn't pile up in the person's list. If something from step 2 came back, or a step failed twice, write one message in plain words, at most three sentences, for somebody who is no programmer: what doesn't work, since when, and what the app lacks because of it. Then leave the thread open.
 
