@@ -34,11 +34,11 @@ const redeemer = (id: string, site: Site, list: string, host: string, page: stri
     everyMinutes: 180,
     forCodes: true,
     needs: list,
-    async run({ uid, ask, server, pause, codes, redeemed }) {
+    async run({ uid, others, ask, server, pause, codes, redeemed }) {
       const todo = codes();
       // Without a new code nobody is asked anything.
       if (!todo.length) return {};
-      const { role, moved } = await mine(site, ask, server, uid);
+      const { role, moved } = await mine(site, ask, server, uid, others);
       const headers = { origin: page, referer: `${page}/` };
       const send = async (code: string): Promise<Answer<{ gt_result?: { is_risk?: boolean } }>> => {
         const what = { uid: role.game_uid, region: role.region, lang: "en", cdkey: code.trim().toUpperCase(), game_biz: site.biz };

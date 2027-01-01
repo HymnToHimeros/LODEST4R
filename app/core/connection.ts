@@ -105,12 +105,23 @@ export interface Job {
   /** What is in the bag, if anything ever read it. */
   bag?: Bag;
   uid?: string;
+  /** The numbers of this game's other accounts here. What belongs to them is never meant. */
+  others?: string[];
   /** Gift codes nobody has used on this account yet. */
   codes: () => string[];
   /** Writes down at once what became of a code, so nothing is lost if the next one fails. False if the connection was switched off meanwhile. */
   redeemed: (code: string, what: Omit<Redeemed, "at">) => Promise<boolean>;
   /** The newest pull already saved for a banner, from the game's own history. */
   newest: (banner: string) => string | undefined;
+}
+
+/**
+ * Which of somebody's game accounts on a website is meant: the one whose number stands here, else the one on the server picked here,
+ * else the one that has come furthest, because a server nobody plays on was picked by mistake.
+ */
+export function whichOf<T>(all: T[], { uid, others = [] }: Pick<Job, "uid" | "others">, number: (x: T) => string, here: (x: T) => boolean, level: (x: T) => unknown): T | undefined {
+  const free = all.filter((x) => !others.includes(number(x)));
+  return all.find((x) => number(x) === uid?.trim()) ?? free.find(here) ?? [...free].sort((a, b) => (Number(level(b)) || 0) - (Number(level(a)) || 0))[0];
 }
 
 export interface Connection {

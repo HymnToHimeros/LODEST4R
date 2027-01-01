@@ -65,8 +65,8 @@ const notes: Connection = {
   id: "star-rail-notes",
   login,
   everyMinutes: 10,
-  async run({ uid, pack, server, ask }) {
-    const { role, moved } = await mine(site, ask, server, uid);
+  async run({ uid, others, pack, server, ask }) {
+    const { role, moved } = await mine(site, ask, server, uid, others);
     const look = () => get<Notes>(ask, { method: "GET", url: `${RECORD}/note?${new URLSearchParams({ server: role.region, role_id: role.game_uid })}`, headers: stamped() }, [0, NOTES_OFF]);
     let answer = await look();
     if (answer.retcode === NOTES_OFF) {
@@ -153,8 +153,8 @@ const collection: Connection = {
   id: "star-rail-account",
   login,
   everyMinutes: 60,
-  async run({ uid, server, ask, pause }) {
-    const { role, moved } = await mine(site, ask, server, uid);
+  async run({ uid, others, server, ask, pause }) {
+    const { role, moved } = await mine(site, ask, server, uid, others);
     const look = <T,>(what: string, more = {}) => get<T>(ask, { method: "GET", url: `${RECORD}/${what}?${new URLSearchParams({ server: role.region, role_id: role.game_uid, ...more })}`, headers: stamped() });
     // The address really is spelled like this.
     const calendar = (await look<Calendar>("get_act_calender")).data;

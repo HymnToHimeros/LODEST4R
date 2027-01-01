@@ -95,12 +95,12 @@ const open = (x: unknown): Record<string, unknown> | undefined => {
 /** The servers in the game file, and Kuro's names for them. */
 const SERVERS: Record<string, string> = { america: "America", europe: "Europe", asia: "Asia", hmt: "HMT", sea: "SEA" };
 
-/** The numbers of the account on the server picked here, or of the only one there is. */
+/** The numbers of the account whose UID stands here, of the one on the server picked here, or of the only one there is. */
 export async function base(job: Job): Promise<{ base: Record<string, unknown>; server?: string }> {
   await enter(job);
   const all = Object.entries(await launcher(job, "queryPlayerInfo", {})).flatMap(([region, x]) => { const id = open(x)?.roleId; return id ? [{ region, id: Number(id) }] : []; });
   if (!all.length) throw new NeedsPerson("This Kuro login has no Wuthering Waves account. Sign in with the one you play on.", "sign in");
-  const mine = all.find((r) => r.region === SERVERS[job.server]) ?? (all.length === 1 ? all[0] : undefined);
+  const mine = all.find((r) => String(r.id) === job.uid?.trim()) ?? all.find((r) => r.region === SERVERS[job.server]) ?? (all.length === 1 ? all[0] : undefined);
   if (!mine) throw new Error("You have accounts on several servers. Pick the right server under the game's name.");
   const got = open(open((await launcher(job, "queryRole", { playerId: mine.id, region: mine.region }))[mine.region])?.Base);
   if (!got) throw new Error("Kuro sent no Waveplates.");

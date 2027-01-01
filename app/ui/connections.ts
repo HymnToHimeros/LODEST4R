@@ -840,6 +840,7 @@ export class Connector {
         return on();
       },
       pack, server: account.server, pause: this.pause, goals, owned: about?.owned ?? [], bag: about?.bag, uid: account.uid,
+      others: this.store.state.accounts.flatMap((a) => (a.packId === pack.id && a.id !== account.id && a.uid?.trim()) || []),
       newest: (b) => pulls?.[b]?.findLast((r) => !isHeard(r))?.[0],
       list: async (name, url, days) => {
         if (!open.includes(new URL(url).host)) throw new Error("This connection may not ask there.");

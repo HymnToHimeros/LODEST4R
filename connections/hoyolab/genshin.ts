@@ -54,8 +54,8 @@ const notes: Connection = {
   id: "hoyolab-notes",
   login,
   everyMinutes: 10,
-  async run({ uid, pack, server, ask }) {
-    const { role, moved } = await mine(site, ask, server, uid);
+  async run({ uid, others, pack, server, ask }) {
+    const { role, moved } = await mine(site, ask, server, uid, others);
     const look = () => get<Notes>(ask, { method: "GET", url: `${RECORD}/dailyNote?role_id=${encodeURIComponent(role.game_uid)}&server=${role.region}`, headers: stamped() }, [0, NOTES_OFF]);
     let answer = await look();
     if (answer.retcode === NOTES_OFF) {
@@ -149,8 +149,8 @@ const collection: Connection = {
   id: "hoyolab-account",
   login,
   everyMinutes: 60,
-  async run({ uid, server, ask, pause }) {
-    const { role, moved } = await mine(site, ask, server, uid);
+  async run({ uid, others, server, ask, pause }) {
+    const { role, moved } = await mine(site, ask, server, uid, others);
     const who = { role_id: role.game_uid, server: role.region };
     const post = <T,>(what: string, more = {}) => get<T>(ask, { method: "POST", url: `${RECORD}/${what}`, headers: { ...stamped(), "content-type": "application/json" }, body: JSON.stringify({ ...who, ...more }) });
     const about: About = {};

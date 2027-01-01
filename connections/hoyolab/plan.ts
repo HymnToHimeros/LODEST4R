@@ -59,9 +59,9 @@ const plan: Connection = {
   login: site.login,
   everyMinutes: 60,
   forGoals: true,
-  async run({ uid, server, ask, goals }) {
+  async run({ uid, others, server, ask, goals }) {
     if (!goals.length) return { about: { needs: [] } };
-    const { role, moved } = await mine(site, ask, server, uid);
+    const { role, moved } = await mine(site, ask, server, uid, others);
     const post = <T,>(what: string, body: object, fine?: number[]) => get<T>(ask, {
       method: "POST", url: `${CALC}/${what}`, headers: { ...stamped(), "content-type": "application/json", referer: "https://act.hoyolab.com/" }, body: JSON.stringify({ ...body, lang: "en-us" }),
     }, fine);

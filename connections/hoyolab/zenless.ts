@@ -60,8 +60,8 @@ const notes: Connection = {
   id: "zenless-notes",
   login,
   everyMinutes: 10,
-  async run({ uid, pack, server, ask }) {
-    const { role, moved } = await mine(site, ask, server, uid);
+  async run({ uid, others, pack, server, ask }) {
+    const { role, moved } = await mine(site, ask, server, uid, others);
     const read = () => look<Notes>(ask, RECORD, "note", asRole(role), [0, NOTES_OFF]);
     let answer = await read();
     if (answer.retcode === NOTES_OFF) {
@@ -152,8 +152,8 @@ const collection: Connection = {
   login,
   everyMinutes: 180,
   async run(job) {
-    const { uid, server, ask, pause } = job;
-    const { role, moved } = await mine(site, ask, server, uid);
+    const { uid, others, server, ask, pause } = job;
+    const { role, moved } = await mine(site, ask, server, uid, others);
     const offset = offsetOf(job, moved.server);
     const now = Date.now();
     const about: About = {};

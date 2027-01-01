@@ -407,6 +407,10 @@ describe("a HoYoLAB sign-in", () => {
     expect(await mine(genshinSite, ask, "europe", "800000001")).toMatchObject({ role: { game_uid: "800000001" }, moved: { server: "asia" } });
     // A number it doesn't know says nothing.
     expect(await mine(genshinSite, ask, "europe", "700000009")).toMatchObject({ role: { game_uid: "700000001" } });
+    // Nobody plays on the server picked here: the one that has come furthest is meant, unless it is another account here.
+    expect(await mine(genshinSite, ask, "america")).toMatchObject({ role: { game_uid: "800000001" }, moved: { server: "asia" } });
+    expect(await mine(genshinSite, ask, "america", undefined, ["800000001"])).toMatchObject({ role: { game_uid: "700000001" }, moved: { server: "europe" } });
+    await expect(mine(genshinSite, ask, "europe", undefined, ["800000001", "700000001"])).rejects.toThrow("is here already");
   });
 });
 

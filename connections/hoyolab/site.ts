@@ -1,4 +1,4 @@
-import { NeedsPerson, type Ask, type Connection, type Job, type LoginPlan, type Reading } from "../../app/core/connection";
+import { NeedsPerson, whichOf, type Ask, type Connection, type Job, type LoginPlan, type Reading } from "../../app/core/connection";
 import { md5 } from "../../app/core/md5";
 
 // How HoYoLAB is asked. It is unofficial and can change without notice.
@@ -127,13 +127,12 @@ export const roles = async (ask: Job["ask"]): Promise<Role[]> =>
 export const switchNotesOn = (ask: Job["ask"], game: number) =>
   get(ask, { method: "POST", url: "https://bbs-api-os.hoyolab.com/game_record/card/wapi/changeDataSwitch", headers: { ...stamped(), "content-type": "application/json" }, body: JSON.stringify({ switch_id: 3, is_public: true, game_id: game }) });
 
-/** The account to read, and the server it is on if that isn't the one picked here. The UID that stands here says it best. */
-export async function mine(site: Site, ask: Job["ask"], server: string, uid?: string) {
+/** The account to read, and the server it is on if that isn't the one picked here. */
+export async function mine(site: Site, ask: Job["ask"], server: string, uid?: string, others?: string[]) {
   const all = (await roles(ask)).filter((r) => r.game_biz === site.biz);
   if (!all.length) throw new NeedsPerson(`This HoYoLAB login has no ${site.name} account. Sign in with the one you play on.`, "website");
-  // With only one account there is nothing to choose, whatever server was picked here.
-  const role = all.find((r) => r.game_uid === uid?.trim()) ?? all.find((r) => r.region === site.regions[server]) ?? (all.length === 1 ? all[0] : undefined);
-  if (!role) throw new Error(`You have ${site.name} accounts on several servers. Pick the right server under the game's name.`);
+  const role = whichOf(all, { uid, others }, (r) => r.game_uid, (r) => r.region === site.regions[server], (r) => r.level);
+  if (!role) throw new NeedsPerson(`Every ${site.name} account of this HoYoLAB login is here already, as another account of yours. Sign in with the one that belongs here.`, "website");
   const there = Object.keys(site.regions).find((id) => site.regions[id] === role.region);
   // What the account is called and which level it has comes along with every answer.
   const who = { uid: role.game_uid, ...(role.nickname && { name: role.nickname }), ...(role.level && { level: role.level }) };
