@@ -1,7 +1,8 @@
-import type { Host, Store } from "../core/host";
-import { comesBack, isHeard } from "../core/calc";
+import type { Host, Store, TopSeen } from "../core/host";
+import { comesBack, isHeard, staminaNow, staminaOf, withCaps } from "../core/calc";
 import { codesToTry } from "../core/codes";
 import { LinkOver, NeedsPerson, OtherAccount, whoIn, type Connection, type Job, type LiveWho, type LoginPlan, type Reading } from "../core/connection";
+import { sharesIn, STRANGER, surely, uidIn } from "../core/panel";
 import type { Watch } from "../core/plays";
 import { emptyData, isOn } from "../core/state";
 import type { Account, AppState, GamePack } from "../core/types";
@@ -30,13 +31,28 @@ interface Past {
 }
 const wait = (ms: number) => new Promise<unknown>((r) => setTimeout(r, ms));
 
+/** What is saved from a sign-in, and for whom. */
+interface Slip { pack: GamePack; account: Account; plan: LoginPlan }
+const keyOf = (s: Slip) => loginKey(s.account, s.plan.part);
+/** An account, and which of its connections are meant. */
+export interface Target { pack: GamePack; account: Account; ids: string[] }
+/** What is wrong with a connection. `person` means that trying again by itself would not help. */
+export interface Trouble { text: string; signIn: boolean; person?: boolean }
+/** What the game's own screen showed last. */
+export interface Shown { at: number; value: number; of: number }
+const CLOSED = "The window was closed before you were signed in.";
+/** So long a website may still tell an older number than the one that stood on the screen. */
+const BEHIND = 10 * MINUTE;
+
 /** Runs the connections a person switched on. It knows no game and no website by name. */
 export class Connector {
   /** When each one may run by itself again. */
   private next = new Map<string, number>();
-  private busy = new Set<string>();
+  private busy = new Map<string, Promise<void>>();
   /** What is wrong right now, by account and connection, so the screen can keep showing it. */
-  readonly trouble = new Map<string, { text: string; signIn: boolean }>();
+  readonly trouble = new Map<string, Trouble>();
+  /** What is being switched on right now, by account and connection. Whoever does that also asks it, in the right order. */
+  readonly held = new Set<string>();
   /** The connection whose helper is running, and how that is going. */
   listening = "";
   hearing = "";
@@ -61,33 +77,53 @@ export class Connector {
     this.find = find;
   }
 
-  /** Another connection of this account that already uses the same saved login, or at least the same browser. */
-  private sharing(state: AppState, pack: GamePack, account: Account, id: string, what: "part" | "id") {
-    const login = this.find(id)?.login?.[what];
-    return pack.connections.some((c) => c.id !== id && isOn(state, account.id, c.id) && login !== undefined && this.find(c.id)?.login?.[what] === login);
+  /** Another connection of this account that already uses the same saved login. */
+  private sharing(state: AppState, pack: GamePack, account: Account, id: string) {
+    const part = this.find(id)?.login?.part;
+    return pack.connections.some((c) => c.id !== id && isOn(state, account.id, c.id) && part !== undefined && this.find(c.id)?.login?.part === part);
   }
 
   private mine(pack: GamePack, account: Account, part: string) {
     return pack.connections.filter((c) => isOn(this.store.state, account.id, c.id) && this.find(c.id)?.login?.part === part);
   }
 
-  /** What else is switched on and saved from the same website, but under another name. */
-  private others(pack: GamePack | undefined, account: Account, login: LoginPlan) {
-    const all = (pack?.connections ?? []).filter((c) => isOn(this.store.state, account.id, c.id)).flatMap((c) => this.find(c.id)?.login ?? []);
-    return [...new Map(all.filter((l) => l.id === login.id && l.part !== login.part).map((l) => [l.part, l])).values()];
+  /** Everything that is switched on for a website, in any game. */
+  private on(site: string): (Slip & { id: string; holder: string })[] {
+    const { state } = this.store;
+    return state.accounts.flatMap((account) => (state.packs[account.packId]?.pack.connections ?? []).flatMap(({ id }) => {
+      const plan = this.find(id)?.login, pack = state.packs[account.packId]!.pack;
+      return plan?.id === site && isOn(state, account.id, id) ? [{ pack, account, plan, id, holder: state.connections[`${account.id}/${id}`]!.via ?? account.id }] : [];
+    }));
+  }
+  /** The account whose sign-in this one lives from. One sign-in can serve several games, and the browser it happened in is named after the first. */
+  private holder(account: Account, site: string) { return this.on(site).find((x) => x.account.id === account.id)?.holder; }
+  /** The browser that holds an account's sign-in. What has the same one lives from the same sign-in. */
+  browser(account: Account, id: string) { const site = this.find(id)?.login?.id ?? ""; return `${this.holder(account, site) ?? account.id}_${site}`; }
+  private using(holder: string, site: string) { return this.on(site).filter((x) => x.holder === holder); }
+  private async eraseUnused(holder: string, site: string) { if (!this.using(holder, site).length) await this.host.forgetBrowser(`${holder}_${site}`); }
+
+  /** Why an account can't use the login that was saved under `key`. Nothing if its game is in there. */
+  private async unfit(key: string, { pack, account, plan }: Slip): Promise<string | undefined> {
+    if (!plan.whose) return undefined;
+    const theirs = await plan.whose((a) => this.host.ask(key, a));
+    const mine = this.store.state.accounts.filter((a) => a.packId === pack.id), me = mine.find((a) => a.id === account.id) ?? account;
+    const own = [me.uid?.trim(), me.heardAs].filter((x) => x), game = pack.shortName ?? pack.name;
+    if (!theirs.length) return `This ${plan.name} sign-in has no ${game} account.`;
+    if (own.length) return theirs.some((u) => own.includes(u)) ? undefined : `This ${plan.name} sign-in belongs to ${game} UID ${theirs.join(" and ")}, but ${me.name} has UID ${own[0]} here.`;
+    const taken = mine.find((a) => a.id !== me.id && theirs.includes(a.uid?.trim() ?? ""));
+    return taken && theirs.length === 1 ? `The ${game} account of this ${plan.name} sign-in is here already, as ${taken.name}.` : undefined;
   }
 
-  private wrong(account: Account, id: string, what: { text: string; signIn: boolean } | null) {
+  private wrong(account: Account, id: string, what: Trouble | null) {
     if (what) this.trouble.set(`${account.id}/${id}`, what);
     else this.trouble.delete(`${account.id}/${id}`);
     this.store.refresh();
   }
 
-
   /** What has to be typed in to switch this on or to sign in anew. Nothing if a website does the asking, or if the login is there already. */
   toType(pack: GamePack, account: Account, id: string) {
     const login = this.find(id)?.login;
-    return login?.typed && !this.sharing(this.store.state, pack, account, id, "part") ? login.typed.fields : undefined;
+    return login?.typed && !this.sharing(this.store.state, pack, account, id) ? login.typed.fields : undefined;
   }
 
   /** Signs in with what was typed. It is handed on once and kept nowhere. */
@@ -116,55 +152,147 @@ export class Connector {
     await this.run(pack, account, id);
   }
 
+  /** Switches a connection on. Its warning was accepted before. */
+  private async connect(account: Account, id: string, via?: string) {
+    await this.store.do({ do: "connect", accountId: account.id, connectionId: id, warningAccepted: true, via });
+    this.wrong(account, id, null);
+    this.next.delete(`${account.id}/${id}`);
+  }
+
+  /** Another account's sign-in on the same website that knows this game account too, so nobody has to sign in twice. */
+  private async lender(slip: Slip): Promise<string | undefined> {
+    const { plan, account } = slip;
+    if (!plan.whose) return undefined;
+    const known = new Map(this.on(plan.id).filter((x) => x.account.id !== account.id && !this.trouble.get(`${x.account.id}/${x.id}`)?.signIn).map((x) => [x.holder, x]));
+    for (const [holder, x] of known) if ((await this.unfit(keyOf(x), slip).catch(() => "nobody answered")) === undefined) return holder;
+    return undefined;
+  }
+
   async turnOn(pack: GamePack, account: Account, id: string, values?: Record<string, string>) {
     const c = this.find(id);
     if (!c) throw new Error("This version of LODEST4R doesn't include it.");
-    const broken = c.login && this.mine(pack, account, c.login.part).some((x) => this.trouble.get(`${account.id}/${x.id}`)?.signIn);
-    if (c.login && (broken || !this.sharing(this.store.state, pack, account, id, "part")) && !(await (c.login.typed ? this.typed(pack, account, c.login, values ?? {}) : this.window(account, c.login, false, broken, pack)))) throw new Error("The window was closed before you were signed in.");
-    await this.store.do({ do: "connect", accountId: account.id, connectionId: id, warningAccepted: true });
-    this.wrong(account, id, null);
-    this.next.delete(`${account.id}/${id}`);
+    const plan = c.login;
+    if (plan && !plan.typed) {
+      const why = (await this.signInFor([{ pack, account, ids: [id] }])).get(`${account.id}/${id}`);
+      if (why) throw new Error(why);
+    } else {
+      if (plan && (!this.sharing(this.store.state, pack, account, id) || this.mine(pack, account, plan.part).some((x) => this.trouble.get(`${account.id}/${x.id}`)?.signIn))) await this.typed(pack, account, plan, values ?? {});
+      await this.connect(account, id);
+    }
     if (c.needs && !isOn(this.store.state, account.id, c.needs)) await this.turnOn(pack, account, c.needs);
     if (c.helper) await this.allow().catch((e: Error) => this.store.say(`It is on, but it can't start by itself yet. ${e.message}`));
+    if (c.screen) await this.watchTops();
     // What it lives from comes first.
     if (c.needs) await this.run(pack, account, c.needs).catch(() => {});
   }
 
-  /** Opens the website again, to sign in anew or to change something there. Then everything that uses the login runs again. */
-  async openSite(pack: GamePack, account: Account, id: string) {
-    const login = this.find(id)?.login;
-    if (!login) return;
-    const signIn = this.trouble.get(`${account.id}/${id}`)?.signIn ?? false;
-    if (!(await this.window(account, login, !signIn, signIn, pack))) return;
-    // A new sign-in also brings back whatever else had lost its own part of it.
-    const parts = [login, ...this.others(pack, account, login)];
-    const again = parts.flatMap((l) => this.mine(pack, account, l.part).filter((c) => l === login || this.trouble.get(`${account.id}/${c.id}`)?.signIn));
-    for (const c of again) await this.run(pack, account, c.id).catch((e: Error) => this.store.say(`${c.name}: ${e.message}`));
+  /** One sign-in for several accounts, whatever game they belong to. Switches on everything that is wanted and that the sign-in covers, and gives back why the rest stayed off. */
+  async signInFor(wanted: Target[]): Promise<Map<string, string>> {
+    const off = new Map<string, string>(), planOf = (id: string) => this.find(id)!.login!;
+    const { id: site, name } = planOf(wanted[0]!.ids[0]!);
+    // Whoever has this part of the login already needs nobody's help.
+    const ready = (t: Target, id: string) => this.mine(t.pack, t.account, planOf(id).part).some((x) => !this.trouble.get(`${t.account.id}/${x.id}`)?.signIn);
+    const todo = wanted.filter((t) => t.ids.some((id) => !ready(t, id)));
+    const why = new Map<string, string>();
+    let holder: string | undefined, saved: Set<string> | null = null;
+    if (todo.length) {
+      // Everything an account needs, also what was on before, so that nobody is left with two sign-ins.
+      const all = (t: Target) => [...t.ids.map(planOf), ...this.on(site).filter((x) => x.account.id === t.account.id).map((x) => x.plan)].map((plan): Slip => ({ ...t, plan }));
+      // A browser where somebody is signed in already comes first.
+      const lead = todo.find((t) => this.holder(t.account, site)) ?? todo[0]!, first = all(lead).find((s) => !s.plan.runsOut) ?? all(lead)[0]!;
+      const from = holder = this.holder(lead.account, site) ?? (await this.lender(first)) ?? lead.account.id;
+      // Whoever else lives from that browser comes along.
+      const others = [...new Map(this.using(from, site).map((x) => [x.account.id, x])).values()].filter((x) => !todo.some((t) => t.account.id === x.account.id)).map((x): Target => ({ ...x, ids: [] }));
+      saved = await this.window(from, first.plan, async (key) => {
+        const fits: Slip[] = [];
+        for (const t of [...todo, ...others]) {
+          // Without an answer nobody knows. Whoever signed in for this account is believed then, and the connection itself says what is wrong.
+          const no = await this.unfit(key, all(t)[0]!).catch((e: Error) => (t === lead ? undefined : e.message));
+          if (no) why.set(t.account.id, no);
+          else { why.delete(t.account.id); fits.push(...all(t)); }
+        }
+        return fits;
+      }, { again: todo.some((t) => t.ids.some((id) => planOf(id).runsOut && this.trouble.get(`${t.account.id}/${id}`)?.signIn)) });
+      // Somebody else signed in there, which helps nobody here. The next one has to find an empty page.
+      if (saved && !saved.size) await this.host.forgetBrowser(`${from}_${site}`);
+      else if (!saved) await this.eraseUnused(from, site);
+    }
+    for (const t of wanted) {
+      const old = this.holder(t.account, site), moves = Boolean(holder && saved && todo.includes(t) && !why.has(t.account.id));
+      const has = (id: string) => moves && saved!.has(loginKey(t.account, planOf(id).part));
+      if (moves && old && old !== holder) for (const x of this.using(old, site).filter((x) => x.account.id === t.account.id)) if (has(x.id)) await this.connect(t.account, x.id, holder);
+      for (const id of t.ids) {
+        if (has(id)) await this.connect(t.account, id, holder);
+        else if (ready(t, id)) await this.connect(t.account, id, old);
+        else off.set(`${t.account.id}/${id}`, !saved ? CLOSED : why.get(t.account.id) ?? `${name} didn't hand out the part of the login that this needs. Switch it on by itself and sign in there once more.`);
+      }
+      if (old && old !== holder) await this.eraseUnused(old, site);
+    }
+    // What had lost its login before has it back, and is asked again with the next tick.
+    for (const x of holder ? this.using(holder, site) : []) if (saved?.has(keyOf(x)) && this.trouble.get(`${x.account.id}/${x.id}`)?.signIn) { this.wrong(x.account, x.id, null); this.next.delete(`${x.account.id}/${x.id}`); }
+    return off;
   }
 
-  /** Waits at the website's window until a login works. With `stay` the person closes the window. */
-  private async window(account: Account, login: LoginPlan, stay: boolean, again = false, pack?: GamePack): Promise<boolean> {
+  /** Opens the website again, to sign in anew or to change something there. Then everything that uses the login runs again. */
+  async openSite(pack: GamePack, account: Account, id: string) {
+    const plan = this.find(id)?.login;
+    if (!plan) return;
+    const lost = (x: { account: Account; id: string }) => this.trouble.get(`${x.account.id}/${x.id}`)?.signIn ?? false;
+    const again = async (all: (Slip & { id: string })[]) => { for (const x of all) await this.run(x.pack, x.account, x.id).catch((e: Error) => this.store.say(`${x.pack.connections.find((c) => c.id === x.id)!.name}: ${e.message}`)); };
+    if (lost({ account, id })) {
+      // Whatever lost its sign-in on this website comes back with one, in every game, also where each game had its own until now.
+      const all = this.on(plan.id).filter((x) => lost(x) && (plan.whose || x.account.id === account.id)).sort((a, b) => Number(b.account.id === account.id) - Number(a.account.id === account.id));
+      const off = await this.signInFor([...new Map(all.map((x) => [x.account.id, x])).values()].map((t): Target => ({ pack: t.pack, account: t.account, ids: all.filter((x) => x.account.id === t.account.id).map((x) => x.id) })));
+      const why = off.get(`${account.id}/${id}`);
+      if (why && why !== CLOSED) this.store.say(why);
+      return again(all.filter((x) => !off.has(`${x.account.id}/${x.id}`)));
+    }
+    // Opened to change something there. Whoever signs in as somebody else meanwhile doesn't replace what is saved.
+    const from = this.holder(account, plan.id) ?? account.id;
+    const saved = await this.window(from, plan, async (key) => {
+      const no = new Map<string, string | undefined>(), all = this.using(from, plan.id);
+      for (const x of all) if (!no.has(x.account.id)) no.set(x.account.id, await this.unfit(key, x).catch((e: Error) => e.message));
+      if (no.get(account.id)) this.store.say(no.get(account.id)!);
+      return all.filter((x) => !no.get(x.account.id));
+    }, { stay: true });
+    if (saved?.size) await again(this.using(from, plan.id).filter((x) => (x.account.id === account.id && x.plan.part === plan.part) || lost(x)));
+  }
+
+  /**
+   * Waits at the website's window until somebody is signed in there, and then saves the login for everything that `rest` names, because one sign-in is enough for all that uses the website.
+   * With `stay` the person closes the window. Without it every part of the login has to be there, or the person signs in anew. Gives back what was saved, or nothing if nobody signed in.
+   */
+  private async window(holder: string, login: LoginPlan, rest: (key: string) => Promise<Slip[]>, how: { stay?: boolean; /** Whoever is signed in there from before is of no use. */ again?: boolean }): Promise<Set<string> | null> {
     if (this.signingIn) throw new Error("A sign-in window is already open. Close it first.");
     this.signingIn = true;
-    const key = loginKey(account, login.part);
-    const browser = loginKey(account, login.id);
-    this.memos.delete(key);
+    // What comes in is tried under a name of its own, so that a wrong sign-in never replaces a right one.
+    const browser = `${holder}_${login.id}`, key = `${browser}-new`;
+    let saved: Set<string> | null = null;
     try {
       // The page may still look signed in although this login has run out. Only a new sign-in brings a new one.
-      let fresh = Boolean(login.runsOut && !stay && again);
+      let fresh = Boolean(!how.stay && how.again);
       if (fresh) await this.host.forgetBrowser(browser);
       await this.host.openLogin(browser, login);
-      let good = false;
       // A saved login that no longer works must not count as signed in, so each one is tried on the website once.
       let tried = false;
+      const anew = async () => {
+        fresh = true;
+        tried = false;
+        await this.host.closeLogin();
+        await this.host.forgetBrowser(browser);
+        await this.host.openLogin(browser, login);
+      };
       let looks = 0, silent = 0;
       for (;;) {
         await this.pause(1500);
         const now = await this.host.lookLogin(browser, key, login);
-        if (now === "closed") return good;
+        if (now === "closed") return saved;
+        // Nobody was signed in when the window opened, so whoever signs in now brings everything along.
+        if (now === "waiting" && looks > 2) fresh = true;
         // Signed in from before, but the website no longer holds everything this needs.
         if (now === "waiting" && ++looks === 20) this.store.say(`Still waiting for the ${login.name} sign-in. If you are already signed in there, log out in that window and sign in again.`);
         if (now === "waiting" || (now === "same" && tried)) continue;
+        let good: boolean;
         try {
           good = await login.works((a) => this.host.ask(key, a));
           tried = true;
@@ -175,42 +303,48 @@ export class Connector {
           if (++silent === 3) this.store.say(`You are signed in, but ${login.name} doesn't answer LODEST4R yet. It keeps trying. ${(e as Error).message}`);
           continue;
         }
-        if (!good && login.runsOut && !fresh) {
-          fresh = true;
-          tried = false;
-          await this.host.closeLogin();
-          await this.host.forgetBrowser(browser);
-          await this.host.openLogin(browser, login);
-          continue;
-        }
+        if (!good) saved = null;
+        if (!good && login.runsOut && !fresh) { await anew(); continue; }
         if (!good) {
           this.store.say(`${login.name} doesn't accept this sign-in any more. Log out in that window and sign in again.`);
           continue;
         }
-        // One sign-in is enough for everything that uses this website.
-        for (const other of this.others(pack, account, login)) await this.host.lookLogin(browser, loginKey(account, other.part), other).catch(() => {});
-        if (!stay) {
+        saved = new Set();
+        let whole = true;
+        for (const [k, s] of new Map((await rest(key)).map((s) => [keyOf(s), s]))) {
+          let got = await this.host.lookLogin(browser, k, s.plan).catch(() => "waiting" as const);
+          // The parts of a login don't all arrive at the same moment.
+          for (let turn = 0; got === "waiting" && !how.stay && turn < 3; turn++) { await this.pause(1500); got = await this.host.lookLogin(browser, k, s.plan).catch(() => "waiting" as const); }
+          this.memos.delete(k);
+          if (got === "closed") return saved;
+          // Without an answer nobody knows, and the connection says so itself if the login is over.
+          if (got !== "waiting" && (how.stay || !s.plan.runsOut || (await s.plan.works((a) => this.host.ask(k, a)).catch(() => true)))) saved.add(k);
+          else whole = false;
+        }
+        if (!how.stay && !whole && !fresh) { await anew(); continue; }
+        if (!how.stay) {
           await this.host.closeLogin();
-          return true;
+          return saved;
         }
       }
     } finally {
       this.signingIn = false;
+      await this.host.forgetLogin(key).catch(() => {});
     }
   }
 
   async turnOff(pack: GamePack, account: Account, id: string) {
     if (this.listening === `${account.id}/${id}`) await this.host.stopHelper();
-    const { helper } = this.find(id) ?? {};
-    const login = this.find(id)?.login;
-    const { state } = this.store;
-    if (login && !this.sharing(state, pack, account, id, "part")) {
+    const { helper, screen, login } = this.find(id) ?? {};
+    const holder = login && this.holder(account, login.id);
+    if (login && !this.sharing(this.store.state, pack, account, id)) {
       this.memos.delete(loginKey(account, login.part));
       await this.host.forgetLogin(loginKey(account, login.part));
     }
-    if (login && !this.sharing(state, pack, account, id, "id")) await this.host.forgetBrowser(loginKey(account, login.id));
+    if (login && holder && this.using(holder, login.id).length < 2) await this.host.forgetBrowser(`${holder}_${login.id}`);
     await this.store.do({ do: "disconnect", accountId: account.id, connectionId: id });
     this.wrong(account, id, null);
+    if (screen) await this.watchTops();
     if (this.question?.id === id && this.question.account.id === account.id) this.question = null;
     // Without anybody listening to any game, the permission goes too.
     if (helper && !this.listens().length) {
@@ -221,13 +355,14 @@ export class Connector {
 
   /** Erases every login of a game that is being taken out. */
   async forgetAll(pack: GamePack, accounts: Account[]) {
-    const logins = pack.connections.flatMap((c) => this.find(c.id)?.login ?? []);
+    const logins = pack.connections.flatMap((c) => this.find(c.id)?.login ?? []), going = new Set(accounts.map((a) => a.id));
     for (const a of accounts) {
       for (const part of new Set(logins.map((l) => l.part))) {
         this.memos.delete(loginKey(a, part));
         await this.host.forgetLogin(loginKey(a, part));
       }
-      for (const id of new Set(logins.map((l) => l.id))) await this.host.forgetBrowser(loginKey(a, id));
+      // A browser that other games live from stays.
+      for (const site of new Set(logins.map((l) => l.id))) for (const holder of new Set([a.id, this.holder(a, site) ?? a.id])) if (this.using(holder, site).every((x) => going.has(x.account.id))) await this.host.forgetBrowser(`${holder}_${site}`);
     }
   }
 
@@ -267,18 +402,14 @@ export class Connector {
     );
   }
 
-  /** What only looks things up: no login, low risk, and nothing for the person to do. Several of these can be switched on in one go. */
-  easy(pack: GamePack, account: Account) {
-    return pack.connections.filter((def) => {
-      const c = this.find(def.id);
-      return c?.run && !c.login && !c.helper && def.risk === "low" && (!c.needsUid || account.uid) && !isOn(this.store.state, account.id, def.id);
-    });
-  }
-
-  /** What the app needs to know to draw a connection's buttons. */
+  /** What the app needs to know to draw a connection's buttons, and to switch on many at once. */
   kind(id: string) {
-    const c = this.find(id);
-    return { site: c?.login?.name, typed: Boolean(c?.login?.typed), file: Boolean(c?.readFile && !c.helper), files: c?.files ?? ".json", bytes: Boolean(c?.bytes), paste: c?.paste, trail: Boolean(c?.trail), helper: c?.helper, asks: Boolean(c?.run), needsUid: Boolean(c?.needsUid) };
+    const c = this.find(id), { login } = c ?? {};
+    return {
+      known: Boolean(c), site: login?.name, login: login?.id, /** One sign-in there can serve several games. */ shared: Boolean(login?.whose), once: login?.once, typed: Boolean(login?.typed),
+      file: Boolean(c?.readFile && !c.helper), files: c?.files ?? ".json", bytes: Boolean(c?.bytes), paste: c?.paste, trail: Boolean(c?.trail), helper: c?.helper, screen: Boolean(c?.screen),
+      asks: Boolean(c?.run), needs: c?.needs, needsUid: Boolean(c?.needsUid), forCodes: Boolean(c?.forCodes),
+    };
   }
 
   async readFile(pack: GamePack, account: Account, id: string, text: string) {
@@ -396,6 +527,12 @@ export class Connector {
     try { await this.lookAtHistories(now); } finally { this.looking = false; }
   }
   private looking = false;
+  /** The same for these games right now, whatever is due. */
+  async readPasts(packIds: string[]) {
+    const now = Date.now();
+    for (const id of packIds) { const p = this.pastOf(id); if (!p.begun) p.due.push(now + LATE); p.begun = true; p.due.push(now); }
+    await this.histories(now);
+  }
   private async lookAtHistories(now: number) {
     for (const { pack, enabled } of Object.values(this.store.state.packs)) {
       const def = enabled ? pack.connections.find((d) => this.find(d.id)?.trail && this.store.state.accounts.some((a) => a.packId === pack.id && isOn(this.store.state, a.id, d.id))) : undefined;
@@ -435,6 +572,77 @@ export class Connector {
       }
     }
   }
+  /** What each game's own screen showed last, by account and stamina. */
+  private tops = new Map<string, Shown>();
+  shown(account: Account, staminaId: string): Shown | undefined { return this.tops.get(`${account.id}/${staminaId}`); }
+  /** The stamina whose maximum grows with the account and isn't known yet. Nothing on the screen can be told apart before that. */
+  capless(pack: GamePack, account: Account) { const { caps } = this.dataOf(account); return pack.stamina.find((x) => x.grows && !caps[x.id])?.name; }
+  /** Games whose screen named another account than any of these. */
+  readonly strangers = new Set<string>();
+  /** Why Windows can't read the screen, and when that is tried again. */
+  blind = "";
+  private looksAt = "";
+  private again = 0;
+  private hears = false;
+  private screens(pack: GamePack) {
+    const def = pack.connections.find((d) => this.find(d.id)?.screen);
+    return { def, ready: def ? this.store.state.accounts.filter((a) => a.packId === pack.id && isOn(this.store.state, a.id, def.id)) : [] };
+  }
+
+  /** Tells Windows at which games it may look. It does so itself from then on, and only while one of them is in front. */
+  private async watchTops(now = Date.now()) {
+    if (!this.host.watchTop || !this.host.onTop) return;
+    const titles = Object.values(this.store.state.packs).flatMap(({ pack, enabled }) => (enabled && this.screens(pack).ready.length ? pack.windowTitles : []));
+    const wanted = titles.join("\n");
+    if (wanted === this.looksAt || (this.blind && wanted && now < this.again)) return;
+    if (!this.hears) {
+      this.hears = true;
+      this.host.onTop((seen) => void this.takeTop(seen), (why) => { [this.blind, this.looksAt, this.again] = [why, "", Date.now() + 60 * MINUTE]; this.store.refresh(); });
+    }
+    this.looksAt = wanted;
+    await this.host.watchTop(titles).catch((e: Error) => { [this.blind, this.looksAt, this.again] = [e.message, "", now + 60 * MINUTE]; });
+  }
+
+  /** Something that looks like a stamina stood at the top right of a game. It is this account's only if both readings say so. */
+  private async takeTop(seen: TopSeen) {
+    const { state } = this.store;
+    const pack = Object.values(state.packs).find((p) => p.enabled && p.pack.windowTitles.includes(seen.title))?.pack;
+    if (!pack) return;
+    const { def, ready } = this.screens(pack), all = state.accounts.filter((a) => a.packId === pack.id);
+    const uid = uidIn(seen.foot, all.flatMap((a) => [a.uid?.trim(), a.heardAs].filter((x) => x !== undefined && x !== "") as string[]));
+    const named = uid === STRANGER ? ready.filter((a) => !a.uid) : uid ? ready.filter((a) => a.uid?.trim() === uid || a.heardAs === uid) : ready;
+    // Two accounts without a number look the same.
+    const account = named.find((a) => a.id === state.active[pack.id]) ?? (uid === STRANGER && named.length > 1 ? undefined : named[0]);
+    if (this.strangers.has(pack.id) !== (uid === STRANGER && !account)) { if (account) this.strangers.delete(pack.id); else this.strangers.add(pack.id); this.store.refresh(); }
+    if (!def || !account) return;
+    const d = this.dataOf(account), defs = withCaps(pack.stamina, d.caps), now = Date.now(), { width, height } = seen;
+    const stamina = defs.flatMap((x, i) => {
+      // One that grows with the account means nothing before its maximum is known.
+      if (x.grows && !d.caps[x.id]) return [];
+      // LODEST4R's own bar stands in the middle of the top. Its first number is left of that, and the others can reach further to the right.
+      const from = i && state.settings.bar ? 0.72 : 0.6;
+      const there = surely(sharesIn(seen.words, x.cap, width, height), sharesIn(seen.again, x.cap, width, height)).filter((p) => p.x > from);
+      const expected = staminaOf(defs, d.stamina, x.id, now)?.value;
+      // Of two different ones, the one LODEST4R expects may be its own.
+      const value = (there.find((p) => p.value !== expected) ?? there[0])?.value, mine = d.stamina[x.id];
+      if (value === undefined) return [];
+      this.tops.set(`${account.id}/${x.id}`, { at: now, value, of: x.cap });
+      if (value !== expected) return [{ staminaId: x.id, value, at: now }];
+      // Both say the same. The minutes until the next point stay as they are, and a number typed by hand now counts as read.
+      return mine?.source === "typed" ? [{ staminaId: x.id, value: mine.value, at: mine.at }] : [];
+    });
+    this.blind = "";
+    if (stamina.length) await this.keep(pack, account, def.id, { stamina }, true);
+    else this.store.refresh();
+  }
+
+  /** Whether a website still tells what was before the number on the game's own screen: more than there can be by now. */
+  private behind(pack: GamePack, account: Account, r: NonNullable<Reading["stamina"]>[number], now = Date.now()) {
+    const top = this.shown(account, r.staminaId), def = withCaps(pack.stamina, this.dataOf(account).caps).find((x) => x.id === r.staminaId);
+    const at = (e: { value: number; at: number }) => staminaNow(def!, { ...e, source: "imported" }, now)!.value;
+    return Boolean(top && def && now - top.at < BEHIND && at(r) > at(top) + 1);
+  }
+
   /** What can be handed on when listening doesn't work as it should. */
   report(pack: GamePack) {
     const w = this.went.get(pack.id);
@@ -645,26 +853,37 @@ export class Connector {
     };
   }
 
-  async run(pack: GamePack, account: Account, id: string) {
+  /** Asks a connection's website now. Whoever asks for it meanwhile waits for the same answer. */
+  run(pack: GamePack, account: Account, id: string): Promise<void> {
+    const key = `${account.id}/${id}`, going = this.busy.get(key);
+    if (going) return going;
+    const job = this.fetch(pack, account, id).finally(() => { this.busy.delete(key); this.store.refresh(); });
+    this.busy.set(key, job);
+    this.store.refresh();
+    return job;
+  }
+  /** Whether it ran since LODEST4R was started. */
+  ran(account: Account, id: string) { return this.next.has(`${account.id}/${id}`); }
+  isBusy(account: Account, id: string) { return this.busy.has(`${account.id}/${id}`) || this.reading === `${account.id}/${id}`; }
+
+  private async fetch(pack: GamePack, account: Account, id: string) {
     const key = `${account.id}/${id}`;
     const c = this.find(id);
     if (!c?.run) throw new Error("This version of LODEST4R doesn't include it.");
-    if (this.busy.has(key)) return;
-    this.busy.add(key);
     this.next.set(key, Date.now() + c.everyMinutes * 60_000);
     const before = Date.now();
     try {
       const got = await c.run(this.job(pack, account, c));
+      if (got.stamina) got.stamina = got.stamina.filter((r) => !this.behind(pack, account, r));
       await this.keep(pack, account, id, got, true);
       this.wrong(account, id, null);
     } catch (e) {
       const signIn = e instanceof NeedsPerson && e.where === "sign in";
-      this.wrong(account, id, { text: (signIn && c.login?.runsOut) || (e as Error).message, signIn });
+      this.wrong(account, id, { text: (signIn && c.login?.runsOut) || (e as Error).message, signIn, ...(e instanceof NeedsPerson && { person: true }) });
       // Wait an hour after a hiccup, but only a little while offline. If only the person can fix it, stop asking until they do.
       this.next.set(key, e instanceof NeedsPerson ? Infinity : Date.now() + (offline(e as Error) ? 300_000 : 3_600_000));
       throw e;
     } finally {
-      this.busy.delete(key);
       const fresh = Object.entries(this.dataOf(account).redeemed ?? {}).filter(([, r]) => c.forCodes && r.how === "done" && r.at >= before).map(([code]) => code);
       if (fresh.length) this.store.say(`${fresh.length === 1 ? `The code ${fresh[0]} was` : `${fresh.length} codes were`} redeemed for ${account.name} in ${pack.shortName ?? pack.name}. Look in the game's mail.`);
     }
@@ -693,6 +912,7 @@ export class Connector {
 
   /** Runs whatever is due. Called again and again while the app is open. */
   async tick(now = Date.now()) {
+    await this.watchTops(now);
     await this.histories(now);
     const { state } = this.store;
     const missed: { text: string; off: boolean }[] = [];
@@ -703,8 +923,11 @@ export class Connector {
         for (const def of pack.connections) {
           const c = this.find(def.id);
           const key = `${account.id}/${def.id}`;
-          if (!c?.run || !isOn(state, account.id, def.id)) continue;
-          const goals = c.forGoals ? JSON.stringify(state.data[account.id]?.goals ?? []) : c.forCodes ? codesToTry(this.dataOf(account), now).join() : "";
+          if (!c?.run || !isOn(state, account.id, def.id) || this.held.has(key)) continue;
+          // Without the account's number there is nothing to ask yet. As soon as it is known, it is asked at once.
+          const uid = state.accounts.find((a) => a.id === account.id)?.uid;
+          if (c.needsUid && !uid) continue;
+          const goals = c.forGoals ? JSON.stringify(state.data[account.id]?.goals ?? []) : c.forCodes ? codesToTry(this.dataOf(account), now).join() : c.needsUid ? uid : "";
           const changed = goals && this.goals.get(key) !== goals && !this.trouble.get(key)?.signIn;
           if (goals) this.goals.set(key, goals);
           if (!changed && (this.next.get(key) ?? 0) > now) continue;

@@ -56,6 +56,10 @@ export const login: LoginPlan = {
     },
   },
   works: async (ask) => code(await ask(pass)) === 0 && code(await ask(ticket)) === 0,
+  once: {
+    does: "Kuro Games has no page to sign in on, so LODEST4R asks for the email and password of your game account. They go to Kuro Games once and are never saved. Only the key that comes back is, encrypted on this computer.",
+    wrong: "This is the riskiest one. It signs in the way the game's launcher does, which Kuro Games never allowed, and in the worst case your account could be banned. An account that only uses Google, Apple, Steam or PlayStation doesn't work. You can leave it out: your Waveplates then come off the game's screen.",
+  },
 };
 
 const again = () => new NeedsPerson("Your Kuro login has stopped working. Sign in again.", "sign in");

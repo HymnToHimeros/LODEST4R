@@ -33,8 +33,7 @@ export interface Site {
 }
 
 /** The sign-in for a game: the page to open, and the websites that may be sent the login besides the two every game needs. */
-export const loginFor = (page: string, hosts: string[]): LoginPlan => ({
-
+export const loginFor = (biz: string, page: string, hosts: string[]): LoginPlan => ({
   id: "hoyolab",
   part: "hoyolab",
   name: "HoYoLAB",
@@ -43,6 +42,11 @@ export const loginFor = (page: string, hosts: string[]): LoginPlan => ({
   // Newer accounts get the first set, some older ones the second.
   cookies: [["ltoken_v2", "ltuid_v2", "ltmid_v2"], ["ltoken", "ltuid"]],
   works,
+  whose: async (ask) => (await roles(ask)).flatMap((r) => (r.game_biz === biz ? [r.game_uid] : [])),
+  once: {
+    does: "You sign in once, on HoYoLAB's own page, and it counts for all of their games. LODEST4R never sees your password. From then on it reads your account there, presses the daily check-in for you, redeems new gift codes, and switches Real-Time Notes on if it is off.",
+    wrong: "It isn't an official way in, so it can break or ask whether you are human, and HoYoverse could object to it. A redeemed code can't be given back. Whoever stole the saved login from this computer could use your account. HoYoverse ends the part for gift codes every few days, and then it asks you to sign in once more.",
+  },
 });
 
 const ACCOUNT_HOST = "api-account-os.hoyoverse.com";
@@ -123,12 +127,12 @@ export const roles = async (ask: Job["ask"]): Promise<Role[]> =>
 export const switchNotesOn = (ask: Job["ask"], game: number) =>
   get(ask, { method: "POST", url: "https://bbs-api-os.hoyolab.com/game_record/card/wapi/changeDataSwitch", headers: { ...stamped(), "content-type": "application/json" }, body: JSON.stringify({ switch_id: 3, is_public: true, game_id: game }) });
 
-/** The account to read, and the server it is on if that isn't the one picked here. */
-export async function mine(site: Site, ask: Job["ask"], server: string) {
+/** The account to read, and the server it is on if that isn't the one picked here. The UID that stands here says it best. */
+export async function mine(site: Site, ask: Job["ask"], server: string, uid?: string) {
   const all = (await roles(ask)).filter((r) => r.game_biz === site.biz);
   if (!all.length) throw new NeedsPerson(`This HoYoLAB login has no ${site.name} account. Sign in with the one you play on.`, "website");
   // With only one account there is nothing to choose, whatever server was picked here.
-  const role = all.find((r) => r.region === site.regions[server]) ?? (all.length === 1 ? all[0] : undefined);
+  const role = all.find((r) => r.game_uid === uid?.trim()) ?? all.find((r) => r.region === site.regions[server]) ?? (all.length === 1 ? all[0] : undefined);
   if (!role) throw new Error(`You have ${site.name} accounts on several servers. Pick the right server under the game's name.`);
   const there = Object.keys(site.regions).find((id) => site.regions[id] === role.region);
   // What the account is called and which level it has comes along with every answer.

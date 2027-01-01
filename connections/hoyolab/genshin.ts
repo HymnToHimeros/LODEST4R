@@ -5,7 +5,7 @@ import type { About, Owned } from "../../app/core/types";
 // What HoYoLAB knows about Genshin Impact, turned into the names used in games/genshin.
 
 // Asks people to sign in straight away. Signed in, it is the page with the Real-Time Notes switch.
-const login = loginFor("https://act.hoyolab.com/app/community-game-records-sea/index.html#/ys/set", ["sg-public-api.hoyolab.com", "sg-hk4e-api.hoyolab.com"]);
+const login = loginFor("hk4e_global", "https://act.hoyolab.com/app/community-game-records-sea/index.html#/ys/set", ["sg-public-api.hoyolab.com", "sg-hk4e-api.hoyolab.com"]);
 export const site: Site = {
   name: "Genshin", biz: "hk4e_global", login,
   regions: { europe: "os_euro", america: "os_usa", asia: "os_asia", "tw-hk-mo": "os_cht" },
@@ -54,8 +54,8 @@ const notes: Connection = {
   id: "hoyolab-notes",
   login,
   everyMinutes: 10,
-  async run({ pack, server, ask }) {
-    const { role, moved } = await mine(site, ask, server);
+  async run({ uid, pack, server, ask }) {
+    const { role, moved } = await mine(site, ask, server, uid);
     const look = () => get<Notes>(ask, { method: "GET", url: `${RECORD}/dailyNote?role_id=${encodeURIComponent(role.game_uid)}&server=${role.region}`, headers: stamped() }, [0, NOTES_OFF]);
     let answer = await look();
     if (answer.retcode === NOTES_OFF) {
@@ -149,8 +149,8 @@ const collection: Connection = {
   id: "hoyolab-account",
   login,
   everyMinutes: 60,
-  async run({ server, ask, pause }) {
-    const { role, moved } = await mine(site, ask, server);
+  async run({ uid, server, ask, pause }) {
+    const { role, moved } = await mine(site, ask, server, uid);
     const who = { role_id: role.game_uid, server: role.region };
     const post = <T,>(what: string, more = {}) => get<T>(ask, { method: "POST", url: `${RECORD}/${what}`, headers: { ...stamped(), "content-type": "application/json" }, body: JSON.stringify({ ...who, ...more }) });
     const about: About = {};

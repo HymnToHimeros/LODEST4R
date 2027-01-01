@@ -46,8 +46,8 @@ const diary = <T extends { optional_month?: (string | number)[] }>(id: string, s
   id,
   login,
   everyMinutes: 360,
-  async run({ server, ask, pause }) {
-    const { role, moved } = await mine(site, ask, server);
+  async run({ uid, server, ask, pause }) {
+    const { role, moved } = await mine(site, ask, server, uid);
     const look = (month: string) => get<T>(ask, { method: "GET", url: `${url}?${new URLSearchParams({ uid: role.game_uid, region: role.region, month, lang: "en-us" })}`, headers: stamped() });
     // HoYoLAB's months follow the clock in China.
     const today = new Date(Date.now() + 8 * 3_600_000);

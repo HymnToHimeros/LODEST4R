@@ -47,6 +47,10 @@ export interface LoginPlan {
   runsOut?: string;
   /** Asks the website whether the login really works. */
   works(ask: (a: Ask) => Promise<string>): Promise<boolean>;
+  /** The UIDs in this connection's game that belong to the login. Only where one sign-in serves several games, so that none of them gets somebody else's. */
+  whose?(ask: (a: Ask) => Promise<string>): Promise<string[]>;
+  /** For one press on everything: what LODEST4R then does with this account, also in the person's name, and what could go wrong. */
+  once: { does: string; wrong: string };
 }
 
 /** What a connection found out. Everything is optional. */
@@ -122,6 +126,8 @@ export interface Connection {
   trail?: string;
   /** An older connection this one took the place of, and the saved login that was only for it. Whoever had it on gets that login erased. */
   replaces?: { id: string; part?: string; browser: string };
+  /** It reads how much stamina is left off the game's own screen, whenever the game shows it. */
+  screen?: true;
   /** Understands the small numbers a helper tells while the game runs. */
   readLive?(live: unknown, job: Job): Reading;
   /** The file isn't plain text: each letter of `text` is one byte of it. */

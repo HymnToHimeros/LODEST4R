@@ -11,7 +11,7 @@ const RECORD = `https://${HOST}/event/game_record_zzz/api/zzz`;
 const STATISTICS = `https://${HOST}/event/nap_gacha_record/api/zzz`;
 
 // HoYoLAB's own page for Zenless records. It asks people to sign in.
-const login = loginFor("https://act.hoyolab.com/app/zzz-game-record/index.html#/zzz", [HOST, "sg-public-api.hoyolab.com"]);
+const login = loginFor("nap_global", "https://act.hoyolab.com/app/zzz-game-record/index.html#/zzz", [HOST, "sg-public-api.hoyolab.com"]);
 export const site: Site = {
   name: "Zenless", biz: "nap_global", login,
   regions: { europe: "prod_gf_eu", america: "prod_gf_us", asia: "prod_gf_jp", "tw-hk-mo": "prod_gf_sg" },
@@ -60,8 +60,8 @@ const notes: Connection = {
   id: "zenless-notes",
   login,
   everyMinutes: 10,
-  async run({ pack, server, ask }) {
-    const { role, moved } = await mine(site, ask, server);
+  async run({ uid, pack, server, ask }) {
+    const { role, moved } = await mine(site, ask, server, uid);
     const read = () => look<Notes>(ask, RECORD, "note", asRole(role), [0, NOTES_OFF]);
     let answer = await read();
     if (answer.retcode === NOTES_OFF) {
@@ -152,8 +152,8 @@ const collection: Connection = {
   login,
   everyMinutes: 180,
   async run(job) {
-    const { server, ask, pause } = job;
-    const { role, moved } = await mine(site, ask, server);
+    const { uid, server, ask, pause } = job;
+    const { role, moved } = await mine(site, ask, server, uid);
     const offset = offsetOf(job, moved.server);
     const now = Date.now();
     const about: About = {};

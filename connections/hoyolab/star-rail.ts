@@ -7,7 +7,7 @@ import { checkInFor, cleared, get, loginFor, maybe, mine, readMarks, NOTES_OFF, 
 // Addresses and shapes follow genshin.py 1.7.32 (MIT) and what HoYoLAB's own record page reads, both looked at on 28 December 2026.
 
 // Star Rail has a record page of its own. It asks people to sign in, and shows the Real-Time Notes switch once they are.
-const base = loginFor("https://act.hoyolab.com/app/community-game-records-sea/rpg/index.html#/hsr/set", ["sg-public-api.hoyolab.com"]);
+const base = loginFor("hkrpg_global", "https://act.hoyolab.com/app/community-game-records-sea/rpg/index.html#/hsr/set", ["sg-public-api.hoyolab.com"]);
 // The names of the relic sets come from a public list, which is never sent the login.
 const login = { ...base, open: [LIST_HOST] };
 export const site: Site = {
@@ -65,8 +65,8 @@ const notes: Connection = {
   id: "star-rail-notes",
   login,
   everyMinutes: 10,
-  async run({ pack, server, ask }) {
-    const { role, moved } = await mine(site, ask, server);
+  async run({ uid, pack, server, ask }) {
+    const { role, moved } = await mine(site, ask, server, uid);
     const look = () => get<Notes>(ask, { method: "GET", url: `${RECORD}/note?${new URLSearchParams({ server: role.region, role_id: role.game_uid })}`, headers: stamped() }, [0, NOTES_OFF]);
     let answer = await look();
     if (answer.retcode === NOTES_OFF) {
@@ -153,8 +153,8 @@ const collection: Connection = {
   id: "star-rail-account",
   login,
   everyMinutes: 60,
-  async run({ server, ask, pause }) {
-    const { role, moved } = await mine(site, ask, server);
+  async run({ uid, server, ask, pause }) {
+    const { role, moved } = await mine(site, ask, server, uid);
     const look = <T,>(what: string, more = {}) => get<T>(ask, { method: "GET", url: `${RECORD}/${what}?${new URLSearchParams({ server: role.region, role_id: role.game_uid, ...more })}`, headers: stamped() });
     // The address really is spelled like this.
     const calendar = (await look<Calendar>("get_act_calender")).data;
