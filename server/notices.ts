@@ -98,14 +98,16 @@ const MONEY: Record<GameId, [string, string][]> = {
   endfield: [["Oroberyl", "oroberyl"], ["Chartered HH Permit", "chartered-permit"], ["Basic HH Permit", "basic-permit"], ["New Horizons HH Permit", "new-permit"], ["Arsenal Ticket", "arsenal"]],
   "silver-palace": [["Reactor Crystal", "crystals"], ["Judgement Shot", "judgement"], ["Deduction Shot", "deduction"], ["Simulation Shot", "simulation"]],
 };
-/** One gift under its real name. "Primogems" and "Primogem" are the same. */
+/** One or many: "Passes" and "Pass", "Polychromes" and "Polychrome", "Marks of Honor" and "Mark of Honor" are the same. */
+const root = (name: string) => name.normalize("NFKC").toLowerCase().replace(/(?:e?s|e)+\b/g, "");
+/** One gift under its real name. */
 export function gift(game: GameId, name: string, amount: number): Gift {
-  const [real, currency] = MONEY[game].find(([n]) => name.replace(/e?s$/, "") === n.replace(/e?s$/, "")) ?? [];
+  const [real, currency] = MONEY[game].find(([n]) => root(name) === root(n)) ?? [];
   return { name: real ?? name, amount, ...(currency && { currency }) };
 }
 
 const COUNTED = /(\[[^\]]+\]|[\p{Lu}\d][\p{L}\d'’.&-]*:?(?: (?:[\p{Lu}\dⅠ-Ⅻ][\p{L}\d'’.&-]*:?|of|the|in|to|for|at|on|from|by|a|an|-|–))*)(?: \([^)]*\))? ?[×x*] ?(\d[\d,]*)/gu;
-const VERBS = /^(?:Receive|Obtain|Claim|Get|Earn|Day \d+|(?:\w+ )*(?:Compensation|Rewards?)):? (?=[\p{Lu}[])/u;
+const VERBS = /^(?:Receive|Obtain|Claim|Get|Earn|Win|Collect|Day \d+|(?:\w+ )*(?:Compensation|Rewards?)):? (?=[\p{Lu}[])/u;
 /** Where a sentence comes to what there is to get. "To earn" only counts where no "including" follows. */
 const GETS = [/\b(?:includ(?:e|es|ing)|such as)\b:?/i, /\bto (?:earn|receive|claim|obtain|get)\b|\brewards?:/i];
 /** "Primogems ×400, Mora ×20,000" or "[Oroberyl]×500". With `loose`, names in brackets without a number count too, where the sentence speaks of rewards: there is some of it, but nobody says how much. */
@@ -151,8 +153,7 @@ export const mentioned = (game: GameId, text: string): Gift[] => MONEY[game].fil
 export function agree(...all: (Gift[] | undefined)[]): Gift[] | undefined {
   const by = new Map<string, Gift>();
   for (const g of all.flatMap((l) => l ?? [])) {
-    // "Marks of Perseverance" and "Mark of Perseverance" are the same.
-    const key = g.name.normalize("NFKC").toLowerCase().replace(/e?s\b/g, ""), had = by.get(key), name = had && had.name.length < g.name.length ? had.name : g.name;
+    const key = root(g.name), had = by.get(key), name = had && had.name.length < g.name.length ? had.name : g.name;
     if (!had) by.set(key, g);
     else by.set(key, { ...(!had.amount && g.amount ? g : had), name });
   }

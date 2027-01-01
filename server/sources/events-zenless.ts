@@ -1,5 +1,5 @@
 import { calendar, clockOf, gifts, mailIn, notes, onBanner, pictureOf, versionIn } from "../hoyo-board";
-import { agree, board, gift, giftsIn, idOf, joins, kindOf, mentioned, nameOf, pieces, running, short, span, tidy, under, type Found } from "../notices";
+import { agree, board, gift, giftsIn, idOf, joins, kindOf, linkIn, mentioned, nameOf, pieces, running, short, span, tidy, under, type Found } from "../notices";
 import type { Ask, Source } from "../source";
 import { slug } from "../words";
 
@@ -19,7 +19,7 @@ async function cards(ask: Ask, names: string[]): Promise<Map<string, string[]>> 
     const got = JSON.parse(await ask(WIKI + encodeURIComponent(names.map((n) => n.replace(/[[\]{}|#<>]/g, "")).join("|")))) as { query?: { pages?: { title: string; revisions?: { slots?: { main?: { content?: string } } }[] }[] } };
     return new Map((got.query?.pages ?? []).map((p) => {
       const list = /\{\{Card List\|([^}]+)\}\}/.exec(p.revisions?.[0]?.slots?.main?.content ?? "")?.[1] ?? "";
-      return [slug(p.title), list.split(";").map((x) => x.trim().replace(/^Title\*/, "").split(/[*~|]/)[0]!.trim()).filter(Boolean)];
+      return [slug(p.title), list.split(";").map((x) => x.trim().replace(/^Title\*/, "").split(/[*~|]/)[0]!.trim()).filter((x) => x && x !== "Title")];
     }));
   } catch { return new Map(); }
 }
@@ -61,7 +61,7 @@ export async function read(ask: Ask, now: number): Promise<Found[]> {
     const kind = survey ? "web" : pass ? "pass" : /purchasing Monochromes/i.test(text) ? "shop" : kindOf(name, text);
     events.set(slug(name), tidy({
       ...had, id: idOf(name, { ...when, named }), name, kind, ...when, how: survey ? "Answer a few questions about the game." : short(details.length ? details : p.get("")!) ?? had?.how, needs: short(under(p, /requirements/), 200) ?? had?.needs,
-      gives: kind === "pass" || kind === "shop" ? undefined : agree(giftsIn(G, [...details, ...under(p, /completion reward/)].join(" ")), joins(details.join(" ")), had?.gives), picture: n.picture, version: v.name, sure: "exact" as const,
+      gives: kind === "pass" || kind === "shop" ? undefined : agree(giftsIn(G, [...details, ...under(p, /completion reward/)].join(" ")), joins(details.join(" ")), had?.gives), picture: n.picture, link: kind === "web" ? linkIn(n.html) : undefined, version: v.name, sure: "exact" as const,
     }));
   }
   const wiki = await cards(ask, [...events.values()].filter((e) => e.kind === "event" || e.kind === "login").map((e) => e.name));

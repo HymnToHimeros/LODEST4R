@@ -1,5 +1,5 @@
 import { calendar, clockOf, gifts, mailIn, notes, onBanner, pictureOf, versionIn } from "../hoyo-board";
-import { agree, board, giftsIn, idOf, kindOf, mentioned, momentsIn, nameOf, running, short, span, tablesOf, tidy, type Found } from "../notices";
+import { agree, board, giftsIn, idOf, kindOf, linkIn, mentioned, momentsIn, nameOf, running, short, span, tablesOf, tidy, type Found } from "../notices";
 import type { Ask, Source } from "../source";
 import { slug } from "../words";
 
@@ -45,9 +45,9 @@ export async function read(ask: Ask, now: number): Promise<Found[]> {
     const names = [name, ...[...text.matchAll(/"([^"]+?)[.,]?"/g)].map((m) => m[1]!)].map(slug), e = names.map((x) => known.get(x)).find(Boolean), t = names.map((x) => tables.get(x)).find(Boolean);
     if (e) known.delete(slug(e.name));
     const about = lines.filter((l) => !/^(?:event period|requirement)/i.test(l));
-    const picture = all.find((n) => n !== news && n.picture && (n.title + n.lines.slice(0, 40).join(" ")).includes(name))?.picture;
+    const own = all.find((n) => n !== news && n.picture && (n.title + n.lines.slice(0, 40).join(" ")).includes(name)), picture = own?.picture, kind = kindOf(name, text);
     found.push(tidy({
-      id: idOf(name, { ...when, named }), name, kind: kindOf(name, text), ...when, how: short(about), needs: short(field(/^requirement/i), 200), picture: picture ?? pictureOf(e), version: v.name, sure: "exact" as const,
+      id: idOf(name, { ...when, named }), name, kind, ...when, how: short(about), needs: short(field(/^requirement/i), 200), picture: picture ?? pictureOf(e), link: kind === "web" && own ? linkIn(own.html) : undefined, version: v.name, sure: "exact" as const,
       gives: agree(giftsIn(G, about.join(" ")), e && gifts(G, e), t?.gives, mentioned(G, text)), tasks: t?.parts?.length || t?.steps ? t.id : undefined,
     }));
   }

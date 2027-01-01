@@ -1,5 +1,5 @@
 import { calendar, clockOf, gifts, mailIn, notes, onBanner, pictureOf, versionIn, type Note } from "../hoyo-board";
-import { agree, board, everywhere, giftsIn, idOf, joins, kindOf, mentioned, momentsIn, nameOf, pieces, running, short, span, tablesOf, tidy, under, type Found, type Version } from "../notices";
+import { agree, board, everywhere, giftsIn, idOf, joins, kindOf, linkIn, mentioned, momentsIn, nameOf, pieces, running, short, span, tablesOf, tidy, under, type Found, type Version } from "../notices";
 import type { Ask, Source } from "../source";
 import { slug } from "../words";
 
@@ -38,7 +38,7 @@ export async function read(ask: Ask, now: number): Promise<Found[]> {
     const kind = survey ? "web" : name === "Stygian Onslaught" ? "challenge" : /battle pass/i.test(text) && /gnostic/i.test(text) ? "pass" : /^wonderland treasures/i.test(name) ? "shop" : kindOf(name, text);
     const said = [...(p.get("") ?? []), ...under(p, /reward/), ...under(p, /details/)].filter((l) => /receive|obtain|reward|claim|×/i.test(l) && !/purchas|price|cost/i.test(l)).join(" ");
     found.push(tidy({
-      id: idOf(name, { ...when, named }), name, kind, ...when, picture: n.picture, version: v.name, sure: "exact" as const,
+      id: idOf(name, { ...when, named }), name, kind, ...when, picture: n.picture, link: kind === "web" ? linkIn(n.html) : undefined, version: v.name, sure: "exact" as const,
       how: short(under(p, /details|description/).length ? under(p, /details|description/) : p.get("")!), needs: short(under(p, /eligibility|criteria/), 200),
       gives: kind === "pass" || kind === "shop" ? undefined : agree(giftsIn(G, said), joins(text), e && gifts(G, e), e?.rewards?.length ? t?.gives?.filter((g) => e.rewards!.some((r) => r.name === g.name)) : t?.gives, mentioned(G, said)),
       tasks: t?.parts?.length || t?.steps ? t.id : undefined,
