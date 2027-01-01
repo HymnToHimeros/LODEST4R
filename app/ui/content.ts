@@ -309,7 +309,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
       stats: choices(o.id), score: scores.length ? whole(scores.reduce((a, b) => a + b, 0) / scores.length) : undefined, 
       // Some have an extra skill in between, but the first two and the last are always in this order.
       skills: (o.skills ?? []).map((s, i, all) => ({ ...s, pic: look?.named ? look.named[s.name] : look?.skills[i < 2 ? i : i === all.length - 1 ? 2 : 9] })),
-      ...(o.gear && { gear: { name: o.gear.name, stars: o.gear.rarity, pic: pics?.gear(o.gear.name), note: `Level ${o.gear.level}, ${col!.gearRank}${o.gear.rank}${o.gear.rarity ? `, ${rarity(o.gear.rarity)}` : ""}` } }),
+      ...(o.gear && { gear: { name: o.gear.name, stars: o.gear.rarity, short: `${col!.gearRank}${o.gear.rank}`, at: Math.min(1, o.gear.level / col!.maxLevel), pic: pics?.gear(o.gear.name), note: `Level ${o.gear.level}, ${col!.gearRank}${o.gear.rank}${o.gear.rarity ? `, ${rarity(o.gear.rarity)}` : ""}` } }),
       sets: [...sets].filter(([, n]) => n > 1).map(([name, n]) => `${n} of ${name}`),
       ...(col!.fixed ? { pieces: [], kit: kit(o) } : { pieces: (o.pieces ?? []).map((p) => piece(p, o.id)) }),
     };
@@ -364,7 +364,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
       ...form(),
       name: col!.bag!, pieces: col!.pieces, gear: col!.gear, stats: choices(""), slots,
       sets: [...new Set(all.map((p) => p.set))].sort(), items: all.map((p) => ({ p, n: scoreOf(p, "") ?? 0 })).sort((a, b) => b.n - a.n).map(({ p }) => ({ ...piece(p, ""), ...judge(p), set: p.set, who: p.who, stars: p.rarity, left: p.level < full.max ? `${Math.ceil((full.max - p.level) / full.step)} upgrades to go` : undefined })),
-      weapons: (d.about.bag?.gear ?? []).toSorted((a, b) => b.level - a.level || a.name.localeCompare(b.name)).map((w) => ({ name: w.name, pic: pics?.gear(w.name), kind: pics?.gearKind?.(w.name), note: [`Level ${w.level}`, `${col!.gearRank}${w.rank}`, w.who].filter(Boolean).join(", ") })),
+      weapons: (d.about.bag?.gear ?? []).toSorted((a, b) => b.level - a.level || a.name.localeCompare(b.name)).map((w) => ({ name: w.name, pic: pics?.gear(w.name), kind: pics?.gearKind?.(w.name), at: Math.min(1, w.level / col!.maxLevel), note: [`Level ${w.level}`, `${col!.gearRank}${w.rank}`, w.who].filter(Boolean).join(", ") })),
       things: Object.entries(d.about.bag?.things ?? {}).map(([name, count]) => ({ name, count, pic: pics?.thing(name), kind: pics?.kind?.(name) })).sort((a, b) => a.name.localeCompare(b.name)),
       kinds: pics?.kinds ?? [],
     };
@@ -567,7 +567,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     signs: pics?.signs ?? {}, energies, timers, next: next.sort((a, b) => a.hours - b.hours), soon: week.sort((a, b) => a.hours - b.hours),
     lists: Object.values(lists).filter((l) => l.items.length > 0),
     first: firstViews(pack, account, d, now, tempo),
-    headline: tempo.how === "rest" ? `Resting${tempo.until ? ` until ${new Date(tempo.until).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}` : ""}` : has("checklist") ? (toDo ? `${toDo} still to do today` : "Nothing left to do today") : "",
+    headline: tempo.how === "rest" ? `Resting${tempo.until ? ` until ${new Date(tempo.until).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}` : ""}` : has("checklist") ? (toDo ? `${toDo} still to do today` : "All done today") : "",
     ...(has("pulls") && pack.banners.length > 0 && { pulls: { ...(pack.pullsTitle && { title: pack.pullsTitle }), one, many, ...wayView(pack, account, d, now, wallet, undone?.chests?.amount ?? 0, pics), moves: moves(), ...wishlist(), banners: pack.banners.flatMap((b) => b.counters.map((c) => banner(b, c))), running: still(d.about.running).map((r) => ({ ...r, prizes: r.prizes.map((name) => ({ name, art: pics?.person(name)?.art, card: pics?.person(name)?.card, face: pics?.person(name)?.face, pic: pics?.gearArt?.(name) ?? pics?.gear(name) })), ends: `${duration(r.ends - now)} left` })), ...(income.length > 0 && coin && { saving: { until: d.plan.until, days, extra: d.plan.extra, unit: pack.currencies.find((c) => c.id === coin)!.name, income: income.map((i) => ({ id: i.id, name: i.name, note: `${i.perDay} a day`, on: d.plan.from.includes(i.id), ...(pack.rewards?.some((r) => r.income === i.id && pack.checklist.some((c) => c.id === r.id)) && { listed: true }) })) } }) } }),
     playing: playing(d, now),
     ...(pack.rewards && { helper: manager(), report: reportView(pack, account, d, now) }),

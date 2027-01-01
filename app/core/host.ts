@@ -4,6 +4,7 @@ import type { Voice } from "./dialogue";
 import type { Word } from "./panel";
 import type { Ask, LoginPlan } from "./connection";
 import type { Live } from "./live";
+import type { Ground } from "./sync/keeper";
 import type { AppState, Settings } from "./types";
 
 export interface OverlayMode {
@@ -74,6 +75,18 @@ export interface Versions { now: string; soon: string | null }
 
 /** The door for the person's phone: what the phone has to open, and how many seconds ago one last asked. */
 export interface PhoneHere { on: boolean; links: string[]; seen: number | null }
+
+/** The LODEST4R account, and the game logins in it. No window ever sees a login: it only hands them from one lock into another. */
+export interface AccountHere extends Ground {
+  /** Hands over the key for the game logins. Nothing gives it back. */
+  key(data: string): Promise<void>;
+  /** A saved login, locked for the account. `mark` changes whenever the login does. Nothing if there is none. */
+  shut(slot: string): Promise<{ text: string; mark: string } | null>;
+  /** Puts a login from the account in the place of the one on this PC, and gives back its mark. */
+  open(slot: string, text: string): Promise<string>;
+  /** Leaves a copy of a login on the server, for the daily check-in. */
+  give(slot: string, site: string, headers: Record<string, string>): Promise<{ status: number; text: string }>;
+}
 
 /** What the screens need from whatever they run in: the Windows shell or a plain web page. */
 export interface Host {
@@ -169,6 +182,8 @@ export interface Host {
   speaker?: Speaker;
   /** Erases what the websites in the small window remember. */
   forgetGuide?(): Promise<void>;
+  /** Missing where there is no way to the account. */
+  account?: AccountHere;
   /** The page on the person's own phone. */
   phone?: {
     set(on: boolean): Promise<PhoneHere>;
@@ -228,32 +243,34 @@ export class Store {
   }
   private put({ live: _, ...s }: AppState) { this.state = Object.keys(this.live).length ? { ...s, live: this.live } : s; }
 
-  do(...actions: Action[]) {
-    return this.change((s) => actions.reduce((x, a) => act(x, a, Date.now()), s));
+  async do(...actions: Action[]): Promise<void> {
+    await this.change((s) => actions.reduce((x, a) => act(x, a, Date.now()), s));
   }
+  /** Puts in what another device of this person changed. False if that couldn't be saved. */
+  join(fn: (s: AppState) => AppState): Promise<boolean> { return this.change(fn); }
 
   restore(text: string): boolean {
     const next = readState(text);
     if (!next) return false;
-    void this.change((s) => ({ ...next, data: Object.fromEntries(Object.entries(next.data).map(([id, d]) => [id, withoutAuto(d)])), connections: {}, grants: [], settings: { ...next.settings, phone: false }, rev: s.rev + 1 }));
+    void this.change((s) => ({ ...next, data: Object.fromEntries(Object.entries(next.data).map(([id, d]) => [id, withoutAuto(d)])), connections: {}, grants: [], settings: { ...next.settings, phone: false }, rev: s.rev + 1, sync: s.sync, clashes: s.clashes }));
     return true;
   }
 
-  private change(fn: (s: AppState) => AppState): Promise<void> {
+  private change(fn: (s: AppState) => AppState): Promise<boolean> {
     const job = this.queue.then(async () => {
       for (let tries = 0; tries < 5; tries++) {
         const { live: _, ...base } = this.state;
         const next = fn(base);
-        if (next === base) return;
+        if (next === base) return true;
         if (await this.host.save(JSON.stringify(next), base.rev)) {
           this.put(next);
           this.tell();
-          return;
+          return true;
         }
         await this.reload();
       }
       throw new Error("Another window kept changing things.");
-    }).catch((e) => this.say(`That wasn't saved. ${e instanceof Error ? e.message : String(e)}`));
+    }).catch((e) => { this.say(`That wasn't saved. ${e instanceof Error ? e.message : String(e)}`); return false; });
     this.queue = job;
     return job;
   }
@@ -264,8 +281,8 @@ export class Store {
     if (main) this.put(main);
     else if (text !== null) {
       const old = previous === null ? null : readState(previous);
-      // Keep the damaged file's number so the next save can replace it.
-      this.put(old ?? newState());
+      // Keep the damaged file's number so the next save can replace it. What is missing in the older copy wasn't thrown away by anybody.
+      this.put(old ? { ...old, sync: undefined } : newState());
       this.notice = old ? "Your saved file was damaged, so the copy before it was opened." : "Your saved file was damaged and couldn't be opened.";
     }
     this.tell();

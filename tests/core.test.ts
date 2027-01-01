@@ -203,6 +203,15 @@ describe("rules that don't bend", () => {
     expect(run(s, { do: "settlePending", accountId: acc, staminaId: "oil", take: "import" }).data[acc]!.stamina.oil!.value).toBe(120);
     expect(run(s, { do: "settlePending", accountId: acc, staminaId: "oil", take: "mine" }).data[acc]!.stamina.oil!.value).toBe(60);
   });
+  it("takes the next point for the same number, as nobody types in how far it was", () => {
+    const half = T + lantern.stamina[0]!.secondsPerPoint * 500, typed = run(base, { do: "typeStamina", accountId: acc, staminaId: "oil", value: 60 });
+    const read = (value: number) => act(typed, { do: "importStamina", accountId: acc, staminaId: "oil", value, at: half }, half).data[acc]!;
+    expect(read(61)).toMatchObject({ stamina: { oil: { value: 61, source: "imported" } }, pending: {} });
+    expect([62, 59].map((n) => [read(n).stamina.oil!.source, read(n).pending.oil?.value])).toEqual([["typed", 62], ["typed", 59]]);
+    // What stands still doesn't get there by itself.
+    const full = run(base, { do: "typeStamina", accountId: acc, staminaId: "oil", value: lantern.stamina[0]!.cap });
+    expect(act(full, { do: "importStamina", accountId: acc, staminaId: "oil", value: lantern.stamina[0]!.cap + 1, at: half }, half).data[acc]!.stamina.oil!.source).toBe("typed");
+  });
   it("asks before an import replaces typed savings or a typed counter", () => {
     const [banner] = lantern.banners;
     const key = `${banner!.id}/${banner!.counters[0]!.id}`;

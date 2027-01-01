@@ -112,8 +112,9 @@ export class Connector {
     const own = [me.uid?.trim(), me.heardAs].filter((x) => x), game = pack.shortName ?? pack.name;
     if (!theirs.length) return `This ${plan.name} sign-in has no ${game} account.`;
     if (own.length) return theirs.some((u) => own.includes(u)) ? undefined : `This ${plan.name} sign-in belongs to ${game} UID ${theirs.join(" and ")}, but ${me.name} has UID ${own[0]} here.`;
-    const taken = mine.find((a) => a.id !== me.id && theirs.includes(a.uid?.trim() ?? ""));
-    return taken && theirs.length === 1 ? `The ${game} account of this ${plan.name} sign-in is here already, as ${taken.name}.` : undefined;
+    const taken = mine.filter((a) => a.id !== me.id && theirs.includes(a.uid?.trim() ?? ""));
+    if (theirs.some((u) => !taken.some((a) => a.uid!.trim() === u))) return undefined;
+    return `${theirs.length > 1 ? `All ${game} accounts of this ${plan.name} sign-in are` : `The ${game} account of this ${plan.name} sign-in is`} here already, as ${taken.map((a) => a.name).join(" and ")}.`;
   }
 
   private wrong(account: Account, id: string, what: Trouble | null) {
@@ -271,9 +272,10 @@ export class Connector {
     const browser = `${holder}_${login.id}`, key = `${browser}-new`;
     let saved: Set<string> | null = null;
     try {
+      // If its files are still in use, the page opens as it is, and whoever sees it is told to log out there.
+      const empty = () => this.host.forgetBrowser(browser).then(() => true, () => false);
       // The page may still look signed in although this login has run out. Only a new sign-in brings a new one.
-      let fresh = Boolean(!how.stay && how.again);
-      if (fresh) await this.host.forgetBrowser(browser);
+      let fresh = Boolean(!how.stay && how.again) && (await empty());
       await this.host.openLogin(browser, login);
       // A saved login that no longer works must not count as signed in, so each one is tried on the website once.
       let tried = false;
@@ -281,7 +283,7 @@ export class Connector {
         fresh = true;
         tried = false;
         await this.host.closeLogin();
-        await this.host.forgetBrowser(browser);
+        await empty();
         await this.host.openLogin(browser, login);
       };
       let looks = 0, silent = 0;
@@ -292,7 +294,7 @@ export class Connector {
         // Nobody was signed in when the window opened, so whoever signs in now brings everything along.
         if (now === "waiting" && looks > 2) fresh = true;
         // Signed in from before, but the website no longer holds everything this needs.
-        if (now === "waiting" && ++looks === 20) this.store.say(`Still waiting for the ${login.name} sign-in. If you are already signed in there, log out in that window and sign in again.`);
+        if (now === "waiting" && ++looks === 20) this.store.say(`Still waiting for the ${login.name} sign-in. If Google turns you away in that window, use your email and password. If you are already signed in there, log out and sign in again.`);
         if (now === "waiting" || (now === "same" && tried)) continue;
         let good: boolean;
         try {
@@ -306,7 +308,8 @@ export class Connector {
           continue;
         }
         if (!good) saved = null;
-        if (!good && login.runsOut && !fresh) { await anew(); continue; }
+        // Whoever was signed in there from before is of no use, so the page opens anew, and nobody has to find out how to log out.
+        if (!good && !fresh && (login.runsOut || !how.stay)) { await anew(); continue; }
         if (!good) {
           this.store.say(`${login.name} doesn't accept this sign-in any more. Log out in that window and sign in again.`);
           continue;

@@ -312,14 +312,15 @@ export function act(old: AppState, a: Action, now: number): AppState {
       const def = defs.find((x) => x.id === a.staminaId);
       if (!def) return old;
       const mine = d.stamina[a.staminaId];
-      const at = (e: StaminaEntry | undefined, t: number) => e && staminaOf(defs, { ...d.stamina, [a.staminaId]: e }, a.staminaId, t)?.value;
-      const same = at(mine, now) === at(entry, now);
+      const at = (e: StaminaEntry | undefined) => e && staminaOf(defs, { ...d.stamina, [a.staminaId]: e }, a.staminaId, now)?.value, was = at(mine), is = at(entry);
+      // Nobody types in how far the next point was, so it may be there already.
+      const same = was === is || (mine?.source === "typed" && was !== undefined && was < def.cap && is === was + 1);
       // Less than it should have grown to: some was spent since the last reading. One point can be a matter of rounding.
       const expected = mine?.source === "imported" && !def.after && staminaNow(def, mine, a.at)?.value;
       if (expected && expected - a.value > 1) d.plays = addPlay(d.plays, mine.at, a.at, `${def.shortName ?? def.name} was spent`, a.watch);
       if (same) delete d.pending[a.staminaId];
       // Still full: what fills behind it keeps going.
-      if (mine && same && at(mine, now)! >= def.cap) {
+      if (mine && same && was! >= def.cap) {
         d.stamina[a.staminaId] = { ...mine, source: "imported" };
         break;
       }
@@ -1043,4 +1044,4 @@ export function readState(text: string): AppState | null {
 }
 
 /** A backup never carries connection switches, so restoring one can't turn anything on. What the server said isn't in it either, because it comes again by itself. */
-export const backupText = (s: AppState) => JSON.stringify({ ...s, live: undefined, data: Object.fromEntries(Object.entries(s.data).map(([id, d]) => [id, withoutAuto(d)])), connections: {}, grants: [] }, null, 2);
+export const backupText = (s: AppState) => JSON.stringify({ ...s, live: undefined, sync: undefined, clashes: undefined, data: Object.fromEntries(Object.entries(s.data).map(([id, d]) => [id, withoutAuto(d)])), connections: {}, grants: [] }, null, 2);

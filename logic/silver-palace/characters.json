@@ -1,0 +1,22 @@
+[
+  {"id":"alf","name":"Alf","rarity":4,"element":"ignis","role":"resonance-striker"},
+  {"id":"argos","name":"Argos","rarity":4,"element":"glacies","role":"universal-support"},
+  {"id":"ashley","name":"Cinderella","rarity":5,"element":"ignis","role":"skill-striker"},
+  {"id":"bentham","name":"Bentham","rarity":4,"element":"glacies","role":"resonance-striker"},
+  {"id":"captain-kaboom","name":"Captain Kaboom","rarity":4,"element":"radiatio","role":"skill-breaker"},
+  {"id":"cordelia","name":"Cordelia","rarity":4,"element":"ignis","role":"skill-breaker"},
+  {"id":"cynthia-ii","name":"Cynthia II","rarity":5,"element":"alba","role":"universal-support"},
+  {"id":"detective","name":"Detective","rarity":5,"element":"gravitas","role":"skill-striker"},
+  {"id":"feys","name":"Feys","rarity":4,"element":"gravitas","role":"sustain-healer"},
+  {"id":"firtho","name":"Firtho","rarity":4,"element":"radiatio","role":"sustain-healer"},
+  {"id":"gratia","name":"Gratia","rarity":5,"element":"glacies","role":"sustain-healer"},
+  {"id":"grimm","name":"Grimm","rarity":4,"element":"fulmen","role":"universal-support"},
+  {"id":"gucia","name":"Gucia","rarity":4,"element":"alba","role":"resonance-support"},
+  {"id":"lorin","name":"Lorin","rarity":4,"element":"fulmen","role":"resonance-breaker"},
+  {"id":"morgane","name":"Morgane","rarity":5,"element":"ferrugo","role":"resonance-support"},
+  {"id":"red-rose","name":"Red Rose","rarity":5,"element":"ignis","role":"skill-support"},
+  {"id":"rex","name":"Rex","rarity":5,"element":"fulmen","role":"resonance-striker"},
+  {"id":"skink","name":"Skink","rarity":4,"element":"radiatio","role":"universal-support"},
+  {"id":"susan","name":"Susan","rarity":4,"element":"gravitas","role":"universal-support"},
+  {"id":"tinsley","name":"Tinsley","rarity":5,"element":"alba","role":"resonance-breaker"}
+]

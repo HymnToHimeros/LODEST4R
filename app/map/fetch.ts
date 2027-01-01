@@ -1,10 +1,10 @@
 import { invoke } from "@tauri-apps/api/core";
-import { far } from "../ui/far";
+import { fetcher } from "../ui/fetcher";
 import { nameOf } from "./look";
 import type { Get } from "./source";
 
 const kept = async (name: string, url: string, days: number, form = false) => {
-  if (far) return far.kept(name, url, days, form);
+  if (fetcher.by) return fetcher.by.kept(name, url, days, form);
   if (!("__TAURI_INTERNALS__" in globalThis)) throw new Error("The map needs the Windows program. It can't load in this preview.");
   return invoke<ArrayBuffer>("kept", { name, url, days, form }).catch((e: unknown) => { throw new Error(String(e)); });
 };
@@ -16,6 +16,7 @@ const pictures = new Map<string, Promise<string>>();
 
 /** A picture's address inside this window. The oldest are let go once there are many. */
 export function getPicture(url: string): Promise<string> {
+  if (fetcher.by?.tile) return Promise.resolve(fetcher.by.tile(url));
   const have = pictures.get(url);
   if (have) {
     pictures.delete(url);

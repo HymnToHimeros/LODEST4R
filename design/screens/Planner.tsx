@@ -3,7 +3,7 @@ import { useState } from "preact/hooks";
 import { coverOf } from "./art";
 import { Ground, Hall } from "./Ground";
 import { move } from "./move";
-import { an, Sure, TypeIn, useKept, type PageProps } from "./parts";
+import { an, Sure, Token, TypeIn, useKept, type PageProps } from "./parts";
 import { Picture } from "./Picture";
 import type { Game, NeedView, Planner as Data } from "./types";
 
@@ -23,7 +23,7 @@ export function Needs({ game, items }: { game: Game; items: NeedView[] }) {
         const names = !seen && n.who?.length ? `for ${n.who.map((w) => w.name).join(", ")}` : "";
         return (
           <li key={n.id}>
-            <i class="token">{n.pic ? <Picture of={n.pic} width={64} /> : <span class="pin"><game.skin.Mark /></span>}</i>
+            <Token game={game} of={n.pic} />
             <p><strong>{n.name}</strong><small>{[n.note, names, n.cost].filter(Boolean).join(", ")}</small></p>
             {seen && <For who={n.who!} />}
             {n.typed ? <button type="button" class="quiet" aria-label={`Got some ${n.name}, ${n.left} left`} onClick={() => count(counting === n.id ? "" : n.id)}>{n.left}</button> : <b>{n.left.toLocaleString("en-GB")}{n.of && <small>of {n.of.toLocaleString("en-GB")}</small>}</b>}

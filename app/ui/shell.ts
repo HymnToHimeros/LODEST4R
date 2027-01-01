@@ -97,6 +97,17 @@ export const shellHost: Host = {
   saveBackup: (text, name) => invoke<string>("save_backup", { text, name }).catch(fail),
   remind: (title, text) => invoke<void>("remind", { title, text }).catch(fail),
   setLink: (on, views, starts) => invoke<void>("link_set", { on, views, starts }).catch(fail),
+  account: {
+    way: (path, body, headers) => invoke<{ status: number; text: string }>("account_ask", { path, body: JSON.stringify(body), headers }).catch(fail),
+    keep: (it) => invoke<void>("account_keep", { text: it && JSON.stringify(it) }).catch(fail),
+    kept: async () => { const text = await invoke<string | null>("account_kept").catch(fail); return text ? JSON.parse(text) : null; },
+    note: (of, text) => invoke<void>("account_note", { of, text }).catch(fail),
+    notes: () => invoke<Record<string, string>>("account_notes").catch(fail),
+    key: (data) => invoke<void>("account_key", { key: data }).catch(fail),
+    shut: (slot) => invoke<{ text: string; mark: string } | null>("account_shut", { slot }).catch(fail),
+    open: (slot, text) => invoke<string>("account_open", { slot, text }).catch(fail),
+    give: (slot, site, headers) => invoke<{ status: number; text: string }>("account_give", { slot, site, headers }).catch(fail),
+  },
   phone: {
     set: (on) => invoke<PhoneHere>("phone_set", { on }).catch(fail),
     renew: () => invoke<PhoneHere>("phone_renew").catch(fail),
