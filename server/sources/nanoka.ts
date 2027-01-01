@@ -55,6 +55,7 @@ const game = (id: GameId, key: string, weapons: string): Source => ({
   game: id,
   from: FROM,
   everyHours: 3,
+  mayBeEmpty: ["newcomers"],
   async read(ask) {
     const all = JSON.parse(await ask(`${DATA}/manifest.json`)) as Record<string, { live?: string; latest?: string }>;
     const { live, latest } = all[key] ?? {};
