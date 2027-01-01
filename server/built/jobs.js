@@ -112,7 +112,7 @@ var codes_default = [
 	hoyo("zenless", "nap")
 ];
 // connections/names/zenless.ts
-var ELEMENTS = {
+var ELEMENTS$1 = {
 	200: "Physical",
 	201: "Fire",
 	202: "Ice",
@@ -130,6 +130,29 @@ var SPECIALTIES = {
 	6: "Rupture",
 	7: "Armorer"
 };
+var DATA$1 = `https://static.nanoka.cc`;
+/** The lists name a picture by its place in the game's files: "/Game/Aki/UI/Some/Place/Name.Name". */
+var picture = (path) => {
+	const m = path?.match(/^\/Game\/Aki\/UI\/([\w/-]+)\.[\w-]+$/);
+	return m ? `${DATA$1}/assets/ww/${m[1]}.webp` : void 0;
+};
+var ELEMENTS = [
+	"",
+	"Glacio",
+	"Fusion",
+	"Electro",
+	"Aero",
+	"Spectro",
+	"Havoc"
+];
+var WEAPONS$1 = [
+	"",
+	"Broadblade",
+	"Sword",
+	"Pistols",
+	"Gauntlets",
+	"Rectifier"
+];
 // server/sources/nanoka.ts
 var nanoka_exports = /* @__PURE__ */ __exportAll({
 	ABOUT: () => ABOUT,
@@ -162,22 +185,6 @@ var WEAPONS = {
 	WEAPON_CATALYST: "Catalyst",
 	WEAPON_BOW: "Bow"
 };
-var WW_ELEMENTS = [
-	"",
-	"Glacio",
-	"Fusion",
-	"Electro",
-	"Aero",
-	"Spectro",
-	"Havoc"
-], WW_WEAPONS = [
-	"",
-	"Broadblade",
-	"Sword",
-	"Pistols",
-	"Gauntlets",
-	"Rectifier"
-];
 /** What kind of somebody it is, in the game's own words. Whatever isn't known is left out. */
 var ABOUT = {
 	gi: (r) => [
@@ -192,26 +199,39 @@ var ABOUT = {
 	],
 	ww: (r) => [
 		typeof r.rank === "number" ? `${r.rank}-star` : void 0,
-		WW_ELEMENTS[Number(r.element)],
-		WW_WEAPONS[Number(r.weapon ?? r.type)]
+		ELEMENTS[Number(r.element)],
+		WEAPONS$1[Number(r.weapon ?? r.type)]
 	],
 	zzz: (r) => [
 		r.rank === 4 ? "S-rank" : r.rank === 3 ? "A-rank" : void 0,
-		ELEMENTS[Number(r.element)],
+		ELEMENTS$1[Number(r.element)],
 		SPECIALTIES[Number(r.type)]
 	].map((x) => x && String(x))
+};
+/** Where Nanoka has the pictures: the small one, and the large one if there is any. Only file names that look like one are used. */
+var at = (key, file) => /^[\w/]+$/.test(file) ? `${DATA}/assets/${key}/${file}.webp` : void 0;
+var PICTURES = {
+	gi: (kind, _, { icon = "" }) => [at("gi", icon), kind === "character" ? at("gi", icon.replace("UI_AvatarIcon_", "UI_Gacha_AvatarImg_")) : void 0],
+	hsr: (kind, id) => (kind === "character" ? ["avatarroundicon", "avatardrawcard"] : ["lightconemediumicon", "lightconemaxfigures"]).map((folder) => at("hsr", `${folder}/${id}`)),
+	zzz: (kind, _, { icon = "" }) => kind === "character" ? [at("zzz", icon.replace("IconRole", "IconRoleCircle")), at("zzz", icon)] : [at("zzz", icon)],
+	ww: (_, __, r) => [picture(r.icon), picture(r.background)]
 };
 /** Somebody without a name of their own yet, or the hero who is called what the player is called. */
 var nameless = (n) => !n || n === "..." || /[{}]/.test(n);
 function newIn(test, live, key, kind, version) {
-	return Object.entries(test).filter(([id, r]) => !live[id] && !nameless(r.en) && !r.skin).map(([id, r]) => ({
-		id: `${kind}-${id}`,
-		kind,
-		name: r.en,
-		version,
-		about: ABOUT[key](r).filter((x) => Boolean(x)),
-		sources: [FROM]
-	}));
+	return Object.entries(test).filter(([id, r]) => !live[id] && !nameless(r.en) && r.skin !== true).map(([id, r]) => {
+		const [face, art] = PICTURES[key](kind, id, r);
+		return {
+			id: `${kind}-${id}`,
+			kind,
+			name: r.en,
+			version,
+			about: ABOUT[key](r).filter((x) => Boolean(x)),
+			...face && { face },
+			...art && art !== face && { art },
+			sources: [FROM]
+		};
+	});
 }
 /** "7.3.52" is a test of what comes after 7.3. Zenless writes the coming version itself: "3.5.12". */
 var versionOf = (test, live) => {
@@ -320,7 +340,7 @@ function sortPost(words, near) {
 	const [all = "", inside = ""] = /^[「\[【(『]\s*([^」\]】)』\n]{1,40})\s*[」\]】)』]/.exec(text) ?? [];
 	const rest = text.slice(all.length).trim();
 	const version = NUMBER.exec(inside)?.[1]?.toLowerCase();
-	const name = inside.replace(/\d.*$/, "").replace(/[\s:–-]+$/, "").trim();
+	const name = inside.replace(/(^|[\s:–-])v?\d{1,2}\.[\dx].*$/i, "").replace(/\s*\bbeta\b.*$/i, "").replace(/[\s:–-]+$/, "").trim();
 	for (const [tag, game] of TAGS) if (name && tag.test(name)) return game ? {
 		game,
 		ours: true,

@@ -27,7 +27,8 @@ export function sortPost(words: string, near: Partial<Record<GameId, string[]>>)
   const [all = "", inside = ""] = /^[「\[【(『]\s*([^」\]】)』\n]{1,40})\s*[」\]】)』]/.exec(text) ?? [];
   const rest = text.slice(all.length).trim();
   const version = NUMBER.exec(inside)?.[1]?.toLowerCase();
-  const name = inside.replace(/\d.*$/, "").replace(/[\s:–-]+$/, "").trim();
+  // The version goes, and "beta" with it. A number inside a name, as in "HI3rd", stays.
+  const name = inside.replace(/(^|[\s:–-])v?\d{1,2}\.[\dx].*$/i, "").replace(/\s*\bbeta\b.*$/i, "").replace(/[\s:–-]+$/, "").trim();
   for (const [tag, game] of TAGS) if (name && tag.test(name)) return game ? { game, ours: true, rest, ...(version && { version }) } : { ours: false, rest };
   // "HSR 5.0 Story"
   const [front = "", word = "", number = ""] = /^([A-Za-z]{2,5}) (\d{1,2}\.\d)(?:v\d)?(?=\s|$)/.exec(text) ?? [];
