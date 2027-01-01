@@ -130,7 +130,7 @@ use: ult if bul<=40, boom if hot>0, daka if bul>=30 & dec<99, es if dec<99, basi
 # encore 1203 lead crit standard e=125
 intro: @i1; may=min(100,may+40); t1.5
 es: +dmg 10 self 10s on=fusion; @s1; may=min(100,may+32); wait 10; t1.85
-ult: +dmg 10 self 11s; @l1; +dmg 12 self 6s on=fusion; @l2~4; +dmg 10 self 10s on=fusion; @l6; con 10; rave=3; may=100; wait 20; t3.3
+ult: +dmg 10 self 11s; @l1; +dmg 12 self 6s on=fusion; @l2~4; +dmg 10 self 10s on=fusion; @l6; con 10; rave=3; may=100; wait 16; t3.3
 rage: +dmg 12 self 6s on=fusion; @l1~4; con 0-20; rave-1; t2.9
 rupture: @l6; con 10; @f2; may=0; rave=0; t0.8
 welcome: @s2; energy 10 self; may=min(100,may+30); t0.85; wait 10

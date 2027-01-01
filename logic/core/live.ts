@@ -448,9 +448,10 @@ for (const [k, x] of Object.entries(marks)) { const m = game.marks![k]!; if (now
   }
   const can = (u: Unit, name: string) => { const m = u.kit.moves.get(name)!; return u.en >= m.cost - EPS && !(u.cool[name]! > now + EPS); };
   const pay = (u: Unit, name: string) => { const c = u.kit.moves.get(name)!.cost; if (c) { u.en -= c; version++; fire("spent", { who: u, n: c }); } };
-  const ready = (u: Unit) => u.kit.moves.has("ult") && u.dec >= game.charge.full - EPS && !(u.kit.lock && u.kit.lock(u.env));
+  const takes = (u: Unit) => u.kit.ult ?? game.charge.full;
+  const ready = (u: Unit) => u.kit.moves.has("ult") && u.dec >= takes(u) - EPS && !(u.kit.lock && u.kit.lock(u.env));
   const waits = (u: Unit) => way.wait && !open() && (u === lead);
-  function ult(u: Unit) { u.dec = 0; u.ults++; version++; step(u, "ult", u !== lead); }
+  function ult(u: Unit) { u.dec = Math.max(0, u.dec - takes(u)); u.ults++; version++; step(u, "ult", u !== lead); }
   /** What somebody does while they are in front. */
   function choose(u: Unit): string {
     for (const x of u.kit.use) { if (x.if && !x.if(u.env)) continue; if (!can(u, x.move)) continue; if (waits(u) && u.kit.moves.get(x.move)!.cost && u.en < u.kit.energy.max * 0.9) continue; return x.move; }

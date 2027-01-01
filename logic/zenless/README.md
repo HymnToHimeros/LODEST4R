@@ -1,6 +1,6 @@
 # Zenless Zone Zero
 
-**State:** working, on our own calculator: 67 agents, 540 known teams and 20 of its own. The Storyteller is missing, because nothing is known about their abilities. Cecilia, Hugie and Kafka come from the test version and can still change.
+**State:** working, on our own calculator: 67 agents, 540 known teams and 19 of its own. The Storyteller is missing, because nothing is known about their abilities. Cecilia, Hugie and Kafka come from the test version and can still change.
 
 - **Team size:** 3. Bangboo aren't covered yet.
 - **The fight:** real time against one boss without a weakness. Nobody knows when a fight ends, and an ultimate just before or after that moment changes a lot, so what counts is the average over 100, 120, 140, 160 and 180 seconds. Who stands in front, stuns, anomalies, Disorder, Vortex, parries, chain attacks, energy and ultimates are all played (`../core/live.ts`).
@@ -39,7 +39,7 @@ Checked against how real teams did in the two endgame modes. A third of the main
 
 | | before (31 December) | now |
 | --- | --- | --- |
-| good real teams that come out good, main fighters used for tuning | 23 of 45 | 37 of 45 |
+| good real teams that come out good, main fighters used for tuning | 23 of 45 | 38 of 45 |
 | the same, main fighters set aside | 10 of 14 | 10 of 14 |
 | the better of two real teams named right, used for tuning | 66% | 86% |
 | the same, set aside | 55% | 78% |

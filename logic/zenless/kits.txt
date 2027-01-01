@@ -568,16 +568,19 @@ on bloom: chill+15 if mine==0; dec 100 self if mine; do turn
 always: +ap 1.5*max(0,am0-150) self; +ano 0.35*max(0,am0-150) all on=bloom; +shred 40 all on=bloom if extra; +bu 30 self if extra; +early 3 all on=ice,frost if extra
 use: judge if trial>=1 & is.any, ex, basic
 
-# pyrois 1551 lead crit add=stun,support e=120
+# pyrois 1551 lead crit add=stun,support e=120 ult=2000
 start: rays=30
-on tick: rays=min(60,rays+0.5)
+on tick: rays=min(60,rays+0.5); energy 0.37 if sun
 basic: @basic; rays=min(60,rays+10)
 slash: @basic2/3-4; rays-30
-ex: @ex; @special2; rays=min(60,rays+15); cost 60
+ex: @ex; @special2; rays=min(60,rays+15); cost 40
 chain: @chain; rays=min(60,rays+10); dec 300 self if extra
-ult: @ult4; atk 2250 as=ult if open; shut 0 if open; @special2; dec 1000 self
-hold: max(open==0,left>4)
-always: +dmg 0.9*40 self; +cd 40 self if extra
+ult: do right if sun & left<=4; do upper if sun & left>4; do lower if sun==0; @special2
+lower: @ult2; sun=1; t0
+upper: +cd 40 self 21s on=ult if open; @ult; rays=min(60,rays+30); t0
+right: @ult4; atk 2250 as=ult if open; shut 0 if open; t0
+hold: sun & max(open==0,min(left>4,dec<2700))
+always: +dmg 40*sun self; +cd 40 self if extra
 use: slash if rays>=30, ex, basic
 
 # velina 1561 help ano er add=anomaly,same e=120

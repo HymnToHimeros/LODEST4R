@@ -51,6 +51,7 @@ Every line here was a real mistake in one of the six games. Go through them for 
 - A name the calculator doesn't know counts as nothing. `tests/words.test.ts` finds those.
 - The same boost written in two places counts twice, or once, depending on how it is written. Compare single hits to find doubled or missing ones.
 - Percentages need the right base: attack boosts in a fight often count from character and weapon only.
+- When the game's own lists leave out a cost, don't fill in the usual one. Look it up in a guide. Pyrois' skill costs 40 energy instead of 60, and their ultimate needs two thirds of the usual charge.
 - "Lasts N turns", counted from the start of a turn, is one turn short. A counter that is reset before the ability reads it is always 0.
 - Stacks may run out one by one or all together. The text says so, or a guide does.
 - A boost for using up stacks may already count for the blow that uses them up. Whoever weakens the enemy goes before whoever cashes in.
@@ -59,12 +60,14 @@ Every line here was a real mistake in one of the six games. Go through them for 
 - Only attacks that really happen take time. Nobody is struck while the enemy is stunned. Time that stands still stops resources, and sometimes cooldowns go on.
 - Measure how long main fighters wait. More than a twentieth of the time means they are played wrongly.
 - Helpers don't repeat a long ability while its boost is still running.
+- But they come back for a short one. In Genshin nobody returned to use a skill a second time, so some bursts were ready in every other round only. Tartaglia's best-known team came out a fifth too weak because of it.
 - Fights of different ways of playing must last equally long, or the one with the full energy bars at the start wins.
 - Check that every way of playing exists. Somebody who is a helper here may be a main fighter in the guides.
 
 **With gear**
 - Use real pieces and real main stats, and check the sum against pictures of finished characters.
 - Look whether the character's own weapon is there. Own weapons were missing in three games.
+- Everybody gets weapons of the same kind. Two Genshin characters carried 5-star ones while all others had 4-star ones, and two misspelled names in a list turned weapons people own once into fully refined ones.
 - What suits depends on the partners: who wears the set that helps everybody, and whether somebody else already does.
 
 **Afterwards**
