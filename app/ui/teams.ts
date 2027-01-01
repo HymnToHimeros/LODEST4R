@@ -95,7 +95,8 @@ export class Teams {
     const mine: Going = { of, stop: () => {} };
     this.going.set(account, mine);
     mine.stop = this.advisor.ask({ game, ask, quick: this.quick }, (said) => {
-      if (this.going.get(account) !== mine) return;
+      // Nothing comes back of somebody who is gone by now.
+      if (this.going.get(account) !== mine || !this.store.state.accounts.some((a) => a.id === account)) return;
       if (said instanceof Error) mine.failed = said.message;
       else {
         this.kept.set(account, { of, said });

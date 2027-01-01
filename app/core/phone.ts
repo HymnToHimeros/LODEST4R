@@ -11,13 +11,13 @@ const MAY = new Set<Action["do"]>([
   "map", "route", "step", "tempo", "typeLog", "writeJournal", "noteJournal", "dropJournal", "useAccount", "setHelp", "pastHelp", "caughtUp",
 ]);
 
-/** Everything but who else may read along. Logins aren't in the state to begin with. */
+/** Everything but who else may read along, and the logins, which are locked here anyway. */
 export const forPhone = (s: AppState): string => JSON.stringify({
-  ...s, grants: [], told: [],
+  ...s, grants: [], told: [], safe: undefined, logins: undefined,
   // The pictures of leaks are only addresses on other websites, which the page on the phone doesn't open.
   ...(s.live && { live: Object.fromEntries(Object.entries(s.live).map(([id, l]) => [id, { ...l, ...(l.leaks && { leaks: l.leaks.map(({ pictures: _, ...x }) => x) }) }])) }),
   connections: Object.fromEntries(Object.entries(s.connections).map(([id, c]) => [id, { on: c.on }])),
-  settings: { ...s.settings, link: false, phone: false },
+  settings: { ...s.settings, link: false, phone: false, keepLogins: false },
 });
 
 const allowed = (s: AppState, a: Action) => {

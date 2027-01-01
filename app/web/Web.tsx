@@ -4,6 +4,7 @@ import { newState } from "../core/state";
 import { Keeper, type Ground } from "../core/sync/keeper";
 import { Door, Pages } from "../phone/Pages";
 import { shelf, useKeeper } from "../ui/account";
+import { beside } from "../ui/advisor.beside";
 import { useStore } from "../ui/hooks";
 import { Content } from "../ui/live";
 import { useUpkeep } from "../ui/upkeep";
@@ -13,6 +14,7 @@ import { pass } from "./fetch";
 import { ThisPhone } from "./ThisPhone";
 
 const MINUTE = 60_000;
+const advisor = beside();
 /** A phone is looked at for a moment and then put away, so it asks more often while somebody looks. */
 const every = () => (document.hidden ? 5 * MINUTE : MINUTE / 2);
 
@@ -70,7 +72,7 @@ function Mine({ store, host, ground, clear }: Here & { store: Store }) {
     ? <Door state={state} title="Nothing to show yet" text="Add your first game in LODEST4R on your computer. It then appears here by itself." />
     : <Door state={state} title={keeper.trouble ? "The server isn't answering" : "Fetching your games"} text={keeper.trouble} busy />;
   return (
-    <Pages store={store} host={host} lost={keeper.missed > 1 ? "No connection. What you type is sent later." : keeper.missed ? undefined : keeper.trouble || undefined}
+    <Pages store={store} host={host} advisor={advisor} lost={keeper.missed > 1 ? "No connection. What you type is sent later." : keeper.missed ? undefined : keeper.trouble || undefined}
       hint={clashes > seen ? { text: clashes === 1 ? "Two of your devices said something different." : `Two of your devices said ${clashes} things differently.`, name: "Choose what counts", later: () => see(clashes) } : undefined}
       settings={() => <ThisPhone keeper={keeper} store={store} state={state} out={async () => { await keeper.out(true); await erase(); }} />} />
   );

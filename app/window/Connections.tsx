@@ -137,7 +137,7 @@ export const listOf = (connector: Connector, pack: GamePack) => groupsOf(connect
 
 /** Everything that can fill this account by itself, grouped by where it comes from. */
 export function Connections(props: Props) {
-  const { state, connector, everything, games, pack, account } = props;
+  const { state, connector, everything, games, pack, account, renew } = props;
   const w = useWires(props);
   // Windows may have been told something else since the last time.
   useEffect(() => void connector.lookAllowed(), [connector]);
@@ -145,7 +145,7 @@ export function Connections(props: Props) {
 
   const row = ({ def, kind }: (typeof groups)[number]["of"][number]) => {
     const on = isOn(state, account.id, def.id);
-    const wrong = on ? connector.trouble.get(`${account.id}/${def.id}`) : undefined;
+    const wrong = on ? connector.trouble.get(`${account.id}/${def.id}`) : undefined, itself = wrong?.signIn && renew(account, def.id);
     const listening = connector.listening === `${account.id}/${def.id}`;
     return (
       <li class="connection" key={def.id} data-on={on}>
@@ -193,6 +193,7 @@ export function Connections(props: Props) {
             )}
             {kind.typed && <button type="button" class={wrong?.signIn ? "" : "quiet"} onClick={() => w.type(def)}>Sign in again</button>}
             {kind.site && !kind.typed && <button type="button" class={wrong?.signIn ? "" : "quiet"} onClick={() => w.openSite(def, kind.site!)}>{wrong?.signIn ? "Sign in again" : `Open ${kind.site}`}</button>}
+            {itself && <button type="button" class="link" onClick={itself}>Let it do this by itself…</button>}
           </div>
         )}
       </li>

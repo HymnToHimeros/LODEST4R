@@ -15,9 +15,11 @@ const keepsItself: Plugin = {
       const own = ["app.webmanifest", "icon-192.png", "icon-512.png"], sum = createHash("sha256");
       for (const [name, f] of Object.entries(made).sort(([a], [b]) => (a < b ? -1 : 1))) sum.update(name).update(f.type === "chunk" ? f.code : f.source);
       for (const name of own) sum.update(readFileSync(join(from, "public", name)));
+      // What works the teams out comes as finished files that the page itself doesn't run. It is many times as large as everything else, so a phone only fetches it once somebody wants a team.
+      const later = Object.values(made).filter((f) => f.type === "asset" && f.fileName.endsWith(".js")).map((f) => f.fileName);
       // The page is asked for by its folder alone.
-      const files = ["", ...Object.keys(made).filter((f) => f !== "index.html"), ...own], text = readFileSync(join(from, "sw.js"), "utf8");
-      const source = text.replace('const FILES = [], MARK = "";', `const FILES = ${JSON.stringify(files)}, MARK = ${JSON.stringify(sum.digest("hex").slice(0, 16))};`);
+      const files = ["", ...Object.keys(made).filter((f) => f !== "index.html" && !later.includes(f)), ...own], text = readFileSync(join(from, "sw.js"), "utf8");
+      const source = text.replace('const FILES = [], LATER = [], MARK = "";', `const FILES = ${JSON.stringify(files)}, LATER = ${JSON.stringify(later)}, MARK = ${JSON.stringify(sum.digest("hex").slice(0, 16))};`);
       if (source === text) throw new Error("app/web/sw.js changed, so vite.web.config.ts must follow it.");
       this.emitFile({ type: "asset", fileName: "sw.js", source });
     },
@@ -31,5 +33,6 @@ export default defineConfig({
   publicDir: "public",
   plugins: [keepsItself],
   server: { fs: { allow: ["../.."] } },
+  worker: { format: "es" },
   build: { outDir: "../../dist-web", emptyOutDir: true, target: "es2022", assetsInlineLimit: 0 },
 });

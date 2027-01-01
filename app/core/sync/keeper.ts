@@ -156,6 +156,8 @@ export class Keeper {
     for (const of of Object.keys(await this.ground.notes())) await this.ground.note(of, null);
     this.had.clear();
     this.last = 0;
+    // Logins that were locked for this account can't be opened in another one. Those that this PC itself uses stay.
+    await this.store.join((s) => (s.safe || s.settings.keepLogins || s.logins ? { ...s, safe: undefined, logins: s.logins && { ...s.logins, marks: {} }, settings: { ...s.settings, keepLogins: false }, rev: s.rev + 1 } : s));
   }
   private write(of: string, what: unknown) { return this.ground.note(of, JSON.stringify(what)); }
   /** So that a change made without the internet still counts from when it was made. */
@@ -204,7 +206,7 @@ export class Keeper {
     }
   }
 
-  /** How everything stood when that day began, in the place of what is here now. From here it goes to the account like anything else that is changed. */
+  /** How everything stood when that day began, in the place of what is here now. From here it goes to the account like anything else that is changed. Logins stay as they are, because an old one only is a dead one. */
   async back(day: string) {
     const { keys, line } = this, papers: Record<string, Values> = {};
     if (!keys || !line) return;
@@ -213,8 +215,10 @@ export class Keeper {
       const p = await readPaper(keys, call, version, body);
       papers[p.of] = valuesOf(p.pieces);
     }
-    if (!papers.self) throw new Trouble("Nothing was kept for that day.");
-    if (!(await this.store.join((s) => ({ ...join(s, papers, this.shelf), rev: s.rev + 1 })))) throw new Trouble("This device couldn't save it.");
+    const { self } = papers, stays = (k: string) => k.startsWith("safe/") || k === "settings/keepLogins";
+    if (!self) throw new Trouble("Nothing was kept for that day.");
+    const only = (v: Values, which: (k: string) => boolean) => Object.fromEntries(Object.entries(v).filter(([k]) => which(k)));
+    if (!(await this.store.join((s) => ({ ...join(s, { ...papers, self: { ...only(self, (k) => !stays(k)), ...only(split(s, this.shelf).self!, stays) } }, this.shelf), rev: s.rev + 1 })))) throw new Trouble("This device couldn't save it.");
     await this.turn();
   }
 
