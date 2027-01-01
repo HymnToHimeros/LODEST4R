@@ -283,7 +283,7 @@
 .app .leave ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 20px 24px; } .app .leave li { display: flex; align-items: center; gap: 16px; color: var(--soft); } .app .leave li b { font: 400 36px/1 var(--display); color: var(--ink); } .leave small { display: block; margin-top: 2px; }
 /* One line of news, as a ribbon that fades at both ends. */
 .app .away-line { --line: linear-gradient(90deg, transparent, color-mix(in srgb, var(--metal) 70%, transparent) 16% 84%, transparent); justify-content: center; margin-bottom: 14px; padding-inline: 22px; border: 0; border-radius: 0; background: var(--line) top / 100% 1px no-repeat, var(--line) bottom / 100% 1px no-repeat, linear-gradient(90deg, transparent, color-mix(in srgb, var(--metal) 9%, transparent) 20% 80%, transparent); font-weight: 450; } .app .away-line > strong { flex: 0 1 auto; font: 400 19px/1.25 var(--display); } .app .away-line .link { margin-inline-start: 10px; }
-.world::after { inset-block-start: 22%; background: linear-gradient(transparent, color-mix(in srgb, color-mix(in oklab, var(--bg), var(--light) 8%) 66%, transparent) 46%, color-mix(in oklab, var(--bg), var(--light) 8%) 82%); }
+.world::after { inset: 22% 0 0; background: linear-gradient(transparent, color-mix(in srgb, color-mix(in oklab, var(--bg), var(--light) 8%) 66%, transparent) 46%, color-mix(in oklab, var(--bg), var(--light) 8%) 82%); }
 /* Everything on a poster fits the width that is left of it while another one opens, and the words stay below the faces. */
 @container app (min-width: 761px) {
   .app .worlds .world-name { font-size: clamp(19px, calc(var(--s) * .128), 30px); } .app .worlds .world-now b { font-size: clamp(30px, calc(var(--s) * .225), 58px); } .app .worlds .world-now i { margin: 0 0 .3em .28em; font-size: clamp(13px, calc(var(--s) * .082), 18px); }
@@ -387,3 +387,19 @@
 /* ---- A sky without a star yet ---- */
 .app .dark-sky > .nothing { min-height: calc(var(--high) - 194px); align-content: center; padding-block: 0 9vh; } .app .dark-sky .nothing h1 { font-size: clamp(38px, 4.600cqw, 62px); max-width: 9ch; text-wrap: balance; }
 .unlit { position: absolute; z-index: -1; right: max(var(--side), 5cqw); top: 50%; translate: 0 -54%; width: min(44cqw, 78vh); overflow: visible; fill: none; stroke: var(--metal); stroke-width: .8; } .unlit > path { stroke-dasharray: 2 7; stroke-linecap: round; opacity: .55; vector-effect: non-scaling-stroke; } .unlit > .place { stroke-dasharray: none; stroke-width: 1.2; opacity: .9; fill: var(--bg); }
+
+/* ---- What the light look needs of its own ---- */
+[data-style="porcelain"] .set-stones li { color: #fff; background: color-mix(in oklab, var(--tone, var(--metal)) 46%, #2c1420); } [data-style="porcelain"] .set-stones li:not(.on) { background: color-mix(in srgb, color-mix(in oklab, var(--tone, var(--metal)) 46%, #2c1420) 58%, var(--bg)); } [data-style="porcelain"] .set-stones li:not(.on) .picture { opacity: .8; }
+@container app (min-width: 761px) { [data-style="porcelain"] .world::after { --shade: color-mix(in oklab, var(--bg), var(--light) 8%); background: linear-gradient(transparent, color-mix(in srgb, var(--shade) 70%, transparent) 26%, color-mix(in srgb, var(--shade) 92%, transparent) 50%, var(--shade) 74%); } } [data-style="porcelain"] .world :is(.world-name, .world-name *) { text-shadow: 0 0 5px color-mix(in srgb, var(--bg) 70%, transparent), 0 0 16px var(--bg); }
+/* The games draw many of their signs in white, so on a light ground each sits in a small dark setting. */
+[data-style="porcelain"] :is(.kind > span, .signs button, .bust) > .glyph { border-radius: 50%; background: #3d2533; box-shadow: 0 0 0 4px #3d2533; scale: .8; filter: none; color: #f4e3da; --metal: #ecd0bf; } [data-style="porcelain"] .signs button { opacity: .92; } [data-style="porcelain"] :is(.kind > span, .signs button, .bust) > .glyph .real img { filter: none; }
+[data-style="porcelain"] .rail .switcher .glyph { opacity: .84; filter: saturate(.85); }
+
+/* ---- Movement: whoever stands on the wall goes on standing there ----
+   While a page changes, the wall behind it is a piece of its own, below the words. The same person stays, or steps over to their new
+   place (move.ts). Somebody else comes in exactly as much as the last one leaves, so it never gets dark in between. */
+:is([data-move="page"], [data-move="step"]) .app .game-page > .ground > .behind { view-transition-name: wall; } [data-move="step"] .app main { view-transition-name: page; }
+::view-transition-group(*) { z-index: 1; } ::view-transition-group(root), ::view-transition-group(wall) { z-index: 0; } ::view-transition-group(wall) { animation: none; }
+::view-transition-image-pair(wall), [data-move="step"]::view-transition-image-pair(page) { isolation: isolate; } ::view-transition-old(wall), ::view-transition-new(wall), [data-move="step"]::view-transition-old(page), [data-move="step"]::view-transition-new(page) { mix-blend-mode: plus-lighter; }
+::view-transition-old(wall) { animation: leave .42s linear both; } ::view-transition-new(wall) { animation: come .42s linear both; } [data-move="step"]::view-transition-old(page) { animation: leave .28s linear both; } [data-move="step"]::view-transition-new(page) { animation: come .28s linear both; }
+[data-same]::view-transition-old(wall) { display: none; } [data-same]::view-transition-new(wall) { animation: none; mix-blend-mode: normal; }
