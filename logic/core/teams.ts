@@ -40,6 +40,7 @@ export interface Rules {
   /** What a team keeps with no, a little or enough healing, where that is different from ALIVE. */ alive?: number[];
   /** How results grow with damage, where that is known better than CURVE. */ curve?: number;
   /** Works a team out on the spot. Without it, ideas are only estimated. */ play?: (team: string[], lead: string) => Strength;
+  /** How many ideas are played while somebody waits, where a fight takes longer. */ live?: number;
 }
 
 const key = (team: string[]) => [...team].sort().join("+");
@@ -54,6 +55,18 @@ function step(steps: Steps, p: Person, con: number): number {
   for (const [c, x] of Object.entries(own)) if (Number(c) <= con && Number(c) > from) { from = Number(c); at = x; }
   if (from < 0 || (usual(p) === 0 && from === -1)) return 1;
   return at;
+}
+
+const tops = new WeakMap<Strength[], { all: number; by: Map<string, number> }>();
+/** The strongest team of the game, and the strongest around each main fighter, with everybody well built and nobody who isn't out yet. What every percentage is measured by. */
+export function peaks(d: Data) {
+  let t = tops.get(d.strengths);
+  if (!t) {
+    const people = new Map(d.people.map((p) => [p.id, p])); t = { all: 0, by: new Map() };
+    for (const s of d.strengths) { if (s.team.some((id) => people.get(id)?.unreleased)) continue; const v = s.dps * kept(d, people, s.team); t.all = Math.max(t.all, v); t.by.set(s.lead, Math.max(t.by.get(s.lead) ?? 0, v)); }
+    tops.set(d.strengths, t);
+  }
+  return t;
 }
 
 export function rate(d: Data, account?: Account, all = d.strengths): Rated<Detail>[] {
@@ -224,10 +237,10 @@ function think(d: Data, account: Account, must: string | undefined, each: number
 }
 
 /** The teams one account can play, best first: known ones, the core's own finds, and ideas made for this account. Without an account, everything that was worked out. */
-export function teamsFor(d: Data, account?: Account) {
+export function teamsFor(d: Data, account?: Account, live = LIVE) {
   if (!account) return rank(rate(d));
-  const all = rank([...rate(d, account), ...ideas(d, account)]);
-  return all[0] ? rank([...all, ...second(d, account, all[0].members)]) : all;
+  const all = rank([...rate(d, account), ...ideas(d, account, undefined, 4, live)]);
+  return all[0] ? rank([...all, ...second(d, account, all[0].members, live)]) : all;
 }
 
 /** Ideas for whoever is left once the best team is taken, so that there can be a second one. */

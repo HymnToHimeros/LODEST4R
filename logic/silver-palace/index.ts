@@ -28,6 +28,6 @@ export function data(e: Everything): Data & { book: Book } {
   const book = open(e), steps: Steps = {};
   const people = e.people.filter((p) => book.kits.has(p.id)).map((p) => { const k = book.kits.get(p.id)!, how = !k.stays ? undefined : /; heal/.test(k.text) ? "heals" as const : "protects" as const; return { ...p, stays: k.stays, ...(k.flags.has("unreleased") ? { unreleased: true } : {}), element: p.element ?? book.base[p.id]!.element, ...(how ? { how } : {}) }; });
   // Somebody who heals or protects makes a team much easier to play, but good players do without.
-  const rules: Rules = { letter: (p) => LETTER[book.base[p.id]!.element]!, copies: "P", bare: "so every hit has to be parried or dodged", alive: [0.9, 0.97, 1], play: (team) => played(book, e.builds, e.names, team) };
+  const rules: Rules = { letter: (p) => LETTER[book.base[p.id]!.element]!, copies: "P", bare: "so every hit has to be parried or dodged", alive: [0.9, 0.97, 1], live: 8, play: (team) => played(book, e.builds, e.names, team) };
   return { people, known: e.known, strengths: e.strengths, steps, ...(e.learned ? { learned: e.learned } : {}), better: e.better ?? {}, reasons: e.reasons ?? [], rules, book };
 }

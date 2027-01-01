@@ -52,19 +52,19 @@ export function bestPair<T>(teams: Rated<T>[], same: (id: string) => string = (i
 }
 
 /** `one` is the gain for the best team, `two` for the best two together. Infinity means there was no full team before. */
-export interface Worth { id: string; one: number; two: number; /** New teams they open up that come near the best one. */ opens: number; with: string[] }
+export interface Worth { id: string; one: number; two: number; /** New teams they open up that come near the best one. */ opens: number; with: string[]; /** The values of the best two teams before and after. Zero where there is none. */ from: [number, number]; to: [number, number] }
 
 /** What each character someone doesn't own would add, as a share of what they can already do. */
 export function worth<T>(teams: Rated<T>[], owned: Iterable<string>, wanted: string[], same?: (id: string) => string): Worth[] {
   const sorted = [...teams].sort(byValue), have = new Set(owned);
   const now = sorted.filter((t) => t.members.every((m) => have.has(m)));
   // Someone who can't fill two teams yet is judged by the one they have.
-  const both = (list: Rated<T>[]) => { const p = bestPair(list, same); return p ? p[0].value + p[1].value : list[0]?.value ?? 0; };
-  const gain = (then: number, before: number) => (before ? then / before - 1 : then ? Infinity : 0);
+  const both = (list: Rated<T>[]): [number, number] => { const p = bestPair(list, same); return p ? [p[0].value, p[1].value] : [list[0]?.value ?? 0, 0]; };
+  const gain = (then: number, before: number) => (before ? then / before - 1 : then ? Infinity : 0), sum = (p: [number, number]) => p[0] + p[1];
   const one = now[0]?.value ?? 0, two = both(now);
   return wanted.filter((id) => !have.has(id)).map((id) => {
     const fresh = sorted.filter((t) => t.members.includes(id) && t.members.every((m) => m === id || have.has(m)));
-    const then = [...now, ...fresh].sort(byValue), top = then[0]?.value ?? 0;
-    return { id, one: gain(top, one), two: gain(both(then), two), opens: fresh.filter((t) => t.value >= top * 0.75).length, with: fresh[0]?.members.filter((m) => m !== id) ?? [] };
+    const then = [...now, ...fresh].sort(byValue), top = then[0]?.value ?? 0, after = both(then);
+    return { id, one: gain(top, one), two: gain(sum(after), sum(two)), opens: fresh.filter((t) => t.value >= top * 0.75).length, with: fresh[0]?.members.filter((m) => m !== id) ?? [], from: two, to: after };
   }).sort((a, b) => (a.two === b.two ? b.opens - a.opens : b.two - a.two));
 }

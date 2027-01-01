@@ -51,8 +51,8 @@ export interface Spare { name: string; level: number; rank: number; who?: string
 /** What differs from game to game. Stats are written as the app writes them, with "%" behind those that are a percentage. */
 export interface Facts {
   /** Highest level of a character, of a weapon and of a piece of gear in the standard build. */ top: [person: number, weapon: number, piece: number];
-  /** Places where the main stat can be chosen, as the app calls them. */ places: Record<string, string>;
-  /** Main stats, and what each gives at its highest. "* DMG Bonus%" stands for one with any element before it. */ mains: Record<string, [main: string, most: number]>;
+  /** Places where the main stat can be chosen, as the app calls them. */ places: Record<string, string>; /** Where a place is empty, the second piece of another place stands there. */ second?: Record<string, string>;
+  /** Main stats, and what each gives at its highest, by place where that differs. "* DMG Bonus%" stands for one with any element before it. */ mains: Record<string, [main: string, most: number | Record<string, number>]>;
   /** What a stat is called here, and how much of it makes one good roll. */ stats: Record<string, [stat: string, roll: number]>;
   /** How many pieces make a full set. */ full: (set: string) => number;
   /** How hard an ability hits at a level, compared with the standard build. Nothing for one that doesn't count. */ skill: (level: number, name: string) => number | undefined;
@@ -61,7 +61,7 @@ export interface Facts {
   /** Elements that count as another one on gear. */ like?: Record<string, string>;
   /** Names of gear whose place isn't a place but a kind of its own. */ extra?: (place: string) => boolean;
   /** Fixed stats of a piece of gear, where every piece has its own. */ gives?: (id: string) => [string, number][]; /** The pieces somebody wears in the standard build. */ wears?: (id: string, lead: boolean) => string[];
-  /** Words for the page. */ words: { person: string; weapon: string; set: string; extra?: string; skills: string; copies: string; stats: Record<string, string>; places: Record<string, string> };
+  /** Words for the page. "#" in `set` is the number of pieces. */ words: { set: string; extra?: string; skills: string; copies: string; stats: Record<string, string>; places: Record<string, string> };
 }
 
 /** Lower case, letters and digits only: how names are compared. */
@@ -72,9 +72,11 @@ export interface Todo { who: string; what: "level" | "weapon level" | "abilities
 export interface Fit {
   /** What is left of the team's damage with this character as they are, next to the standard build. */
   left: number;
+  /** The same once everything is finished that only takes time: with the best weapon they can have from this account. */
+  built: number;
   parts: { level: number; weapon: number; set: number; mains: number; rolls: number; skills: number };
-  /** What nobody knows about them, so it counts as well built. */
-  unknown: ("level" | "weapon" | "gear" | "abilities")[];
+  /** What nobody knows about them, so it counts as well built. "gear stats" where it is known which set they wear and not what is on it, "numbers" if nothing was measured for them. */
+  unknown: ("level" | "weapon" | "gear" | "gear stats" | "abilities" | "numbers")[];
   /** A weapon or a set the core has no numbers for. */
   strange: string[];
   /** The weapon and the set they wear, by our names. */
@@ -98,35 +100,36 @@ const stands = (level: number, top: number) => (level >= top * 0.78 ? 1 : 1 - 0.
 const PAIR = 2.5;
 
 /** Everything about one game that is needed to judge a character. */
-export interface Table { own: Record<string, Own>; facts: Facts; /** Our names of weapons and sets, by id. */ names: Record<string, string>; ids: Map<string, string> }
-export const table = (own: Record<string, Own>, facts: Facts, names: Record<string, string>): Table => ({ own, facts, names, ids: new Map(Object.entries(names).map(([id, n]) => [plain(n), id])) });
+export interface Table { own: Record<string, Own>; facts: Facts; /** Our names of weapons and sets, by id. */ names: Record<string, string>; ids: Map<string, string>; /** Those who heal. For them a main stat that makes them heal more is right, even if nobody hits harder for it. */ heal: Set<string> }
+export const table = (own: Record<string, Own>, facts: Facts, names: Record<string, string>, heal: Iterable<string> = []): Table => ({ own, facts, names, ids: new Map([...Object.keys(names).map((id): [string, string] => [plain(id), id]), ...Object.entries(names).map(([id, n]): [string, string] => [plain(n), id])]), heal: new Set(heal) });
 
 /** What somebody does for a team with what they have now. `known`: whether the account tells what its characters wear at all. */
 export function fit(t: Table, id: string, c: Mine, lead: boolean, known: boolean, spare: Spare[] = []): Fit {
   const f = t.facts, o = t.own[`${id}/${lead ? "lead" : "help"}`] ?? t.own[id], unknown: Fit["unknown"] = [], strange: string[] = [], todo: Todo[] = [], parts = { level: 1, weapon: 1, set: 1, mains: 1, rolls: 1, skills: 1 };
   const [top, highest, full] = f.top, stood = c.level ? stands(c.level, top) : 1;
-  if (!o) { if (c.level) parts.level = stood * Math.min(1, 0.4 + 0.6 * c.level / top); return { left: parts.level, parts, unknown: ["gear"], strange, todo }; }
+  if (!o) { if (c.level) parts.level = stood * Math.min(1, 0.4 + 0.6 * c.level / top); return { left: parts.level, built: 1, parts, unknown: ["numbers"], strange, todo }; }
   const add = (what: Todo["what"], text: string, now: number, then: number) => { const more = then / now - 1; if (more >= 0.01) todo.push({ who: id, what, text, more }); };
-  const line = (l: [number, number][], most: number, x: number) => along(rising([...[...l].sort((a, b) => a[0] - b[0]), [most, 1]]), Math.min(x, most));
+  const whole = (set: string) => { const n = f.full(set); return n === 1 ? f.words.set.replace("# pieces", "1 piece") : f.words.set.replace("#", String(n)); }, line = (l: [number, number][], most: number, x: number) => along(rising([...[...l].sort((a, b) => a[0] - b[0]), [most, 1]]), Math.min(x, most));
 
   if (c.level) { parts.level = line(o.level, top, c.level) * stood; if (c.level < top) add("level", `Level ${c.level} to ${top}`, parts.level, 1); } else unknown.push("level");
 
   // The abilities, all of them together or one by one.
   const each = (c.skills ?? []).flatMap((s) => { const r = f.skill(s.level, s.name); return r === undefined ? [] : [{ ...s, r }]; });
   if (!each.length) unknown.push("abilities");
-  else if (Array.isArray(o.skills)) { const k = o.skills; each.slice(0, k.length).forEach((s, i) => { const now = 1 - clamp(k[i]!) * (1 - s.r); parts.skills *= now; if (s.r < 1) add("abilities", `${s.name} from level ${s.level} to ${goal(f, s.name)}`, now, 1); }); }
-  else { const r = each.reduce((n, s) => n + s.r, 0) / each.length, low = each.filter((s) => s.r < 1).sort((x, y) => x.r - y.r); parts.skills = 1 - clamp(o.skills) * (1 - r); if (low.length) add("abilities", low.length > 2 ? `All ${f.words.skills.toLowerCase()} to level ${goal(f, low[0]!.name)}` : low.map((s) => `${s.name} from level ${s.level} to ${goal(f, s.name)}`).join(", "), parts.skills, 1); }
+  else if (Array.isArray(o.skills)) { const k = o.skills; (each.length > k.length ? [...each.slice(0, k.length - 1), each.at(-1)!] : each).forEach((s, i) => { const now = 1 - clamp(k[i]!) * (1 - s.r); parts.skills *= now; if (s.r < 1) add("abilities", `${s.name} from level ${s.level} to ${goal(f, s.name)}`, now, 1); }); }
+  else { const r = each.reduce((n, s) => n + s.r, 0) / each.length, low = each.filter((s) => s.r < 1).sort((x, y) => x.r - y.r); parts.skills = 1 - clamp(o.skills) * (1 - r); if (low.length) add("abilities", low.length > 2 ? `All ${f.words.skills} to level ${goal(f, low[0]!.name)}` : low.map((s) => `${s.name} from level ${s.level} to ${goal(f, s.name)}`).join(", "), parts.skills, 1); }
 
   // The weapon: which one, how many copies of it, and its level.
   const armed = (name: string, copies: number, level: number): [number, string | undefined] => { const w = t.ids.get(plain(name)), at = w === undefined ? undefined : o.weapons[w]; return [(at ? at[0] + (at[1] - at[0]) * (Math.min(5, Math.max(1, copies)) - 1) / 4 : o.plain) * (level ? line(o.arm, highest, level) : 1), at ? w : undefined]; };
-  let weapon: string | undefined;
+  let weapon: string | undefined, built = 1;
   if (c.gear?.name) {
     [parts.weapon, weapon] = armed(c.gear.name, c.gear.rank, c.gear.level); if (!weapon) strange.push(c.gear.name);
     if (c.gear.level && c.gear.level < highest) add("weapon level", `${c.gear.name} from level ${c.gear.level} to ${highest}`, line(o.arm, highest, c.gear.level), 1);
   } else if (c.typed || !known) unknown.push("weapon"); else parts.weapon = o.plain * line(o.arm, highest, 1);
   // Another one that lies around unused counts as raised too, or an old one would always win.
   const free = spare.filter((s) => !s.who && plain(s.name) !== plain(c.gear?.name ?? "")).map((s) => ({ s, v: armed(s.name, s.rank, highest) })).filter((x) => x.v[1]).sort((x, y) => y.v[0] - x.v[0])[0];
-  if (free && c.gear?.name) { const now = armed(c.gear.name, c.gear.rank, highest)[0]; if (free.v[0] > now * 1.02) add("weapon", `${t.names[free.v[1]!]} instead of ${c.gear.name}, it lies unused in your bag`, now, free.v[0]); }
+  const mineAt = c.gear?.name ? armed(c.gear.name, c.gear.rank, highest)[0] : undefined; if (mineAt ?? free?.v[0]) built = Math.max(mineAt ?? 0, free?.v[0] ?? 0);
+  if (free && c.gear?.name) { const now = mineAt!; if (free.v[0] > now * 1.02) add("weapon", `${t.names[free.v[1]!]} instead of ${c.gear.name}, it lies unused in your bag`, now, free.v[0]); }
 
   // What they wear.
   const worn = c.pieces ?? (c.typed || !known ? undefined : []); let set: string | undefined, good: Fit["good"];
@@ -135,31 +138,34 @@ export function fit(t: Table, id: string, c: Mine, lead: boolean, known: boolean
     const extra = (p: { slot: string }) => !!f.extra?.(p.slot), count = new Map<string, number>(), other = new Map<string, number>(), word = (s: string) => t.names[s]!;
     for (const p of worn) { if (!p.set) continue; const s = t.ids.get(plain(p.set)); if (!s || o.sets[s] === undefined && o.extra?.[s] === undefined) { if (!strange.includes(p.set)) strange.push(p.set); continue; } const m = extra(p) || o.sets[s] === undefined ? other : count; m.set(s, (m.get(s) ?? 0) + 1); }
     const complete = [...count].filter(([s, n]) => n >= f.full(s)).map(([s]) => s).sort((x, y) => o.sets[y]! - o.sets[x]!), pairs = [...count].filter(([s, n]) => !complete.includes(s) && n >= 2).length, best = Object.entries(o.sets).reduce((a, x) => (x[1] > a[1] ? x : a), ["", 0]);
-    set = complete[0]; parts.set = set ? o.sets[set]! : o.none; if (parts.set < best[1] * 0.97) add("set", `${f.words.set.replace("#", String(f.full(best[0])))} ${word(best[0])}`, parts.set, best[1]);
+    set = complete[0]; parts.set = set ? o.sets[set]! : o.none; if (parts.set < best[1] * 0.97) add("set", `${whole(best[0])} ${word(best[0])}`, parts.set, best[1]);
     if (o.extra) { const on = [...other].filter(([s, n]) => n >= (f.words.extra ? 2 : 1) && o.extra![s] !== undefined).map(([s]) => o.extra![s]!)[0] ?? o.bare!, top = Object.entries(o.extra).reduce((a, x) => (x[1] > a[1] ? x : a), ["", 0]); parts.set *= on; if (on < top[1] * 0.97) add("set", `${word(top[0])}`, on, top[1]); }
     // Main stats, where they can be chosen. A piece that isn't raised yet gives less.
-    const element = plain(c.element ?? ""), mine = f.like?.[element] ?? element, share = (p: NonNullable<Mine["pieces"]>[number], most: number) => { const v = number(p.main[1]); return Math.min(1, v ? v / most : p.level ? 0.15 + 0.85 * Math.min(1, p.level / full) : 1); };
+    const element = plain(c.element ?? ""), mine = f.like?.[element] ?? element, share = (p: NonNullable<Mine["pieces"]>[number], of: number | Record<string, number>) => { const v = number(p.main[1]), most = typeof of === "number" ? of : of[f.places[p.slot] ?? ""] ?? Infinity; return Math.min(1, v ? v / most : p.level ? 0.15 + 0.85 * Math.min(1, p.level / full) : 1); };
     const mainOf = (p: NonNullable<Mine["pieces"]>[number]): [string, number] => { const k = key(...p.main), at = f.mains[k]; if (at) return [at[0], share(p, at[1])]; const any = Object.entries(f.mains).find(([x]) => x.startsWith("* ") && k.endsWith(x.slice(2))); return !any ? ["none", 0] : [!mine || plain(k).startsWith(mine) ? any[1][0] : "none", share(p, any[1][1])]; };
     for (const [slot, list] of Object.entries(o.mains)) {
-      const here = worn.filter((p) => f.places[p.slot] === slot).slice(0, 2).map(mainOf), low = Math.min(...Object.values(list)), most = Object.entries(list).reduce((a, x) => (x[1] > a[1] ? x : a), ["", 0]);
-      const one = ([m, x]: [string, number]) => low + ((list[m] ?? low) - low) * x, both = here.length === 2 ? list[here.map((x) => x[0]).sort((a, b) => order(a) - order(b)).join("+")] ?? list[here[0]![0] === here[1]![0] ? here[0]![0] : ""] : undefined;
+      const at = (s: string) => worn.filter((p) => f.places[p.slot] === s), there = at(slot), here = (there.length || !f.second?.[slot] ? there.slice(0, 2) : at(f.second[slot]).slice(1, 2)).map(mainOf), low = Math.min(...Object.values(list)), most = Object.entries(list).reduce((a, x) => (x[1] > a[1] ? x : a), ["", 0]);
+      const one = ([m, x]: [string, number]) => low + ((m === "heal" && t.heal.has(id) ? most[1] : list[m] ?? low) - low) * x, both = here.length === 2 ? list[here.map((x) => x[0]).sort((a, b) => order(a) - order(b)).join("+")] ?? list[here[0]![0] === here[1]![0] ? here[0]![0] : ""] : undefined;
       const now = !here.length ? low : both !== undefined ? low + (both - low) * (here[0]![1] + here[1]![1]) / 2 : here.reduce((a, x) => a * one(x), 1) ** (1 / here.length);
       parts.mains *= now; if (now < most[1] * 0.97) add("main stat", `${f.words.places[slot] ?? slot} with ${most[0].split("+").map((m) => (m === "own" ? `${title(mine || "their own")} DMG` : f.words.stats[m] ?? m)).join(" and ")}`, now, most[1]);
     }
     if (f.gives) {
       // Every piece has its own fixed stats: what somebody wears next to what the standard build wears.
-      const sum = (ids: (string | undefined)[]) => ids.reduce((n, x) => n + (x ? f.gives!(x).reduce((m, [k, v]) => m + v * (o.rolls[k] ?? 0), 0) : 0), 0), ids = worn.map((p) => t.ids.get(plain(p.name)) ?? t.ids.get(plain(`${p.set} ${p.name}`)));
-      parts.rolls = Math.max(o.curve[0]![1], Math.min(1.15, Math.exp(sum(ids) - sum(f.wears?.(id, lead) ?? [])))); if (!worn.length) parts.rolls = o.curve[0]![1];
+      const sum = (ids: (string | undefined)[]) => ids.reduce((n, x) => n + (x ? f.gives!(x).reduce((m, [k, v]) => m + v * (o.rolls[k] ?? 0), 0) : 0), 0), ids = worn.map((p) => t.ids.get(plain(p.name))), best = sum(f.wears?.(id, lead) ?? []);
+      // A piece nobody has written down counts as an ordinary one: as good as the standard build's if it is of the highest rank, and otherwise a little less.
+      const have = sum(ids) + worn.reduce((n, p, i) => n + (ids[i] && f.gives!(ids[i]!).length ? 0 : best / 4 * (p.rarity >= 5 ? 1 : 0.6)), 0); if (worn.length && !ids.some((x) => x && f.gives!(x).length)) unknown.push("gear stats");
+      parts.rolls = Math.max(o.curve[0]![1], Math.min(1.15, Math.exp(have - best))); if (!worn.length) parts.rolls = o.curve[0]![1];
       if (parts.rolls < 0.97) add("good rolls", "Gear whose stats suit them", parts.rolls, 1);
-    } else if (o.good) {
+    } else if (!Object.keys(f.stats).length) { if (worn.length) unknown.push("gear stats"); }
+    else if (o.good) {
       const have = worn.reduce((n, p) => n + p.subs.reduce((m, [k, v, r]) => { const at = f.stats[key(k, v)]; return at ? m + (o.rolls[at[0]] ?? 0) * (number(v) ? number(v) / at[1] : (r || 0) + 1) : m; }, 0), 0) + pairs * PAIR;
       // A file can tell which pieces somebody wears and not what is on them.
-      if (worn.length && !worn.some((p) => p.subs.length)) unknown.push("gear");
+      if (worn.length && !worn.some((p) => p.subs.length)) unknown.push("gear stats");
       else { parts.rolls = along(rising([...o.curve.slice(0, 2), [1, 1], ...o.curve.slice(2)]), have / o.good); good = [Math.round(have), Math.round(o.good)]; if (parts.rolls < 0.97) add("good rolls", `Better extra stats: ${good[0]} good rolls of ${good[1]}`, parts.rolls, 1); }
     }
   }
   const left = Object.values(parts).reduce((a, x) => a * x, 1);
-  return { left, parts, unknown, strange, ...(weapon ? { weapon } : {}), ...(set ? { set } : {}), ...(good ? { good } : {}), todo: todo.sort((x, y) => y.more - x.more) };
+  return { left, built, parts, unknown, strange, ...(weapon ? { weapon } : {}), ...(set ? { set } : {}), ...(good ? { good } : {}), todo: todo.sort((x, y) => y.more - x.more) };
 }
 const clamp = (x: number) => Math.min(1.2, Math.max(0, x)), title = (x: string) => x.slice(0, 1).toUpperCase() + x.slice(1);
 /** Pairs are written with their element first and energy last but one, as the tools do. */
