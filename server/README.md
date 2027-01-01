@@ -1,0 +1,33 @@
+# The server
+
+What a PC can't find out by itself, or not while it is off: leaks, gift codes, new characters, newer facts about a game, and the daily check-in. The app works without it. It then shows what it heard last, and everything can still be typed in.
+
+It is a project called LODEST4R at Supabase, a hosting service, in Zurich, on the plan that costs nothing (`hydvptmlrpbrufzwyxss`). There is no computer of our own behind it. What it knows lies only there. In this folder is only the program.
+
+## What happens by itself
+
+| When | What | Where |
+|---|---|---|
+| Every hour, 7 minutes past | **gather:** gift codes, characters and weapons that stand in a test version, and which version of a game runs | `gather.ts`, `sources/` |
+| 17 and 47 minutes past | **leaks:** new posts of the public Telegram channel, sorted by simple rules for now | `leaks/` |
+| 12:11 and 15:11 UTC | **check-in:** the daily sign-in on HoYoLAB and SKPORT, only for logins somebody left there for it | `check-in.ts` |
+| 03:23 UTC | **tidy:** throws away what is over | `database/` |
+| 7:41 and 19:41 in Zurich | Claude looks at the new leaks and says in plain words what they show. A scheduled task of the project, not a part of the server | `tasks/leaks.md` |
+
+## How it is built
+
+- **One question.** The app asks `live` which of its lists have changed for one game, and gets those. The server hears the name of the game and nothing about the person. Long lists and newer pieces of a game lie as files in a folder called `open`, and are fetched when they are needed. Nothing else can be reached from outside.
+- **Every place speaks for itself.** The server keeps what each place said last. If one fails, only its own part stays as it was. If two speak about the same thing, the one with the higher rank wins, and Claude's word has the highest.
+- **Claude hands things in** with a ticket that is good for one hour (`select public.ticket('claude')`, which only the owner's own connection to the project can run). `tools/leaks.mjs` is for the leaks, `tools/hand-in.mjs` for everything else.
+- **Newer pieces of a game.** A game's file in `games/` can be renewed without a new installer: raise the last number of its version and run `hand-in.mjs piece`. Apps check it like any other piece and take it only if the first two numbers are the same. Whoever changes a file in `games/` takes over the server's newest piece first.
+- **Logins.** `check-in.ts` only ever sees a login that somebody left on purpose, in an account of LODEST4R. It goes to its own website and nowhere else. Afterwards one plain sentence about how it went stands beside it, never a part of the login.
+- **Secrets.** There are none in here. The server's own key is given to it by the hosting service. The clock that starts the jobs proves itself with a key that was made in the server's vault and has never left it.
+
+## Changing something
+
+1. Change it here and run the tests. `npm run server` packs the jobs into `built/jobs.js`. Push that.
+2. The function `jobs` at Supabase consists of `function.js` alone, with the commit in the place of COMMIT. So nothing changes on the server until somebody puts a new commit there.
+3. The database only ever gets a new step, a new file in `database/`. Steps that ran are never changed. The accounts have theirs from 100 on. A step names the functions it opens or closes, never all of them, because the accounts' are there too.
+4. What each job did stands in the table `runs`, which place didn't answer in `sources`.
+
+If the whole server were lost, the jobs would bring everything back within a day, except Claude's descriptions of older leaks, what was handed in by hand, and the accounts.
