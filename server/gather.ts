@@ -21,7 +21,9 @@ export async function gather({ store, ask, now, until, more }: Work): Promise<Re
       const found = await s.read(ask, now), lists = Object.entries(found).filter(([, items]) => items);
       // The place has to be known before anything of it can be written down.
       await store.call("heard", { source: s.id, called: s.from.name, url: s.from.url, trouble: null, rank: s.rank ?? 10 });
-      for (const [list, items] of lists) told[`${s.id} ${list}`] = { all: items!.length, ...(await store.call<object>("put", { game: s.game, list, by: s.id, items, whole: true })) };
+      for (const [list, items] of lists) told[`${s.id} ${list}`] = items!.length
+        ? { all: items!.length, ...(await store.call<object>("put", { game: s.game, list, by: s.id, items, whole: true })) }
+        : { all: 0, gone: s.mayBeEmpty?.includes(list) ? await store.call<number>("take_out", { game: s.game, list, by: s.id }) : 0 };
     } catch (e) {
       failed++;
       const trouble = String(e instanceof Error ? e.message : e).slice(0, 300);

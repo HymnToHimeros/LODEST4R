@@ -37,6 +37,7 @@ var gacha = (game, name) => ({
 		url: `https://api.ennead.cc/codes/${name}`
 	},
 	everyHours: 1,
+	mayBeEmpty: ["codes"],
 	rank: 12,
 	async read(ask) {
 		const list = JSON.parse(await ask(this.from.url));
@@ -243,6 +244,7 @@ var game = (id, key, weapons) => ({
 	game: id,
 	from: FROM,
 	everyHours: 3,
+	mayBeEmpty: ["newcomers"],
 	async read(ask) {
 		const { live, latest } = JSON.parse(await ask(`${DATA}/manifest.json`))[key] ?? {};
 		if (!live || !latest || ![live, latest].every((v) => /^[\w.+]{1,40}$/.test(v))) throw new Error("Nanoka doesn't say which version is live.");
@@ -289,7 +291,7 @@ async function gather({ store, ask, now, until, more }) {
 				trouble: null,
 				rank: s.rank ?? 10
 			});
-			for (const [list, items] of lists) told[`${s.id} ${list}`] = {
+			for (const [list, items] of lists) told[`${s.id} ${list}`] = items.length ? {
 				all: items.length,
 				...await store.call("put", {
 					game: s.game,
@@ -298,6 +300,13 @@ async function gather({ store, ask, now, until, more }) {
 					items,
 					whole: true
 				})
+			} : {
+				all: 0,
+				gone: s.mayBeEmpty?.includes(list) ? await store.call("take_out", {
+					game: s.game,
+					list,
+					by: s.id
+				}) : 0
 			};
 		} catch (e) {
 			failed++;
