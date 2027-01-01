@@ -129,8 +129,6 @@ export class Keeper {
     } else {
       // Another one starts anew. Whatever is on this device stays, and comes together with what the account holds.
       await this.forget();
-      // Logins that were locked for another account can't be opened in this one.
-      await this.store.join((s) => (s.safe || s.settings.keepLogins ? { ...s, safe: undefined, settings: { ...s.settings, keepLogins: false }, rev: s.rev + 1 } : s));
       this.me = { mark, sign: toText(random(12)) };
       await this.write(ME, this.me);
     }
@@ -158,6 +156,8 @@ export class Keeper {
     for (const of of Object.keys(await this.ground.notes())) await this.ground.note(of, null);
     this.had.clear();
     this.last = 0;
+    // Logins that were locked for this account can't be opened in another one. Those that this PC itself uses stay.
+    await this.store.join((s) => (s.safe || s.settings.keepLogins || s.logins ? { ...s, safe: undefined, logins: s.logins && { ...s.logins, marks: {} }, settings: { ...s.settings, keepLogins: false }, rev: s.rev + 1 } : s));
   }
   private write(of: string, what: unknown) { return this.ground.note(of, JSON.stringify(what)); }
   /** So that a change made without the internet still counts from when it was made. */

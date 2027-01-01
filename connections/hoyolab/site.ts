@@ -47,7 +47,7 @@ export const loginFor = (biz: string, page: string, hosts: string[]): LoginPlan 
   whose: async (ask) => (await roles(ask)).flatMap((r) => (r.game_biz === biz ? [r.game_uid] : [])),
   once: {
     does: "You sign in once, on HoYoLAB's own page, and it counts for all of their games. LODEST4R never sees your password. From then on it reads your account there, presses the daily check-in for you, redeems new gift codes, and switches Real-Time Notes on if it is off.",
-    wrong: "It isn't an official way in, so it can break or ask whether you are human, and HoYoverse could object to it. A redeemed code can't be given back. Whoever stole the saved login from this computer could use your account. HoYoverse ends the part for gift codes every few days, and then it asks you to sign in once more.",
+    wrong: "It isn't an official way in, so it can break or ask whether you are human, and HoYoverse could object to it. A redeemed code can't be given back. Whoever stole the saved login from this computer could use your account. HoYoverse ends the part for gift codes every few days. Then you sign in once more, or you let LODEST4R do that by itself, which is a switch of its own.",
   },
 });
 

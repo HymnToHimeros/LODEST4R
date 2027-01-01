@@ -46,7 +46,7 @@ async function pc(hoyo = hoyoverse(), more: Parameters<typeof windows>[1] & { se
     get hub() { return logins.signIns().find((s) => s.plan.id === "hoyolab")!; },
     /** As the page for the account does it after a password was typed. */
     signIn: async (me: Came) => { await keeper!.come(me); await w.host.account!.key(toText(me.logins!)); await keeper!.turn(); },
-    typed: (code: () => Promise<string> = async () => hoyo.code) => logins.begin(t.hub, { email: " someone@example.com ", password: "deep blue 7" }, code),
+    typed: (code: () => Promise<string> = async () => hoyo.code, here?: () => boolean) => logins.begin(t.hub, { email: " someone@example.com ", password: "deep blue 7" }, code, here),
     main: (slot: string) => w.logins.get(slot)?.cookie.ltoken_v2, codes: (slot: string) => w.logins.get(slot)?.cookie.cookie_token_v2,
   };
   return t;
@@ -186,6 +186,17 @@ describe("typing the login in for it", () => {
     await expect(t.typed()).rejects.toThrow("another HoYoLAB account");
     expect([t.saved.get(KEY), t.saved.has(`${KEY}-next`)]).toEqual([had, false]);
   });
+  it("keeps no key of somebody who pressed Cancel while it signed in, however far it had come", async () => {
+    for (const late of [false, true]) {
+      const t = await pc();
+      await t.on("one-notes");
+      let asked = 0;
+      await expect(t.typed(undefined, () => late && !asked++)).rejects.toThrow("left out");
+      expect([[...t.saved.keys()], t.hub.again]).toEqual([["one-main_hoyolab"], undefined]);
+      // Whatever it had replaced by then goes on working.
+      expect(await t.run("one-notes")).toBe("");
+    }
+  });
   it("uses the same name for this PC every time", async () => {
     const t = await pc();
     await t.on("one-notes");
@@ -307,6 +318,13 @@ describe("logins in the account, for a second PC", () => {
     expect(inAccount(b)).toEqual(ALL.slice(0, 3));
     await a.off("one-notes"); await a.off("one-codes"); await both();
     expect(inAccount(b)).toEqual([]);
+  });
+  it("are gone from this PC too once the account is erased, and its own logins stay", async () => {
+    const { a } = await two(), saved = [...a.saved.keys()];
+    await a.all.leave(a.hub);
+    await a.keeper!.out(true);
+    expect([a.store.state.safe, a.store.state.settings.keepLogins, a.store.state.logins!.marks]).toEqual([undefined, false, {}]);
+    expect([[...a.saved.keys()], Boolean(a.hub.again), await a.run("one-notes")]).toEqual([saved, true, ""]);
   });
   it("are in no backup, and stay when one is brought back or the account goes back a day", async () => {
     const { a, b } = await two(), text = backupText(a.store.state);

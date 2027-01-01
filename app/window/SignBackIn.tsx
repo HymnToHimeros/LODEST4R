@@ -18,7 +18,7 @@ export function SignBackIn({ s, logins, host, store, close }: { s: SignIn; login
   // Whoever goes to another page meanwhile has left it out too.
   useEffect(() => () => answer.current?.stop(), []);
   const send = (typed: Record<string, string>) => void run(async () => {
-    try { await logins.begin(s, typed, code); } finally { answer.current = null; ask(null); }
+    try { await logins.begin(s, typed, code, () => here.current); } finally { answer.current = null; ask(null); }
     store.say(`${name} signs itself back in from now on.`);
     if (here.current) close();
   });

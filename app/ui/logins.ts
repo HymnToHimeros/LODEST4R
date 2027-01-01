@@ -120,8 +120,8 @@ export class Logins implements Renewal {
 
   // ------------------------------------------------------------------ the key
 
-  /** Swaps what the person typed for a key, and tries it at once. What they typed is kept nowhere. `code` asks them for what the website sent by mail. */
-  async begin({ plan, holder, browser }: SignIn, typed: Record<string, string>, code: Person["code"]) {
+  /** Swaps what the person typed for a key, and tries it at once. What they typed is kept nowhere. `code` asks them for what the website sent by mail, and `here` says whether they still want it. */
+  async begin({ plan, holder, browser }: SignIn, typed: Record<string, string>, code: Person["code"], here = () => true) {
     const { renewing } = this.host, { again, name } = plan, key = browser + KEY;
     if (!again || !renewing) throw new Error("This version of LODEST4R can't do that.");
     if (this.connector.signingIn) throw new Error("A sign-in is already going on.");
@@ -131,12 +131,17 @@ export class Logins implements Renewal {
       const device = this.notes.device ?? newName();
       if (!this.notes.device) await this.store.do({ do: "noteLogin", device });
       await again.begin(typed, { device, code, key: (a) => renewing.swap(key + NEXT, again.hosts, a), open: (a) => this.host.askOpen(again.hosts, a), prove: (p) => renewing.prove(browser, p) });
+      if (!here()) throw new Error("It was left out.");
       const uses = slotsOf(this.connector.using(holder, plan.id)), { works, came } = await this.use(key + NEXT, again, uses);
       if (!works.length) throw new Error(came ? `${name} gave a new login, but doesn't accept it. Nothing was changed.` : `That is another ${name} account than the one you are signed in with here. Nothing was changed.`);
-      await renewing.settle(key, true, true);
-      this.failed.delete(browser);
-      await this.store.do({ do: "noteLogin", again: [browser, { at: Date.now() }] });
+      const stays = here();
+      if (stays) {
+        await renewing.settle(key, true, true);
+        this.failed.delete(browser);
+        await this.store.do({ do: "noteLogin", again: [browser, { at: Date.now() }] });
+      }
       await this.replaced(works, uses);
+      if (!stays) throw new Error("It was left out.");
     } finally {
       this.connector.signingIn = false;
       await this.host.forgetLogin(key + NEXT).catch(() => {});
