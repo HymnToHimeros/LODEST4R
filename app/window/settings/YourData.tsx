@@ -41,8 +41,7 @@ export function YourData({ host, store, state, games, wires, keeper }: { keeper?
   return (
     <>
       <section>
-        <h2>{keeper?.name ? "Here and in your account" : "All of it stays here"}</h2>
-        <p class="lede">LODEST4R reports to nobody. What it knows lies in one file on this computer, and logins lie locked away beside it.{keeper?.name && " Your account holds the same, locked so that only your own devices can open it."}</p>
+        <p class="lede">LODEST4R reports to nobody. What it knows lies in one file on this computer, and logins lie locked away beside it.{keeper?.name ? " Your account holds the same, locked so that only your own devices can open it." : " Nothing of it is anywhere else."}</p>
         <dl class="facts">{facts.map(([n, what]) => <div key={what}><dt>{what}</dt><dd>{n}</dd></div>)}</dl>
       </section>
       <section>

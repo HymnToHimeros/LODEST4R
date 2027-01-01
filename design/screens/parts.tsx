@@ -67,18 +67,22 @@ export function Doors({ id, label, doors, seen }: { id: string; label: string; d
   );
 }
 
-/** A list of names on the left, and the one that is open on the right. */
-export function Book({ id, label, pages }: { id: string; label: string; pages: { id: string; name: string; /** How it stands, in a few words. */ note?: string; leaf: () => ComponentChildren }[] }) {
-  const [at, open] = useKept(id, "");
-  const here = pages.find((p) => p.id === at) ?? pages[0];
-  const leaf = useRef<HTMLDivElement>(null);
+/** Which leaf is open. Anything else on the page can open another one through `enter`. */
+export function useLeaf<P extends { id: string }>(id: string, pages: P[]) {
+  const [at, open] = useKept(id, ""), here = pages.find((p) => p.id === at) ?? pages[0], leaf = useRef<HTMLDivElement>(null);
   useEffect(() => { doorways.set(id, (to) => move(() => open(to))); return () => void doorways.delete(id); });
   // A new leaf begins at its first line, however far down the one before was read.
   useLayoutEffect(() => { const l = leaf.current; if (l && l.getBoundingClientRect().top < 0) l.closest("main")?.scrollTo(0, 0); }, [here?.id]);
+  return { here, leaf, to: (p: P) => { if (p !== here) move(() => open(p.id)); } };
+}
+
+/** A list of names on the left, and the one that is open on the right. */
+export function Book({ id, label, pages }: { id: string; label: string; pages: { id: string; name: string; /** How it stands, in a few words. */ note?: string; leaf: () => ComponentChildren }[] }) {
+  const { here, leaf, to } = useLeaf(id, pages);
   if (!here) return null;
   return (
     <div class="book">
-      <nav class="parts" aria-label={label}>{pages.map((p) => <button key={p.id} type="button" aria-current={p === here ? "true" : undefined} onClick={() => p !== here && move(() => open(p.id))}><span>{p.name}{p.note && <small>{p.note}</small>}</span></button>)}</nav>
+      <nav class="parts" aria-label={label}>{pages.map((p) => <button key={p.id} type="button" aria-current={p === here ? "true" : undefined} onClick={() => to(p)}><span>{p.name}{p.note && <small>{p.note}</small>}</span></button>)}</nav>
       <div class="leaf" ref={leaf} key={here.id}>{here.leaf()}</div>
     </div>
   );
