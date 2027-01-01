@@ -28,6 +28,6 @@ export function data(e: Everything): Data & { book: Book } {
   const book = open(e), steps: Steps = {};
   const people = e.people.filter((p) => book.kits.has(p.id)).map((p) => { const k = book.kits.get(p.id)!, how = /; heal/.test(k.text) && !k.flags.has("lead") ? "heals" as const : /shield/.test(k.text) ? "protects" as const : undefined; return { ...p, role: book.base[p.id]!.role, element: p.element ?? book.base[p.id]!.element, ...(how ? { how } : {}) }; });
   // Nobody has to heal here: good players parry and dodge, and real teams do without.
-  const rules: Rules = { letter: (p) => LETTER[(p as { role?: string }).role ?? ""], copies: "M", bare: "", alive: [1, 1, 1], play: (team) => played(book, e.builds, e.names, team) };
+  const rules: Rules = { letter: (p) => LETTER[(p as { role?: string }).role ?? ""], copies: "M", bare: "", alive: [1, 1, 1], curve: 1 / 3, play: (team) => played(book, e.builds, e.names, team) };
   return { people, known: e.known, strengths: e.strengths, steps, ...(e.learned ? { learned: e.learned } : {}), better: e.better ?? {}, reasons: e.reasons ?? [], rules, book };
 }

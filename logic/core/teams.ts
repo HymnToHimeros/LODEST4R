@@ -26,6 +26,8 @@ export interface Detail { strength: Strength; /** Guide pages that list it. Empt
 export const ALIVE = [0.8, 0.95, 1];
 /** Ideas that weren't fought out are the ones that look best on paper, so they come out a little worse than expected. Measured on 48 made-up accounts. */
 export const FRESH = 0.85;
+/** Real results grow more slowly than damage, roughly with its power of 0.4. Estimated from real clears in Star Rail and Zenless, a rule of thumb for the other games. */
+export const CURVE = 0.4;
 /** What everybody is worked out at: 4-star characters and the Traveler complete, 5-star ones pulled once. */
 export const usual = (p: Person) => (p.rarity === 4 || p.id.startsWith("traveler-") ? 6 : 0);
 /** What is different from game to game. */
@@ -34,10 +36,13 @@ export interface Rules {
   /** How extra copies are written: C2, E2. */ copies: string;
   /** What it means when nobody heals or shields. */ bare: string;
   /** What a team keeps with no, a little or enough healing, where that is different from ALIVE. */ alive?: number[];
+  /** How results grow with damage, where that is known better than CURVE. */ curve?: number;
   /** Works a team out on the spot. Without it, ideas are only estimated. */ play?: (team: string[], lead: string) => Strength;
 }
 
 const key = (team: string[]) => [...team].sort().join("+");
+/** How close to the best result a team comes that has this share of the best one's damage. */
+export const reach = (d: Data, share: number) => Math.min(1, share) ** (d.rules.curve ?? CURVE);
 
 function step(steps: Steps, p: Person, con: number): number {
   const own = steps[p.id];

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { bestPair, rank, worth } from "../logic/core/rank";
 import { load } from "../logic/genshin/data";
-import { RULES, buildsFor, chances, fits, ideas, rate, same, teamsFor, usual, why, type Data, type Strength } from "../logic/genshin/index";
+import { RULES, buildsFor, chances, fits, ideas, rate, reach, same, teamsFor, usual, why, type Data, type Strength } from "../logic/genshin/index";
 import { expect as expected, invent, judge, shares, type Learned } from "../logic/core/learned";
 
 const t = (members: string, value: number) => ({ members: members.split(""), value, detail: 0 });
@@ -21,6 +21,11 @@ describe("ranking", () => {
   it("puts the best first, once per team, and groups what is too close to call", () => {
     const r = rank([t("abcd", 50), t("dcba", 95), t("efgh", 100), t("abef", 80)]);
     expect(r.map((x) => [x.score, x.group])).toEqual([[1, 0], [0.95, 0], [0.8, 1]]);
+  });
+  it("shows how close a team comes in results, which lie closer together than damage", () => {
+    expect(reach(small, 0.5)).toBeCloseTo(0.758, 3);
+    expect(reach({ ...small, rules: { ...RULES, curve: 1 / 3 } }, 0.5)).toBeCloseTo(0.794, 3);
+    expect(reach(small, 1.2)).toBe(1);
   });
   it("finds the best two teams that share nobody", () => {
     const p = bestPair([t("abcd", 100), t("abef", 90), t("aefg", 85), t("efgh", 60)]);
