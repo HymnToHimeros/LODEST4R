@@ -114,7 +114,7 @@ export function saidAfter({ on, parts, waits }: View) {
 const Sign = ({ at }: { at: string }) => <svg class={`light is-${at}`} viewBox="-10 -10 20 20" aria-hidden="true"><path d={STAR} /></svg>;
 
 /** One thing that only the person can do, with the button for it. */
-function Need({ w, store, connector, show, type, quiet }: Pick<Props, "store" | "connector" | "show"> & { w: Wait; type: (p: Part) => void; quiet: boolean }) {
+function Need({ w, store, connector, everything, show, type, quiet }: Pick<Props, "store" | "connector" | "everything" | "show"> & { w: Wait; type: (p: Part) => void; quiet: boolean }) {
   const p = w.parts[0]!, game = nameOf(p.pack), site = w.site ?? p.def.name;
   const press = (name: string, go: () => unknown) => <button type="button" class={quiet ? "quiet" : ""} onClick={() => void go()}>{name}</button>;
   const open = () => connector.openSite(p.pack, p.account, p.def.id).catch((e: Error) => store.say(`${site} didn't open. ${e.message}`));
@@ -125,6 +125,7 @@ function Need({ w, store, connector, show, type, quiet }: Pick<Props, "store" | 
       case "type": return [`Sign in to ${site} once more`, still, press("Sign in", () => type(p))];
       case "website": return [`${site} needs you`, w.text, press(`Open ${site}`, open)];
       case "allow": return ["Windows has to allow the listening once", `For ${gamesOf(w.parts)}. Until then it doesn't start by itself.`, press("Allow it", () => connector.allow().catch((e: Error) => store.say(`Nothing changed. ${e.message}`)))];
+      case "numbers": return ["Numbers you typed in yourself", `Your ${w.parts.length > 1 ? "accounts say" : "account says"} ${and(w.says!.length > 4 ? [...w.says!.slice(0, 3), `${w.says!.length - 3} more`] : w.says!)}. You typed something else, so nothing was replaced.`, press("Use theirs", () => everything.settle(w.parts))];
       case "history": return w.key === "history" ? ["Open your pull history in the game once", `In ${gamesOf(w.parts)}. That leaves a link on this computer, and LODEST4R notices and reads it by itself.`] : [`Another account's history in ${game}`, w.text];
       case "cap": return [`Your highest ${connector.capless(p.pack, p.account)} in ${game}`, `${w.text} Type it in once on its Today page.`, press("Open Today", () => show(p.pack.id, "today"))];
       case "uid": return [`Your UID in ${game}`, `${whatOf(w.parts)} can't be looked up without it.`, (
@@ -184,7 +185,7 @@ export function AllAtOnce({ store, state, connector, everything, games, turnOn, 
           </>}
         </div>
       </div>
-      {!going && waits.length > 0 && <section class="needs-you"><h3>Waiting for you</h3><ul class="rows">{waits.map((w) => <Need key={w.key} {...{ w, store, connector, show, type }} quiet={!most} />)}</ul></section>}
+      {!going && waits.length > 0 && <section class="needs-you"><h3>Waiting for you</h3><ul class="rows">{waits.map((w) => <Need key={w.key} {...{ w, store, connector, everything, show, type }} quiet={!most} />)}</ul></section>}
       {!going && apart.length > 0 && <section class="needs-you"><h3>Stayed off</h3><ul class="rows">{apart.map((x) => <li key={x.text}><Sign at="off" /><span><strong>{whatOf(x.parts)}</strong><small>{x.text}</small></span></li>)}</ul></section>}
       {!going && wrong.length > 0 && <section class="needs-you"><h3>Tried again by itself</h3><ul class="rows">{wrong.map((x) => <li key={x.text}><Sign at="wrong" /><span><strong>{whatOf(x.parts)}</strong><small>{x.text}</small></span></li>)}</ul></section>}
       {lit.length > 0 && !going && <p class="all-off"><button type="button" class="link" onClick={() => end(true)}>Turn everything off…</button></p>}

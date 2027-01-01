@@ -6,7 +6,8 @@ import { join } from "node:path";
 
 const HOW = "https://static.allthings.how/wp-content/uploads";
 const TOPS = [
-  { game: "genshin", title: "Genshin Impact", of: "resin", value: 143, draw: "143/200", at: 1640 },
+  // Somebody typed a number in for this one before, so the app may only ask.
+  { game: "genshin", title: "Genshin Impact", of: "resin", value: 143, draw: "143/200", at: 1640, typed: 12, says: "143 Original Resin in Genshin" },
   { game: "star-rail", title: "Honkai: Star Rail", of: "power", value: 187, draw: "187/300", at: 1740 },
   { game: "silver-palace", title: "Silver Palace", of: "vitality", value: 300, url: `${HOW}/2027/01/silver-palace-vit-300-of-240.webp` },
   { game: "silver-palace", title: "Silver Palace", of: "vitality", value: 240, url: `${HOW}/2026/12/silver-palace-vit-daily-routine.webp` },
@@ -82,7 +83,8 @@ export async function checkTop({ main, home, out, args, shot, check, wait, log, 
     writeFileSync(`${file}.new`, Buffer.from(png, "base64"));
     for (let tries = 0; ; tries++) try { renameSync(`${file}.new`, file); break; } catch (e) { if (e.code !== "EPERM" || tries === 40) throw e; await wait(25); }
   };
-  const data = async (job) => JSON.parse((await main.evaluate(() => window.__TAURI_INTERNALS__.invoke("load_state"))).text).data[`${job.game}-main`]?.stamina?.[job.of];
+  const saved = async (job) => JSON.parse((await main.evaluate(() => window.__TAURI_INTERNALS__.invoke("load_state"))).text).data[`${job.game}-main`];
+  const data = async (job) => (await saved(job))?.stamina?.[job.of];
   // What Windows read, so that a mistake can be looked into later.
   await main.evaluate(() => { const t = window.__TAURI_INTERNALS__; window.tops = []; return t.invoke("plugin:event|listen", { event: "top-words", target: { kind: "Any" }, handler: t.transformCallback((e) => window.tops.push(e.payload)) }); });
   let stand, now = "";
@@ -102,11 +104,28 @@ export async function checkTop({ main, home, out, args, shot, check, wait, log, 
         await main.click("form.inline button:text-is('Set')");
         await wait(600);
       }
+      if (job.typed) {
+        await main.click(`.switcher button[title*='${job.title}']`);
+        await main.click(".pages button:has-text('Today')");
+        await main.locator("main button", { hasText: /^(Type it in|Change)$/ }).first().click();
+        await main.fill("#type-in", String(job.typed));
+        await main.click("form.inline button:text-is('Set')");
+        await wait(600);
+      }
       if (now !== job.title) {
         stand?.kill();
         await wait(1500);
         stand = spawn("powershell", args("game", job.title, join(out, "top-clicks.txt"), file), { stdio: "inherit" });
         now = job.title;
+      }
+      if (job.typed) {
+        const asks = await until(async () => (await saved(job))?.pending?.[job.of]?.value === job.value, 25000, wait), kept = await data(job);
+        check(`${what}what somebody typed stays until they say otherwise`, asks >= 0 && kept.source === "typed" && kept.value === job.typed, JSON.stringify(kept));
+        await open(main, job.title);
+        const row = main.locator(".needs-you li", { hasText: "Numbers you typed in yourself" });
+        const says = (await row.innerText({ timeout: 5000 })).replace(/\s+/g, " ");
+        check(`${what}one button takes the real ones over`, says.includes(job.says), says);
+        await row.locator("button").click();
       }
       // The same number may be known from before, so Windows has to have read one now.
       const took = await until(async () => (await data(job))?.value === job.value && (await main.evaluate(() => window.tops.length)) > 0, 25000, wait), got = await data(job);
@@ -131,7 +150,8 @@ export async function checkAllOff({ main, home, shot, check, wait, call }) {
   const off = await until(async () => (await lit(main)) === 0, 60000, wait);
   await wait(800);
   shot("12-off");
-  const logins = existsSync(join(home, "logins")) ? readdirSync(join(home, "logins")) : [];
+  // The key of the person's own phone is kept there too, and isn't a sign-in.
+  const logins = existsSync(join(home, "logins")) ? readdirSync(join(home, "logins")).filter((f) => f !== "phone.bin") : [];
   check("one press turns everything off again", off >= 0 && !logins.length, `${await lit(main)} on, ${logins.join(" ")}`);
   check("Windows took the permission to listen back", (await call("helper_permitted")) === "no", await call("helper_permitted"));
 }

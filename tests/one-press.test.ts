@@ -424,6 +424,27 @@ describe("how each one is doing", () => {
     await t.connector.turnOff(one.pack, one.account, "one-list");
     expect(t.all.view(t.who()).apart).toHaveLength(2);
   });
+  it("asks in one place about every number that was typed before, and replaces none of them by itself", async () => {
+    const t = await setup(["one", "two"]), asks = () => t.all.view(t.who()).waits.find((w) => w.fix === "numbers"), of = (id: string) => t.store.state.data[`${id}-main`]!;
+    const read = () => t.store.do(
+      { do: "importStamina", accountId: "one-main", staminaId: "resin", value: 143, at: Date.now() },
+      { do: "importWallet", accountId: "two-main", currency: "primogems", amount: 12340 },
+      { do: "importCount", accountId: "two-main", key: "weapon/five", found: { since: 34 } },
+    );
+    await t.store.do({ do: "typeStamina", accountId: "one-main", staminaId: "resin", value: 12 }, { do: "setWallet", accountId: "two-main", currency: "primogems", amount: 50 }, { do: "setCounter", accountId: "two-main", key: "weapon/five", pulls: 7 });
+    await read();
+    // As long as nothing is on in a game, nobody is told anything about it here.
+    expect(asks()).toBeUndefined();
+    await t.press("hub", "listen");
+    expect([asks()!.says, asks()!.parts.map((p) => p.account.id)]).toEqual([["143 Original Resin in Game one", "12,340 Primogems in Game two", "34 wishes on Weapon in Game two"], ["one-main", "two-main"]]);
+    expect([of("one").stamina.resin!.value, of("two").wallet.primogems, of("two").counters["weapon/five"]]).toEqual([12, 50, 7]);
+    await t.all.settle(asks()!.parts);
+    expect(asks()).toBeUndefined();
+    expect([of("one").stamina.resin, of("two").wallet.primogems, of("two").counters["weapon/five"]]).toMatchObject([{ value: 143, source: "imported" }, 12340, 34]);
+    // From then on they come in without a question.
+    await t.store.do({ do: "importStamina", accountId: "one-main", staminaId: "resin", value: 150, at: Date.now() });
+    expect([of("one").stamina.resin!.value, asks()]).toEqual([150, undefined]);
+  });
   it("asks a website once, however many want to know", async () => {
     const t = await setup(["one"]);
     const one = t.who()[0]!;

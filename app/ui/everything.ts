@@ -1,5 +1,5 @@
 import type { Host, Store } from "../core/host";
-import { isOn } from "../core/state";
+import { isOn, type Action } from "../core/state";
 import type { Account, ConnectionDef, GamePack, Risk } from "../core/types";
 import type { Connector, Target } from "./connections";
 
@@ -12,11 +12,11 @@ export interface Part extends Who { def: ConnectionDef }
 export type Way = "site" | "typed" | "history" | "screen" | "open" | "listen";
 export interface Group { /** The website's id, or the way itself. */ id: string; way: Way; site?: string; once?: { does: string; wrong: string }; risk: Risk; parts: Part[] }
 /** What only the person can do about a connection. */
-export type Fix = "sign in" | "type" | "website" | "allow" | "history" | "uid" | "cap";
+export type Fix = "sign in" | "type" | "website" | "allow" | "numbers" | "history" | "uid" | "cap";
 /** How a connection is doing. "next" and "now" only happen while many are switched on, "you" waits for the person, and "wrong" is tried again by itself. */
 export interface Stand { at: "off" | "next" | "now" | "good" | "you" | "wrong"; text?: string; fix?: Fix }
 /** One thing the person can do, and everything that it helps. */
-export interface Wait { key: string; fix: Fix; site?: string; text?: string; parts: Part[] }
+export interface Wait { key: string; fix: Fix; site?: string; text?: string; /** What the accounts say, where the person typed something else. */ says?: string[]; parts: Part[] }
 /** How all of it stands. */
 export interface View {
   parts: (Part & { stand: Stand; on: boolean })[];
@@ -34,7 +34,7 @@ export type Asks =
 
 const RISKS: Risk[] = ["low", "medium", "high"];
 /** What helps most comes first. */
-const FIRST: Fix[] = ["sign in", "type", "allow", "website", "history", "cap", "uid"];
+const FIRST: Fix[] = ["sign in", "type", "allow", "website", "numbers", "history", "cap", "uid"];
 /** What needs nobody comes first here, and what the person is most careful with comes last. */
 const ORDER: Way[] = ["site", "history", "screen", "open", "typed", "listen"];
 const keyOf = (p: Part) => `${p.account.id}/${p.def.id}`;
@@ -213,6 +213,19 @@ export class Everything {
     return { at: "good" };
   }
 
+  /** What an account says otherwise than the person typed, and what takes it over. Nothing typed is replaced before they say so. */
+  private differs({ pack, account: { id: accountId } }: Who): { says: string; take: Action }[] {
+    const d = this.store.state.data[accountId], game = pack.shortName ?? pack.name, take = "import" as const;
+    if (!d) return [];
+    return [
+      ...pack.stamina.flatMap((x) => { const found = d.pending[x.id]; return found ? [{ says: `${found.value} ${x.name} in ${game}`, take: { do: "settlePending" as const, accountId, staminaId: x.id, take } }] : []; }),
+      ...pack.currencies.flatMap((c) => { const found = d.walletPending[c.id]; return found !== undefined ? [{ says: `${found.toLocaleString("en-GB")} ${c.name} in ${game}`, take: { do: "settleWallet" as const, accountId, currency: c.id, take } }] : []; }),
+      ...Object.entries(d.countPending).map(([key, { since }]) => ({ says: `${since} ${pack.pullWords[1]} on ${pack.banners.find((b) => key.startsWith(`${b.id}/`))?.name ?? pack.name} in ${game}`, take: { do: "settleCounter" as const, accountId, key, take } })),
+    ];
+  }
+  /** Takes over what these accounts say, where the person typed something else. */
+  async settle(of: Who[]) { await this.store.do(...of.flatMap((w) => this.differs(w).map((x) => x.take))); }
+
   /** How all of it stands in these games. */
   view(of: Who[]): View {
     const parts = this.parts(of).map((p) => ({ ...p, stand: this.stand(p), on: isOn(this.store.state, p.account.id, p.def.id) })), waits = new Map<string, Wait>();
@@ -225,6 +238,8 @@ export class Everything {
       w.parts.push(p);
       waits.set(key, w);
     }
+    const other = of.flatMap((w) => { const p = parts.find((p) => p.on && p.account.id === w.account.id), says = p ? this.differs(w).map((x) => x.says) : []; return says.length ? [{ p: p!, says }] : []; });
+    if (other.length) waits.set("numbers", { key: "numbers", fix: "numbers", says: other.flatMap((x) => x.says), parts: other.map((x) => x.p) });
     const why = (of: [text: string, p: Part][]) => { const all = new Map<string, Part[]>(); for (const [text, p] of of) all.set(text, [...(all.get(text) ?? []), p]); return [...all].map(([text, parts]) => ({ text, parts })); };
     return {
       parts, on: parts.filter((p) => p.on).length, waits: [...waits.values()].sort((a, b) => FIRST.indexOf(a.fix) - FIRST.indexOf(b.fix)),
