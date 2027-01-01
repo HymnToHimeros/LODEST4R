@@ -64,7 +64,7 @@ function World({ game, go, rooms }: { game: Game; go: (page: string) => void; ro
       <Ground game={game} place="world" />
       <Hall game={game} title="World" share={all?.share ?? 1} now={all?.now ?? rooms.length} of={all?.what ?? "places"}>
         {left[0] ? <p class="say"><strong>{left[0].name}</strong> has the most left to find.</p> : areas.length > 0 ? <p class="say">Every area you have is finished.</p> : <p class="say">{rooms.length} places to go to.</p>}
-        {areas.length > 0 && left.length > 0 && <p>{areas.length - left.length || "None"} of {areas.length} areas {areas.length - left.length === 1 ? "is" : "are"} finished.</p>}
+        {areas.length > 1 && left.length > 0 && <p>{areas.length - left.length || "None"} of {areas.length} areas {areas.length - left.length === 1 ? "is" : "are"} finished.</p>}
       </Hall>
       <ul class="places">{rooms.map((r) => { const s = standing(game.content, r.id); return (
         <li key={r.id}><button type="button" onClick={(e) => { const from = e.currentTarget; move(() => go(r.id), from); }}><Icon of={r.id} /><span><strong>{r.name}</strong><small>{WHAT[r.id]}</small></span>{s && <p><b>{s.now}</b><small>{s.what}</small></p>}</button></li>

@@ -1,7 +1,9 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 
-export const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
+/** What browsers say when nothing got through, each in its own words. */
+const LOST = /^(Failed to fetch|Load failed|NetworkError|The operation timed out|signal timed out)/i;
+export const messageOf = (e: unknown) => { const m = e instanceof Error ? e.message : String(e); return LOST.test(m) ? "There is no connection right now." : m; };
 /** Something the person waits for, and what went wrong with it. */
 export function useJob() {
   const [busy, set] = useState(false), [wrong, tell] = useState("");

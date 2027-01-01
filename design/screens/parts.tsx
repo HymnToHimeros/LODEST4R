@@ -233,12 +233,14 @@ const ART = 1500;
 export const WHOLE = ART * 2;
 /** Artwork is never drawn larger than this against its own dots, because past it anybody sees that it is stretched. */
 const STRETCH = 1.25;
+/** On a screen as fine as a phone's nobody sees that a picture has fewer dots than the glass, so it may stand as large there as on a PC. */
+const FINE = 1.4;
 /** Somebody's artwork, large enough to stand on a stage, framed by where the face is. `at` is where the person put it, and then that counts. */
 export function Art({ of, face, at }: { of?: string; face?: string; at?: ArtAt }) {
   const load = useContext(PictureLoader);
   const [is, frame] = useState<Framing | null>(() => (of && framed(of)) || null);
   const style = at ? { "--x": `${at.x}%`, "--y": `${at.y}%`, "--zoom": at.zoom }
-    : is ? { "--fx": is.x, "--fy": is.y, "--fw": is.size, "--tall": is.tall, "--most": `${Math.round((is.dots * STRETCH) / (globalThis.devicePixelRatio || 1))}px`, "--cut-top": Number(is.cut.top), "--cut-foot": Number(is.cut.bottom) } : undefined;
+    : is ? { "--fx": is.x, "--fy": is.y, "--fw": is.size, "--tall": is.tall, "--most": `${Math.round((is.dots * STRETCH) / Math.min(FINE, globalThis.devicePixelRatio || 1))}px`, "--cut-top": Number(is.cut.top), "--cut-foot": Number(is.cut.bottom) } : undefined;
   const sides = is && !at ? `${is.cut.left ? "cut-left" : ""} ${is.cut.right ? "cut-right" : ""}` : "";
   return (
     <span class={`art-at ${at ? "placed" : "framed"} ${sides}`} style={style}>

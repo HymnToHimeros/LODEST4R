@@ -90,7 +90,7 @@ export function Planner({ game, go, offer }: PageProps) {
     <>
       <Ground game={game} place="planner" who={at && coverOf(game.content, at.name)} />
       <Hall game={game} title="Planner" share={share} now={p.effort ? p.effort.days : p.goals.length} of={p.effort ? (p.effort.days === 1 ? "day" : "days") : p.goals.length === 1 ? "goal" : "goals"}>
-        {p.effort ? <><p class="say">of {p.effort.unit} for all of it, about <strong>{p.effort.amount}</strong></p><p>{p.effort.left} <Sure>Rule of thumb</Sure></p></>
+        {p.effort ? <><p class="say">All of it takes about <strong>{p.effort.amount}</strong> {p.effort.unit}</p><p>{p.effort.left} <Sure>Rule of thumb</Sure></p></>
           : p.goals.length > 0 ? <p class="say">{p.goals.length === 1 ? "One goal is" : `${p.goals.length} goals are`} on your list.</p>
           : <><p class="say">Nobody to raise yet</p>{r && <p>Pick {an(r.one)} and say how far you want to take them. What they still need is gathered here.</p>}</>}
         {p.goals.length === 0 && r && <div class="buttons"><button type="button" onClick={() => move(() => go("people"))}>Pick {an(r.one)}</button></div>}
