@@ -97,8 +97,8 @@ describe("Star Rail's teams", () => {
     for (const s of d.strengths) expect(new Set(s.team.map(same)).size, key(s.team)).toBe(4);
   });
   it("still plays the saved teams the way they were saved", () => {
-    for (const s of d.strengths.filter((_, i) => i % 150 === 0)) expect(played(d.book, from.builds, from.names, s.team).dps, key(s.team)).toBe(s.dps);
-  });
+    for (const s of d.strengths.filter((_, i) => i % 150 === 0)) { const r = played(d.book, from.builds, from.names, s.team, true); expect(r.dps, key(s.team)).toBe(s.dps); expect(r.speed, key(s.team)).toEqual(s.speed); }
+  }, 120000);
   it("gives an account only teams from its own characters, with its ideas really played", () => {
     const teams = teamsFor(d, some); expect(teams.length).toBeGreaterThan(5);
     for (const t of teams) expect(t.members.every((id) => id in some)).toBe(true);

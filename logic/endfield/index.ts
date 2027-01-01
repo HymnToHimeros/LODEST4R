@@ -16,8 +16,8 @@ export const wears = (b: Book, builds: Record<string, Build>) => (id: string): B
 const worn = (w: Build, names: Record<string, string>) => { const l = w.wear.split("+"); return [...new Set(l)].map((x) => `${l.filter((y) => y === x).length > 1 ? "2 × " : ""}${names[x] ?? x}`); };
 
 /** Plays a team and tells how it went, the way every game's teams are written down. */
-export function played(b: Book, builds: Record<string, Build>, names: Record<string, string>, team: string[]): Strength {
-  const wear = wears(b, builds), r = strongest(b, team, wear), all = r.total || 1;
+export function played(b: Book, builds: Record<string, Build>, names: Record<string, string>, team: string[], thorough = false): Strength {
+  const wear = wears(b, builds), r = strongest(b, team, wear, thorough), all = r.total || 1;
   return {
     team, dps: Math.round(r.worth), lead: r.lead, share: r.by.map((x) => Math.round(x / all * 100) / 100), by: "played",
 gear: Object.fromEntries(team.map((id) => { const w = wear(id); return [id, [names[w.cone] ?? "any weapon", `3 ${names[w.set]}`, worn(w, names)]]; })),

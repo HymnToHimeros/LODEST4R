@@ -1,7 +1,7 @@
 // Finds out what suits a team: artifact sets, weapons and sands for everybody, how long the main fighter stays on the field,
 // and whether bursts that weren't ready in time are caught up on. A change only stays if the whole team deals clearly more damage with it.
 // What is tried comes from the playbook, plus the sets and weapons anybody can carry for the others.
-import { LUNAR, LUNAR_SETS, SANDS, SHARED, stat, type Script, type Way } from "./build.ts";
+import { lineFor, LUNAR, LUNAR_SETS, SANDS, SHARED, stat, type Script } from "./build.ts";
 import { fromSim, people, ways } from "./common.ts";
 import { begin, insert, play, sim, worn, type Played, type Rolls } from "./play.ts";
 
@@ -73,10 +73,10 @@ export async function suited(gcsim: string, s: Script, start: Record<string, Rol
   await pace();
   const was = JSON.stringify([plan.set, plan.arm, plan.sands]);
   for (const w of who) {
-    const id = fromSim.get(w)!, main = s.carry === id, mine = ways.filter((x) => x.id === id), way: Way = mine.find((x) => !!x.field === main) ?? mine[0]!, wears = (x: string) => plan.set[x] ?? s.gear[fromSim.get(x)!]!.set;
+    const id = fromSim.get(w)!, main = s.carry === id, way = lineFor(id, main, team, ways), wears = (x: string) => plan.set[x] ?? s.gear[fromSim.get(x)!]!.set;
     const sets = [...way.sets, ...way.also, ...(main ? [] : [...CARRY, ...(dendro ? ["deepwoodmemories"] : [])])];
     for (const set of new Set(sets)) if (set !== wears(w) && !(SHARED.has(set) && who.some((x) => x !== w && wears(x) === set)) && !(LUNAR_SETS.has(set) && !team.some((x) => LUNAR.has(x)))) await use({ set: { ...plan.set, [w]: set } });
-    const energy = FAVONIUS[people.get(id)!.weapon!]!, arms: [string, number][] = [...way.arms, ...(main ? [] : [[energy, 5] as [string, number]])];
+    const energy = FAVONIUS[people.get(id)!.weapon!]!, arms: [string, number][] = [...way.arms, [energy, 5]];
     for (const arm of arms) if (arm[0] !== (plan.arm[w]?.[0] ?? s.gear[id]!.weapon)) await use({ arm: { ...plan.arm, [w]: arm } });
     // Energy on the sands or a stat on them, with the rolls it frees or takes.
     const r = rolls[w]!, grow = way.main.includes("em") ? "em" : way.main.includes("hp") ? "hp" : way.main.includes("def") ? "def" : "atk";

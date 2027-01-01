@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { traits } from "../core/learned.ts";
 import { LETTER } from "../genshin/index.ts";
-import { people } from "./common.ts";
+import { bests, people } from "./common.ts";
 
 export interface Trial { lead: string; team: string[]; dps: number }
 export const element = (id: string) => LETTER[people.get(id)!.element!.toLowerCase()]!;
@@ -50,7 +50,7 @@ if (process.argv[1]!.endsWith("learn.ts")) {
     const l = learn(all), lift: Record<string, number> = {}, by = new Map<string, number[]>();
     l.weights = Object.fromEntries(Object.entries(l.weights).filter(([k, x]) => k[0] === "l" || Math.abs(x) > 4));
     // Quick fights use the same artifact rolls for everybody. This is what full fights came to instead.
-    for (const r of readFileSync(process.argv[3]!, "utf8").split("\n").filter(Boolean).map((x) => JSON.parse(x))) if (r.dps && l.weights[`l:${r.carry}`] !== undefined)
+    for (const r of bests<any>(process.argv[3]!)) if (r.dps && l.weights[`l:${r.carry}`] !== undefined)
       by.set(r.carry, [...(by.get(r.carry) ?? []), r.dps / expect(l, r.carry, r.team.filter((x: string) => x !== r.carry), element)]);
     for (const [lead, x] of by) lift[lead] = Math.round(x.sort((a, b) => a - b)[x.length >> 1]! * 1000) / 1000;
     writeFileSync(new URL("../genshin/learned.json", import.meta.url), JSON.stringify({ teams: all.length, ...l, lift }) + "\n");

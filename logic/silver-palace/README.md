@@ -3,7 +3,7 @@
 **State:** working, on our own calculator: 20 characters, 21 known teams and 8 of its own.
 
 - **Team size:** 4
-- **The fight:** real time against one boss with 950 DEF and 10% resistance. Players film their wins with fights of half a minute to a minute and a half, so what counts is the average over 40, 55, 70, 85 and 100 seconds. People keep swapping while attacks finish. Reactor Energy and Tactical Assaults, parries, stuns, Executions, Vulnerability and the seven Resonances are all played (`../core/live.ts`, "swaps"). Every team is played with each main damage dealer and several ways of sharing the time. The four best ways are played again a little slower, and the best average counts, so that nobody wins by a lucky tenth of a second.
+- **The fight:** real time against one boss with 950 DEF and 10% resistance. Players film their wins with fights of half a minute to a minute and a half, so what counts is the average over 40, 55, 70, 85 and 100 seconds. People keep swapping while attacks finish. Reactor Energy and Tactical Assaults, parries, stuns, Executions, Vulnerability and the seven Resonances are all played (`../core/live.ts`, "swaps"). Every team is played with each main damage dealer and 112 ways of sharing the time. The best one is then changed step by step for as long as that helps (`../core/ways.ts`), for the teams on the final list the eight best ones. Every step is played at four slightly different speeds and the average counts, so that nobody wins by a lucky tenth of a second.
 - **Everybody has:** the highest level, skills at level 10, the best Motive, gear set and Epiphany that were found for them, fully perfected, and four Ending Effects with three dots each. Nobody has extra copies of themselves. 4-star Motives have five copies, 5-star ones one, and a 5-star Motive made for one character is only worn by that character.
 - **The start:** characters whose own counters begin full begin full here too.
 - **Not out yet:** Red Rose (announced for 4 January 2027), written from the announced abilities and marked `unreleased`. Take the mark off on release and check the numbers. Nobody knows their own Motive yet.
@@ -28,7 +28,7 @@ node logic/tools/turns.ts silver-palace check <trials>
 node logic/tools/turns.ts silver-palace finish <trials>
 ```
 
-About five minutes on four cores. Delete the trials file first when a kit or a rule has changed. Once there are too many characters to play every team, add `own <trials> 40` after `sweep`, as in the other games.
+About 20 minutes on four cores. Delete the trials file first when a kit or a rule has changed. Once there are too many characters to play every team, add `own <trials> 40` after `sweep`, as in the other games.
 
 ## Where the numbers come from
 
@@ -45,16 +45,17 @@ There are no real results we may use for this game, and with six main damage dea
 
 | Compared with the guides | Before | Now |
 | --- | --- | --- |
-| Guides' teams with at least 80% of the best team's damage | 10 of 22 | 10 of 22 |
+| Guides' teams with at least 80% of the best team's damage | 10 of 22 | 12 of 22 |
 | A main character's best guide team with at least 90% | 4 of 6 | 3 of 6 |
+| The guides' best team stronger than their others | 15 of 16 | 14 of 16 |
 | Characters in the order of their rating | 30 of 41 (73%) | 31 of 41 (76%) |
 
-Main damage dealers come out in the right order in 12 of 14 pairs, stunners in 4 of 5, healers in 3 of 3, amplifiers only in 12 of 19. The numbers behind it are real ones now, but the agreement is hardly better than before.
+Main damage dealers come out in the right order in 12 of 14 pairs (before: 10), stunners in 4 of 5, healers in 3 of 3, amplifiers only in 12 of 19 (before: 13). The numbers behind it are real ones now, but the agreement is hardly better than before. It is the weakest of the six games.
 
 Why the other guide teams stay lower:
 
-- **Firtho or Feys instead of Gratia** costs a team about a sixth of its damage here. The guides rate them lower too, as the versions for who doesn't have Gratia.
-- **Susan and Grimm** each help one element, and the healer and the stunner mostly have another one. Cynthia II helps everybody and deals a lot of damage too. Guides partly count Grimm's 40% for the team, see above.
+- **Firtho or Feys instead of Gratia** costs a team about a seventh of its damage here. The guides rate them lower too, as the versions for who doesn't have Gratia.
+- **Susan** helps one element, and the healer and the stunner mostly have another one. Cynthia II helps everybody and deals a lot of damage too. Grimm has the same problem, but those teams are close by now (88% of the best one).
 - **Captain Kaboom and Cordelia** deal less than Tinsley while they stun.
 
 All 5,844 combinations of a main damage dealer and three others were played, so nothing better is hidden from it. Playing a few percent faster or slower already moves a team by 3 to 6%, so smaller differences mean nothing.

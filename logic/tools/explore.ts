@@ -12,7 +12,7 @@ import { invent, judge } from "../core/learned.ts";
 const [, , gcsim, from, out, mode, amount, only] = process.argv as string[];
 const lines = (f: string) => (existsSync(f) ? readFileSync(f, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : []);
 const played = lines(from!), tried = new Map<string, number>(lines(out!).map((r) => [`${r.lead}|${key(r.team)}`, r.dps]));
-const leads = [...new Set(ways.filter((w) => w.field).map((w) => w.id))];
+const leads = [...new Set(ways.filter((w) => w.field && !w.way.startsWith("with-")).map((w) => w.id))];
 const everyone = data.people.filter((p) => ways.some((w) => w.id === p.id)).map((p) => p.id);
 // Everybody starts from the artifact rolls that suited them in the teams played so far.
 const rolls: Record<string, Record<string, number>> = {};
@@ -23,13 +23,14 @@ export const alive = (team: string[]) => ALIVE[Math.min(2, team.reduce((a, id) =
 async function attempt(lead: string, team: string[]): Promise<number> {
   const k = `${lead}|${key(team)}`, old = tried.get(k);
   if (old !== undefined) return old;
-  const s = write(team).find((x) => x.carry === lead);
-  if (!s) return 0;
+  const ways = write(team).filter((x) => x.carry === lead);
+  if (!ways.length) return 0;
   const start = Object.fromEntries(team.map((id) => [simName(id), rolls[simName(id) + (id === lead ? "*" : "")]]).filter((x) => x[1]));
-  const r = await play(gcsim!, { ...s, orders: [] }, 6, 6, true, start);
-  tried.set(k, r.dps);
-  appendFileSync(out!, JSON.stringify({ lead, team: [...team].sort(), dps: Math.round(r.dps) }) + "\n");
-  return r.dps;
+  let dps = 0;
+  for (const s of ways) dps = Math.max(dps, (await play(gcsim!, { ...s, orders: [] }, 6, 6, true, start)).dps || 0);
+  tried.set(k, dps);
+  appendFileSync(out!, JSON.stringify({ lead, team: [...team].sort(), dps: Math.round(dps) }) + "\n");
+  return dps;
 }
 
 const must = only?.split(",");

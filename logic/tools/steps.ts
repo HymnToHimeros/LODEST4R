@@ -1,11 +1,11 @@
 // Works out what constellations change, in the three strongest teams of every character.
 // Usage: node logic/tools/steps.ts <gcsim> <results file>
-import { readFileSync, writeFileSync } from "node:fs";
-import { data, five, hash, orderOf, write } from "./common.ts";
+import { writeFileSync } from "node:fs";
+import { bests, data, five, hash, orderOf, write } from "./common.ts";
 import { many, play, type Played } from "./play.ts";
 
 const [, , gcsim, from] = process.argv as string[];
-const rows = readFileSync(from!, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Played & { key: string; team: string[]; order: string[] });
+const rows = bests<Played & { key: string; team: string[]; order: string[] }>(from!);
 const now = new Map(data.known.map((k) => write(k.team)).filter((w) => w.length).map((w) => [hash(w), true]));
 const good = rows.filter((r) => now.has(r.key) && r.dps > 0).sort((a, b) => b.dps - a.dps);
 const jobs: { id: string; con: number; r: (typeof rows)[number] }[] = [];

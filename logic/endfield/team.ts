@@ -1,6 +1,7 @@
 // Dresses an Endfield team and lets it fight. Gear is the same quality for everybody: level 90, skills at rank 12, and real pieces of level 70, fully improved: three of one set and a free one.
-import { live, type Fighter, type Report, type Way } from "../core/live.ts";
+import { live, type Fighter, type Way } from "../core/live.ts";
 import { kits, type Kit } from "../core/notation.ts";
+import { climb, often, other, type Shown } from "../core/ways.ts";
 import { GAME, UNTIL } from "./rules.ts";
 
 type Four = "str" | "agi" | "int" | "wil";
@@ -92,32 +93,37 @@ export function dress(b: Book, id: string, w: Build): Fighter {
   return { id, kit: { ...kit, on, counters: new Set([...kit.counters, ...worn.flatMap((p) => [...p.counters])]) } as Kit, element: base.element, role: base.role, camp: "", moves: {}, stats, extra: [...mine, ...worn.flatMap((p) => p.always.map((a, i) => ({ ...a, key: `${p.id}/${i}` })))] };
 }
 
-/** Small delays move what meets what, and a result by several percent with it. The best of many ways would mostly be the luckiest, so the best ones count by their average with a few delays. */
-function often(f: Fighter[], lead: number, way: Way, lags = [1, 1.03, 1.06, 1.09]): Report & { way: Way } {
-  const l = lags.map((lag) => live(GAME, f, lead, UNTIL, { ...way, lag })), mean = (v: (r: Report) => number) => l.reduce((x, r) => x + v(r), 0) / l.length;
-  return { ...l[0]!, steady: mean((r) => r.steady), total: mean((r) => r.total), by: f.map((_, i) => mean((r) => r.by[i]!)), way };
+/** What can be done differently, one thing at a time: who spends Skill Points, who holds back their combo skill, how much is piled up before somebody uses it, whose abilities go first, and what is saved for when the enemy is staggered. */
+function near(w: Way, size: number, eats: number[], patient: boolean): Way[] {
+  const spend = w.spend!;
+  return [
+    ...Array.from({ length: size }, (_, i) => (spend.includes(i) ? spend.filter((x) => x !== i) : [...spend, i].sort())).filter((x) => x.length).map((x) => ({ ...w, spend: x })),
+    ...[-1, ...eats].filter((x) => x !== w.quiet).map((quiet) => ({ ...w, quiet })), ...(patient ? [undefined, 1, 3, 4].filter((x) => x !== w.need).map((x) => other(w, "need", x)) : []),
+    other(w, "first", w.first ? undefined : true), ...([undefined, 1, 2] as const).filter((x) => x !== w.save).map((x) => other(w, "save", x)), { ...w, wait: !w.wait },
+  ];
 }
-/** Who gets the Skill Points decides a lot, so every way to share them out is played. */
-export function play(b: Book, team: string[], lead: number, builds: (id: string) => Build, only?: Way): Report & { way: Way } {
-  const f = team.map((id) => dress(b, id, builds(id))); if (only) return often(f, lead, only, [1.02, 1.07]); let top: Report & { way: Way } | undefined; const ways: [number, Way][] = [];
+/** Who gets the Skill Points decides a lot, so every way to share them out is played. With `starts` the best ones are improved step by step as well. */
+export function play(b: Book, team: string[], lead: number, builds: (id: string) => Build, only?: Way, starts = 0): Shown {
+  const f = team.map((id) => dress(b, id, builds(id))), mean = (way: Way) => often(GAME, f, lead, UNTIL, way); if (only) return often(GAME, f, lead, UNTIL, only, [1.02, 1.07]); let top: Shown | undefined; const ways: [number, Way][] = [];
   const go = (more: Partial<Way>) => { const way = { second: 0, share: 0, wait: false, ...more }, r = live(GAME, f, lead, UNTIL, way); ways.push([r.steady, way]); if (!top || r.steady > top.steady) top = { ...r, way }; };
   // Somebody whose combo skill uses up what the main fighter lives on, or breaks the ice they need, may have to hold it back.
   const eats = team.map((_, i) => i).filter((i) => i !== lead && b.kits.get(team[i]!)!.moves.get("combo")!.does.some((d) => d.do === "other" && ["take", "lift", "knock", "crush", "breach", "vulnerable"].includes(d.what)));
   for (const quiet of [-1, ...eats]) for (let m = 1; m < 1 << team.length; m++) go({ spend: team.map((_, i) => i).filter((i) => m >> i & 1), quiet });
   // Whoever uses up what the others put on the enemy does more with four stacks than with two, and takes them from somebody else.
-  if (f.some((x) => x.kit.patient)) for (const way of ways.sort((x, y) => y[0] - x[0]).slice(0, 4).map((x) => x[1])) for (const need of [1, 3, 4]) go({ ...way, need });
-  for (const way of ways.sort((x, y) => y[0] - x[0]).slice(0, 4).map((x) => x[1])) go({ ...way, first: true });
+  const patient = f.some((x) => x.kit.patient), best = (n: number) => ways.sort((x, y) => y[0] - x[0]).slice(0, n).map((x) => x[1]);
+  if (patient) for (const way of best(4)) for (const need of [1, 3, 4]) go({ ...way, need });
+  for (const way of best(4)) go({ ...way, first: true });
   // Saving up for the moment the enemy is staggered, as most rotations in guides do.
-  for (const way of ways.sort((x, y) => y[0] - x[0]).slice(0, 4).map((x) => x[1])) for (const save of [1, 2] as const) go({ ...way, save });
+  for (const way of best(4)) for (const save of [1, 2] as const) go({ ...way, save });
   go({ ...top!.way, wait: true });
-  return ways.sort((x, y) => y[0] - x[0]).slice(0, 4).map(([, way]) => often(f, lead, way)).reduce((a, x) => (x.steady > a.steady ? x : a));
+  const four = best(4).map(mean).sort((x, y) => y.steady - x.steady); return starts ? climb(four.slice(0, starts).map((x) => x.way), (w) => near(w, team.length, eats, patient), mean) : four[0]!;
 }
 /** Damage per second, whatever the length of the fight. */
 export const worth = (r: { steady: number }) => r.steady;
 /** The best way to play a team: everybody who can be the main fighter gets a try as the one you control, and the strongest counts. All four fight at once, so the team belongs to whoever deals the most in it, controlled or not. If two deal about the same it is the one you control. */
-export function strongest(b: Book, team: string[], builds: (id: string) => Build) {
+export function strongest(b: Book, team: string[], builds: (id: string) => Build, thorough = false) {
   const can = team.filter((id) => b.kits.get(id)!.flags.has("lead")), some = can.length ? can : team;
-  const top = some.map((id) => { const at = team.indexOf(id), r = play(b, team, at, builds); return { at, ...r, worth: worth(r) }; }).reduce((a, x) => (x.worth > a.worth ? x : a)), deals = (id: string) => top.by[team.indexOf(id)]!;
+  const top = some.map((id) => { const at = team.indexOf(id), r = play(b, team, at, builds, undefined, thorough ? 2 : 0); return { at, ...r, worth: worth(r) }; }).reduce((a, x) => (x.worth > a.worth ? x : a)), deals = (id: string) => top.by[team.indexOf(id)]!;
   const most = some.reduce((a, x) => (deals(x) > deals(a) ? x : a)), front = team[top.at]!;
   return { ...top, lead: some.includes(front) && deals(front) >= deals(most) * 0.9 ? front : most };
 }

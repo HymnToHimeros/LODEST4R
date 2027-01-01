@@ -28,6 +28,7 @@ Most new characters are a twist on something that exists: other numbers, a new m
    node logic/tools/explore.ts <gcsim> <results> <trials> own 40        # until "a new best for 0"
    node logic/tools/finds.ts <trials> 8
    node logic/tools/run.ts <gcsim> <results>
+   node logic/tools/run.ts <gcsim> <results> again                      # twice, see "With the search" below
    node logic/tools/strengths.ts <results>
    node logic/tools/learn.ts <trials> <results>
    node logic/tools/steps.ts <gcsim> <results>
@@ -63,12 +64,23 @@ Every line here was a real mistake in one of the six games. Go through them for 
 - But they come back for a short one. In Genshin nobody returned to use a skill a second time, so some bursts were ready in every other round only. Tartaglia's best-known team came out a fifth too weak because of it.
 - Fights of different ways of playing must last equally long, or the one with the full energy bars at the start wins.
 - Check that every way of playing exists. Somebody who is a helper here may be a main fighter in the guides.
+- A partner can change how somebody else fights. Xianyun is there so that others jump and plunge, but sixteen Genshin characters kept fighting normally next to her. Her teams came out a quarter too weak, Freminet's with half the damage. Read the guides of helpers with that question in mind.
 
 **With gear**
 - Use real pieces and real main stats, and check the sum against pictures of finished characters.
 - Look whether the character's own weapon is there. Own weapons were missing in three games.
 - Everybody gets weapons of the same kind. Two Genshin characters carried 5-star ones while all others had 4-star ones, and two misspelled names in a list turned weapons people own once into fully refined ones.
 - What suits depends on the partners: who wears the set that helps everybody, and whether somebody else already does.
+
+**With the search**
+- The calculator tries out what suits a team: gear, timing, who is in front for how long. Such a search can settle for something much worse than what is possible, and then a good team looks bad although every number is right.
+- Genshin: two searches from different starts were more than a tenth apart in one team out of thirteen. So every team is searched twice and the better fight counts.
+- Silver Palace: a fixed list of ways to share the time missed the good one by a tenth or more in one team out of eight. Now the best ways of the list are changed step by step for as long as that helps (`core/ways.ts`). In Endfield, Wuthering Waves and Zenless the same test found 1% or less on average.
+- Star Rail: speeds that fit together are worth 2 to 19% of a team, and guides take them for granted. So in every team that is listed, everybody gets the speed that suits these partners. Real results agree with that better than with one speed for all teams.
+- Offer everybody the obvious things, too. Genshin's main fighters never tried the weapon that gives energy. Once they did, one team in four of Ayato's, Itto's and Xiao's got 2 to 22% stronger.
+- Compare only what was played with the same care. Ideas for an account were played without tuning their speeds and looked 7% weaker than they are. Genshin's other weapons were tried with the usual timing instead of the team's own, and everybody seemed to need energy: Itto was told to take an energy weapon instead of his own.
+- Judge somebody in the role they usually have. Bennett deals the most damage in four of his five hundred teams, and weapons were suggested to him for those.
+- To test it, take some fifty teams by chance, let a much wider search run on them, and look how much it finds. The same effort goes into the guides' teams and our own.
 
 **Afterwards**
 - Compare where a main fighter's damage comes from with the guides' own calculations, not only how much it is.
@@ -87,4 +99,4 @@ Every line here was a real mistake in one of the six games. Go through them for 
 ## Before anything goes out
 
 - `npm test` checks in every game that no team of the core's own is worse than the guides' teams (`tests/sense.test.ts`, rules 6 to 8 in `RULES.md`). Collect a new character's known teams first, because they are the floor for the core's own.
-- Then read the top teams of every main fighter once, the way a player would.
+- Then read the top teams of every main fighter once, the way a player would, on the page itself. That also shows whether the page still works: once it didn't for two games after a new file was added, although every test passed (`tests/page.test.ts` checks that now).

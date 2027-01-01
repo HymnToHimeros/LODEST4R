@@ -1,7 +1,7 @@
 // Star Rail's part of the logic core. Unlike Genshin's, its fights are quick enough to be played on the spot.
 import type { Better, Data, Known, Person, Reason, Rules, Steps, Strength } from "../core/teams.ts";
 import type { Learned } from "../core/learned.ts";
-import { open, plain, strongest, type Book, type Build, type Files } from "./team.ts";
+import { open, pace, plain, strongest, type Book, type Build, type Files } from "./team.ts";
 export * from "../core/teams.ts";
 export { same } from "../core/learned.ts";
 
@@ -15,10 +15,10 @@ const LETTER: Record<string, string> = { destruction: "d", hunt: "u", erudition:
 export const wears = (b: Book, builds: Record<string, Build>) => (id: string): Build => builds[id] ?? plain(b, id);
 
 /** Plays a team and tells how it went, the way every game's teams are written down. */
-export function played(b: Book, builds: Record<string, Build>, names: Record<string, string>, team: string[]): Strength {
-  const wear = wears(b, builds), r = strongest(b, team, wear), both = team.map((_, i) => r.one.by[i]! + r.three.by[i]! / 2), all = both.reduce((x, y) => x + y, 0) || 1;
+export function played(b: Book, builds: Record<string, Build>, names: Record<string, string>, team: string[], thorough = false): Strength {
+  const wear = wears(b, builds), r = strongest(b, team, wear, thorough), both = team.map((_, i) => r.one.by[i]! + r.three.by[i]! / 2), all = both.reduce((x, y) => x + y, 0) || 1;
   return {
-    team, dps: Math.round(r.worth), lead: r.lead, share: both.map((x) => Math.round(x / all * 100) / 100), by: "played",
+    team, dps: Math.round(r.worth), lead: r.lead, share: both.map((x) => Math.round(x / all * 100) / 100), by: "played", speed: team.map((id, i) => Math.round(pace(b, id, r.worn[i]!))),
     gear: Object.fromEntries(team.map((id, i) => { const w = r.worn[i]!; return [id, [names[w.cone] ?? "any Light Cone", [names[w.set], names[w.ring]].filter(Boolean).join(" + "), [w.body, w.feet, w.sphere, w.rope]]]; })),
   };
 }

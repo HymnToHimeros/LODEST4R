@@ -1,10 +1,10 @@
 // Lets our own calculator learn a game: finds gear, tries out teams, learns who makes whom stronger, thinks up its own teams and plays them.
-// Usage: node logic/tools/turns.ts <game> gear [only these characters, with commas] | sweep <trials file> <per fighter> | own <trials file> <per fighter> | check <trials file> | finish <trials file>
+// Usage: node logic/tools/turns.ts <game> gear [only these characters, with commas] | sweep <trials file> <per fighter> | own <trials file> <per fighter> | check <trials file> | finish <trials file> | lift <trials file>
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 import { helps, spread } from "../core/dress.ts";
-import { expect, invent, judge, same } from "../core/learned.ts";
+import { expect, invent, judge, same, type Learned } from "../core/learned.ts";
 import { backed, BIG, fits, gain, reason, type Strength } from "../core/teams.ts";
 import type { Trial } from "./learn.ts";
 
@@ -52,8 +52,16 @@ function outfit(id: string, team: string[], lead?: string, more: [lead: string, 
 }
 function work(j: Job): unknown {
   if (j.do === "gear") return outfit(j.id, j.team, j.lead, j.more);
-  if (j.do === "team") return played(b, j.swap ? { ...all.builds, ...j.swap } : all.builds, all.names, j.team);
+  // The teams that are listed are searched more thoroughly than the many that are only tried, in games that can do that.
+  if (j.do === "team") return (played as (...x: unknown[]) => Strength)(b, j.swap ? { ...all.builds, ...j.swap } : all.builds, all.names, j.team, !j.swap);
   const at = j.team.indexOf(j.lead), wear = wears(b, all.builds), r = suited ? suited(b, j.team, at, wear) : play(b, j.team, at, spread(b.gear, j.team, wear)); return { lead: j.lead, team: [...j.team].sort(), dps: Math.round(worth(r)) };
+}
+
+/** Listed teams are searched thoroughly, the many that are only tried aren't. So that both can be compared: what listed teams come to as a share of what was expected, for every main fighter with enough of them, and as a share of the quick fight. */
+function scaled(l: Learned, strong: Strength[], had: Trial[]) {
+  const middle = (x: number[]) => Math.round([...x].sort((a, c) => a - c)[x.length >> 1]! * 1000) / 1000, quick = new Map(had.map((t) => [`${t.lead}|${key(t.team)}`, t.dps]));
+  const of = (x: Strength[]) => x.map((s) => s.dps / expect(l, s.lead!, s.team.filter((y) => y !== s.lead), letter)), fair = strong.filter((s) => leads.includes(s.lead!)), all = middle(of(fair));
+  return { lift: Object.fromEntries(leads.map((lead) => { const mine = fair.filter((s) => s.lead === lead); return [lead, mine.length < 5 ? all : middle(of(mine))]; })), more: middle(fair.flatMap((s) => { const q = quick.get(`${s.lead}|${key(s.team)}`); return q ? [s.dps / q] : []; })) };
 }
 
 /** Hands the jobs out to every core of the machine. */
@@ -128,11 +136,13 @@ else if (workerData !== "work") {
       const j = judge({ ...learn(had, 60, letter), partners: SIZE - 1 }, ids, letter), done = new Set(had.map((t) => `${t.lead}|${key(t.team)}`)), best = new Map<string, number>(); for (const t of had) best.set(t.lead, Math.max(best.get(t.lead) ?? 0, t.dps * alive(t.team)));
       const jobs = leads.flatMap((lead) => invent(j, [lead], ids, alive, 40).filter((t) => !done.has(`${lead}|${key(t.team)}`) && backed(d, lead, t.team)).slice(0, Number(amount)).map((t): Job => ({ do: "try", lead, team: t.team })));
       const got = await attempt(jobs), better = new Set(got.filter((t) => t.dps * alive(t.team) > best.get(t.lead)! * 1.01).map((t) => t.lead)); console.log(got.length, "own ideas played in", took(), "a new best for", better.size, "of", leads.length);
+    } else if (mode === "lift") {
+      // Only compares the listed teams with the tried ones again, which takes a moment.
+      const l = d.learned!, listed = new Set(known.map(key)), { lift, more } = scaled(l, d.strengths.filter((s) => listed.has(key(s.team))), had); writeFileSync(out("learned.json"), JSON.stringify({ ...l, lift, more }) + "\n"); console.log("a thorough search adds", `${Math.round((more - 1) * 1000) / 10}%`);
     } else if (mode === "finish") {
       const l = learn(had, 60, letter); l.weights = Object.fromEntries(Object.entries(l.weights).filter(([k, x]) => k[0] === "l" || Math.abs(x) > 8)); for (const lead of leads) l.weights[`l:${lead}`] ??= 0; if (SIZE !== 4) Object.assign(l, { partners: SIZE - 1 });
-      writeFileSync(out("learned.json"), JSON.stringify({ teams: had.length, ...l }) + "\n");
       // For every main fighter the best of its own teams in which they really are the main fighter, not all nearly the same.
-      const base = await many<Strength>(known.map((team) => ({ do: "team", team }))), now = { ...d, strengths: base, learned: { teams: had.length, ...l } };
+      const base = await many<Strength>(known.map((team) => ({ do: "team", team }))); Object.assign(l, scaled(l, base, had)); const now = { ...d, strengths: base, learned: { teams: had.length, ...l } };
       const listed = new Set(known.map(key)), hopes = leads.flatMap((lead) => had.filter((x) => x.lead === lead && !listed.has(key(x.team)) && backed(now, lead, x.team) && x.team.every((y) => y === lead || !leads.includes(y) || expect(l, y, x.team.filter((z) => z !== y), letter) <= x.dps)).sort((x, y) => y.dps * alive(y.team) - x.dps * alive(x.team)).slice(0, 40).map((t) => ({ lead, team: [lead, ...others(t)] })));
       const got = await many<Strength>(hopes.map((h) => ({ do: "team", team: h.team }))), keep = new Map(base.map((s) => [key(s.team), s]));
       for (const lead of leads) {
@@ -141,6 +151,7 @@ else if (workerData !== "work") {
       }
       const odd = hopes.map((h, i) => ({ h, s: got[i]! })).filter(({ h, s }) => s.lead === h.lead && !listed.has(key(s.team)) && gain(now, s) > BIG && !reason(now, s) && fits(now, s, undefined, true));
       if (odd.length) console.log(`too good to believe, held back:\n${odd.map(({ s }) => `  ${s.team.join("+")} +${Math.round(gain(now, s) * 100)}%`).join("\n")}`);
+      writeFileSync(out("learned.json"), JSON.stringify({ teams: had.length, ...l }) + "\n");
       writeFileSync(out("strengths.json"), `[\n${[...keep.values()].map((s) => JSON.stringify(s)).join(",\n")}\n]\n`); console.log(keep.size, "teams kept,", keep.size - known.length, "of them its own, in", took(), Object.keys(l.weights).length, "weights");
     }
   }

@@ -1,9 +1,10 @@
 # Star Rail
 
-**State:** working, on our own calculator (turn based): 96 characters, 1,110 known teams and 14 of its own. Nine characters are only announced and missing: Berta III, Firefly Afterflare, Hearthlorn, Kafka SP, Obsidian, Terminus, Tifa, Trailblazer Finality, Xuan Quan.
+**State:** working, on our own calculator (turn based): 96 characters, 1,110 known teams and 7 of its own. Nine characters are only announced and missing: Berta III, Firefly Afterflare, Hearthlorn, Kafka SP, Obsidian, Terminus, Tifa, Trailblazer Finality, Xuan Quan.
 
 - **The fight:** every turn until action value 550, once against a boss alone and once with two more enemies beside it. Skill Points, energy, speed, follow-ups, Weakness Break, memosprites, Elation and damage over time are all played (`../core/fight.ts`).
 - **Everybody has:** level 80, their own Light Cone once, or a free one five times, and 24 good rolls. Limited 5-star characters have no Eidolons. The standard ones (Bronya, Welt, Himeko, Bailu, Clara, Gepard, Yanqing) have two, which is our assumption. 4-star ones and the Trailblazer have all six.
+- **Speeds are tuned to the team:** in every team that is listed, everybody gets the speed that suits these partners, up to 20 faster or slower at a time, for as long as a step makes the team at least half a percent stronger. What speed takes, other stats lose. The speed a team ends up with stands next to everybody's gear (`speed` in `strengths.json`) and is an estimate. Trying out teams works with one speed for everybody, because tuning takes ten times as long.
 - **Free extra Eidolons count:** Acheron, Imbibitor Lunae and Jing Yuan get an additional one in version 4.7 ([Game8](https://game8.co/games/Honkai-Star-Rail/archives/636257), [Gamer Guides](https://gamerguidebooks.com/blog/honkai-star-rail-affinitive-eidolons/)).
 - **Techniques count:** one that opens the fight, and every one that only helps.
 - **Sources:** formulas, base values and many Light Cone values come from [hsr-optimizer](https://github.com/fribbels/hsr-optimizer) by fribbels (MIT licence), which we also used to check every ability. Newer abilities, Light Cones and relics are read from Nanoka. Teams come from [Prydwen Institute](https://www.prydwen.gg), names and links only. Thank you!
@@ -28,7 +29,7 @@ node logic/tools/turns.ts star-rail check <trials>
 node logic/tools/turns.ts star-rail finish <trials>
 ```
 
-About twelve minutes on four cores. Delete the trials file first when a kit or a formula has changed.
+About half an hour on four cores. Delete the trials file first when a kit or a formula has changed.
 
 ## How well it does
 
@@ -36,15 +37,15 @@ Checked against how real teams did in the four endgame modes. A third of the mai
 
 | | before (31 December) | now |
 | --- | --- | --- |
-| the better of two real teams named right, main fighters used for tuning | 67% of 396 | 87% |
+| the better of two real teams named right, main fighters used for tuning | 67% of 396 | 89% |
 | the same, main fighters set aside | 87% of 39 | 100% |
 | good real teams that come out good, used for tuning | 34 of 54 | 36 of 54 |
-| the same, set aside | 13 of 19 | 13 of 19 |
-| all teams in order, in the four modes (used for tuning) | 42, 70, 70, 63% | 54, 83, 78, 74% |
-| all teams in order, in the four modes (set aside) | 22, 79, 72, 64% | 22, 85, 80, 70% |
+| the same, set aside | 13 of 19 | 15 of 19 |
+| all teams in order, in the four modes (used for tuning) | 42, 70, 70, 63% | 56, 84, 79, 76% |
+| all teams in order, in the four modes (set aside) | 22, 79, 72, 64% | 22, 85, 80, 71% |
 
 - "Good" means: within a fifth of the best result that main fighter reaches in real runs. The count of good teams hardly grew because the old version saw hardly any difference between teams, so nearly everything looked good to it. The new one puts them in the right order and sees the real gaps, and some of them still too large.
-- **When to stop:** the results of one game mode predict those of another as well as ours do (85% against 84 to 87%). More tuning would only learn chance.
+- **When to stop:** the results of the other game modes predict those of one mode in 84 to 85% of the comparisons, ours in 86 to 89%. More tuning would only learn chance.
 - **Damage isn't a result.** Real results grow much more slowly than damage, roughly with its power of 0.4 (estimated from the modes). Half the damage is about a quarter less result.
 - The test isn't perfectly blind: the estimates were first chosen with all real results.
 

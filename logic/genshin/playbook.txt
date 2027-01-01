@@ -3,7 +3,8 @@
 # id role | order or FIELD length | weapon:refine | artifact sets, best first | sands,goblet,circlet | what they do ($ = the character)
 # What stands after a semicolon is tried in every team as well and stays where the whole team deals clearly more damage with it (tools/suit.ts). Battle pass weapons count once.
 # "open >> loop", and optionally "early << open >> loop". Q = burst if ready, R[...] = if the skill is ready, B[...] = if the burst is ready.
-# A role called "with-somebody" is for teams with that partner only.
+# A role called "with-somebody" is for teams with that partner only ("with-one+two": with both). Two such lines for the same one are both tried, and the better one stays.
+# Next to Xianyun, whoever can strike with an element jumps and plunges: with an attack in between when a teammate follows up on attacks, with a dash otherwise (keqingmains.com/q/xianyun-quickguide).
 # Low order acts first. FIELD means: stands on the field. What comes before "<<" is done first of all, "open" once per round, then "loop" until the round (seconds) is over.
 aino off | 20 | favoniusgreatsword:5;makhairaaquamarine:5 | silkenmoonsserenade,instructor,noblesseoblige,scrolloftheheroofcindercity | em,em,em | $ skill; Q
 albedo off | 15 | cinnabarspindle:5 | goldentroupe,huskofopulentdreams | def,geo,cr | $ skill, attack;
@@ -12,6 +13,7 @@ aloy off | 20 | favoniuswarbow:5 | noblesseoblige,tenacityofthemillelith | atk,c
 alyosha off | 30 | frostbreath:1;dialoguesofthedesertsages:5,rightfulreward:5 | noblesseoblige,scrolloftheheroofcindercity,instructor;emblemofseveredfate,celestialgift | atk,electro,cr | $ skill; Q
 amber off | 30 | favoniuswarbow:5 | noblesseoblige,instructor | er,pyro,cr | $ skill; Q
 arataki-itto main | FIELD 20 | serpentspine:1 | huskofopulentdreams | def,geo,cr | $ attack; if .$.burst.ready { $ burst[prestack=1]; } $ attack, skill, attack:2, charge:5, attack:4, charge:5; >> $ attack:4, charge:3; R[$ skill;]
+arataki-itto with-xianyun | FIELD 20 | serpentspine:1 | huskofopulentdreams;longnightsoath,marechausseehunter | def,geo,cr | $ attack; if .$.burst.ready { $ burst[prestack=1]; } $ attack, skill; while .$.status.xianyun-airborne-buff > 30 { $ jump, high_plunge, dash; } $ attack:3, charge:5; >> $ attack:4, charge:3; R[$ skill;]
 arlecchino main | FIELD 20 | deathmatch:1;frostbreath:1 | fragmentofharmonicwhimsy,gladiatorsfinale | atk,pyro,cr | $ skill; << $ attack, charge; $ attack:3, dash, attack:3, dash, attack:3, dash, attack:3, dash, attack:3, dash, attack:3; Q >> $ attack:3, dash;
 arlecchino self | 5 | deathmatch:1;frostbreath:1 | fragmentofharmonicwhimsy | atk,pyro,cr | $ skill;
 baizhu off | 25 | favoniuscodex:5 | deepwoodmemories,oceanhuedclam,noblesseoblige,instructor | hp,hp,heal | $ skill; Q
@@ -19,12 +21,18 @@ barbara off | 20 | thrillingtalesofdragonslayers:5;sacrificialfragments:5 | ocea
 barbara main | FIELD 20 | prototypeamber:5;sacrificialfragments:5 | oceanhuedclam,flowerofparadiselost;silkenmoonsserenade | em,em,em | $ skill; >> $ attack:4;
 beidou off | 25 | serpentspine:1 | emblemofseveredfate;heartofthefurnace | atk,electro,cr | $ skill[counter=1]; Q
 bennett off | 45 | thealleyflash:1;sapwoodblade:5,thedockhandsassistant:5 | noblesseoblige,instructor,scrolloftheheroofcindercity;celestialgift,emblemofseveredfate | er,hp,heal | $ skill; Q
+bennett with-xianyun | 45 | thealleyflash:1;sapwoodblade:5,thedockhandsassistant:5 | noblesseoblige,instructor,scrolloftheheroofcindercity;celestialgift,emblemofseveredfate | er,hp,heal | $ skill; Q
+bennett with-xianyun | FIELD 20 | wolffang:1;thealleyflash:1 | crimsonwitchofflames,marechausseehunter;longnightsoath,instructor | atk,pyro,cr | $ skill; Q while .$.status.xianyun-airborne-buff > 60 { $ attack, jump, high_plunge; } $ skill; >> $ attack:3; R[$ skill;]
 candace off | 30 | favoniuslance:5;frostbreath:1 | noblesseoblige,instructor,tenacityofthemillelith | er,hp,cr | $ skill; Q
+candace with-xianyun | 30 | favoniuslance:5;frostbreath:1 | noblesseoblige,instructor,tenacityofthemillelith | er,hp,cr | $ skill; Q
+candace with-xianyun | FIELD 20 | deathmatch:1 | heartofdepth,marechausseehunter;longnightsoath | atk,hydro,cr | $ skill; Q while .$.status.xianyun-airborne-buff > 30 { $ jump, high_plunge, dash; } >> $ attack:3; R[$ skill;]
 charlotte off | 25 | thrillingtalesofdragonslayers:5;favoniuscodex:5,prototypeamber:5 | noblesseoblige,oceanhuedclam,scrolloftheheroofcindercity,tenacityofthemillelith | er,atk,heal | $ skill; Q
 chasca main | FIELD 20 | chainbreaker:5 | obsidiancodex;viridescentvenerer | atk,pyro,cr | $ skill, aim:4; Q >> R[$ skill, aim:4;] $ attack;
 chevreuse off | 40 | favoniuslance:5 | noblesseoblige,songofdayspast,instructor | hp,hp,heal | Q $ skill[hold=1];
 chiori off | 15 | harbingerofdawn:5;cinnabarspindle:5 | goldentroupe,huskofopulentdreams | def,geo,cr | $ skill:2; Q
 chongyun off | 35 | favoniusgreatsword:5;forestregalia:5,ultimateoverlordsmegamagicsword:5 | noblesseoblige,emblemofseveredfate | atk,cryo,cr | Q $ skill;
+chongyun with-xianyun | 35 | favoniusgreatsword:5;forestregalia:5,ultimateoverlordsmegamagicsword:5 | noblesseoblige,emblemofseveredfate | atk,cryo,cr | Q $ skill;
+chongyun with-xianyun | FIELD 20 | serpentspine:1 | blizzardstrayer,marechausseehunter;longnightsoath | atk,cryo,cr | $ skill; while .$.status.xianyun-airborne-buff > 30 { $ jump, high_plunge, dash; } Q R[$ skill;] >> $ attack:3; R[$ skill;]
 citlali off | 30 | thrillingtalesofdragonslayers:5 | scrolloftheheroofcindercity,tenacityofthemillelith,noblesseoblige,instructor | er,em,em | $ skill; Q
 clorinde main | FIELD 20 | finaleofthedeep:5 | fragmentofharmonicwhimsy,thunderingfury | atk,electro,cr | $ skill; while .$.status.clorinde-night-watch { if .$.bolratio >= 1 { $ skill; } else { $ attack; } } Q >> R[$ skill; while .$.status.clorinde-night-watch { if .$.bolratio >= 1 { $ skill; } else { $ attack; } }] $ attack;
 collei off | 20 | favoniuswarbow:5 | deepwoodmemories,instructor,noblesseoblige | er,dendro,cr | $ skill; Q
@@ -34,7 +42,10 @@ cyno main | FIELD 20 | deathmatch:1 | thunderingfury,gildeddreams;disenchantment
 dahlia off | 30 | favoniussword:5 | instructor,noblesseoblige,scrolloftheheroofcindercity,tenacityofthemillelith | er,hp,cr | $ attack, skill; Q
 dehya off | 15 | favoniusgreatsword:5 | tenacityofthemillelith,emblemofseveredfate;instructor,silkenmoonsserenade | hp,hp,cr | $ skill;
 dehya main | FIELD 18 | serpentspine:1;mailedflower:5 | marechausseehunter,emblemofseveredfate;instructor,silkenmoonsserenade | atk,pyro,cr | $ skill; B[$ burst, attack:10;] >> $ attack:4;
+dehya with-xianyun | FIELD 18 | serpentspine:1;mailedflower:5 | marechausseehunter,emblemofseveredfate;instructor,longnightsoath,crimsonwitchofflames | atk,pyro,cr | $ skill; while .$.status.xianyun-airborne-buff > 30 { $ jump, high_plunge, dash; } B[$ burst, attack:10;] >> $ attack:4;
 diluc main | FIELD 20 | serpentspine:1 | crimsonwitchofflames,marechausseehunter;instructor | atk,pyro,cr | $ skill, attack; Q $ attack, skill, attack:2, skill, attack:2; >> $ attack, skill, attack, skill, attack, skill; $ attack:2;
+diluc with-xianyun | FIELD 20 | serpentspine:1 | crimsonwitchofflames,marechausseehunter;instructor,longnightsoath | atk,pyro,cr | $ skill; Q while .$.status.xianyun-airborne-buff > 30 { $ jump, high_plunge, dash; } $ skill, attack, skill, attack; >> $ attack:2; R[$ skill;]
+diluc with-xianyun | FIELD 20 | serpentspine:1 | crimsonwitchofflames,marechausseehunter;instructor,longnightsoath | atk,pyro,cr | Q while .$.status.xianyun-airborne-buff > 60 { $ attack, jump, high_plunge; } $ skill, attack, skill, attack, skill; >> $ attack:2; R[$ skill;]
 diona off | 30 | favoniuswarbow:5;breezebornerefrain:5 | noblesseoblige,instructor,scrolloftheheroofcindercity,tenacityofthemillelith | er,hp,heal | $ skill[hold=1]; Q
 dori off | 30 | favoniusgreatsword:5;flameforgedinsight:5,mailedflower:5 | noblesseoblige,oceanhuedclam,instructor | er,hp,heal | $ skill; Q
 durin off | 35 | wolffang:1 | adaycarvedfromrisingwinds,noblesseoblige | atk,pyro,cr | $ skill:2; Q
@@ -46,8 +57,12 @@ faruzan off | 38 | favoniuswarbow:5;breezebornerefrain:5 | tenacityofthemillelit
 fischl off | 20 | thestringless:5;sacrificialbow:5,fadingtwilight:5 | goldentroupe;silkenmoonsserenade,shimenawasreminiscence | atk,electro,cr | E[$ skill;] Q
 flins main | FIELD 20 | balladofthefjords:1 | nightoftheskysunveiling,silkenmoonsserenade | atk,atk,cr | $ skill, skill; $ attack:4, dash; Q $ attack:4, skill; Q $ attack:4, dash; >> $ attack:4, dash;
 freminet main | FIELD 20 | serpentspine:1 | marechausseehunter,paleflame;vermillionhereafter | atk,cryo,cr | $ skill, attack:0; Q $ attack:2, skill, attack:0, skill, attack:2, skill, attack:1, skill; >> R[$ skill;] $ attack:4;
+freminet with-xianyun | FIELD 20 | serpentspine:1 | marechausseehunter,paleflame;longnightsoath,crimsonwitchofflames | atk,pyro,cr | $ skill, attack:0; while .$.status.xianyun-airborne-buff > 60 { $ attack, jump, high_plunge; } R[$ skill, attack:0;] >> R[$ skill;] $ attack:4;
+freminet with-xianyun+chongyun | FIELD 20 | serpentspine:1 | marechausseehunter,blizzardstrayer;vermillionhereafter,longnightsoath | atk,cryo,cr | $ skill, attack:0; while .$.status.xianyun-airborne-buff > 30 { $ jump, high_plunge, dash; } R[$ skill, attack:0;] >> R[$ skill;] $ attack:4;
 furina off | 10 | festeringdesire:5 | goldentroupe,tenacityofthemillelith | hp,hp,cr | $ skill, dash; Q
 gaming main | FIELD 20 | serpentspine:1;mailedflower:5,tidalshadow:5 | marechausseehunter,crimsonwitchofflames;instructor,silkenmoonsserenade | atk,pyro,cr | Q $ skill, high_plunge; >> R[$ skill, high_plunge;] $ attack:2;
+gaming with-xianyun | FIELD 20 | serpentspine:1;mailedflower:5,tidalshadow:5 | marechausseehunter,crimsonwitchofflames;instructor,longnightsoath | atk,pyro,cr | $ skill, high_plunge; Q while .$.status.xianyun-airborne-buff > 60 { if .$.skill.ready { $ skill, high_plunge; } else { $ jump, high_plunge; } } >> R[$ skill, high_plunge;] $ attack:2;
+gaming with-xianyun | FIELD 20 | serpentspine:1;mailedflower:5,tidalshadow:5 | marechausseehunter,crimsonwitchofflames;instructor,longnightsoath | atk,pyro,cr | $ skill, high_plunge; Q while .$.status.xianyun-airborne-buff > 60 { if .$.skill.ready { $ attack, skill, high_plunge; } else { $ attack, jump, high_plunge; } } >> R[$ skill, high_plunge;] $ attack:2;
 ganyu main | FIELD 18 | prototypecrescent:5 | wandererstroupe,shimenawasreminiscence | atk,cryo,cr | Q $ skill; >> $ aim[weakspot=1];
 ganyu off | 20 | favoniuswarbow:5 | noblesseoblige,blizzardstrayer | atk,cryo,cd | $ skill; Q
 gorou off | 40 | favoniuswarbow:5 | noblesseoblige,tenacityofthemillelith,scrolloftheheroofcindercity,instructor | er,geo,cr | $ skill; Q
@@ -64,14 +79,17 @@ jean off | 38 | favoniussword:5 | viridescentvenerer,noblesseoblige,instructor |
 kaedehara-kazuha off | 38 | favoniussword:5;xiphosmoonlight:5 | viridescentvenerer,instructor,noblesseoblige | em,em,em | $ skill, high_plunge; Q
 kaeya off | 30 | favoniussword:5 | emblemofseveredfate,noblesseoblige;scrolloftheheroofcindercity | er,cryo,cr | $ skill; Q
 kamisato-ayaka main | FIELD 20 | amenomakageuchi:5 | blizzardstrayer | atk,cryo,cd | $ dash, attack, skill; Q >> $ attack:2, charge; R[$ skill;]
-kamisato-ayato main | FIELD 20 | wolffang:1;calamityofeshu:5,theblacksword:1 | heartofdepth,gildeddreams;instructor | atk,hydro,cr | Q $ skill, attack:15; >> R[$ skill, attack:15;] $ attack;
+kamisato-ayaka with-xianyun | FIELD 20 | amenomakageuchi:5 | blizzardstrayer;marechausseehunter,longnightsoath | atk,cryo,cd | $ dash, attack, skill; Q while .$.status.xianyun-airborne-buff > 30 { $ jump, high_plunge, dash; } R[$ skill;] >> $ attack:2, charge; R[$ skill;]
+kamisato-ayato main | FIELD 20 | wolffang:1;calamityofeshu:5,theblacksword:1,sacrificialsword:5 | heartofdepth,gildeddreams;instructor | atk,hydro,cr | Q $ skill, attack:15; >> R[$ skill, attack:15;] $ attack;
 kamisato-ayato off | 22 | favoniussword:5;calamityofeshu:5,theblacksword:1 | noblesseoblige,instructor | atk,hydro,cr | Q
 kaveh main | FIELD 20 | mailedflower:5;sacrificialgreatsword:5,makhairaaquamarine:5 | flowerofparadiselost,deepwoodmemories,gildeddreams;instructor | em,em,em | R[$ skill;] Q R[$ skill;] >> R[$ skill;] $ attack:4;
+kaveh with-xianyun | FIELD 20 | serpentspine:1;makhairaaquamarine:5 | gildeddreams,deepwoodmemories;longnightsoath,marechausseehunter | atk,dendro,cr | R[$ skill;] Q while .$.status.xianyun-airborne-buff > 30 { $ jump, high_plunge, dash; } R[$ skill;] >> R[$ skill;] $ attack:4;
 keqing main | FIELD 20 | wolffang:1 | thunderingfury;shimenawasreminiscence | atk,electro,cr | $ skill; Q R[$ skill;] $ attack, charge, attack, charge; >> R[$ skill;] $ attack, charge;
 kinich main | FIELD 20 | serpentspine:1 | obsidiancodex | atk,dendro,cr | $ skill; while .$.nightsoul.state { $ attack[direction=1]:2; while .$.nightsoul.points < 20 && .$.nightsoul.state { wait(1); } if .$.nightsoul.state { $ skill[hold=1]; } B[$ burst;] } >> $ attack;
 kirara off | 30 | favoniussword:5 | deepwoodmemories,instructor,noblesseoblige,tenacityofthemillelith | hp,hp,cr | $ skill[short_hold=1]; Q
 klee main | FIELD 20 | thewidsith:5 | crimsonwitchofflames,lavawalker;silkenmoonsserenade,instructor | atk,pyro,cr | $ attack, skill[bounce=3,mine=8]; Q $ attack, charge; >> R[$ skill[bounce=3,mine=8];] $ attack, charge;
 klee strings | FIELD 20 | thewidsith:5 | crimsonwitchofflames,lavawalker;silkenmoonsserenade,instructor | atk,pyro,cr | $ attack, skill[bounce=3,mine=8]; Q $ attack:3; R[$ skill[bounce=3,mine=8];] >> $ attack:3; R[$ skill[bounce=3,mine=8];]
+klee with-xianyun | FIELD 20 | thewidsith:5 | crimsonwitchofflames,lavawalker;marechausseehunter,longnightsoath | atk,pyro,cr | $ skill[bounce=3,mine=8]; while .$.status.xianyun-airborne-buff > 60 { $ attack, jump, high_plunge; } >> R[$ skill[bounce=3,mine=8];] $ attack, charge;
 kujou-sara off | 45 | favoniuswarbow:5;jadevista:1 | noblesseoblige,scrolloftheheroofcindercity,instructor | er,electro,cr | $ skill, aim; Q
 kuki-shinobu off | 20 | ironsting:5;sturdybone:5,xiphosmoonlight:5 | flowerofparadiselost,gildeddreams,deepwoodmemories,tenacityofthemillelith | em,em,em | $ skill;
 lan-yan off | 38 | thrillingtalesofdragonslayers:5 | viridescentvenerer,noblesseoblige,instructor | atk,atk,cr | $ skill:2; Q
@@ -82,6 +100,8 @@ linnea off | 25 | favoniuswarbow:5;covenantoffrostandsnow:5 | silkenmoonsserenad
 lisa off | 28 | favoniuscodex:5 | deepwoodmemories,noblesseoblige,instructor | em,electro,cr | Q $ skill;
 lisa main | FIELD 20 | thewidsith:5;favoniuscodex:5 | thunderingfury,gildeddreams | em,electro,cr | Q $ skill[hold=1]; >> $ attack:4; R[$ skill;]
 lynette off | 38 | favoniussword:5 | viridescentvenerer | er,anemo,cr | $ skill; Q
+lynette with-xianyun | 38 | favoniussword:5 | viridescentvenerer | er,anemo,cr | $ skill; Q
+lynette with-xianyun | FIELD 20 | wolffang:1 | marechausseehunter,desertpavilionchronicle;longnightsoath,viridescentvenerer | atk,anemo,cr | $ skill; Q while .$.status.xianyun-airborne-buff > 60 { $ attack, jump, high_plunge; } >> $ attack:3; R[$ skill;]
 lyney main | FIELD 20 | prototypecrescent:5;flowerwreathedfeathers:5,rangegauge:5 | marechausseehunter;instructor,wandererstroupe | atk,pyro,cr | $ aim; R[$ skill;] $ aim:2; Q R[$ skill;] >> $ aim; R[$ skill;]
 mavuika main | FIELD 18 | serpentspine:1 | obsidiancodex | atk,pyro,cd | $ skill, attack; << $ burst; $ charge:3, charge[hold=6], charge[final=1], dash, charge:3, charge[hold=6], charge[final=1], dash, charge, charge[final=1], dash; >> $ attack;
 mavuika off | 16 | serpentspine:1 | obsidiancodex | atk,pyro,cr | $ skill; if .$.burst.ready { $ burst; }
@@ -92,11 +112,13 @@ mualani main | FIELD 18 | sacrificialjade:1;waveridingwhirl:5,ringofyaxche:5 | o
 nahida off | 15 | sacrificialfragments:5 | deepwoodmemories,gildeddreams,goldentroupe;instructor | em,dendro,cr | $ skill; Q
 nahida main | FIELD 20 | wanderingevenstar:5 | deepwoodmemories,gildeddreams;instructor | em,em,cr | $ skill; Q >> $ attack:4; R[$ skill;]
 navia main | FIELD 20 | serpentspine:1 | nighttimewhispersintheechoingwoods | atk,geo,cr | Q $ skill, attack:3, dash, attack:4; R[$ skill;] $ attack:4; >> $ attack:4; R[$ skill;]
+navia with-xianyun | FIELD 20 | serpentspine:1 | nighttimewhispersintheechoingwoods;longnightsoath,marechausseehunter | atk,geo,cr | Q for let j=0; j<3; j=j+1 { R[$ skill;] for let k=0; k<3; k=k+1 { if .$.status.xianyun-airborne-buff > 30 { $ jump, high_plunge, dash; } } } >> $ attack:4; R[$ skill;]
 neuvillette main | FIELD 20 | sacrificialjade:1 | marechausseehunter | hp,hydro,cd | $ skill, charge; Q $ charge:2; >> R[$ skill;] $ charge;
 nicole off | 40 | oathsworneye:5 | celestialgift,noblesseoblige,scrolloftheheroofcindercity,instructor;shimenawasreminiscence | atk,atk,cr | $ skill; Q
 nilou off | 15 | thedockhandsassistant:5;xiphosmoonlight:5,ironsting:5 | gildeddreams,flowerofparadiselost,tenacityofthemillelith;deepwoodmemories | hp,hp,hp | $ skill, attack:2, skill; Q
 ningguang main | FIELD 18 | thewidsith:5 | nighttimewhispersintheechoingwoods,archaicpetra;instructor,nightoftheskysunveiling | atk,geo,cr | $ attack:2, skill; Q >> $ attack:2, charge;
 noelle main | FIELD 20 | serpentspine:1 | huskofopulentdreams,marechausseehunter | def,geo,cr | $ skill; Q >> $ attack:3, dash; R[$ skill;]
+noelle with-xianyun | FIELD 20 | serpentspine:1 | huskofopulentdreams,marechausseehunter;longnightsoath | def,geo,cr | $ skill; Q while .$.status.xianyun-airborne-buff > 60 { $ attack, jump, high_plunge; } >> $ attack:3, dash; R[$ skill;]
 odette off | 20 | exaiphanesblade:5;xiphosmoonlight:5 | heartofthefurnace,disenchantmentindeepshadow | atk,atk,cr | $ skill:2; Q
 ororon off | 25 | favoniuswarbow:5 | scrolloftheheroofcindercity,tenacityofthemillelith,noblesseoblige | atk,electro,cr | $ skill; Q
 prune off | 37 | prototypeamber:5 | viridescentvenerer,noblesseoblige,instructor | atk,atk,cr | $ skill; Q
@@ -134,6 +156,7 @@ venti off | 38 | favoniuswarbow:5 | viridescentvenerer | er,anemo,cr | $ skill; 
 vodyanitsa off | 28 | thrillingtalesofdragonslayers:5 | tenacityofthemillelith,noblesseoblige,scrolloftheheroofcindercity | hp,hp,hp | $ skill;
 wanderer main | FIELD 18 | thewidsith:5 | desertpavilionchronicle;viridescentvenerer | atk,anemo,cr | $ attack; Q $ skill, attack, charge; while .$.skydweller-points > 4 { $ attack; } if .$.skydweller-points > 0 { $ skill; } $ dash; >> $ attack:3;
 wriothesley main | FIELD 20 | thewidsith:5;wintersheavyheart:5 | marechausseehunter,blizzardstrayer | atk,cryo,cd | $ skill, attack:5, charge, dash, attack:5, charge; Q >> R[$ skill;] $ attack:5, charge, dash;
+wriothesley with-xianyun | FIELD 20 | thewidsith:5;wintersheavyheart:5 | marechausseehunter,blizzardstrayer;longnightsoath | atk,cryo,cd | $ skill; while .$.status.xianyun-airborne-buff > 30 { $ jump, high_plunge, dash; } Q >> R[$ skill;] $ attack:5, charge, dash;
 xiangling off | 48 | thecatch:5 | emblemofseveredfate,crimsonwitchofflames | er,pyro,cr | Q $ skill;
 xianyun off | 41 | favoniuscodex:5 | viridescentvenerer,songofdayspast,noblesseoblige | atk,atk,atk | $ skill, low_plunge; Q
 xiao main | FIELD 20 | deathmatch:1 | longnightsoath,marechausseehunter,vermillionhereafter | atk,anemo,cr | $ skill; R[$ skill;] B[$ burst; for let k=0; k<10; k=k+1 { $ jump, high_plunge[collision=1]; }] >> R[$ skill;] $ attack:2;
@@ -142,6 +165,8 @@ xingqiu off | 20 | sacrificialsword:5 | emblemofseveredfate,noblesseoblige | atk
 xinyan off | 30 | favoniusgreatsword:5 | noblesseoblige,instructor | def,def,cr | $ skill; Q
 yae-miko off | 15 | thewidsith:5;wintersheavyheart:5 | goldentroupe,disenchantmentindeepshadow,gildeddreams;tenacityofthemillelith | atk,electro,cr | $ skill:3; Q
 yanfei main | FIELD 18 | thewidsith:5;clashofkings:1 | crimsonwitchofflames,wandererstroupe;instructor,nightoftheskysunveiling | atk,pyro,cr | $ skill; Q >> $ attack:3, charge; R[$ skill;]
+yanfei with-xianyun | FIELD 18 | thewidsith:5;clashofkings:1 | crimsonwitchofflames,wandererstroupe;marechausseehunter,longnightsoath | atk,pyro,cr | $ skill; while .$.status.xianyun-airborne-buff > 60 { $ attack, jump, high_plunge; } >> $ attack:3, charge; R[$ skill;]
+yanfei with-xianyun | FIELD 18 | thewidsith:5;clashofkings:1 | crimsonwitchofflames,wandererstroupe;marechausseehunter,longnightsoath | atk,pyro,cr | $ skill; while .$.status.xianyun-airborne-buff > 30 { $ jump, high_plunge, dash; } >> $ attack:3, charge; R[$ skill;]
 yaoyao off | 30 | favoniuslance:5 | deepwoodmemories,instructor,noblesseoblige,tenacityofthemillelith | hp,hp,heal | $ skill; Q
 yelan off | 22 | favoniuswarbow:5 | emblemofseveredfate,noblesseoblige | hp,hydro,cr | $ skill; Q
 yoimiya main | FIELD 20 | rust:5 | shimenawasreminiscence,crimsonwitchofflames;instructor,silkenmoonsserenade | atk,pyro,cr | $ skill, attack:5, dash, attack:5, dash, attack:5, dash, attack; Q >> R[$ skill;] $ attack:5;

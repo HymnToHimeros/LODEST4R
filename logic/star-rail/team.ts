@@ -85,7 +85,7 @@ export function dress(b: Book, id: string, w: Build, paths: string[]): Member {
 export const LEAVE = [0, 1, 3, 5];
 
 /** How fast somebody is before the fight moves anything. */
-function pace(b: Book, id: string, w: Build): number {
+export function pace(b: Book, id: string, w: Build): number {
   const x = b.base[id]!, sets = [w.cone, w.set, w.ring].reduce((a, g) => a + [...(/^always:.*$/m.exec(b.gear.get(g)?.text ?? "")?.[0] ?? "").matchAll(/\+spd ([\d.]+) self(?! if)/g)].reduce((n, m) => n + Number(m[1]), 0), 0);
   const cone = b.gear.get(w.cone), own = x.spd + Number(cone && val(cone, "spd") || 0);
   return own * (1 + ((x.plus.spd ?? 0) + sets) / 100) + (x.plus.spdf ?? 0) + (w.feet === "spdf" ? MAIN.spdf! : 0) + (w.rolls.spdf ?? 0) * ROLL.spdf!;
@@ -104,30 +104,40 @@ const pushes = (k: Kit) => !k.flags.has("lead") && /^skill:.*\badv 100 partner/m
 /** How far behind (or ahead of) the main fighter somebody who pushes may be. */
 const STEPS = [1, 6, -4];
 
-export interface Played { one: Result; three: Result; /** What everybody wore. */ worn: Build[] }
-/** One team, one main fighter, against a boss alone and against a boss with company. */
-export function play(b: Book, team: string[], lead: number, builds: (id: string) => Build): Played {
+/** How much faster or slower somebody could be. */
+const FASTER = [-20, -10, -5, 5, 10, 20];
+
+export interface Played { one: Result; three: Result; /** What everybody wore. */ worn: Build[]; /** How many Skill Points the helpers left, against one and against three. */ left: [number, number] }
+/** One team, one main fighter, against a boss alone and against a boss with company. `tune`: everybody also gets the speed that suits these partners, as players do once a team stands. That takes some ten times as long. */
+export function play(b: Book, team: string[], lead: number, builds: (id: string) => Build, tune = false): Played {
   const paths = team.map((id) => b.base[id]!.path);
-  const go = (worn: Build[]): Played => {
+  const go = (worn: Build[], left?: [number, number]): Played => {
     const members = team.map((id, i) => dress(b, id, worn[i]!, paths));
     // Nobody knows beforehand how many skill points the helpers should leave, so every amount is played and the best one counts.
-    const best = (foes: number) => { let top: Result | undefined; for (const leave of LEAVE) { const r = fight(GAME, members, lead, foes, UNTIL, leave); if (!top || r.total > top.total) top = r; } return top!; };
-    return { one: best(1), three: best(3), worn };
+    const best = (foes: number, known?: number): [Result, number] => { let top: [Result, number] | undefined; for (const leave of known === undefined ? LEAVE : [known]) { const r = fight(GAME, members, lead, foes, UNTIL, leave); if (!top || r.total > top[0].total) top = [r, leave]; } return top!; };
+    const [one, a] = best(1, left?.[0]), [three, c] = best(3, left?.[1]); return { one, three, worn, left: [a, c] };
   };
-  const usual = team.map(builds); let top = go(usual); const at = team.findIndex((id, i) => i !== lead && pushes(b.kits.get(id)!)); if (at < 0) return top;
+  const tuned = (best: Played): Played => {
+    for (;;) {
+      let next = best;
+      team.forEach((id, i) => { for (const more of FASTER) { const w = paced(b, id, best.worn[i]!, pace(b, id, best.worn[i]!) + more), r = w && go(best.worn.map((x, j) => (j === i ? w : x)), best.left); if (r && worth(r) > worth(next)) next = r; } });
+      if (worth(next) <= worth(best) * 1.005) return best; best = go(next.worn);
+    }
+  };
+  const usual = team.map(builds); let top = go(usual); const at = team.findIndex((id, i) => i !== lead && pushes(b.kits.get(id)!)); if (at < 0) return tune ? tuned(top) : top;
   // Speeds are matched to the main fighter, who may also want to be faster than usual.
   const mine = usual[lead]!, own = pace(b, team[lead]!, mine);
   for (const l of [mine, paced(b, team[lead]!, mine, own + 40)]) if (l) for (const step of STEPS) {
     const h = paced(b, team[at]!, usual[at]!, pace(b, team[lead]!, l) - step); if (!h) continue;
     const r = go(usual.map((w, i) => (i === lead ? l : i === at ? h : w))); if (worth(r) > worth(top)) top = r;
   }
-  return top;
+  return tune ? tuned(top) : top;
 }
 /** Strength of a team: half against one enemy, half against three (worth as much as they are on average), per round of play. */
 export const worth = (r: { one: Result; three: Result }) => (r.one.total + r.three.total / 2) / 2 / 5.5;
 
 /** The best way to play a team: everybody who can be the main fighter gets a try. Without one, anybody does. */
-export function strongest(b: Book, team: string[], builds: (id: string) => Build): Played & { lead: string; worth: number } {
+export function strongest(b: Book, team: string[], builds: (id: string) => Build, thorough = false): Played & { lead: string; worth: number } {
   const can = team.filter((id) => b.kits.get(id)!.flags.has("lead")), wear = spread(b.gear, team, builds);
-  return whose((can.length ? can : team).map((id) => { const at = team.indexOf(id), r = play(b, team, at, wear); return { lead: id, at, by: r.one.by.map((x, i) => x + r.three.by[i]! / 2), ...r, worth: worth(r) }; }));
+  return whose((can.length ? can : team).map((id) => { const at = team.indexOf(id), r = play(b, team, at, wear, thorough); return { lead: id, at, by: r.one.by.map((x, i) => x + r.three.by[i]! / 2), ...r, worth: worth(r) }; }));
 }

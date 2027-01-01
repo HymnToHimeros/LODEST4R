@@ -9,6 +9,8 @@ export interface Strength {
   /** "played" came out of a full fight. "thought" is what the core expects from everything it learned. "guess" is the middle of similar teams. */
   by: "played" | "thought" | "guess";
   gear?: Record<string, [weapon: string, set: string, main: string[]]>; order?: string[];
+  /** How fast everybody is before the fight, in the order of the team, where that is chosen to suit the partners. */
+  speed?: number[];
 }
 /** What a character does for their teams at other constellations, as a share of the usual state. */
 export type Steps = Record<string, Record<string, number>>;
@@ -214,7 +216,8 @@ function think(d: Data, account: Account, must: string | undefined, each: number
   // Where the calculator is quick enough, the ideas that look best are played right away, and count for what they really reach.
   if (d.rules.play && live) for (const s of [...found].sort((a, b) => b.dps * keep(b.team) - a.dps * keep(a.team)).slice(0, live)) {
     let done = tried.get(d); if (!done) tried.set(d, done = new Map());
-    const k = key(s.team), r = done.get(k) ?? d.rules.play(s.team, s.lead); done.set(k, r); Object.assign(s, r);
+    // Listed teams were searched thoroughly, which takes too long while somebody waits. So an idea gets what that adds on average.
+    const k = key(s.team), r = done.get(k) ?? d.rules.play(s.team, s.lead); done.set(k, r); Object.assign(s, r, { dps: Math.round(r.dps * (d.learned!.more ?? 1)) });
   }
   // Once played, an idea has to hold up too.
   return rate({ ...d, strengths: found.filter((s) => !strict || fits(d, s, account)) }, account, d.strengths);

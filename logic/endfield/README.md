@@ -1,10 +1,10 @@
 # Arknights: Endfield
 
-**State:** working, on our own calculator: 36 characters, 79 known teams and 23 of its own.
+**State:** working, on our own calculator: 36 characters, 79 known teams and 25 of its own.
 
 - **Team size:** 4
 - **The fight:** in real time against one level 90 boss without resistances. All four fight at once, one of them controlled. Skill Points are shared, combo skills answer what happens, and Arts Inflictions, reactions, Vulnerability, Stagger and finishers are all played (`../core/live.ts`, "squad", and `../core/foe.ts`). A team's result is the average over fights of 90, 105, 120, 135 and 150 seconds, so that nobody profits from an ultimate that happens to be ready in the last second.
-- **How a team plays** is tried out: who is controlled, who gets the Skill Points and how many are saved up, whether combo skills wait for the right moment, and who begins. The best way counts.
+- **How a team plays** is tried out: who is controlled, who gets the Skill Points and how many are saved up, whether combo skills wait for the right moment, and who begins. The best way counts. For the teams on the final list, the two best ways are improved step by step as well (`../core/ways.ts`).
 - **Everybody has:** level 90, skills at rank 12, the best weapon and the best three-piece set that were found for them, and gold gear pieces that really exist, in the same quality for all. 6-star characters have no potentials, the others all of them. 6-star weapons count with one copy, 5-star ones with all of them. A weapon made for one character is only given to that character.
 - **Sources:**
   - the formula, staggering and finishers: [Talos Wiki, damage](https://endfield.wiki.gg/wiki/Damage_calculation), [Talos Wiki, Stagger](https://endfield.wiki.gg/wiki/Stagger), [endfieldhub.org](https://endfieldhub.org/guides/stagger-system), [endfield.pages.dev](https://endfield.pages.dev/guides/damage-formula)
@@ -40,13 +40,13 @@ There are no real results we may use for this game. So it is checked against the
 
 | | before (31 December) | now |
 | --- | --- | --- |
-| guides' teams that come out good, main fighters used for tuning | 26 of 42 | 29 of 42 |
+| guides' teams that come out good, main fighters used for tuning | 26 of 42 | 30 of 42 |
 | the same, main fighters set aside | 18 of 38 | 20 of 38 |
 | the first team of a guide's list comes out good, used for tuning | 7 of 11 | 7 of 11 |
-| the same, set aside | 6 of 10 | 5 of 10 |
+| the same, set aside | 6 of 10 | 6 of 10 |
 | main damage dealers in the order of their rating, used for tuning | 3 of 4 | 4 of 4 |
-| the same, set aside | 6 of 12 | 8 of 12 |
-| all characters in the order of their rating, used for tuning | 78% | 80% |
+| the same, set aside | 6 of 12 | 10 of 12 |
+| all characters in the order of their rating, used for tuning | 78% | 81% |
 | the same, set aside | 58% | 82% |
 
 - "Good" means: at least 80% of the damage of the best guide team with the same main fighter.

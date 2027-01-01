@@ -29,8 +29,8 @@ describe("Arknights: Endfield", () => {
   it("has teams of four with results that still hold", () => {
     expect(d.known.length).toBe(79); expect(d.strengths.length).toBeGreaterThan(d.known.length);
     for (const s of d.strengths) expect(new Set(s.team).size).toBe(4);
-    for (const s of d.strengths.filter((_, i) => i % 13 === 0)) expect(played(book, e.builds, e.names, s.team).dps, s.team.join()).toBe(s.dps);
-  }, 30000);
+    for (const s of d.strengths.filter((_, i) => i % 13 === 0)) expect(played(book, e.builds, e.names, s.team, true).dps, s.team.join()).toBe(s.dps);
+  }, 60000);
   it("gives a small account teams it can field, its own only where they hold up", () => {
     const own = Object.fromEntries(["laevatain", "wulfgard", "akekuri", "antal", "ardelia", "perlica", "xaihi", "snowshine", "chen-qianyu"].map((id) => [id, usual(d.people.find((p) => p.id === id)!)]));
     for (const x of ideas(d, own)) expect(fits(d, x.detail.strength, own), x.members.join("+")).toBe(true); const list = teamsFor(d, own); expect(list.length).toBeGreaterThan(1);

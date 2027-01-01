@@ -1,5 +1,6 @@
-// Plays every known team and the core's own finds out in full. Usage: node logic/tools/run.ts <gcsim> <results file> [only teams with these ids, or "all"] [older results to take the starting stats from]
-// Can be stopped and started again. Teams whose script didn't change aren't played twice.
+// Plays every known team and the core's own finds out in full. Usage: node logic/tools/run.ts <gcsim> <results file> [only teams with these ids, or "all", or "again"] [older results to take the starting stats from]
+// Can be stopped and started again. Teams whose script didn't change aren't played twice, except with "again": what suits a team is found by trying, and one search can settle for something much worse.
+// So "again" gives every team a second search that starts from the stats of the first, and the next "again" a third one where the two are more than 5% apart.
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { data, finds, hash, orderOf, write } from "./common.ts";
 import { simName, type Script } from "./build.ts";
@@ -7,13 +8,15 @@ import { many, play, type Played } from "./play.ts";
 import { suited } from "./suit.ts";
 
 const [, , gcsim, out, ids, older] = process.argv as string[];
-const done = new Set(existsSync(out!) ? readFileSync(out!, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l).key) : []);
-const only = ids && ids !== "all" ? ids.split(",") : undefined;
+const again = ids === "again", only = ids && ids !== "all" && !again ? ids.split(",") : undefined, had = new Map<string, Set<number>>();
+if (existsSync(out!)) for (const l of readFileSync(out!, "utf8").split("\n").filter(Boolean)) { const r = JSON.parse(l); had.set(r.key, (had.get(r.key) ?? new Set()).add(Math.round(r.dps))); }
+const open = (key: string) => { const [best, next] = [...had.get(key) ?? []].sort((a, b) => b - a), n = had.get(key)?.size ?? 0; return !n || (again && (n < 2 || (n < 3 && next! < best! * 0.95))); };
 const jobs = [...data.known.toSorted((a, b) => b.from.length - a.from.length).map((k) => k.team), ...finds].filter((t) => !only || t.some((id) => only.includes(id)))
-  .map((team) => ({ team, ways: write(team) })).filter((j) => j.ways.length).map((j) => ({ ...j, key: hash(j.ways) })).filter((j) => !done.has(j.key));
+  .map((team) => ({ team, ways: write(team) })).filter((j) => j.ways.length).map((j) => ({ ...j, key: hash(j.ways) })).filter((j) => open(j.key));
 console.log(jobs.length, "teams to play");
 const prior: Record<string, Record<string, number>> = {}, was = new Map<string, Record<string, Record<string, number>>>();
-if (older) for (const l of readFileSync(older, "utf8").split("\n").filter(Boolean)) { const r = JSON.parse(l); if (r.dps) was.set(`${[...r.team].sort().join("+")}|${r.carry}`, r.rolls); }
+const from = older ?? (again ? out : undefined);
+if (from) for (const l of readFileSync(from, "utf8").split("\n").filter(Boolean)) { const r = JSON.parse(l); if (r.dps) was.set(`${[...r.team].sort().join("+")}|${r.carry}`, r.rolls); }
 let n = 0;
 await many(jobs, async ({ team, ways, key }) => {
   const mark = (id: string, s: { carry: string }) => id + (s.carry === id ? "*" : "");

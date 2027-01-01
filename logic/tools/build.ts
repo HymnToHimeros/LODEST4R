@@ -59,18 +59,26 @@ export interface Script { text: string; carry: string; /** The same script with 
 
 const mix = <T>(l: T[]): T[][] => (l.length < 2 ? [l] : l.flatMap((x, i) => mix([...l.slice(0, i), ...l.slice(i + 1)]).map((r) => [x, ...r])));
 
+/** The playbook lines that count for somebody in this team. A line called "with-somebody" (or "with-one+two") is for teams with that partner, and replaces the usual one there. */
+export function linesFor(id: string, team: string[], ways: Way[]): Way[] {
+  const all = ways.filter((w) => w.id === id), tied = all.filter((w) => w.way.startsWith("with-") && w.way.slice(5).split("+").every((x) => team.includes(x)));
+  return tied.length ? tied : all.filter((w) => !w.way.startsWith("with-"));
+}
+
+/** The line somebody follows as the main fighter or as a helper. A main fighter who only helps does the first part of what they usually do. */
+export function lineFor(id: string, main: boolean, team: string[], ways: Way[]): Way {
+  const mine = linesFor(id, team, ways), usual = ways.find((w) => w.id === id && !w.way.startsWith("with-"));
+  return mine.find((w) => !!w.field === main) ?? (main ? undefined : usual) ?? mine[0]!;
+}
+
 /** One script for each way these four could reasonably be played. */
 export function scripts(team: string[], ways: Way[], five: (id: string) => boolean, setup: Setup = {}): Script[] {
-  // A line called "with-somebody" is for teams with that partner, and replaces the usual one there.
-  const of = (id: string) => {
-    const all = ways.filter((w) => w.id === id), tied = all.filter((w) => w.way.startsWith("with-") && team.includes(w.way.slice(5)));
-    return tied.length ? tied : all.filter((w) => !w.way.startsWith("with-"));
-  };
+  const of = (id: string) => linesFor(id, team, ways);
   for (const id of team) if (!of(id).length) return [];
   const leads = team.flatMap((id) => of(id).filter((w) => w.field));
   const out: Script[] = [];
   for (const lead of leads.length ? leads : [undefined]) {
-    const others = team.filter((id) => id !== lead?.id).map((id) => of(id).find((w) => !w.field) ?? { ...of(id)[0]!, order: 60, field: undefined, loop: "" });
+    const others = team.filter((id) => id !== lead?.id).map((id) => lineFor(id, false, team, ways)).map((w) => (w.field ? { ...w, order: 60, field: undefined, loop: "" } : w));
     others.sort((a, b) => a.order - b.order);
     const all = lead ? [...others, lead] : others, used = new Set<string>(), gear: Script["gear"] = {};
     const elements = new Set(team.map((id) => ELEMENT.get(id)));

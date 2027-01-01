@@ -5,6 +5,7 @@ export interface Learned {
   base: number; weights: Record<string, number>;
   /** Partners besides the main fighter, in games where that isn't 3. */ partners?: number;
   /** What full fights came to, as a share of what was expected, for each main fighter. */ lift?: Record<string, number>;
+  /** What the thorough search that listed teams get adds on average to a team that is played in a hurry. */ more?: number;
 }
 
 /** Everything about a team that can make it stronger or weaker, as names the learning gives a weight to. */

@@ -3,10 +3,10 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import type { Strength } from "../genshin/index.ts";
 import { BIG, fits, gain, reason } from "../core/teams.ts";
-import { data, finds, fromSim, hash, key, write } from "./common.ts";
+import { bests, data, finds, fromSim, hash, key, write } from "./common.ts";
 
 const gearNames: Record<string, string> = JSON.parse(readFileSync(new URL("../genshin/gear.json", import.meta.url), "utf8"));
-const rows = new Map(readFileSync(process.argv[2]!, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)).map((r) => [r.key, r]));
+const rows = new Map(bests<any>(process.argv[2]!).map((r) => [r.key, r]));
 const out: Strength[] = [], missing: string[][] = [], unnamed = new Set<string>();
 const name = (id: string) => gearNames[id] ?? (unnamed.add(id), id);
 for (const team of [...data.known.map((k) => k.team), ...finds]) {
