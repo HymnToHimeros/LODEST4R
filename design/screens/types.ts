@@ -23,8 +23,10 @@ export interface ArtAt { x: number; y: number; zoom: number }
 /** `from` is the picture it was cut from, or the one `at` was set on. */
 export interface ArtChoice { who?: string; pic?: string; from?: string; at?: ArtAt; none?: boolean }
 export interface Cover { name: string; art?: string; card?: string; face?: string; tone?: string; at?: ArtAt }
+/** The pages where somebody stands at the side, before the game's own clock. */
+export type Side = "planner" | "world" | "works" | "town" | "records" | "guide" | "manager" | "connections" | "workshop" | "album" | "bag" | "team";
 /** The pages a character fills. */
-export type Place = "start" | "today" | "pulls";
+export type Place = "start" | "today" | "pulls" | Side;
 
 export interface Energy {
   id: string;
@@ -480,13 +482,13 @@ export interface GameContent {
   /** Whoever is on the cover. */
   cover?: Cover;
   /** The same for each page, once the person's own choices are in. */
-  covers?: Record<Place, Cover | undefined>;
+  covers?: Partial<Record<Place, Cover>>;
   /** Kept under a page, "all", "icon", or a character's part. See `art.ts`. */
   choices?: Record<string, ArtChoice>;
   /** Pictures of the person's own, newest first. */
   gallery?: string[];
   /** Everybody the game has, owned or not. */
-  anyone?: { name: string; art?: string; card?: string; face?: string; tone?: string; artAt?: ArtAt; gameArt?: string; gameFace?: string }[];
+  anyone?: { name: string; art?: string; card?: string; face?: string; tone?: string; rarity?: number; artAt?: ArtAt; gameArt?: string; gameFace?: string }[];
   /** `title` names the page where the game's word for it isn't a word for one pull. */
   pulls?: { title?: string; one: string; many: string; way?: WayView; aims?: AimsView; moves?: Moves; banners: Banner[]; wish?: Wishlist; ahead?: Ahead[]; running?: { name: string; ends: string; prizes: { name: string; art?: string; card?: string; face?: string; pic?: string }[] }[]; saving?: Saving };
   team?: {

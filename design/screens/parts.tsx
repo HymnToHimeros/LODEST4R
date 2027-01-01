@@ -18,12 +18,15 @@ export const keep = (key: string, value: unknown) => void kept.set(key, value);
 
 export interface PageProps { game: Game; go: (page: string) => void; map?: () => ComponentChildren; offer?: ComponentChildren }
 
+/** The few views a page has, side by side. */
+export const Tabs = ({ label, of, at, go }: { label: string; of: [id: string, name: string][]; at?: string; go: (id: string) => void }) => <div class="tabs" role="group" aria-label={label}>{of.map(([id, name]) => <button key={id} type="button" aria-pressed={id === at} onClick={() => go(id)}>{name}</button>)}</div>;
+
 /** The top of a page: its name, the few views it has, and what helps to find things. */
 export function Head({ title, side, tabs, at, go, children }: { title: string; side?: string; tabs?: [id: string, name: string][]; at?: string; go?: (id: string) => void; children?: ComponentChildren }) {
   return (
     <header class="page-head">
       <h1>{title}{side && <small>{side}</small>}</h1>
-      {tabs && <div class="tabs" role="group" aria-label={title}>{tabs.map(([id, name]) => <button key={id} type="button" aria-pressed={id === at} onClick={() => go!(id)}>{name}</button>)}</div>}
+      {tabs && <Tabs label={title} of={tabs} at={at} go={go!} />}
       {children}
     </header>
   );

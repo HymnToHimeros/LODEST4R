@@ -197,7 +197,7 @@ export function ownPages(pack: GamePack, d: AccountData, server: string, offset:
       lines: lines.map(({ l, end }) => {
         const t = totals(end);
         const chain = [...new Map(allSteps(end).reverse().map((s) => [s.item, s])).values()];
-        return { id: l.id, name: l.name, rate: each(Number(l.rate) || 1), each: String(Number(l.rate) || 1), wrong: !end.machine, note: end.machine ? `${num(t.machines)} machines, ${num(t.power)} power` : "No recipe is known for this", steps: chain.map(step) };
+        return { id: l.id, name: l.name, rate: each(Number(l.rate) || 1), each: String(Number(l.rate) || 1), wrong: !end.machine, note: end.machine ? `${num(t.machines)} ${t.machines === 1 ? "machine" : "machines"}, ${num(t.power)} power` : "No recipe is known for this", steps: chain.map(step) };
       }),
       typed: listOf(d, "recipes").map((r) => ({ id: r.id, name: r.name, note: `${each(Number(r.rate) || 1)} from one ${text(r, "machine") || "machine"}` })),
       ...(end && t && want && { plan: {
