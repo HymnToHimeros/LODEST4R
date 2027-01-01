@@ -32,7 +32,7 @@
   {"id":"jiyan","name":"Jiyan","rarity":5,"element":"aero","weapon":"broadblade"},
   {"id":"lily","name":"Lily","rarity":5,"element":"spectro","weapon":"pistols"},
   {"id":"lingyang","name":"Lingyang","rarity":5,"element":"glacio","weapon":"gauntlets"},
-  {"id":"lucielle","name":"Lucielle","rarity":5,"element":"spectro","weapon":"pistols"},
+  {"id":"lucielle","name":"Lucielle","rarity":5,"element":"spectro","weapon":"pistols","out":"2027-01-14"},
   {"id":"lucilla","name":"Lucilla","rarity":5,"element":"glacio","weapon":"rectifier"},
   {"id":"lucy","name":"Lucy","rarity":5,"element":"spectro","weapon":"pistols"},
   {"id":"lumi","name":"Lumi","rarity":4,"element":"electro","weapon":"broadblade"},

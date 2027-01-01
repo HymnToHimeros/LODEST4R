@@ -13,7 +13,7 @@ export const facts = (): Facts => ({
     "Energy Regeneration Rate%": ["err", 19.4], "Outgoing Healing Boost%": ["heal", 34.5], "* DMG Boost%": ["own", 38.8],
   },
   stats: { "CRIT Rate%": ["cr", 2.92], "CRIT DMG%": ["cd", 5.83], "ATK%": ["atk", 3.89], "HP%": ["hp", 3.89], "DEF%": ["def", 4.86], SPD: ["spdf", 2.3], "Effect Hit Rate%": ["ehr", 3.89], "Break Effect%": ["be", 5.83], ATK: ["atk", 45], HP: ["hp", 86], DEF: ["def", 49] },
-  full: () => 4, extra: (place) => place === "Planar Sphere" || place === "Link Rope",
+  worn: 4, full: () => 4, extra: (place) => place === "Planar Sphere" || place === "Link Rope",
   // Basic attacks and techniques hardly count for anybody. What a memosprite does ends at level 6.
   skill: (level, name) => (/^(basic|technique)/i.test(name) ? undefined : /^memosprite/i.test(name) ? 0.5 + 0.1 * (Math.min(8, Math.max(1, level)) - 1) : level > 10 ? 1 + 0.05 * (Math.min(15, level) - 10) : TRACE[Math.max(1, level) - 1]!),
   alias: { aeonaha: "aha", evernight: "march-7th-evernight", fugue: "tingyun-fugue", march7thpreservation: "march-7th", march7thhunt: "march-7th-swordmaster", topaz: "topaz", trailblazer: "trailblazer-destruction" },

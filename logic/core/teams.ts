@@ -2,7 +2,7 @@
 import { invent, judge, shares, type Judge, type Learned } from "./learned.ts";
 import { rank, type Rated } from "./rank.ts";
 
-export interface Person { id: string; name: string; element?: string; weapon?: string; rarity?: number; /** Keeps the team alive: 2 fully, 1 partly, 0 not. */ stays?: number; how?: "heals" | "protects"; unreleased?: boolean }
+export interface Person { id: string; name: string; element?: string; weapon?: string; rarity?: number; /** Keeps the team alive: 2 fully, 1 partly, 0 not. */ stays?: number; how?: "heals" | "protects"; unreleased?: boolean; /** The day somebody unreleased comes out, as announced: 2027-01-04. From then on they count as out. */ out?: string }
 export interface Known { team: string[]; /** Guide pages that list this team. */ from: string[] }
 export interface Strength {
   team: string[]; dps: number; lead: string; share: number[];
