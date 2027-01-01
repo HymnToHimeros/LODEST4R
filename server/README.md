@@ -29,6 +29,17 @@ What needs judgement is done by Claude in scheduled tasks of the project, not by
 - **Logins.** `check-in.ts` only ever sees a login that somebody left on purpose, in an account of LODEST4R. It goes to its own website and nowhere else. Afterwards one plain sentence about how it went stands beside it, never a part of the login. When it runs out, the person's own PC renews it and leaves the fresh one here. What it is renewed with never comes to the server.
 - **Secrets.** There are none in here. The server's own key is given to it by the hosting service. The clock that starts the jobs proves itself with a key that was made in the server's vault and has never left it.
 
+## The accounts
+
+What an account is and how it is locked stands in `docs/SPEC.md`, 14e. Its part of the server:
+
+- **The database** (`database/100_accounts.sql`) keeps locked papers, how they stood on the last few days, the locked keys, codes for phones, and the logins somebody left. Nothing can be reached from outside except through the functions there, and each of them asks first who is there.
+- **The function `account`** (`functions/account/index.ts`) does what the database can't: making an account, letting a phone in with a code, getting back in with the recovery code, a new password, a new code, and erasing. It lets an address try each of them only so often.
+- **The function `maps`** (`functions/maps/index.ts`) passes on the maps that only let their own website read them, to the phone page, for somebody who is signed in. It fetches only the addresses it knows.
+- These two stand at Supabase as they are here, not by commit. Whoever changes one puts it there anew, and runs `npx vitest run --root . sync web` first.
+- **Renewing logins** is not the server's job. It can't, because it never gets what that takes. `login_fresh` is there and unused.
+- **Trying it out:** the trial on Windows makes accounts that begin with "check-" and erases them. If one of them broke off, its account stays behind, locked and empty. Nobody can tell it from others by its name, only by its age and size.
+
 ## Changing something
 
 1. Change it here and run the tests. `npm run server` packs the jobs into `built/jobs.js`. Push that.
