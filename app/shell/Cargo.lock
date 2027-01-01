@@ -2323,7 +2323,7 @@ dependencies = [
 
 [[package]]
 name = "lodest4r"
-version = "2.0.3"
+version = "2.0.4"
 dependencies = [
  "getrandom 0.3.4",
  "image",
