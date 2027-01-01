@@ -146,8 +146,8 @@ on tick/5: energy 3.2 self
 # puzzle-sphere engine for=rupture atk=594 p.atkp=25
 always: +cd 0.8*25.6 self; +dmg 0.5*32 self on=ex
 # radiowave-journey engine for=rupture atk=594 p.hpp=25
-on chain: +sf 128 self 12s x3
-on ult: +sf 128 self 12s x3
+on chain: +sf 128 self 12s x3 each
+on ult: +sf 128 self 12s x3 each
 # cauldron-of-clarity engine for=rupture atk=594 p.hpp=25
 always: +dmg 0.9*19.2 self; +cr 0.9*10.4 self
 # grill-o-wisp engine for=rupture atk=624 p.hpp=25
@@ -172,7 +172,7 @@ on swap/5: energy 5 self
 on spent: +dmg 10 all 20s x2 if mine & n>=25
 # wrathful-vajra engine for=rupture atk=713 p.hpp=30 only=banyue
 always: +cr 20 self
-on ex: +sheer 9 self 20s x2 on=fire
+on ex: +sheer 9 self 20s x2 each on=fire
 # starlight-rider-faceplate engine for=rupture atk=713 p.hpp=30 only=billy-starlight
 always: +cr 20 self
 on special: +sheer 10 self 30s x2 on=physical
@@ -199,8 +199,8 @@ always: +dmg 25 self on=ice; +cr 0.95*20 self
 always: +cd 50 self; +res 0.95*25 self on=chain,ult
 # fusion-compiler engine for=anomaly atk=684 p.pen=24 only=grace-howard
 always: +atk 12 self
-on ex: +ap 25 self 8s x3
-on special: +ap 25 self 8s x3
+on ex: +ap 25 self 8s x3 each
+on special: +ap 25 self 8s x3 each
 # zanshin-herb-case engine for=attack atk=713 p.cd=48 only=harumasa
 always: +cr 10 self; +dmg 40 self on=dash
 on anomaly: +cr 10 self 15s
@@ -211,14 +211,14 @@ always: +cd 45 self; +shred 25 self on=ex,chain,ult
 always: +dmg 0.95*36 self on=physical; +bu 0.95*40 self
 # roaring-fur-nace engine for=stun atk=713 p.atkp=30 only=ju-fufu
 always: +daze 28 self on=ex,chain,ult
-on chain: +dmg 10 all 30s x2
-on ult: +dmg 10 all 30s x2
+on chain: +dmg 10 all 30s x2 each
+on ult: +dmg 10 all 30s x2 each
 # requiem-araneae engine for=anomaly atk=713 p.erp=60 only=kafka
 on ex: +ap 30 self 30s x3
 always: +dmg 0.8*35 self; +dis 0.8*15 self
 # hellfire-gears engine for=stun atk=684 p.impp=18 only=koleda
 always: +er 0.6 self if front==0
-on ex: +imp 10 self 10s x2
+on ex: +imp 10 self 10s x2 each
 # blazing-laurel engine for=stun atk=713 p.impp=18 only=lighter
 always: +cd 0.9*30 all on=ice,fire
 on quick: +imp 25 self 8s
@@ -230,8 +230,8 @@ on veil: +dmg 25 all 45s if mine; +hp 15 all 45s if mine
 always: +dmg 0.8*30 self on=basic; +daze 0.8*30 self on=basic
 # hailstorm-shrine engine for=anomaly atk=743 p.cr=24 only=miyabi
 always: +cd 50 self
-on ex: +dmg 20 self 15s x2 on=ice
-on anomaly: +dmg 20 self 15s x2 on=ice
+on ex: +dmg 20 self 15s x2 each on=ice
+on anomaly: +dmg 20 self 15s x2 each on=ice
 # neon-fantasies engine for=stun atk=713 p.amp=30 only=nangong-yu
 always: +ap 90+0.95*60 self
 on ex: +dmg 15 all 40s x2
@@ -292,7 +292,7 @@ always: +bu 30 self on=electric; +ap 75 self if is.any; +dis 25 self if ap>=375
 always: +res 20 self on=physical
 on veil: +dmg 25 self 40s if mine; +cd 25 self 40s if mine
 # krakens-cradle engine for=rupture atk=713 p.hpp=30 only=yidhari,hugie
-on loss: +sheer 6 self 25s x3 on=ice if mine
+on loss: +sheer 6 self 25s x3 each on=ice if mine
 always: +cr 0.8*20 self
 # qingming-birdcage engine for=rupture atk=743 p.hpp=30 only=yixuan
 always: +cr 20 self; +dmg 16 self on=ether; +sheer 20 self on=ult,ex

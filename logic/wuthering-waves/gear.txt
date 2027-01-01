@@ -6,8 +6,8 @@ on cast-heavy: +dmg 30 self 15s on=glacio
 # molten set for=lead el=fusion p.own=10 hit=405
 on cast-skill: +dmg 30 self 15s on=fusion
 # thunder set for=lead el=electro p.own=10 hit=405
-on cast-skill: +dmg 15 self 15s on=electro x2
-on cast-heavy: +dmg 15 self 15s on=electro x2
+on cast-skill: +dmg 15 self 15s on=electro
+on cast-heavy: +dmg 1*15 self 15s on=electro
 # gale set for=lead el=aero p.own=10 hit=405
 on intro: +dmg 30 self 15s on=aero
 # celestial set for=lead el=spectro p.own=10 hit=243.2

@@ -15,6 +15,7 @@ export const five = (id: string) => people.get(id)?.rarity === 5 && !id.startsWi
 export const key = (team: string[]) => [...team].sort().join("+");
 export const fromSim = new Map(data.people.map((p) => [simName(p.id), p.id]));
 export const write = (team: string[], setup: Setup = {}) => scripts(team, ways, five, { rounds: 4, ...setup });
-export const hash = (ss: Script[]) => createHash("sha1").update(ss.map((s) => s.text).join()).digest("hex").slice(0, 16);
+/** The same way of playing always gets the same key, so that nothing is played twice. The word in front changes when teams are played in another way. */
+export const hash = (ss: Script[]) => createHash("sha1").update("again" + ss.map((s) => s.text + Object.keys(s.gear).map((id) => JSON.stringify(ways.filter((w) => w.id === id).map((w) => [w.arms, w.also]))).join()).join()).digest("hex").slice(0, 16);
 /** Who acts in which order, read back from a script. */
 export const orderOf = (text: string) => [...text.split("let t0 = f();")[1]!.matchAll(/^  (?:if \.)?(\w+)[ .]/gm)].map((m) => m[1]!).filter((x) => x !== "while");

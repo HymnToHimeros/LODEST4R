@@ -29,8 +29,10 @@ These rules hold for every game. What differs per game stands in that game's own
 
 ## Judging fairly
 
-9. **Same conditions for everybody:** same level, same talent levels, same number of good rolls, their own weapon once or the best one that is easy to have, limited 5-star characters without copies, standard ones with two, 4-star characters complete. Genshin still fights with 4-star weapons and without any copies of 5-star characters.
+9. **Same conditions for everybody:** same level, same talent levels, same number of good rolls, their own weapon once or the best one that is easy to have, limited 5-star characters without copies, standard ones with two, 4-star characters complete. Genshin still fights with 4-star weapons and without any copies of 5-star characters. Battle pass weapons count once, because nobody gets more than one without paying for months.
    - **Gear is found by the calculator itself,** never copied from a guide. A new piece only stays if it makes the eight strongest known teams of that character stronger on average, together with everything else that stays (`settle` in `tools/turns.ts`).
+   - **What suits somebody depends on the team.** In Genshin every team tries out sets, weapons and timing for itself (`tools/suit.ts`), and a change only stays when it brings more than 1.5%.
+   - **The best of many tries is partly the luckiest.** So what counts is an average: over several lengths of fight, and where people swap all the time also over playing a little faster or slower.
    - **The main fighter of a team** is whoever deals the most when it is played the best way. Nobody counts as the main fighter while somebody else deals more than twice as much (`whose` in `core/dress.ts`).
 10. **Staying alive counts.** A team without healing or shields keeps 80%, one with a little keeps 95%. Both are rules of thumb.
 11. **Close is equal.** Teams within 8% are not told apart.
@@ -53,6 +55,7 @@ These rules hold for every game. What differs per game stands in that game's own
 20. Compare the order of teams with real results where there are any, and with the guides. Look into every big disagreement: either the kit, the way of playing, or the conditions differ.
    - **Tune like this:** first set whole main characters aside, a third of them. Tune only with the others, and only fix causes that hold for everybody: an ability that was misread, a wrong time, a boost that counted twice. Never a number for one team. Look at the ones set aside at the end.
    - **Know when to stop:** the results of one game mode can't predict those of another perfectly. When ours predict them as well as that, more tuning would only learn chance.
+   - **Say how many, and which not.** After tuning, every known team that still comes out low goes into `MISSES.md` with the reason. Nothing is forced.
    - **Look for somebody else's calculator.** An independent one that plays fights out move by move finds doubled and missing boosts faster than any guide.
 21. A gain from short fights is not a result. Only full fights are told as one.
 22. Say what is not covered, for example groups of enemies.

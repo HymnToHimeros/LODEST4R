@@ -7,14 +7,14 @@ import { join } from "node:path";
 import type { Script } from "./build.ts";
 
 export interface Played { dps: number; seconds: number; per: number[]; waits: number[]; hps: number; rolls: Record<string, Rolls>; script: string; carry: string; gear: Script["gear"]; error?: string }
-type Rolls = Record<string, number>;
+export type Rolls = Record<string, number>;
 
 const ROLL: Record<string, number> = { "atk%": 0.0496, "hp%": 0.0496, "def%": 0.062, em: 19.82, er: 0.0551, cr: 0.0331, cd: 0.0662 };
 const dir = mkdtempSync(join(tmpdir(), "teams-"));
 process.on("exit", () => rmSync(dir, { recursive: true, force: true }));
 let count = 0;
 
-function sim(gcsim: string, text: string, iterations: number): Promise<any> {
+export function sim(gcsim: string, text: string, iterations: number): Promise<any> {
   const f = join(dir, `${process.pid}-${count++}`);
   writeFileSync(`${f}.txt`, text.replace(/iteration=\d+/, `iteration=${iterations}`));
   return new Promise((done, fail) => execFile(gcsim, ["-c", `${f}.txt`, "-out", `${f}.json`, "-nb"], { env: { ...process.env, GOMAXPROCS: "1" }, timeout: 60000 }, (e, out, err) => {
@@ -27,13 +27,19 @@ function sim(gcsim: string, text: string, iterations: number): Promise<any> {
 
 /** Every stat gets 2 rolls, and 20 more go where they help, at most 10 on one stat. */
 const line = (who: string, r: Rolls) => `${who} add stats def=39.36 hp=507.88 atk=33.08 ${Object.entries(ROLL).map(([k, v]) => `${k}=${(v * (2 + (r[k] ?? 0))).toFixed(4)}`).join(" ")};`;
-const insert = (text: string, rolls: Record<string, Rolls>) => Object.entries(rolls).reduce((t, [who, r]) => t.replace(new RegExp(`(\\n|^)(${who} add stats [^\\n]*)`), (_, a, b) => `${a}${b}\n${line(who, r)}`), text);
+export const insert = (text: string, rolls: Record<string, Rolls>) => Object.entries(rolls).reduce((t, [who, r]) => t.replace(new RegExp(`(\\n|^)(${who} add stats [^\\n]*)`), (_, a, b) => `${a}${b}\n${line(who, r)}`), text);
 
-export async function play(gcsim: string, s: Script, fast = 25, slow = 150, quick = false, start: Record<string, Rolls> = {}): Promise<Played> {
+/** The rolls somebody starts with, from their main stats. */
+export const begin = (mains: string): Rolls => (/cr=/.test(mains) ? { cr: 4, cd: 10, er: 6 } : /em=.*em=/.test(mains) ? { em: 10, er: 10 } : { cr: 10, cd: 6, er: 4 });
+/** Everybody's main stats as the script has them. */
+export const worn = (text: string): Record<string, string> => Object.fromEntries([...text.matchAll(/^(\w+) add stats hp=4780 atk=311 (.*);/gm)].map((m) => [m[1]!, m[2]!]));
+
+/** `start` are the rolls to begin with. When they come from the same team, moving them two at a time is enough (`steps`). */
+export async function play(gcsim: string, s: Script, fast = 25, slow = 150, quick = false, start: Record<string, Rolls> = {}, steps = [4, 2]): Promise<Played> {
   const who = [...s.text.matchAll(/^(\w+) char /gm)].map((m) => m[1]!);
-  const mains = Object.fromEntries([...s.text.matchAll(/^(\w+) add stats hp=4780 atk=311 (.*);/gm)].map((m) => [m[1]!, m[2]!]));
+  const mains = worn(s.text);
   const scale = (x: string) => (/def%/.test(mains[x]!) ? "def%" : /hp%/.test(mains[x]!) ? "hp%" : "atk%");
-  const rolls: Record<string, Rolls> = Object.fromEntries(who.map((x) => [x, start[x] ? { ...start[x] } : /em=.*em=.*em=/.test(mains[x]!) ? { em: 10, er: 10 } as Rolls : /cr=/.test(mains[x]!) ? { cr: 4, cd: 10, er: 6 } : { cr: 10, cd: 6, er: 4 }]));
+  const rolls: Record<string, Rolls> = Object.fromEntries(who.map((x) => [x, start[x] ? { ...start[x] } : begin(mains[x]!)]));
   let text = s.text;
   const base = { rolls, carry: s.carry, gear: s.gear };
   try {
@@ -46,7 +52,7 @@ export async function play(gcsim: string, s: Script, fast = 25, slow = 150, quic
       if (r && r.dps.mean > dps * 1.03) { at = r; dps = r.dps.mean; } else text = kept;
     }
     // Moves a few rolls from one stat to another and keeps what makes the whole team stronger.
-    for (const step of quick ? [] : [4, 2]) {
+    for (const step of quick ? [] : steps) {
       const share = who.map((x, i) => [x, at.character_dps[i].mean / dps] as const).sort((a, b) => b[1] - a[1]);
       for (const [x, part] of share) {
         // Someone who barely deals damage only needs enough energy.

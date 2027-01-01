@@ -1,5 +1,5 @@
 // Lets our own calculator learn a game: finds gear, tries out teams, learns who makes whom stronger, thinks up its own teams and plays them.
-// Usage: node logic/tools/turns.ts <game> gear | sweep <trials file> <per fighter> | own <trials file> <per fighter> | check <trials file> | finish <trials file>
+// Usage: node logic/tools/turns.ts <game> gear [only these characters, with commas] | sweep <trials file> <per fighter> | own <trials file> <per fighter> | check <trials file> | finish <trials file>
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
@@ -13,7 +13,7 @@ const GAMES = ["star-rail", "zenless", "wuthering-waves", "endfield", "silver-pa
 const { files, load } = await import(`../${game}/data.ts`) as typeof import("../star-rail/data.ts"), { ALIVE, SIZE, HELP, played, wears } = await import(`../${game}/index.ts`) as typeof import("../star-rail/index.ts"), { tries, plain, play, strongest, worth } = await import(`../${game}/team.ts`) as typeof import("../star-rail/team.ts");
 type Build = import("../star-rail/team.ts").Build;
 /** Where the clothes depend on the team, and where somebody can be a main fighter as well as a helper. */
-const { suited } = await import(`../${game}/team.ts`) as { suited?: typeof play }, dressed = wears as (...x: Parameters<typeof wears>) => (id: string, main?: boolean) => Build, ordinary = plain as (...x: [...Parameters<typeof plain>, main?: boolean]) => Build, options = tries as (...x: [...Parameters<typeof tries>, main?: boolean]) => ReturnType<typeof tries>;
+const { suited, refine } = await import(`../${game}/team.ts`) as { suited?: typeof play; /** Where every piece of gear is its own thing: the best pieces of a set. */ refine?: (x: typeof b, id: string, w: Build, value: (w: Build) => number, quick: (w: Build) => number) => Build & { wear?: string } }, dressed = wears as (...x: Parameters<typeof wears>) => (id: string, main?: boolean) => Build, ordinary = plain as (...x: [...Parameters<typeof plain>, main?: boolean]) => Build, options = tries as (...x: [...Parameters<typeof tries>, main?: boolean]) => ReturnType<typeof tries>;
 
 const all = files(), d = load(), b = d.book, ids = d.people.map((p) => p.id), leads = ids.filter((id) => ["lead", "both"].some((x) => b.kits.get(id)!.flags.has(x)));
 const key = (t: string[]) => [...t].sort().join("+"), letter = (id: string) => d.rules.letter(d.people.find((p) => p.id === id)!)!;
@@ -26,20 +26,27 @@ const stars = (x: string) => { const f = [...b.gear.get(x)!.flags]; return Numbe
 function outfit(id: string, team: string[], lead?: string, more: [lead: string, team: string[]][] = []) {
   const wear = dressed(b, all.builds), who = lead ?? strongest(b, team, wear).lead, main = lead ? id === lead : undefined, list = options(b, id, main);
   const value = (w: Build, t = team, l = who) => worth(play(b, t, t.indexOf(l), spread(b.gear, t, (q) => (q === id ? w : wear(q, q === l)), id, !!suited)));
-  let best: Build = lead ? wear(id, main) : all.builds[id] ?? plain(b, id), top = value(best); const seen = { cone: new Map<string, number>(), set: new Map<string, number>() };
+  let best: Build = lead ? wear(id, main) : all.builds[id] ?? plain(b, id), top = value(best); const seen = { cone: new Map<string, number>(), set: new Map<string, number>() }, worn = new Map<string, Build>();
+  /** Only the way to play that was best so far. */
+  const same = (way: unknown) => (w: Build) => worth((play as (...x: unknown[]) => ReturnType<typeof play>)(b, team, team.indexOf(who), spread(b.gear, team, (q) => (q === id ? w : wear(q, q === who)), id, !!suited), way)), usual = () => (play(b, team, team.indexOf(who), spread(b.gear, team, (q) => (q === id ? best : wear(q, q === who)), id, !!suited)) as { way?: unknown }).way;
   // Who never had clothes for this role starts out with ordinary ones, if those are better.
   if (lead) { const w = ordinary(b, id, main), v = value(w); if (v > top) { top = v; best = w; } }
   for (let round = 0; round < 2; round++) for (const [part, choices] of Object.entries(list) as [keyof Build, never[]][]) {
-    if (round === 1 && (part === "cone" || part === "set")) seen[part].clear();
-    for (const x of choices) { const w = { ...best, [part]: x }, v = value(w); if (part === "cone" || part === "set") seen[part].set(x, v); if (v > top * 1.0005) { top = v; best = w; } }
+    const before = part === "set" ? new Map(seen.set) : undefined; if (round === 1 && (part === "cone" || part === "set")) seen[part].clear();
+    const quick = part === "set" && refine ? same(usual()) : value;
+    for (const x of choices) {
+      // Finding the pieces takes a while, so a set that was far behind doesn't get a second look.
+      if (refine && round === 1 && part === "set" && x !== best.set && before!.get(x)! < top * 0.94) { seen.set.set(x, before!.get(x)!); continue; }
+      let w: Build = { ...best, [part]: x }; if (part === "set" && refine) { w = refine(b, id, worn.has(x) ? { ...worn.get(x)!, cone: best.cone } : w, value, quick); worn.set(x, w); } const v = value(w); if (part === "cone" || part === "set") seen[part].set(x, v); if (v > top * 1.0005) { top = v; best = w; }
+    }
   }
   const named = (m: Map<string, number>, now: string) => { const base = m.get(now) ?? top; return [...m].filter(([x]) => x !== now).map(([x, v]) => [all.names[x]!, Math.round((v / base - 1) * 1000) / 10, x] as [string, number, string]).sort((a, c) => c[1] - a[1]); };
   const less = (x: string) => Math.round((1 - seen.set.get(x)! / top) * 1000) / 10, next = [...seen.set].filter(([x]) => x !== best.set).sort((x, y) => y[1] - x[1]).map(([x]) => x), wins = new Map<string, number>();
   for (const [l, t] of more) {
-    const base = value(best, t, l), [x, v] = next.map((x) => [x, value({ ...best, set: x }, t, l)] as const).reduce((a, c) => (c[1] > a[1] ? c : a), ["", base] as readonly [string, number]);
+    const base = value(best, t, l), [x, v] = next.map((x) => [x, value(worn.get(x) ?? { ...best, set: x }, t, l)] as const).reduce((a, c) => (c[1] > a[1] ? c : a), ["", base] as readonly [string, number]);
     if (v > base * 1.005) wins.set(x, (wins.get(x) ?? 0) + v / base - 1);
   }
-  const others = [...new Set([...[...wins].sort((x, y) => y[1] - x[1]).slice(0, 4).map(([x]) => x), ...(helps(b.gear.get(best.set), !!suited) ? next.slice(0, suited ? 2 : 3) : [])])].map((x) => [x, less(x)] as [string, number]);
+  const others = [...new Set([...[...wins].sort((x, y) => y[1] - x[1]).slice(0, 4).map(([x]) => x), ...(helps(b.gear.get(best.set), !!suited) ? next.slice(0, suited ? 2 : 3) : [])])].map((x) => [x, less(x), ...(refine ? [(worn.get(x) as { wear?: string }).wear!] : [])] as [string, number, string?]);
   if (others.length) best = { ...best, others }; else delete best.others;
   return { id: main === undefined ? id : `${id}/${main ? "lead" : "help"}`, build: best, cones: named(seen.cone, best.cone).map(([n, x, k]): [string, number, number] => [n, x, stars(k)]), sets: named(seen.set, best.set).map(([n, x]) => [n, x]) };
 }
@@ -87,7 +94,7 @@ else if (workerData !== "work") {
   if (mode === "gear") {
     // Everybody is dressed for the strongest team that is known with them.
     const strong = (await many<Strength>(known.map((team) => ({ do: "team", team })))).map((s) => ({ ...s, dps: s.dps * alive(s.team) })).sort((x, y) => y.dps - x.dps);
-    const flag = (id: string, x: string) => b.kits.get(id)!.flags.has(x), jobs: Job[] = ids.map((id) => ({ do: "gear", id, team: (strong.find((s) => s.lead === id) ?? strong.find((s) => s.team.includes(id)))?.team ?? [id, ...HELP.filter((x) => x !== id).slice(0, SIZE - 1)] }));
+    const flag = (id: string, x: string) => b.kits.get(id)!.flags.has(x), some = file ? file.split(",") : ids, jobs: Job[] = some.map((id) => ({ do: "gear", id, team: (strong.find((s) => s.lead === id) ?? strong.find((s) => s.team.includes(id)))?.team ?? [id, ...HELP.filter((x) => x !== id).slice(0, SIZE - 1)] }));
     if (suited) {
       // The other strong teams in the same role, each with another main fighter if there are enough.
       const more = (id: string, main: boolean, but: string[]) => { const all = strong.filter((s) => s.team.includes(id) && (s.lead === id) === main && s.team !== but), first = all.filter((s, i) => all.findIndex((x) => (main ? x.team.some((y) => y !== id && s.team.includes(y)) : x.lead === s.lead)) === i); return [...new Set([...first, ...all])].slice(0, 6).map((s) => [s.lead!, s.team] as [string, string[]]); };
@@ -100,9 +107,9 @@ else if (workerData !== "work") {
       }
     }
     const got = await many<ReturnType<typeof outfit>>(jobs);
-    const stay = await settle(Object.fromEntries(got.map((g) => [g.id, g.build])), strong);
+    const stay = { ...(file ? all.builds : {}), ...await settle(Object.fromEntries(got.map((g) => [g.id, g.build])), strong) }, better = { ...(file ? JSON.parse(readFileSync(out("better.json"), "utf8")) as object : {}), ...Object.fromEntries(got.filter((g) => !g.id.includes("/")).map((g) => [g.id, { weapons: g.cones.slice(0, 3), sets: g.sets.slice(0, 3) }])) };
     writeFileSync(out("builds.json"), `{\n${Object.entries(stay).map(([id, x]) => `${JSON.stringify(id)}:${JSON.stringify(x)}`).join(",\n")}\n}\n`);
-    writeFileSync(out("better.json"), `{\n${got.filter((g) => !g.id.includes("/")).map((g) => `${JSON.stringify(g.id)}:${JSON.stringify({ weapons: g.cones.slice(0, 3), sets: g.sets.slice(0, 3) })}`).join(",\n")}\n}\n`);
+    writeFileSync(out("better.json"), `{\n${Object.entries(better).map(([id, x]) => `${JSON.stringify(id)}:${JSON.stringify(x)}`).join(",\n")}\n}\n`);
     console.log(got.length, "characters dressed in", took());
   } else if (mode === "sweep") {
     // Every team there is, when that isn't more than was asked for. Otherwise some of them by chance.

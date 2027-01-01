@@ -35,6 +35,43 @@ Most new characters are a twist on something that exists: other numbers, a new m
    ```
 7. Check: `learn.ts <trials> check`, the comparison with guides, `npm test`. Then copy the raw results back to the private folder.
 
+## Reading a kit: what went wrong before
+
+Every line here was a real mistake in one of the six games. Go through them for every new character.
+
+**In the text**
+- Read how guides play the character as well, not only the ability text. Limits of counters, gains "per hit", full resources at the start of a fight and energy that an ability gives directly often stand only there.
+- "When somebody uses" and "when somebody deals damage" are different things. So are healing and shielding, "the active character" and "everybody", "self" and "all allies". When guides contradict each other about who gets a boost, the game's own Chinese or Japanese text usually settles it.
+- A talent that says "when X causes this state" counts for every way the state comes about, not for one ability.
+- Look for two versions of one ability, for enhanced attacks that stand in the list as an entry of their own, for talents that raise attributes, and for a free upgrade an older character got.
+- One button press can be several "uses", and one of our moves several button presses.
+- An ability that answers an enemy attack can't be used at will.
+
+**In the numbers**
+- A name the calculator doesn't know counts as nothing. `tests/words.test.ts` finds those.
+- The same boost written in two places counts twice, or once, depending on how it is written. Compare single hits to find doubled or missing ones.
+- Percentages need the right base: attack boosts in a fight often count from character and weapon only.
+- "Lasts N turns", counted from the start of a turn, is one turn short. A counter that is reset before the ability reads it is always 0.
+- Stacks may run out one by one or all together. The text says so, or a guide does.
+- A boost for using up stacks may already count for the blow that uses them up. Whoever weakens the enemy goes before whoever cashes in.
+
+**In the fight**
+- Only attacks that really happen take time. Nobody is struck while the enemy is stunned. Time that stands still stops resources, and sometimes cooldowns go on.
+- Measure how long main fighters wait. More than a twentieth of the time means they are played wrongly.
+- Helpers don't repeat a long ability while its boost is still running.
+- Fights of different ways of playing must last equally long, or the one with the full energy bars at the start wins.
+- Check that every way of playing exists. Somebody who is a helper here may be a main fighter in the guides.
+
+**With gear**
+- Use real pieces and real main stats, and check the sum against pictures of finished characters.
+- Look whether the character's own weapon is there. Own weapons were missing in three games.
+- What suits depends on the partners: who wears the set that helps everybody, and whether somebody else already does.
+
+**Afterwards**
+- Compare where a main fighter's damage comes from with the guides' own calculations, not only how much it is.
+- Swap one helper for another in the same team, in ours and in the guides' order. That shows whose value is wrong.
+- Our own ideas can beat the guides' teams after a correction, and then fewer guide teams count as good although nothing got worse. Compare with the guides' best team as well.
+
 ## A new game
 
 1. Make the private folder with `guides`, `kits` and `results`, and collect the guides.

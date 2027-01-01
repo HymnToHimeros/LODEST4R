@@ -82,13 +82,13 @@ export function dress(b: Book, id: string, w: Build): Fighter {
 const SHARES = [0, 0.3, 0.6];
 export function play(b: Book, team: string[], lead: number, builds: (id: string) => Build): Report & { way: Way } {
   const f = team.map((id) => dress(b, id, builds(id))); let top: (Report & { way: Way }) | undefined;
-  const go = (way: Way) => { const r = live(GAME, f, lead, UNTIL, way); if (!top || r.total > top.total) top = { ...r, way }; };
+  const go = (way: Way) => { const r = live(GAME, f, lead, UNTIL, way); if (!top || r.steady > top.steady) top = { ...r, way }; };
   for (const wait of [false, true]) for (const share of SHARES) for (const second of share ? team.map((_, i) => i).filter((i) => i !== lead) : [0]) go({ second, share, wait });
   go({ ...top!.way, first: true });
   return top!;
 }
 /** Damage per second. */
-export const worth = (r: { total: number }) => r.total / UNTIL;
+export const worth = (r: { steady: number }) => r.steady;
 /** The best way to play a team: everybody who can be the main fighter gets a try. Without one, anybody does. */
 export function strongest(b: Book, team: string[], builds: (id: string) => Build) {
   const can = team.filter((id) => b.kits.get(id)!.flags.has("lead")), wear = spread(b.gear, team, builds);

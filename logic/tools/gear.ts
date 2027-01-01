@@ -5,12 +5,17 @@ import { data, key, people, write } from "./common.ts";
 import { many, play, type Played } from "./play.ts";
 import { ALIVE } from "../genshin/index.ts";
 import { simName } from "./build.ts";
+import { wear } from "./suit.ts";
 
 const [, , gcsim, from, arms, sets] = process.argv as string[];
 const weapons = JSON.parse(readFileSync(arms!, "utf8")) as [string, string, number][];
 const names: Record<string, string> = JSON.parse(readFileSync(new URL("../genshin/gear.json", import.meta.url), "utf8"));
 /** From the battle pass or wishes only, so nobody is assumed to have them more than once. */
-const ONCE = new Set(["serpentspine", "deathmatch", "wolffang", "blacksword", "solarpearl", "viridescenthunt", "sacrificialjade", "scionoftheblazingsun", "talkingstick", "balladofthefjords", "thealleyflash", "thewidsith"]);
+const ONCE = new Set(["serpentspine", "deathmatch", "wolffang", "theblacksword", "solarpearl", "theviridescenthunt", "sacrificialjade", "scionoftheblazingsun", "talkingstick", "balladofthefjords", "jadevista", "frostbreath", "clashofkings", "hereticsmoltenblade", "forgedbythegoldenmelody", "thealleyflash", "thewidsith"]);
+for (const w of ONCE) if (!weapons.some((x) => x[0] === w)) throw new Error(`No weapon called ${w}`);
+/** Five stars that a quest gives away, with every copy that refines them. */
+const GIVEN = new Set(["exaiphanesblade"]);
+const stars = new Map(weapons.map((w) => [w[0], w[2]])), once = (w: string) => ONCE.has(w) || (stars.get(w) === 5 && !GIVEN.has(w));
 type Row = Played & { team: string[]; key: string };
 const best = new Map<string, Row>();
 for (const r of readFileSync(from!, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Row)) if (r.dps) best.set(key(r.team), r);
@@ -21,14 +26,15 @@ for (const p of data.people) {
   const mine = rows.filter((r) => r.team.includes(p.id)), lead = mine.filter((r) => r.carry === p.id);
   for (const r of (lead.length ? lead : mine).slice(0, 2)) {
     jobs.push({ id: p.id, r });
-    for (const [w, kind, stars] of weapons) if (kind === p.weapon && w !== r.gear[p.id]!.weapon) jobs.push({ id: p.id, r, weapon: [w, stars === 5 || ONCE.has(w) ? 1 : 5] });
+    for (const [w, kind] of weapons) if (kind === p.weapon && w !== r.gear[p.id]!.weapon) jobs.push({ id: p.id, r, weapon: [w, once(w) ? 1 : 5] });
     for (const s of sets!.split(",")) if (s !== r.gear[p.id]!.set) jobs.push({ id: p.id, r, set: s });
   }
 }
 console.log(jobs.length, "fights");
 const got = await many(jobs, async ({ id, r, weapon, set }) => {
-  const s = write(r.team).find((x) => x.carry === r.carry), n = simName(id);
-  if (!s) return 0;
+  const plain = write(r.team).find((x) => x.carry === r.carry), n = simName(id);
+  if (!plain) return 0;
+  const s = wear(plain, r.gear, once);
   let text = s.text;
   if (weapon) text = text.replace(new RegExp(`${n} add weapon="[^"]*" refine=\\d`), `${n} add weapon="${weapon[0]}" refine=${weapon[1]}`);
   if (set) text = text.replace(new RegExp(`${n} add set="[^"]*"`), `${n} add set="${set}"`);

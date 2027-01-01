@@ -43,7 +43,7 @@ Checked against how real teams did in the four endgame modes. A third of the mai
 | all teams in order, in the four modes (used for tuning) | 42, 70, 70, 63% | 54, 83, 78, 74% |
 | all teams in order, in the four modes (set aside) | 22, 79, 72, 64% | 22, 85, 80, 70% |
 
-- "Good" means: within 7% of the best result that main fighter reaches in real runs. The count of good teams hardly grew because the old version saw hardly any difference between teams, so nearly everything looked good to it. The new one puts them in the right order and sees the real gaps, and some of them still too large.
+- "Good" means: within a fifth of the best result that main fighter reaches in real runs. The count of good teams hardly grew because the old version saw hardly any difference between teams, so nearly everything looked good to it. The new one puts them in the right order and sees the real gaps, and some of them still too large.
 - **When to stop:** the results of one game mode predict those of another as well as ours do (85% against 84 to 87%). More tuning would only learn chance.
 - **Damage isn't a result.** Real results grow much more slowly than damage, roughly with its power of 0.4 (estimated from the modes). Half the damage is about a quarter less result.
 - The test isn't perfectly blind: the estimates were first chosen with all real results.

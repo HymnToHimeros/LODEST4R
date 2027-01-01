@@ -1,18 +1,16 @@
 [
-  ["sandrone","odette","danica","alyosha"],
-  ["wriothesley","mitya","odette","danica"],
   ["yumemizuki-mizuki","anastasya","odette","vodyanitsa"],
-  ["arlecchino","ineffa","columbina","nicole"],
-  ["hu-tao","furina","ineffa","columbina"],
+  ["wriothesley","mitya","odette","danica"],
   ["hu-tao","ineffa","pingmo","columbina"],
+  ["hu-tao","furina","ineffa","columbina"],
   ["ganyu","furina","escoffier","vodyanitsa"],
   ["kamisato-ayaka","furina","pingmo","escoffier"],
+  ["lyney","yae-miko","chevreuse","nicole"],
   ["razor","durin","chevreuse","nicole"],
   ["kamisato-ayaka","yelan","escoffier","vodyanitsa"],
-  ["lyney","yae-miko","chevreuse","nicole"],
-  ["razor","alyosha","durin","chevreuse"],
   ["eula","furina","yelan","escoffier"],
   ["yanfei","furina","yae-miko","chevreuse"],
+  ["yanfei","furina","yelan","vodyanitsa"],
   ["pingmo","valeriy","sigewinne","citlali"],
   ["pingmo","kachina","zhongli","venti"]
 ]

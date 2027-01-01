@@ -61,6 +61,10 @@ Star Rail needs a few words of its own (`fight.ts`):
 - `copies` is how many copies somebody has (`standard` agents two, A-rank six, limited ones none), so `+dmg 20 self if copies>=2` belongs to the second copy.
 - `got.sf` is what the team adds to a stat. Somebody who has none of their own can only use that.
 - `==` in front of a gear effect's name: it counts once in a team, however many wear it. Sets that help everybody are worn by one person only (`dress.ts`).
+- `each` after the stacks (`x3 each`): every stack runs out by itself, and a new one takes the place of the oldest. Without it a new stack gives all of them their full time again.
+- Two lines of one piece of gear with the same text share their stacks. If they shouldn't, write the number a little differently (`1*19.2`).
+- There is no "not": write `x==0`. `+` between two conditions is "or", `&` is "and".
+- Nobody knows when exactly a fight ends, and an ultimate just before or after that moment changes a lot. So some games count the average over several lengths (`ends` in their `rules.ts`).
 
 ## Taking turns
 
@@ -85,13 +89,18 @@ Gear (`gear.txt`) uses the same words. The first line of the file explains what 
 In Endfield all four fight at once. One is controlled, the others attack by themselves. They share Skill Points, and combo skills answer what happens in the fight (`live.ts`, "squad"; the enemy's states are in `foe.ts`).
 
 - `cost 100` is what a battle skill takes from the shared Skill Points, `sp+15` gives some, `back 30` gives some back without the energy that comes with spending. `wait 9` is a cooldown.
-- `inflict heat` puts an Arts Infliction on the enemy: the same element again bursts, another one reacts. `take arts` removes them, `react cryo 2` sets off a reaction at that level.
+- `inflict heat` puts an Arts Infliction on the enemy: the same element again bursts, another one reacts. `take arts` removes them. `react cryo 2` forces a reaction at that level: it does no damage by itself, and can say how long it holds (`25`), how much further resistance falls (`x1.1`) and that physical damage counts more as well (`wide`). What is special about every reaction of somebody's, however it comes about, stands in `makes: nature 25 x1.1; electric wide`.
 - `vulnerable` adds a stack, `lift knock` need one and add one, `crush breach` use them all up. `again` repeats an ability's hit, `link` gives the Link bonus to the next skill.
-- `cue` offers the combo skill for 6 seconds. `lock` on a combo holds it back, `hold` does so for an ultimate, `hasten` shortens a cooldown.
-- Events: `on inflict burst react took vuln status broken final sp node open struck`, `mine` if this character caused it, `el.heat` for the element or kind, `n` for how many.
-- Readable: `foe.heat foe.vuln foe.shock` and the like, `sp`, `links`, and `int0 str0 agi0 wil0` for attributes.
-- `+vuln` the enemy takes more of an element, `+amp` damage amplified, `+final` damage taken.
-- Flags in the first line: `help` or `lead`, `blade` basic attacks are physical, `first` their skill goes first when it is ready, `selfish` only their own skills fill their ultimate.
+- `cue` offers the combo skill for 6 seconds. While it is cooling down the offer is lost. `lock` on a combo holds it back, `hold` does so for an ultimate, `hasten` shortens a cooldown.
+- Time: `t3.2` is how long an ability takes, `still0.6` how much of it stops everybody (an ultimate's picture), `lands4.47` when the last blow of a string lands. What comes after that is recovery, which the next ability cuts short. In the first line `gives=19` is what this character's last blow gives in Skill Points, `fin=2.5` how long their finisher takes.
+- Events: `on inflict burst react took vuln final sp node open struck finish soften amped`. `on state` hears every Vulnerable, Lift, Knock Down, Crush and Breach, `on status` only those that did more than open the enemy up, `on broken` only Crush and Breach. `mine` says this character caused it, `el.heat el.physical el.arts` what it was, `by.combo` the ability it came from, `n` how many.
+- Readable: `foe.heat foe.vuln foe.shock` and the like, `soft.heat` whether anything makes the enemy take more of an element, `frail.heat` how much in percent, `sp`, `links`, `need` (how many stacks the team waits for before it uses them up: it tries one to four), `strike` (the enemy is about to hit), `ripe` (the open wound is about to close), `cool.combo` seconds until an ability is back, `spends.crushes` how many of those who spend Skill Points have that flag, and `int0 str0 agi0 wil0` for attributes.
+- `+vuln` the enemy takes more of an element, `+amp` damage amplified, `+final` damage taken, `+mult` an ability's own multiplier.
+- Damage counts as one kind only: what `as=` says, or else the ability it belongs to. `as=crush` grows with Arts Intensity like a Crush does.
+- Lines: `idle:` while this is true they don't attack by themselves, `changed:` while this is true they can't do a finisher.
+- Flags in the first line: `help` or `lead`, `blade` basic attacks are physical, `first` their skill goes first when it is ready, `selfish` only their own skills fill their ultimate, `breaks` and `crushes` for who builds up stacks and who uses them.
+- Stacks of most weapons and sets run out one by one: `+atk 8 self 20s x3 each`.
+- Each real piece of gear is a line of its own: `# id piece set=… slot=gloves p.heat=…`. `only=name` is for a piece nobody else may wear.
 
 ## Swapping all the time
 
@@ -104,3 +113,6 @@ In Silver Palace people swap so fast that attacks overlap (`live.ts`, "swaps"):
 - `on ring` answers a Resonance, `on open` a stun, `on ally-ta` somebody else's Tactical Assault. `/24` is a cooldown.
 - Kinds: `expl` Break Exploit, `be` Break DMG, `rpen` Resonance penetration, `rcr` and `rcd` its own CRIT Rate and CRIT DMG. `worn` is the Vulnerability the enemy has built up.
 - A gear effect whose name starts with `==` counts once in a team, however many wear it.
+- `p.ignis=30` on a piece of gear only helps somebody of that element.
+- A Resonance takes what came first out of the gauge. Everybody who filled it counts by their part with the boosts they had at that moment, and what weakens the enemy counts when it strikes.
+- Helpers don't repeat an ability whose boost for the team is still running: the calculator tries how many seconds may be left.

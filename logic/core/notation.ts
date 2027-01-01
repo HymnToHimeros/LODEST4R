@@ -43,13 +43,13 @@ export function expr(text: string): Expr {
 export interface Hit { of: string; main: Expr; near?: Expr; far?: Expr; spread: "one" | "all" | "split" | "bounce"; times?: Expr; tough?: Expr; toughNear?: Expr; tags: string[]; as?: string[]; el?: string; fixed?: [cr: number, cd: number]; p?: [string, number]; who?: string; /** Fights in real time: an attack from the game's own list, and which of its hits. */ move?: string; from?: number; to?: number; daze?: Expr; build?: Expr; /** Fills the anomaly's gauge, but doesn't count for how strong the anomaly gets. */ pale?: boolean }
 export type Do =
   | { do: "hit"; hit: Hit; if?: Expr }
-  | { do: "boost"; stat: string; by: Expr; to: string; lasts?: [number, string]; stacks: number; on?: string[]; if?: Expr; key: string; same?: string }
+  | { do: "boost"; stat: string; by: Expr; to: string; lasts?: [number, string]; stacks: number; /** Every stack has its own time. */ each?: boolean; on?: string[]; if?: Expr; key: string; same?: string }
   | { do: "count"; name: string; op: string; by: Expr; to?: string; if?: Expr }
   | { do: "other"; what: string; args: string[]; by?: Expr; if?: Expr };
-export interface Move { /** Seconds until it can be used again. */ wait?: number; name: string; does: Do[]; energy?: number; sp?: number; cost: number; /** Seconds, in games that run in real time. */ time?: number; /** Seconds after which somebody else can take over while this one finishes. */ leaves?: number; /** What kinds of attacks from the game's list it uses, besides its own name. */ kinds?: string[] }
+export interface Move { /** Seconds until it can be used again. */ wait?: number; name: string; does: Do[]; energy?: number; sp?: number; cost: number; /** Seconds, in games that run in real time. */ time?: number; /** Seconds of it for which everything else stands still. */ still?: number; /** Seconds until the last blow of a string lands. What comes after that is only recovery. */ lands?: number; /** Seconds after which somebody else can take over while this one finishes. */ leaves?: number; /** What kinds of attacks from the game's list it uses, besides its own name. */ kinds?: string[] }
 /** Every flag that any kit carries: asking somebody for one they don't have is a no, not a mistake. */
 export const FLAGS = new Set<string>();
-export interface Kit { id: string; base: string; flags: Set<string>; stays: number; energy: { max: number; counter?: string; cap: number }; moves: Map<string, Move>; on: Map<string, Do[]>; always: Extract<Do, { do: "boost" }>[]; use: { move: string; if?: Expr; /** Comes before leaving skill points to somebody else. */ must?: boolean }[]; lock?: Expr; hold?: Expr; /** In a relay: while this is true they can hand over with everything that belongs to it, without spending what usually pays for it. */ passes?: Expr; cost?: { by: Expr; if?: Expr }; reserve: number; maxsp: number; /** Skill Points the last blow of a string brings. */ gives: number; counters: Set<string>; text: string }
+export interface Kit { id: string; base: string; flags: Set<string>; stays: number; energy: { max: number; counter?: string; cap: number }; moves: Map<string, Move>; on: Map<string, Do[]>; always: Extract<Do, { do: "boost" }>[]; use: { move: string; if?: Expr; /** Comes before leaving skill points to somebody else. */ must?: boolean }[]; lock?: Expr; hold?: Expr; /** What is special about a reaction they set off, by element, however it came about. */ makes?: Record<string, string[]>; /** While this is true they can't attack by themselves. */ idle?: Expr; /** While this is true their basic attacks are something else, so they can't land a finisher. */ changed?: Expr; /** Their abilities ask how long the team wants to wait (`need`). */ patient?: boolean; /** In a relay: while this is true they can hand over with everything that belongs to it, without spending what usually pays for it. */ passes?: Expr; cost?: { by: Expr; if?: Expr }; reserve: number; maxsp: number; /** Skill Points the last blow of a string brings. */ gives: number; /** Seconds a finisher takes. */ fin: number; counters: Set<string>; text: string }
 
 const STATS = new Set("atk atkf hp hpf def spd spdf cr cd dmg res pen vuln be eff true el final sb sbself luster dotkind early err ehr imp impf ap am er daze bu ano dis stun stirs sheer sf mult deff lac abl apg anocr anocd amf shred weak dec amp tbb expl rpen rcr rcd wear".split(" "));
 const OF = new Set("atk hp def joy flat lend lendx breakdmg superbreak truedmg imp ap flat ano bloom".split(" "));
@@ -66,6 +66,8 @@ function one(text: string, n: number, move?: Move): Do | undefined {
     return { do: "hit", hit, ...maybe };
   }
   if (move && w.length === 1 && /^t[\d.]+$/.test(first)) { move.time = Number(first.slice(1)); return; }
+  if (move && w.length === 1 && /^still[\d.]+$/.test(first)) { move.still = Number(first.slice(5)); return; }
+  if (move && w.length === 1 && /^lands[\d.]+$/.test(first)) { move.lands = Number(first.slice(5)); return; }
   if (move && w.length === 1 && /^s[\d.]+$/.test(first)) { move.leaves = Number(first.slice(1)); return; }
   if (move && first === "cost" && w.length === 2) { move.cost = Number(w[1]); return; }
   // Seconds until it can be used again.
@@ -88,7 +90,7 @@ function one(text: string, n: number, move?: Move): Do | undefined {
   if (first.startsWith("+")) {
     const stat = first.slice(1); if (!STATS.has(stat)) throw new Error(`"${text}": unknown boost ${stat}`);
     const out: Do = { do: "boost", stat, by: expr(w[1]!), to: w[2]!, stacks: 1, key: `${stat}#${n}`, same: [stat, w[1], w[2], ...w.slice(3).filter((x) => x.startsWith("on="))].join(" "), ...maybe };
-    for (const x of w.slice(3)) if (/^[\d.]+[tcfus]$/.test(x)) out.lasts = [parseFloat(x), x.at(-1)!]; else if (x === "now" || x === "now2") out.lasts = [0, x]; else if (/^x\d+$/.test(x)) out.stacks = Number(x.slice(1)); else if (x.startsWith("on=")) out.on = x.slice(3).split(","); else throw new Error(`"${text}": what is ${x}?`);
+    for (const x of w.slice(3)) if (/^[\d.]+[tcfus]$/.test(x)) out.lasts = [parseFloat(x), x.at(-1)!]; else if (x === "now" || x === "now2") out.lasts = [0, x]; else if (/^x\d+$/.test(x)) out.stacks = Number(x.slice(1)); else if (x === "each") out.each = true; else if (x.startsWith("on=")) out.on = x.slice(3).split(","); else throw new Error(`"${text}": what is ${x}?`);
     return out;
   }
   if (w.length === 1 && /^e\d+$/.test(first)) { if (!move) throw new Error(`"${text}" only belongs in a move`); move.energy = Number(first.slice(1)); return; }
@@ -117,16 +119,17 @@ export function kits(text: string): Map<string, Kit> {
     const val = (k: string, or: number) => Number(flags.find((f) => f.startsWith(k + "="))?.slice(k.length + 1) ?? or);
     for (const f of flags) if (!f.includes("=")) FLAGS.add(f);
     if (base === "set") FLAGS.add(`set-${id}`);
-    const kit: Kit = { id: id!, base: base!, flags: new Set(flags.filter((f) => !f.includes("="))), stays: flags.includes("stay2") ? 2 : flags.includes("stay1") ? 1 : 0, energy: named ? { counter: e[0]!, max: Number(e[1]), cap: Number(e[2]) } : { max: Number(e[0] ?? 0), cap: Number(e[0] ?? 0) + val("over", 0) }, moves: new Map(), on: new Map(), always: [], use: [], reserve: val("reserve", 0), maxsp: val("maxsp", 0), gives: val("gives", 0), counters: new Set(), text: block };
+    const kit: Kit = { id: id!, base: base!, flags: new Set(flags.filter((f) => !f.includes("="))), stays: flags.includes("stay2") ? 2 : flags.includes("stay1") ? 1 : 0, energy: named ? { counter: e[0]!, max: Number(e[1]), cap: Number(e[2]) } : { max: Number(e[0] ?? 0), cap: Number(e[0] ?? 0) + val("over", 0) }, moves: new Map(), on: new Map(), always: [], use: [], reserve: val("reserve", 0), maxsp: val("maxsp", 0), gives: val("gives", 0), fin: val("fin", 0), counters: new Set(), text: block };
     if (named) kit.counters.add(e[0]!);
     for (const row of rows) {
       const line = row.trim(); if (!line || line.startsWith("//")) continue;
       const k = line.indexOf(":"), name = line.slice(0, k).trim(), rest = line.slice(k + 1).trim();
       try {
         if (k < 0) throw new Error("no colon");
+        if (name === "use" && /\bneed\b/.test(rest)) kit.patient = true;
         if (name === "use") kit.use = rest.split(",").map((u) => { const [m, c] = u.trim().split(/\s+if\s+/) as [string, string?]; return { move: m.replace("!", ""), ...(c ? { if: expr(c) } : {}), ...(m.endsWith("!") ? { must: true } : {}) }; });
         else if (name === "always") kit.always.push(...(list(rest) as Kit["always"]).map((b, i) => { if (b.do !== "boost") throw new Error("only boosts can always be there"); return { ...b, key: `${b.stat}@${kit.always.length + i}` }; }));
-        else if (name === "lock") kit.lock = expr(rest.replace(/^ult if /, "")); else if (name === "hold") kit.hold = expr(rest); else if (name === "passes") kit.passes = expr(rest);
+        else if (name === "lock") kit.lock = expr(rest.replace(/^ult if /, "")); else if (name === "hold") kit.hold = expr(rest); else if (name === "passes") kit.passes = expr(rest); else if (name === "idle") kit.idle = expr(rest); else if (name === "changed") kit.changed = expr(rest); else if (name === "makes") kit.makes = Object.fromEntries(rest.split(";").map((x) => x.trim().split(/\s+/)).map(([el, ...how]) => [el!, how]));
         else if (name === "cost") { const [n, c] = rest.split(" if ") as [string, string?]; kit.cost = { by: expr(n), ...(c ? { if: expr(c) } : {}) }; }
         else if (name === "start" || name === "tech" || name === "tech1" || name.startsWith("on ")) { const ev = name.replace("on ", ""); kit.on.set(ev, [...(kit.on.get(ev) ?? []), ...list(rest)]); }
         else { const m: Move = { name, does: [], cost: 0 }; if (name === "basic") m.sp = 1; if (name === "skill") m.sp = -1; m.does = list(rest, m); kit.moves.set(name, m); }

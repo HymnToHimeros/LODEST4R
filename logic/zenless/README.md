@@ -3,7 +3,7 @@
 **State:** working, on our own calculator: 67 agents, 540 known teams and 20 of its own. The Storyteller is missing, because nothing is known about their abilities. Cecilia, Hugie and Kafka come from the test version and can still change.
 
 - **Team size:** 3. Bangboo aren't covered yet.
-- **The fight:** 180 seconds in real time against one boss without a weakness. Who stands in front, stuns, anomalies, Disorder, Vortex, parries, chain attacks, energy and ultimates are all played (`../core/live.ts`).
+- **The fight:** real time against one boss without a weakness. Nobody knows when a fight ends, and an ultimate just before or after that moment changes a lot, so what counts is the average over 100, 120, 140, 160 and 180 seconds. Who stands in front, stuns, anomalies, Disorder, Vortex, parries, chain attacks, energy and ultimates are all played (`../core/live.ts`).
 - **Everybody has:** level 60, their own W-Engine once, a 4+2 set of discs and 24 good rolls. Limited S-rank agents have one copy. The six standard ones have two (our assumption: after a year of pulls most players have more than one), A-rank agents all six. A set that helps the whole team is worn by one person only.
 - **Sources:** formulas checked against [zzz_calculator](https://github.com/ZztIsolation/zzz_calculator) (MIT). Damage, stun, energy and build-up of every attack are the game's own numbers. Teams come from [Prydwen Institute](https://www.prydwen.gg), names and links only. Whole fights are compared with the free calculator [zsim.cc](https://zsim.cc), whose numbers aren't stored here.
 - **Measured by players**, and used instead of guesses:
@@ -39,10 +39,10 @@ Checked against how real teams did in the two endgame modes. A third of the main
 
 | | before (31 December) | now |
 | --- | --- | --- |
-| good real teams that come out good, main fighters used for tuning | 23 of 45 | 35 of 45 |
-| the same, main fighters set aside | 10 of 14 | 11 of 14 |
-| the better of two real teams named right, used for tuning | 66% | 84% |
-| the same, set aside | 55% | 80% |
+| good real teams that come out good, main fighters used for tuning | 23 of 45 | 37 of 45 |
+| the same, main fighters set aside | 10 of 14 | 10 of 14 |
+| the better of two real teams named right, used for tuning | 66% | 86% |
+| the same, set aside | 55% | 78% |
 
 - "Good" means: within 7% of the best score that main fighter reaches in real runs. Real scores grow much more slowly than damage, roughly with its cube root (estimated), so 20% less damage is 7% less score.
 - The test isn't perfectly blind: the estimates below were first chosen with all real results, and the abilities of five set-aside agents (Hugo, Banyue, Velina, Ye Shunguang, Burnice) were corrected from the game's texts and players' measurements.

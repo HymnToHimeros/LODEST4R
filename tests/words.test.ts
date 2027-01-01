@@ -27,12 +27,16 @@ describe("every name in a kit or a piece of gear means something", () => {
       if (!o || (typeof o !== "object" && typeof o !== "function") || o instanceof Set || seen.has(o)) return; seen.add(o); see(o as Record<string, unknown>);
       for (const v of o instanceof Map ? o.values() : Object.values(o)) walk(v, see, seen);
     };
+    const elements = new Set<string>([...Object.values(b.base).map((x) => String(x.element)), "physical", "arts"]), abilities = new Set<string>(all.flatMap((k) => [...k.moves.keys()]));
+    /** What may stand behind a dot. Whatever isn't in here is a counter of somebody else's, or has any name. */
+    const after: Record<string, { has(x: string): boolean }> = { team: who as Set<string>, spends: who as Set<string>, has: ids, foe: marks, soft: elements, frail: elements, by: abilities, cool: abilities };
+    for (const k of all) for (const el of Object.keys(k.makes ?? {})) if (!elements.has(el)) odd.add(`${k.id} makes ${el}`);
     for (const k of all) walk(k, (x) => { for (const t of [x.as, x.of ? x.tags : []]) if (Array.isArray(t)) for (const y of t) kinds.add(y as string); });
     const reaches = (to: string) => { const r = /^(each|allies)\.(.+)$/.exec(to); return r ? who.has(r[2]) : RECEIVERS.has(to) || ids.has(to); };
     for (const k of all) walk(k, (x) => {
       if (typeof x === "function") for (const n of ((x as { names?: Iterable<string> }).names ?? [])) {
         const i = n.indexOf("."); if (i < 0) continue; const a = n.slice(0, i), z = n.slice(i + 1);
-        if (a === "team" ? !who.has(z) : a === "has" ? !ids.has(z) : a === "foe" ? !marks.has(z) : !["is", "el", "tag", "got", "p", "self", "who"].includes(a) && !ids.has(a)) odd.add(`${k.id} reads ${n}`);
+        if (after[a] ? !after[a]!.has(z) : !["is", "el", "tag", "got", "p", "self", "who"].includes(a) && !ids.has(a)) odd.add(`${k.id} reads ${n}`);
       }
       if ((x.do === "boost" || x.do === "count") && x.to && !reaches(x.to as string)) odd.add(`${k.id} gives to ${x.to as string}`);
       if (x.do === "boost") for (const o of (x.on as string[] | undefined) ?? []) if (!kinds.has(o) && !who.has(o)) odd.add(`${k.id} boosts ${o}`);

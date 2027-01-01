@@ -31,7 +31,7 @@
 "lucy":{"cone":"unfettered-game-ball","set":"astral","two":"hormone","four":"atk","five":"atk","six":"atk","rolls":{"atkp":10,"cr":7,"cd":7},"others":[["moonlight",2.2],["swing",7]]},
 "lycaon":{"cone":"the-restrained","set":"swing","two":"hormone","four":"atk","five":"atk","six":"er","rolls":{"atkp":16,"cr":8},"others":[["bloodwing",4.7],["astral",7.5],["summit",12.4]]},
 "manato":{"cone":"cauldron-of-clarity","set":"yunkui","two":"branch","four":"cr","five":"own","six":"hp","rolls":{"cr":14,"cd":8,"hpp":2}},
-"miyabi":{"cone":"hailstorm-shrine","set":"hormone","two":"puffer","four":"cr","five":"pen","six":"atk","rolls":{"cr":5,"cd":15,"atkp":4}},
+"miyabi":{"cone":"hailstorm-shrine","set":"woodpecker","two":"puffer","four":"cr","five":"pen","six":"atk","rolls":{"cr":12,"cd":9,"atkp":3}},
 "nangong-yu":{"cone":"neon-fantasies","set":"summit","two":"hormone","four":"atk","five":"atk","six":"am","rolls":{"atkp":16,"cr":8},"others":[["shockstar",1.9],["bloodwing",6.1],["astral",7]]},
 "nekomata":{"cone":"steel-cushion","set":"whitewater","two":"puffer","four":"cd","five":"pen","six":"atk","rolls":{"cr":14,"cd":8,"atkp":2}},
 "nicole-demara":{"cone":"kaboom-the-cannon","set":"moonlight","two":"swing","four":"atk","five":"atk","six":"er","rolls":{"atkp":10,"cr":7,"cd":7},"others":[["swing",4.2],["astral",6.9]]},

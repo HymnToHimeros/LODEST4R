@@ -2,7 +2,11 @@
 // Uses the playbook: how each character is played, in which order, and with which gear.
 import { readFileSync } from "node:fs";
 
-export interface Way { id: string; way: string; order: number; field?: number; weapon: string; refine: number; sets: string[]; main: [string, string, string]; early: string; open: string; loop: string }
+export interface Way {
+  id: string; way: string; order: number; field?: number; weapon: string; refine: number; sets: string[]; main: [string, string, string]; early: string; open: string; loop: string;
+  /** Weapons and sets worth trying in every team, see suit.ts. */
+  arms: [string, number][]; also: string[];
+}
 
 const HERE = new URL("../genshin/", import.meta.url);
 
@@ -10,12 +14,13 @@ export function playbook(text = readFileSync(new URL("playbook.txt", HERE), "utf
   return text.split("\n").filter((l) => l.trim() && !l.startsWith("#")).map((l) => {
     const p = l.split(" | ").map((x) => x.trim());
     if (p.length < 6) throw new Error(`Line not understood: ${l}`);
-    const [id, way] = p[0]!.split(" ") as [string, string], [weapon, refine] = p[2]!.split(":") as [string, string];
+    const [id, way] = p[0]!.split(" ") as [string, string], [usual, more = ""] = p[2]!.split(";") as [string, string?], [weapon, refine] = usual.split(":") as [string, string], [sets, also = ""] = p[3]!.split(";") as [string, string?];
+    const list = (t: string) => t.split(",").map((x) => x.trim()).filter(Boolean);
     const [all, loop = ""] = p.slice(5).join(" | ").split(">>") as [string, string?];
     const [early, open] = all.includes("<<") ? all.split("<<") as [string, string] : ["", all];
     return {
       id, way, order: /^\d/.test(p[1]!) ? Number(p[1]) : 90, ...(p[1]!.startsWith("FIELD") ? { field: Number(p[1]!.slice(6)) } : {}),
-      weapon, refine: Number(refine), sets: p[3]!.split(",").map((s) => s.trim()), main: p[4]!.split(",").map((s) => s.trim()) as Way["main"], early: early.trim(), open: open.trim(), loop: loop.trim(),
+      weapon, refine: Number(refine), sets: list(sets), also: list(also), arms: list(more).map((x) => [x.split(":")[0]!, Number(x.split(":")[1])] as [string, number]), main: p[4]!.split(",").map((s) => s.trim()) as Way["main"], early: early.trim(), open: open.trim(), loop: loop.trim(),
     };
   });
 }
@@ -25,14 +30,14 @@ const SIM: Record<string, string> = {};
 export const simName = (id: string) => SIM[id] ?? (id.startsWith("traveler-") ? `lumine${id.slice(9)}` : id.replaceAll("-", ""));
 
 /** Two people wearing one of these in a team waste one. */
-const SHARED = new Set(["noblesseoblige", "tenacityofthemillelith", "scrolloftheheroofcindercity", "instructor", "viridescentvenerer", "deepwoodmemories", "songofdayspast", "archaicpetra", "silkenmoonsserenade"]);
+export const SHARED = new Set(["noblesseoblige", "tenacityofthemillelith", "scrolloftheheroofcindercity", "instructor", "viridescentvenerer", "deepwoodmemories", "songofdayspast", "archaicpetra", "silkenmoonsserenade"]);
 /** Characters whose gifts turn ordinary reactions into Lunar ones. */
-const LUNAR = new Set(["ineffa", "flins", "lauma", "nefer", "columbina", "zibai", "linnea"]);
-const LUNAR_SETS = new Set(["aubadeofmorningstarandmoon", "silkenmoonsserenade", "nightoftheskysunveiling"]);
+export const LUNAR = new Set(["ineffa", "flins", "lauma", "nefer", "columbina", "zibai", "linnea"]);
+export const LUNAR_SETS = new Set(["aubadeofmorningstarandmoon", "silkenmoonsserenade", "nightoftheskysunveiling"]);
 const SPARE: Record<string, string> = { main: "gladiatorsfinale", off: "emblemofseveredfate" };
 
-const SANDS: Record<string, string> = { atk: "atk%=0.466", hp: "hp%=0.466", def: "def%=0.583", em: "em=187", er: "er=0.518", cr: "cr=0.311", cd: "cd=0.622", heal: "heal=0.359", phys: "phys%=0.583" };
-const stat = (s: string) => SANDS[s] ?? `${s}%=0.466`;
+export const SANDS: Record<string, string> = { atk: "atk%=0.466", hp: "hp%=0.466", def: "def%=0.583", em: "em=187", er: "er=0.518", cr: "cr=0.311", cd: "cd=0.622", heal: "heal=0.359", phys: "phys%=0.583" };
+export const stat = (s: string) => SANDS[s] ?? `${s}%=0.466`;
 
 /** Writes our shorthand out: Q, B[...], R[...], E[...]. */
 function spell(text: string, name: string): string {

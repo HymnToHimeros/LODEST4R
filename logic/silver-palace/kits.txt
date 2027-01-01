@@ -3,19 +3,19 @@
 // An ordinary string of attacks is played in halves, so what it gives is multiplied with "scale".
 
 # alf - lead res e=120
-start: shells=0; slugs=0
+start: shells=6; slugs=0
 basic: @basic; shells=min(6,shells+6*scale)
-skill: +dmg 20 self 4s on=skill; @slide; @shot x(shells-1); slugs=min(6,slugs+shells); shells=0
+skill: +dmg 20 self 4s on=skill if shells>=5; @slide; shells-1; slugs=min(6,slugs+1)
 charged: @charged; slugs=0
 ult: @ult; slugs=6
 ta: @ta; shells=6
 counter: @counter; shells=min(6,shells+2)
 exec: @exec
 always: +bu 40 self
-use: charged if slugs>=6, ult, ta if shells<=2, skill if shells>=6, basic
+use: charged if slugs>=6, skill if shells>=1, ult if slugs==0, ta if shells==0, basic
 
 # argos - help e=100
-start: bubbles=0; tipsy=0
+start: bubbles=6; tipsy=0
 basic: @basic; bubbles=min(6,bubbles+6*scale)
 skill: @skill; +vuln 5 all 50s on=glacies; bubbles=0; s0.8
 skill2: @skill2; +vuln 10 all 50s on=glacies; bubbles=0; s0.4
@@ -40,12 +40,13 @@ exec: @exec
 on tick: flame=min(80,flame+5); atk 13.51 as=ult if quench>0; ash=min(102,ash+12) if quench>0; do chariot if quench==1; quench-1 if quench>0
 always: +atk 12 self if quench>0
 hold: quench>0
-use: ult, charged if heat>=120, skill2 if quench>0&ash>=102, skill if flame>=76&quench==0, ta, basic
+use: ult, charged if quench>0&heat>=120, skill2 if quench>0&ash>=102, skill if flame>=76&quench==0, ta, basic
 
 # bentham - lead res e=120
-start: funds=40; assets=0
-basic: @basic; funds=min(80,funds+20.7*scale)
-skill: @skill; funds-40; assets=min(6,assets+4); +atk 2 self 16s x3
+start: funds=80; assets=0; second=0
+basic: @basic; funds=min(80,funds+20.7*scale); second=0
+skill: @skill x0.42; funds-40; assets=min(6,assets+2); second=1; +atk 2 self 16s x3
+skill2: @skill x0.58; funds-40; assets=min(6,assets+2); second=0; +atk 2 self 16s x3
 charged: @charged; assets=0
 ult: @ult; s0.4
 ta: @ta; +atk 6 self 16s
@@ -53,7 +54,7 @@ counter: @counter; funds=min(80,funds+2)
 exec: @exec
 on tick: funds=min(80,funds+1)
 always: +mult 40 all on=ring-glacies
-use: charged if assets>=6, ult, ta, skill if funds>=40&assets<=4, basic
+use: charged if assets>=6, ult, ta, skill2 if second>0&funds>=40&assets<=4, skill if funds>=40&assets<=4, basic
 
 # captain-kaboom - help breaker crit e=120
 start: pressure=90; current=60
@@ -69,17 +70,19 @@ on open/24: energy 20 self
 use: charged if pressure>=90, ult, skill if current>=60, basic
 
 # cordelia - help breaker crit e=120
-start: speed=0
+start: speed=0; ridden=0
 basic: @basic; atk 30 as=basic if speed>=40; speed=min(120,speed+40*scale)
-skill: @ride; speed=min(120,speed+40); wait 6
+skill: @ride; speed=min(120,speed+30); ridden=1
+basic2: @special; @fourth; atk 25 as=basic if speed>=40; speed=min(120,speed+60); ridden=0
 charged: @charged; speed-80; s1.5
-ult: @ult; @fourth; speed=min(120,speed+90)
+ult: @ult; @fourth; speed=min(120,speed+90); ridden=0
 ta: @ta
 counter: @counter
 exec: @exec
-on tick: speed=max(0,speed-1.5)
+on tick: speed=max(0,speed-5) if front==0
+on leave: ridden=0
 on open/24: energy 20 self
-use: charged if speed>=80, ult, skill, basic
+use: charged if speed>=80, ult, basic2 if ridden>0, skill
 
 # cynthia-ii - help e=100
 start: sweet=100; fluff=0; amped=0
@@ -97,13 +100,14 @@ use: charged if sweet>=100, ult, skill2 if fluff>=100, skill if amped<=4, basic
 # detective - lead crit e=120
 start: ammo=6; pull=0
 basic: @basic; ammo=min(6,ammo+4*scale)
+charged: @charged; ammo=min(6,ammo+2); pull=min(100,pull+15); s1.8
 skill: @skill; @fifth; @skill3; ammo-1; pull=min(100,pull+60); s3.4
 skill2: @hold; pull=0; +atk 6 self 10s x2; s0.9
 ult: @ult
-ta: @ta; ammo=min(6,ammo+1)
+ta: @ta; ammo=6
 counter: @counter; ammo=min(6,ammo+2)
 exec: @exec
-use: skill2 if pull>=100, ult, ta, skill if ammo>=3, basic
+use: skill2 if pull>=100, ult, ta, charged if (pull>=85)+(ammo<2), skill, basic
 
 # feys - stay2 help e=100
 start: languor=120
@@ -151,7 +155,7 @@ counter: @counter; intel=min(60,intel+4)
 exec: @exec
 on tick: intel=min(60,intel+1)
 on ally-ta: @focus if films>0; +dmg 5 who 20s on=fulmen if films>0; films-1 if films>0
-use: ult, charged if films>=3, skill if intel>=60, basic
+use: ult, skill if intel>=60, basic
 
 # gucia - help e=100
 start: zeal=0; finds=0
@@ -201,21 +205,22 @@ exec: @exec
 use: ult, skill if petals>=6, basic
 
 # rex - lead res e=120
-start: rage=60; volts=0
-basic: @basic; rage=min(120,rage+66*scale)
-skill: @skill; rage-60; volts+1; +atk 6 self 16s x2
-skill2: @skill2; rage-60; volts+1
-skill3: @skill3; volts=0
-ult: @ult; rage=120
-ta: @ta; volts=min(2,volts+1)
-counter: @counter; rage=min(120,rage+4)
-exec: @exec
+start: rage=120; volts=0; dual=0
+basic: @basic; rage=min(120,rage+66*scale); dual=0
+skill: @skill; rage-60; volts=min(3,volts+1); dual=1; +atk 6 self 16s x2
+skill2: @skill2; rage-60; volts=min(3,volts+1); dual=0
+skill3: @skill3; volts=0; dual=0
+ult: @ult; rage=120; dual=0
+ta: @ta; volts=min(3,volts+1); dual=0
+counter: @counter; rage=min(120,rage+4); dual=0
+exec: @exec; dual=0
+on leave: dual=0
 on tick: rage=min(120,rage+1)
 always: +bu 40.8 self
-use: skill3 if volts>=2, ult if rage<=60, ta, skill if rage>=60&volts==0, skill2 if rage>=60, basic
+use: skill3 if volts>=3, ult if rage<=60, ta, skill2 if dual>0&rage>=60, skill if rage>=60, basic
 
 # skink - help e=100
-start: darts=0
+start: darts=6
 basic: @basic; darts=min(6,darts+4*scale)
 skill: @hold; darts=0; +amp 8 all 50s; s0.6
 ult: @ult; +dmg 15 all 50s on=radiatio; s0.9

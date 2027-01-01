@@ -24,6 +24,7 @@ export const GAME: Live = {
   },
   charge: { full: 3000, others: 0.5, sets: 170, mixes: 85, parry: 215, dodge: 20, chain: 10 },
   strikes: 5,
+  ends: [100, 120, 140, 160, 180],
   seconds(a, energy, charge) {
     // The game's clock, the stun and every boost stand still during an ultimate.
     if (a.kind === "ult") return 0.2; if (a.kind === "ex" || a.kind === "assist") return 1.5; if (a.kind === "chain" || a.kind === "counter" || a.kind === "quick") return 1;

@@ -12,12 +12,15 @@ export const SIZE: number = 4, HELP = ["ardelia", "antal", "perlica"];
 /** The best build that was found for somebody, or an ordinary one. */
 export const wears = (b: Book, builds: Record<string, Build>) => (id: string): Build => builds[id] ?? plain(b, id);
 
+/** The four pieces by name, two of the same told once. */
+const worn = (w: Build, names: Record<string, string>) => { const l = w.wear.split("+"); return [...new Set(l)].map((x) => `${l.filter((y) => y === x).length > 1 ? "2 × " : ""}${names[x] ?? x}`); };
+
 /** Plays a team and tells how it went, the way every game's teams are written down. */
 export function played(b: Book, builds: Record<string, Build>, names: Record<string, string>, team: string[]): Strength {
   const wear = wears(b, builds), r = strongest(b, team, wear), all = r.total || 1;
   return {
     team, dps: Math.round(r.worth), lead: r.lead, share: r.by.map((x) => Math.round(x / all * 100) / 100), by: "played",
-gear: Object.fromEntries(team.map((id) => { const w = wear(id); return [id, [names[w.cone] ?? "any weapon", `3 ${names[w.set]}`, [w.four, ...w.five.split("+"), w.six]]]; })),
+gear: Object.fromEntries(team.map((id) => { const w = wear(id); return [id, [names[w.cone] ?? "any weapon", `3 ${names[w.set]}`, worn(w, names)]]; })),
   };
 }
 
