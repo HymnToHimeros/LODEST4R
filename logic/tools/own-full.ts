@@ -77,6 +77,8 @@ async function measure(j: Job): Promise<Own | undefined> {
   for (const [at, [slot, list]] of slots.entries()) { const l: Record<string, number> = {}; for (const m of list) l[m === el ? "own" : m] = round(await share({ main: ref.main.map((x, i) => (i === at ? m : x)) })); if (slot === "circlet") l.cr = l.cd = Math.max(l.cr!, l.cd!); l.none = round(await share({ main: ref.main.map((x, i) => (i === at ? "" : x)) })); own.mains[slot] = l; }
   const stats = ["cr", "cd", "atk%", "hp%", "def%", "em", "er"], gain: Record<string, number> = {}; for (const k of stats) gain[k] = Math.max(0, Math.log(await share({ rolls: { ...ref.rolls, [k]: (ref.rolls[k] ?? 0) + 5 } })));
   const most = Math.max(1e-3, ...Object.values(gain)); own.rolls = Object.fromEntries(stats.map((k) => [k, Math.round(gain[k]! / most * 100) / 100]).filter(([, x]) => (x as number) >= 0.05)) as Record<string, number>;
+  // Where no stat makes a difference by itself, those the standard build is made of count.
+  if (Object.keys(own.rolls).length < 2) for (const k of stats) if ((ref.rolls[k] ?? 0) >= 4) own.rolls[k] = Math.max(own.rolls[k] ?? 0, 0.5);
   // Two rolls of everything come with the standard build, and twenty more where they help.
   own.good = Math.round(stats.reduce((a, k) => a + (2 + (ref.rolls[k] ?? 0)) * Math.max(own.rolls[k] ?? 0, (ref.rolls[k] ?? 0) >= 4 ? 0.5 : 0), 0) * 10) / 10;
   const times = (x: number) => Object.fromEntries(stats.map((k) => [k, (2 + (ref.rolls[k] ?? 0)) * x - 2])) as Rolls;
