@@ -21,32 +21,39 @@ export function Strip({ game, step }: { game: Game; /** What comes next on the w
   );
 }
 
-/** One number on the game's own clock, small enough to float. */
-function Small({ game, at, of, now, name, note }: { game: Game; at: number; of?: string; now: ComponentChildren; name: string; note: ComponentChildren }) {
+/** One number on the game's own clock: a watch lying on the game, with all it has to say on its face. */
+function Watch({ game, at, of, now, name, note }: { game: Game; at: number; of?: string; now: ComponentChildren; name: string; note: ComponentChildren }) {
   const { Dial } = game.skin;
-  return <div class="small-clock"><Dial share={Math.min(1, at)}><b class={String(now).length > 3 ? "long" : ""}>{now}</b></Dial><div><h2><Glyph game={game} of={of} size={22} />{name}</h2><p>{note}</p></div></div>;
+  return <div class="timepiece"><Dial share={Math.min(1, at)}><Glyph game={game} of={of} size={26} label={name} /><b class={String(now).length > 3 ? "long" : ""}>{now}</b><small>{note}</small></Dial></div>;
 }
+
+/** What a list is about, its number, and under both the line with the star where things stand. */
+const Lead = ({ name, now, at }: { name: string; now?: ComponentChildren; at: number }) => <header class="on-line" style={{ "--at": Math.max(0, Math.min(1, at)) }}><h2>{name}</h2><b>{now}</b><span class="run" aria-hidden="true"><Star /></span></header>;
 
 /** The cards. Each one is only its contents, so whoever shows it decides where it goes. */
 export const FLOATS = {
-  stamina: ({ game }: { game: Game }) => <>{game.content.energies.map((e) => <Small key={e.id} game={game} at={(e.now ?? 0) / e.cap} of={e.id} now={e.now ?? "–"} name={e.short} note={e.now === null ? "Type it in or connect it" : e.full ? <>Full in <b>{e.full}</b></> : e.now < e.cap ? "Not filling yet" : <b>Full</b>} />)}</>,
-  resets: ({ game }: { game: Game }) => <><h2>Resets</h2><ul class="next">{game.content.timers.map((t) => <li key={t.name}><span>{t.name}</span><b>{t.left}</b></li>)}</ul></>,
+  stamina: ({ game }: { game: Game }) => <>{game.content.energies.map((e) => <Watch key={e.id} game={game} at={(e.now ?? 0) / e.cap} of={e.id} now={e.now ?? "–"} name={e.short} note={e.now === null ? "not known yet" : e.full ? <>full in <b>{e.full}</b></> : e.now < e.cap ? "not filling yet" : <b>Full</b>} />)}</>,
+  resets: ({ game }: { game: Game }) => {
+    const [first, ...more] = game.content.timers;
+    return first ? <><Lead name={first.name} now={first.left} at={first.share} /><ul class="next">{more.map((t) => <li key={t.name}><span>{t.name}</span><b>{t.left}</b></li>)}</ul></> : null;
+  },
   checklist: ({ game }: { game: Game }) => {
-    const open = game.content.lists.flatMap((l) => l.items).filter((i) => (i.done ?? 0) < (i.times ?? 1));
+    const all = game.content.lists.flatMap((l) => l.items), open = all.filter((i) => (i.done ?? 0) < (i.times ?? 1));
     return (
       <>
-        <h2>Still to do</h2>
-        <ul class="todo">
-          {open.slice(0, 4).map((i) => <li key={i.id}>{i.name}{(i.times ?? 1) > 1 && <b>{i.done ?? 0}/{i.times}</b>}</li>)}
-          {open.length > 4 && <li class="rest">and {open.length - 4} more</li>}
-          {!open.length && <li class="rest">All done</li>}
-        </ul>
+        <Lead name={open.length ? "Still to do" : "All done"} now={open.length || ""} at={all.length ? 1 - open.length / all.length : 1} />
+        {open.length > 0 && (
+          <ul class="todo">
+            {open.slice(0, 4).map((i) => <li key={i.id}>{i.name}{(i.times ?? 1) > 1 && <b>{i.done ?? 0}/{i.times}</b>}</li>)}
+            {open.length > 4 && <li class="rest">and {open.length - 4} more</li>}
+          </ul>
+        )}
       </>
     );
   },
   pulls: ({ game }: { game: Game }) => {
     const b = game.content.pulls?.banners[0];
-    return b ? <Small game={game} at={b.since / b.hard} of={b.pays[0]?.id} now={b.since} name={b.name} note={b.soft !== undefined && b.since < b.soft ? <>Better odds from <b>{b.soft}</b></> : <>Certain at <b>{b.hard}</b></>} /> : null;
+    return b ? <Watch game={game} at={b.since / b.hard} of={b.pays[0]?.id} now={b.since} name={b.name} note={b.soft !== undefined && b.since < b.soft ? <>better odds from <b>{b.soft}</b></> : <>certain at <b>{b.hard}</b></>} /> : null;
   },
   print: PrintCard,
 };
