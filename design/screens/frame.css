@@ -254,7 +254,7 @@
 @container app (max-width: 760px) {
   .panels, .wide > .checks { grid-template-columns: minmax(0, 1fr); } .app .wide > .checks li:nth-child(2) { border-top: 1px solid var(--hair); }
   .app .panel, .app :is(.part, .record, .start, .chosen, section:not([class])) { padding: 22px 20px 24px; }
-  .app .page-head h1 { font-size: 38px; }
+  .app .page-head h1 { display: flex; flex-flow: row wrap; align-items: baseline; gap: 8px 14px; flex-shrink: 1; font-size: 38px; } .app .page-head h1 small { margin: 0; }
 
   .day h1 small { white-space: nowrap; } .day p { text-align: end; font-size: 15px; }
   .day { margin-bottom: -24px; padding-top: 20px; }

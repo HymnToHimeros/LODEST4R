@@ -135,6 +135,10 @@ for (const [width, height] of sizes) {
         if (await b.isVisible().catch(() => false)) { await b.click({ timeout: 3000 }).catch(() => found.push(`${width}x${height} | ${id} ${tab} | Can't be pressed: ${door}`)); await page.waitForTimeout(700); await look(`${id} ${tab} ${door}`); }
       }
     }
+    await page.locator(".more button", { hasText: "Connections" }).click(); await page.waitForTimeout(900);
+    for (const [i, leaf] of (await page.locator("main .book .parts button").allTextContents()).entries()) {
+      await page.locator("main .book .parts button").nth(i).click(); await page.waitForTimeout(700); await look(`${id} Connections ${leaf}`);
+    }
     // Chosen by hand, through the program's own picker, the way a person does it.
     await page.locator("nav.pages > button").first().click(); await page.waitForTimeout(900);
     await page.locator("button.change-art").first().click();

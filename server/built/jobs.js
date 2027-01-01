@@ -103,7 +103,7 @@ var works = (ask) => roles$1(ask).then(() => true, (e) => {
 	throw e;
 });
 /** The sign-in for a game: the page to open, and the websites that may be sent the login besides the two every game needs. */
-var loginFor = (page, hosts) => ({
+var loginFor = (biz, page, hosts) => ({
 	id: "hoyolab",
 	part: "hoyolab",
 	name: "HoYoLAB",
@@ -118,7 +118,12 @@ var loginFor = (page, hosts) => ({
 		"ltuid_v2",
 		"ltmid_v2"
 	], ["ltoken", "ltuid"]],
-	works
+	works,
+	whose: async (ask) => (await roles$1(ask)).flatMap((r) => r.game_biz === biz ? [r.game_uid] : []),
+	once: {
+		does: "You sign in once, on HoYoLAB's own page, and it counts for all of their games. LODEST4R never sees your password. From then on it reads your account there, presses the daily check-in for you, redeems new gift codes, and switches Real-Time Notes on if it is off.",
+		wrong: "It isn't an official way in, so it can break or ask whether you are human, and HoYoverse could object to it. A redeemed code can't be given back. Whoever stole the saved login from this computer could use your account. HoYoverse ends the part for gift codes every few days, and then it asks you to sign in once more."
+	}
 });
 var SALT = "6s25p5ox5y14umn1p61aqyyvbvvl3lrt";
 var LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
@@ -253,7 +258,11 @@ var login = {
 	works: (ask) => grant(ask, WEBSITE, 0).then(() => true, (e) => {
 		if (e instanceof NeedsPerson) return false;
 		throw e;
-	})
+	}),
+	once: {
+		does: "You sign in once, on SKPORT's own page. LODEST4R never sees your password. From then on it reads your Endfield account there and presses the daily sign-in for you.",
+		wrong: "In March 2026 Gryphline told players not to sign in through unofficial tools, and this is one, so it is at your own risk. Nobody is known to have been punished for it, but that proves nothing. Whoever stole the saved login from this computer could use your Gryphline account."
+	}
 };
 async function read(ask, a) {
 	const text = await ask(a);
@@ -380,7 +389,7 @@ async function signInToday(job, role) {
 	});
 }
 // server/check-in.ts
-var HOYOLAB = loginFor("", Object.values(CHECK_IN).map(([base]) => new URL(base).host));
+var HOYOLAB = loginFor("", "", Object.values(CHECK_IN).map(([base]) => new URL(base).host));
 /** What HoYoLAB calls the games. */
 var GAMES = {
 	hk4e_global: ["Genshin Impact", CHECK_IN.genshin],

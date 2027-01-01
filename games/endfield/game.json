@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "endfield",
-  "version": "1.8.0",
+  "version": "1.9.1",
   "name": "Arknights: Endfield",
   "shortName": "Endfield",
   "badge": "EF",
@@ -135,7 +135,7 @@
       },
       {
         "name": "2.0",
-        "expected": "2027-01-07",
+        "from": "2027-01-07",
         "stream": "2026-12-29"
       }
     ]
@@ -849,6 +849,17 @@
       "couldGoWrong": "In March 2026 Gryphline told players not to sign in through unofficial tools, and this is one. It can break, and they could object to it. I know of no account that was punished for reading SKPORT, but that proves nothing. Anyone who stole the sign-in could use your Gryphline account.",
       "gives": "Sanity and your own maximum, right even with the game closed, updated every 10 minutes while LODEST4R runs. It also ticks off the daily activity and the weekly routine. It also says when somebody last signed in to the game and when it was last saved, by SKPORT's own times.",
       "instead": "Type your Sanity and your maximum in. It counts up by itself from there. Gryphline's own launcher shows the number too."
+    },
+    {
+      "id": "endfield-screen",
+      "name": "Sanity from the screen",
+      "short": "Read off the game's own screen whenever it shows your Sanity. No login.",
+      "risk": "low",
+      "uses": "The top right corner of the game's picture, where it shows your Sanity, and its lowest line, where your UID stands. Windows reads both like a photo, only while the game is in front. Only the words are looked at, and no picture is kept. The game itself isn't touched.",
+      "sentTo": "Nowhere. It is read on this computer.",
+      "couldGoWrong": "A number can be misread, so each one is read twice and only counts if both say the same. LODEST4R knows what the game showed last and counts on from there, so after spending some, open a menu that shows it once more. Your maximum grows with your level, so it has to be known first: from Live Sanity, or typed in on the Today page.",
+      "gives": "Your Sanity as the game itself shows it, in every menu that has it at the top right. It is right at that moment, while SKPORT can be behind, and it works without SKPORT too.",
+      "instead": "Type your Sanity in. It counts up by itself from there."
     },
     {
       "id": "endfield-sign-in",

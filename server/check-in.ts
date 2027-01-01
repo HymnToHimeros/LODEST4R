@@ -10,7 +10,7 @@ import type { Work } from "./jobs";
 interface Left { id: string; site: string; cookies: Record<string, string> }
 type Hosts = { hosts: string[]; open?: string[] };
 
-const HOYOLAB = loginFor("", Object.values(CHECK_IN).map(([base]) => new URL(base).host));
+const HOYOLAB = loginFor("", "", Object.values(CHECK_IN).map(([base]) => new URL(base).host));
 /** What HoYoLAB calls the games. */
 const GAMES = { hk4e_global: ["Genshin Impact", CHECK_IN.genshin], hkrpg_global: ["Honkai: Star Rail", CHECK_IN["star-rail"]], nap_global: ["Zenless Zone Zero", CHECK_IN.zenless] } as const;
 /** So many people at a time. */
