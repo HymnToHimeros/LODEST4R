@@ -222,7 +222,7 @@ export interface BagView {
   items: (PieceView & { set: string; who?: string; stars: number; left?: string; /** What it will probably reach. */ likely?: string; /** Whose set and stats it suits best. */ suits?: string; worth?: boolean; spare?: boolean })[];
   sets: string[];
   /** `kind` is the group the game itself sorts it into, if anybody knows it. */
-  weapons: { name: string; note: string; pic?: string; kind?: string }[];
+  weapons: { name: string; note: string; pic?: string; kind?: string; /** How far it has been levelled, 0 to 1. */ at?: number }[];
   things: { name: string; count: number; pic?: string; kind?: string }[];
   /** The groups of things that are there, in the order they stand in. */
   kinds: string[];

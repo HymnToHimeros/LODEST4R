@@ -3,14 +3,15 @@ import { coverOf } from "./art";
 import { Ground } from "./Ground";
 import { Counted } from "./Helper";
 import { move } from "./move";
-import { Art, Doors, Glyph, Line, Panel, Sure, Toggle, TypeIn, enter, useKept, type Door, type PageProps } from "./parts";
+import { Doors, Glyph, Line, Panel, Sure, Toggle, TypeIn, enter, useKept, type Door, type PageProps } from "./parts";
 import { Leaks } from "./Leaks";
 import { Picture } from "./Picture";
+import { Poster } from "./Poster";
 import { Rehearse } from "./Rehearse";
 import { Way } from "./Way";
 import type { Banner, Count, Cover, Game, Saving, Wishlist } from "./types";
 
-const FEW = 18;
+const FEW = 18, NEXT = 3;
 
 /** One banner's count on the game's own clock. What else there is to know waits behind the doors, and whoever it is about stands beside it. */
 export function Pulls({ game, offer }: PageProps) {
@@ -24,6 +25,8 @@ export function Pulls({ game, offer }: PageProps) {
   const { Dial } = game.skin;
   const open = (door: string) => enter(`${name}/pulls`, door);
   const more = b.also || b.gifts || b.note || b.run;
+  // Once leaks are shown, the first who is new stands beside them.
+  const soon = game.content.leaks.flatMap((v) => v.people).find((x) => x.kind === "Character" && x.art);
   const next = p.ahead?.find((a) => a.what === "begins") ?? p.ahead?.[0];
   const doors: Door[] = [
     ...(p.running?.length ? [{ id: "run", name: "Running now", note: `${p.running.length} ${p.running.length === 1 ? "banner" : "banners"}`, room: () => <><Running game={game} at={shown?.name} show={(c) => move(() => show(c))} /><Along game={game} b={b} /></> }] : []),
@@ -31,11 +34,11 @@ export function Pulls({ game, offer }: PageProps) {
     { id: "past", name: "History", note: b.luck ? `${b.luck.average} on average` : "Nothing yet", room: () => (b.last ? <History game={game} b={b} /> : <p class="note">No {b.prize} on record yet. Your history comes in through a connection.</p>) },
     ...(more && !p.running?.length ? [{ id: "also", name: "On this banner", note: b.gifts ? "Presents along the way" : "Good to know", room: () => <Along game={game} b={b} /> }] : []),
     ...(game.act.rehearse ? [{ id: "try", name: "Rehearse", note: "Pull for pretend", room: () => <Rehearse game={game} b={b} /> }] : []),
-    { id: "next", name: "Coming up", note: next ? `${next.name.replace(/^version /i, "")} ${next.left}` : "Leaks", room: (open) => <Coming game={game} go={() => open("save")} /> },
+    { id: "next", name: "Coming up", note: next ? `${next.name.replace(/^version /i, "")} ${next.left}` : "Leaks", room: (open) => <Coming game={game} go={() => open("save")} at={shown?.name ?? soon?.name} show={(c) => move(() => show(c))} /> },
   ];
   return (
     <>
-      <Ground game={game} place="pulls" who={room === "save" ? p.way : undefined} now={room === "run" ? shown : undefined} />
+      <Ground game={game} place="pulls" who={room === "save" ? p.way : room === "next" ? soon : undefined} now={room === "run" || room === "next" ? shown : undefined} />
       <header class="counting">
         <div class="counting-top">
           <h1>{p.title ?? p.many}</h1>
@@ -84,15 +87,14 @@ function Kinds({ all, b, pick }: { all: Banner[]; b: Banner; pick: (id: string) 
 
 /** Every banner that runs is a poster. Whoever is pressed steps onto the page. */
 function Running({ game, at, show }: { game: Game; at?: string; show: (c: Cover) => void }) {
-  const { Dial } = game.skin;
   return (
     <ul class="running posters">{game.content.pulls!.running!.map((r) => {
-      const lead = r.prizes.find((x) => x.art), ware = r.prizes.find((x) => x.pic), who: Cover | undefined = lead && (coverOf(game.content, lead.name) ?? lead);
-      const words = <span class="poster-text"><strong>{r.prizes.map((x) => x.name).join(", ") || r.name}</strong>{r.prizes.length > 0 && <small>{r.name}</small>}<small>{r.ends}</small>{r.prizes.length > 0 && !lead && !ware && <small class="certain">No picture of {r.prizes[0]!.name} yet</small>}</span>;
+      const lead = r.prizes.find((x) => x.art), ware = r.prizes.find((x) => x.pic), who: Cover | undefined = lead && (coverOf(game.content, lead.name) ?? lead), names = r.prizes.map((x) => x.name);
       return (
-        <li key={r.name + r.prizes.map((x) => x.name).join()} style={{ "--tone": who?.tone }}>
-          {lead ? <button type="button" aria-pressed={at === who!.name} title={`Show ${lead.name}`} onClick={() => show(who!)}><Art of={who!.art} face={who!.face} />{words}</button>
-            : <div>{ware ? <Picture of={ware.pic} width={460} height={0} class="ware" /> : <div data-stand-in><Dial share={1} /></div>}{words}</div>}
+        <li key={r.name + names.join()}>
+          <Poster game={game} of={{ ...who, name: names.join(", ") || r.name }} ware={ware?.pic} on={!!who && at === who.name} press={who && (() => show(who))}>
+            {names.length > 0 && <small>{r.name}</small>}<small>{r.ends}</small>{names.length > 0 && !lead && !ware && <small class="certain">No picture of {names[0]} yet</small>}
+          </Poster>
         </li>
       );
     })}</ul>
@@ -241,9 +243,10 @@ function Later({ game, s }: { game: Game; s: Saving }) {
 }
 
 /** The next versions in order, with what will be saved up by then. Leaks come after, on their own. */
-function Coming({ game, go }: { game: Game; go: () => void }) {
+function Coming({ game, go, at, show }: { game: Game; go: () => void; at?: string; show: (c: Cover) => void }) {
   const { skin: { Mark }, content: { pulls } } = game;
   const p = pulls!;
+  const [all, every] = useState(false);
   return (
     <>
       {p.ahead && p.ahead.length > 0 && (
@@ -251,7 +254,7 @@ function Coming({ game, go }: { game: Game; go: () => void }) {
           <h2>The next versions</h2>
           <p class="note">What you would have by then if you keep up everything that comes back, from dailies to endgame.{p.wish?.curve.length ? " The chance is for the one you save for." : ""} <Sure>Estimated</Sure></p>
           <ol class="ahead-list">
-            {p.ahead.map((a) => (
+            {(all ? p.ahead : p.ahead.slice(0, NEXT)).map((a) => (
               <li key={a.iso + a.what} class={a.what === "begins" ? "main" : ""}>
                 <span class="pin"><Mark /></span>
                 <time dateTime={a.iso}>{a.day}<small>{a.left}</small></time>
@@ -260,10 +263,10 @@ function Coming({ game, go }: { game: Game; go: () => void }) {
               </li>
             ))}
           </ol>
-          <button type="button" class="link" onClick={go}>Change what you save for</button>
+          <div class="buttons">{p.ahead.length > NEXT && <button type="button" class="quiet small" onClick={() => every(!all)}>{all ? "Only the next ones" : `All ${p.ahead.length}`}</button>}<button type="button" class="link" onClick={go}>Change what you save for</button></div>
         </section>
       )}
-      <section class="part"><h2>Leaks</h2><Leaks game={game} /></section>
+      <Leaks game={game} at={at} show={show} />
     </>
   );
 }

@@ -102,6 +102,13 @@ export function Glyph({ game, of, size = 24, label }: { game: Game; of?: string;
   );
 }
 
+/** A small tile with the game's own picture of something, or the game's sign where there is none. */
+export function Token({ game, of, size = 64 }: { game: Game; of?: string; size?: number }) {
+  const { Mark } = game.skin;
+  const [lost, lose] = useState("");
+  return <span class="token">{of && of !== lost ? <Picture key={of} of={of} width={size} failed={() => lose(of)} /> : <span class="pin"><Mark /></span>}</span>;
+}
+
 /** How rare something is, as the game shows it. */
 export const Stars = ({ of, name }: { of: number; name: string }) => <span class={`stars r${of}`} role="img" aria-label={name}>{Array.from({ length: Math.min(6, of) }, (_, i) => <i key={i} />)}</span>;
 
