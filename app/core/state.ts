@@ -1044,4 +1044,4 @@ export function readState(text: string): AppState | null {
 }
 
 /** A backup never carries connection switches, so restoring one can't turn anything on. What the server said isn't in it either, because it comes again by itself. */
-export const backupText = (s: AppState) => JSON.stringify({ ...s, live: undefined, data: Object.fromEntries(Object.entries(s.data).map(([id, d]) => [id, withoutAuto(d)])), connections: {}, grants: [] }, null, 2);
+export const backupText = (s: AppState) => JSON.stringify({ ...s, live: undefined, sync: undefined, clashes: undefined, data: Object.fromEntries(Object.entries(s.data).map(([id, d]) => [id, withoutAuto(d)])), connections: {}, grants: [] }, null, 2);

@@ -1,0 +1,20 @@
+/* The person's own account: calm pages with one thing to do, the code that is written down, and how it stands. */
+.app .calm-page { display: grid; justify-items: center; gap: 18px; padding: 10px 0 6px; text-align: center; }
+.calm-page > :is(.lede, p) { max-width: 54ch; text-wrap: balance; } .app .settings .leaf .calm-page > h2 { margin: 6px 0 0; font-size: 36px; line-height: 1.1; text-wrap: balance; } .app .calm-page .lede { margin: 0; }
+.app .calm-page > .buttons { justify-content: center; margin-top: 8px; } .app .calm-page > .buttons > button:not(.quiet) { min-width: 260px; min-height: 52px; font-size: 18px; }
+.app .door-in { display: grid; gap: 20px; width: min(100%, 420px); margin: 6px 0 0; text-align: start; } .app .calm-page .door-in > .buttons { justify-content: center; margin-top: 4px; } .app .calm-page .door-in > .buttons > button[type="submit"] { min-width: 220px; min-height: 50px; font-size: 17.5px; }
+.app .door-in label { display: block; margin-bottom: 7px; } .door-in .box { position: relative; display: block; } .app .door-in input { width: 100%; min-height: 50px; font-size: 18px; } .app .door-in .box:has(.link) input { padding-inline-end: 74px; } .app .door-in .box > .link { position: absolute; right: 6px; top: 0; bottom: 0; min-height: 0; padding: 0 10px; font-size: 15px; } .door-in small { display: block; margin-top: 7px; color: var(--soft); font-size: 15px; line-height: 1.35; }
+.app .door-in .wrong, .app .leaf p.wrong { color: var(--hot); }
+
+/* A code to write down or to type on a phone */
+.app .code-card { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 22px; max-width: none; margin: 8px 0; padding: 26px 24px; border: 1px solid var(--metal); border-radius: 18px; background: radial-gradient(120% 140% at 50% 0, var(--glow), transparent 70%), var(--field); user-select: all; }
+.code-card b { font: 400 27px/1 var(--display); letter-spacing: .12em; margin-inline-end: -.12em; color: var(--ink); font-variant-numeric: lining-nums; } .app .code-card.small { gap: 6px 20px; margin: 16px 0 0; padding: 14px 18px; border-color: var(--hair-2); border-radius: 12px; background: var(--field); } .code-card.small b { font-size: 21px; }
+
+/* Somebody is signed in */
+.app .settings .leaf .whose-account { display: flex; align-items: center; gap: 28px; margin-bottom: 34px !important; } .whose-account .sign { flex: none; width: 96px; height: 96px; } .whose-account .sign .star { width: 44px; height: 44px; } .app .settings .leaf .whose-account h2 { margin: 0 0 4px; font-size: 40px; line-height: 1.05; overflow-wrap: anywhere; } .app .whose-account p { margin: 0; }
+
+/* Two devices, two answers */
+.both-said { display: grid; gap: 18px; padding: 0; margin: 0; list-style: none; } .both-said > li { padding: 20px 22px; border: 1px solid var(--hair-2); border-radius: 14px; background: linear-gradient(170deg, var(--glow), transparent 120px); } .app .both-said strong { font: 400 20px/1.2 var(--display); } .both-said small { display: block; margin-top: 2px; color: var(--soft); }
+.both-said .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; } .app .both-said .pair > button { display: grid; justify-items: start; gap: 4px; min-height: 76px; padding: 14px 18px; border: 1px solid var(--hair-2); border-radius: 12px; background: var(--field); color: var(--ink); text-align: start; white-space: normal; } .app .both-said .pair > button[aria-pressed="true"] { border-color: var(--metal); box-shadow: inset 0 0 0 1px var(--metal); } .both-said .pair b { font: 400 22px/1.15 var(--display); overflow-wrap: anywhere; }
+
+@container app (max-width: 560px) { .app .settings .leaf .calm-page > h2 { font-size: 30px; } .code-card b { font-size: 24px; } .both-said .pair { grid-template-columns: minmax(0, 1fr); } .app .settings .leaf .whose-account { gap: 18px; } .whose-account .sign { width: 72px; height: 72px; } .app .settings .leaf .whose-account h2 { font-size: 30px; } }

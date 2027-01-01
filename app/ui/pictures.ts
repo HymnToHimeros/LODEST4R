@@ -1,15 +1,15 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useCallback, useEffect, useReducer } from "preact/hooks";
 import type { Pictures, PictureSource } from "../core/pictures";
-import { far } from "./far";
+import { fetcher } from "./fetcher";
 import { PHOTO } from "./photos";
 
 // Finds and fetches the pictures a game's names belong to. The program itself carries none.
 
 const sources = Object.values(import.meta.glob<PictureSource>("../../connections/*/pictures.ts", { eager: true, import: "default" }));
-const inside = "__TAURI_INTERNALS__" in globalThis || Boolean(far);
+const inside = () => "__TAURI_INTERNALS__" in globalThis || Boolean(fetcher.by);
 
-const text = async (name: string, url: string, days: number) => (inside ? new TextDecoder().decode(await (far ? far.kept(name, url, days) : invoke<ArrayBuffer>("kept", { name, url, days }))) : (await fetch(url)).text());
+const text = async (name: string, url: string, days: number) => (inside() ? new TextDecoder().decode(await (fetcher.by ? fetcher.by.kept(name, url, days) : invoke<ArrayBuffer>("kept", { name, url, days }))) : (await fetch(url)).text());
 
 const found = new Map<string, Pictures>();
 /** When to ask again, and how long the wait after that one is. */
@@ -59,7 +59,7 @@ const kept = new Map<string, Promise<string>>();
 
 /** A picture's address inside this window, cut to size, or whole with a height of 0. The oldest are let go once there are many. */
 export function loadPicture(url: string, width: number, height: number): Promise<string> {
-  if (!inside) return Promise.resolve(url);
+  if (!inside()) return Promise.resolve(url);
   const key = `${url} ${width} ${height}`;
   const have = kept.get(key);
   if (have) {
@@ -67,8 +67,8 @@ export function loadPicture(url: string, width: number, height: number): Promise
     kept.set(key, have);
     return have;
   }
-  const ask = () => (far ? far.picture(url, width, height) : invoke<ArrayBuffer>("picture", { url, width, height }));
-  const job = ask().catch(() => new Promise((go) => setTimeout(go, 4000)).then(ask)).then((b) => URL.createObjectURL(new Blob([b], { type: "image/png" })));
+  const ask = () => (fetcher.by ? fetcher.by.picture(url, width, height) : invoke<ArrayBuffer>("picture", { url, width, height }));
+  const job = ask().catch(() => new Promise((go) => setTimeout(go, 4000)).then(ask)).then((b) => (typeof b === "string" ? b : URL.createObjectURL(new Blob([b], { type: "image/png" }))));
   kept.set(key, job);
   job.catch(() => kept.delete(key));
   if (kept.size > MOST) {

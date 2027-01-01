@@ -31,7 +31,7 @@ const live = {
     const file = id.split("?")[0].replaceAll("\\", "/");
     const swap = (...pairs) => pairs.reduce((c, [a, b]) => { const n = c.replace(a, b); if (n === c) throw new Error(`${file} changed, so tests/screens.mjs must follow it: ${a}`); return n; }, code);
     if (file.endsWith("app/preview/main.tsx")) return swap(["const store = new Store(host);", "const store = new Store(host); (window as any).store = store;"]);
-    if (file.endsWith("app/ui/pictures.ts")) return swap(["if (!inside) return Promise.resolve(url);", ""], [/invoke<ArrayBuffer>\("picture", [^)]*\)/, 'new Promise((g) => setTimeout(g, 90)).then(() => fetch(url, { redirect: "error" })).then((r) => { if (!r.ok) throw new Error("no picture"); return r.arrayBuffer(); })']);
+    if (file.endsWith("app/ui/pictures.ts")) return swap(["if (!inside()) return Promise.resolve(url);", ""], [/invoke<ArrayBuffer>\("picture", [^)]*\)/, 'new Promise((g) => setTimeout(g, 90)).then(() => fetch(url, { redirect: "error" })).then((r) => { if (!r.ok) throw new Error("no picture"); return r.arrayBuffer(); })']);
   },
 };
 const server = await createServer({ configFile: false, root: join(root, "app/preview"), publicDir: false, plugins: [live], logLevel: "error", server: { port: 0, hmr: false, fs: { allow: [root] } } });
