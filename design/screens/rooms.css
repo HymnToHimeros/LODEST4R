@@ -218,7 +218,7 @@
 .app .leaf h2 { font-size: 30px; margin-bottom: 18px; } .leaf .lede { margin: -4px 0 26px !important; font-size: 18px; } .leaf .rows li { min-height: 76px; } .leaf .rows li > span { font-size: 18px; } .leaf .rows li + li { border-top-color: var(--hair); }
 .app .leaf .connection { padding: 24px 0; } .app .leaf .connection strong { font: 400 21px/1.25 var(--display); } .leaf .connection p { margin-top: 4px; color: var(--soft); }
 .app .leaf .styles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; } .app .leaf .styles .look { min-height: 230px; border-radius: 18px; font-size: 26px; }
-.app .leaf .slots-in { grid-template-columns: minmax(0, 1fr); gap: 0; margin-bottom: 60px; } .app .leaf .slot { padding: 24px 0; margin: 0 !important; border: 0; border-radius: 0; background: none; } .app .leaf .slot + .slot { border-top: 1px solid var(--hair); } .app .leaf .slot h2 { margin: 0; } .leaf .badge { width: 72px; height: 72px; } .app .slot .change-art { position: static; background: none; } .leaf .slot .buttons { margin-inline-start: 90px; } .app .leaf .can { margin: 6px 0 14px 90px; color: var(--soft); }
+.leaf .badge { width: 72px; height: 72px; }
 
 
 /* The map takes the whole window, and the way back lies on it */
@@ -391,7 +391,7 @@
    A place says where the face belongs (--at-x, --at-y), how wide it is there (--face, in hundredths of the height), and how far down
    somebody drawn only to the waist has to reach (--foot). The picture is made as large as that takes, but not larger than its dots are good for (--most), and never ends in a straight cut in sight. */
 .art-at.framed > .art { container-type: size; overflow: hidden; --face: 9; --at-x: 74; --at-y: 30; --foot: 100; }
-.app .art-at.framed > .art img { --high-as: max(min(var(--face) * var(--tall) / var(--fw, .1) * 1cqh, var(--most, 9999px)), var(--cut-top) * var(--at-y) / var(--fy, .3) * 1cqh, var(--cut-foot) * (var(--foot) - var(--at-y)) / (1 - var(--fy, .3)) * 1cqh);
+:is(.app, .overlay) .art-at.framed > .art img { --high-as: max(min(var(--face) * var(--tall) / var(--fw, .1) * 1cqh, var(--most, 9999px)), var(--cut-top) * var(--at-y) / var(--fy, .3) * 1cqh, var(--cut-foot) * (var(--foot) - var(--at-y)) / (1 - var(--fy, .3)) * 1cqh);
   position: absolute; max-width: none; width: auto; height: var(--high-as); object-fit: fill; scale: none; translate: none;
   left: calc(var(--at-x) * 1cqw - var(--high-as) / var(--tall, 1) * var(--fx, .5)); top: calc(var(--at-y) * 1cqh - var(--high-as) * var(--fy, .3)); }
 .art-at.cut-left > .art img { mask: linear-gradient(90deg, transparent, #000 16%); } .art-at.cut-right > .art img { mask: linear-gradient(-90deg, transparent, #000 16%); } .art-at.cut-left.cut-right > .art img { mask: linear-gradient(90deg, transparent, #000 14% 86%, transparent); }

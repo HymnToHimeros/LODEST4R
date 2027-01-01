@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-preview/
+dist-web/
 app/shell/target/
 app/shell/gen/
 dist-design

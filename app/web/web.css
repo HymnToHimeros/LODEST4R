@@ -1,0 +1,9 @@
+/* The page of a phone that is somewhere else than its PC. Most of it is the same as beside the PC (app/phone/phone.css). */
+.phone-door > main { overflow-y: auto; padding-block: max(32px, env(safe-area-inset-top)) max(32px, env(safe-area-inset-bottom)); }
+.app.phone-door .wrong { color: var(--hot); }
+.phone-door .buttons { justify-content: center; margin: 6px 0 0; } .app.phone-door .buttons > button { min-height: 52px; min-width: 240px; font-size: 18px; }
+.phone-door .door-in label { text-align: start; } .app.phone-door .door-in input[name="code"] { font: 400 22px/1 var(--display); letter-spacing: .1em; text-align: center; text-transform: uppercase; }
+.phone-door .aside { display: grid; justify-items: center; gap: 4px; margin: 6px 0 0; } .phone-door .aside small { color: var(--soft); font-size: 14.5px; }
+.way-in { display: grid; gap: 14px; width: min(100%, 380px); margin: 6px 0 4px; padding: 0; list-style: none; text-align: start; }
+.way-in li { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; gap: 16px; padding: 14px 16px 14px 12px; border: 1px solid var(--hair-2); border-radius: 14px; background: var(--field); line-height: 1.35; }
+.way-in :is(svg, b, .mark) { justify-self: center; width: 30px; height: 30px; color: var(--metal); } .way-in svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; } .way-in b { display: grid; place-items: center; border: 1.5px solid; border-radius: 8px; font: 400 24px/1 var(--display); } .way-in .mark { width: 38px; height: 38px; border-radius: 9px; background: url("./public/icon-192.png") center / cover; }

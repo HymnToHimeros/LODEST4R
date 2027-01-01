@@ -31,7 +31,7 @@ const live = {
     const file = id.split("?")[0].replaceAll("\\", "/");
     const swap = (...pairs) => pairs.reduce((c, [a, b]) => { const n = c.replace(a, b); if (n === c) throw new Error(`${file} changed, so tests/screens.mjs must follow it: ${a}`); return n; }, code);
     if (file.endsWith("app/preview/main.tsx")) return swap(["const store = new Store(host);", "const store = new Store(host); (window as any).store = store;"]);
-    if (file.endsWith("app/ui/pictures.ts")) return swap(["if (!inside) return Promise.resolve(url);", ""], [/invoke<ArrayBuffer>\("picture", [^)]*\)/, 'new Promise((g) => setTimeout(g, 90)).then(() => fetch(url, { redirect: "error" })).then((r) => { if (!r.ok) throw new Error("no picture"); return r.arrayBuffer(); })']);
+    if (file.endsWith("app/ui/pictures.ts")) return swap(["if (!inside()) return Promise.resolve(url);", ""], [/invoke<ArrayBuffer>\("picture", [^)]*\)/, 'new Promise((g) => setTimeout(g, 90)).then(() => fetch(url, { redirect: "error" })).then((r) => { if (!r.ok) throw new Error("no picture"); return r.arrayBuffer(); })']);
   },
 };
 const server = await createServer({ configFile: false, root: join(root, "app/preview"), publicDir: false, plugins: [live], logLevel: "error", server: { port: 0, hmr: false, fs: { allow: [root] } } });
@@ -78,6 +78,8 @@ async function check() {
   }
   // Nobody can have a picture of the invented character, but the drawn sign in its place is fine everywhere except on a banner card.
   for (const e of root.querySelectorAll(".picture:not(.ready)")) if (seen(e) && box(e).width > 24 && !e.closest("li, button")?.textContent.includes("Somebody Brandnew")) say("Picture missing", e);
+  // A picture that is larger than its frame only shows a corner of itself, which is only meant that way for artworks. The games' icons beside the page count too.
+  for (const e of document.querySelectorAll(".picture.ready:not(.art) > img")) { const f = e.parentElement; if (seen(f) && (e.offsetWidth > f.clientWidth * 1.3 || e.offsetHeight > f.clientHeight * 1.3)) say("Only a corner of a picture shows", f); }
   // A banner card may have its own way of standing in, but it is never just a coloured box.
   for (const e of root.querySelectorAll("ul.running > li")) if (seen(e) && !e.querySelector(".ready, [data-stand-in]")) say("Banner without a picture", e);
   const tiles = [...root.querySelectorAll(".person .bust .picture.ready img")].filter(seen), round = [];

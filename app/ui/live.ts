@@ -21,7 +21,9 @@ export class Content {
   /** Why the last question got no answer. */
   trouble = "";
 
-  constructor(private store: Store, private host: Pick<Host, "askOpen">, private shelf: Pick<Storage, "getItem" | "setItem" | "removeItem"> | undefined = globalThis.localStorage) {}
+  constructor(private store: Store, private host: Pick<Host, "askOpen">, private shelf: Pick<Storage, "getItem" | "setItem" | "removeItem"> | undefined = globalThis.localStorage,
+    /** What to say about a clock that is wrong by so many minutes. */
+    private aboutClock = (by: number, slow: boolean) => `This PC's clock is ${by} minutes ${slow ? "slow" : "fast"}, so every timer here is off by as much. Windows can set it right under Settings, Time and language, Date and time, Sync now.`) {}
 
   /** Brings back the copies on this PC. Another window of the app that gets something new tells this one. */
   open() {
@@ -83,11 +85,10 @@ export class Content {
     if ("pack" in both) await this.store.do({ do: "updatePack", pack: both.pack });
   }
 
-  /** Says once if this PC's clock is wrong. */
+  /** Says once if the clock here is wrong. */
   private clock(late: number) {
     if (this.warned || Math.abs(late) < OFF) return;
     this.warned = true;
-    const by = Math.round(Math.abs(late) / MINUTE);
-    this.store.say(`This PC's clock is ${by} minutes ${late > 0 ? "slow" : "fast"}, so every timer here is off by as much. Windows can set it right under Settings, Time and language, Date and time, Sync now.`);
+    this.store.say(this.aboutClock(Math.round(Math.abs(late) / MINUTE), late > 0));
   }
 }
