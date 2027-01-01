@@ -645,8 +645,8 @@ export interface BuildView { weapon: string; pic?: string; set: string; setPic?:
 export interface Fighter extends Mate {
   /** Doesn't count, because the person said so. */
   out?: boolean;
-  /** Only ticked here, without a level or gear. */
-  ticked?: boolean;
+  /** Only ticked here, without a level or gear, and with how many extra copies. */
+  ticked?: boolean; copies?: number;
   ready?: number;
   state?: string;
   /** What nobody knows about them, in a sentence. They count as well built there. */
@@ -677,6 +677,8 @@ export interface TeamsView {
   others: Mate[];
   /** What was fought out: "the Spiral Abyss". */
   mode: string;
+  /** What extra copies of somebody are called, where they count for the teams. */
+  copies?: string;
   /** How far to trust it, one thing at a time, and who helped. */
   trust: string[]; thanks: { name: string; url: string }[];
 }

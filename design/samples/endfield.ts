@@ -1,4 +1,5 @@
-import type { GameContent, Person, Print } from "../screens/types";
+import type { GameContent, Person, Print, TeamsView } from "../screens/types";
+import teams from "./teams.json";
 
 // Sample numbers for looking at the design. None of them are real, and nothing here is game logic.
 const tones: Record<string, string> = { Heat: "#ff8a5c", Cryo: "#8fd8ee", Electric: "#d9b6ff", Nature: "#a8d86e", Physical: "#d5d8cf" };
@@ -110,4 +111,5 @@ export const content: GameContent = {
   },
   leaksOn: false, leaks: [],
   next: [{ hours: 2.1, time: "19:46", what: "Plants are ready to pick" }, { hours: 10.1, time: "03:46", what: "Sanity full" }],
+  team: teams["endfield"] as unknown as TeamsView,
 };

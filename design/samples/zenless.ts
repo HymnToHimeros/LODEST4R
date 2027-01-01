@@ -1,4 +1,5 @@
-import type { GameContent } from "../screens/types";
+import type { GameContent, TeamsView } from "../screens/types";
+import teams from "./teams.json";
 
 // Sample numbers for looking at the design. None of them are real, and nothing here is game logic.
 export const content: GameContent = {
@@ -20,13 +21,7 @@ export const content: GameContent = {
       { id: "stable", name: "Stable", prize: "S-rank", since: 48, soft: 74, hard: 90, saved: 37, tries: 37, chance: "86%", chanceSure: "Estimated", most: 42, mostCost: "6,720 Polychromes", pays: [{ id: "main", name: "Polychromes", have: 5920 }, { id: "ticket", name: "Encrypted Master Tapes", have: 0 }], last: [{ name: "Standard agent", pulls: 79 }] },
     ],
   },
-  team: {
-    score: 95, name: "Quick stun, big finish",
-    good: ["Stuns fast", "Chain attacks line up"], weak: ["Hard to play against flying enemies"],
-    slots: [{ role: "Main damage", kind: "Ether, Attack", tone: "#e0608f", level: "Level 60" }, { role: "Stun", kind: "Electric, Stun", tone: "#5ea4ec", level: "Level 60" }, { role: "Support", kind: "Physical, Support", tone: "#e3b549", level: "Level 50" }],
-    helper: "Bangboo",
-    others: [{ name: "Double Anomaly", score: 90 }, { name: "Ice burst", score: 79 }, { name: "Fire with shield", score: 71 }],
-  },
+  team: teams["zenless"] as unknown as TeamsView,
   backlog: {
     pulls: 52, parts: [{ name: "Exploration", pulls: 23 }, { name: "Story and quests", pulls: 18 }, { name: "Events running now", pulls: 11 }],
     areas: [{ name: "Waifei Peninsula", share: 0.53, pulls: 12 }, { name: "Scott Outpost", share: 0.74, pulls: 6 }, { name: "Lumina Square", share: 0.88, pulls: 3 }, { name: "Sixth Street", share: 0.94, pulls: 2 }],
