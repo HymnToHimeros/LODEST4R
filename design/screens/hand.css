@@ -1,0 +1,71 @@
+/* Held in one hand, and in any window as narrow as that: whoever stands on the page is up in front, their clock before them, and the words below in the middle.
+   Comes after everything else, because it takes the wide pages apart. */
+@container app (max-width: 760px) {
+  /* The ground goes along with the page here, so that what is further down lies on a calm wall. */
+  .app .game-page:has(> .ground) > :not(.ground) { max-width: none; } .app .game-page:has(> .ground) > :is(.counting, .doors, .halls.of-day) { max-width: none; }
+  .app .game-page > .ground:not(.of-one) { --art: 50; --lift: 43cqw; position: relative; top: 0; margin-bottom: calc(124px + var(--lift)); } .app .game-page > .crumbs + .ground:not(.of-one) { margin-bottom: calc(176px + var(--lift)); } .app .game-page > .ground.nobody { --lift: 0px; }
+  .app .game-page:has(> :is(.counting, .everyone, .page-head)) > .ground:not(.of-one, .nobody) { --lift: 52cqw; }
+  .ground:not(.of-one) > .behind { height: calc(124px + 112cqw); mask: linear-gradient(#000 66%, transparent); background: radial-gradient(84% 56% at 50% 38%, color-mix(in oklab, var(--bg), var(--tone, var(--light)) 58%), transparent); }
+  .ground:not(.of-one) > .behind::after { background: linear-gradient(var(--bg), transparent 26%, transparent 46%, color-mix(in srgb, var(--bg) 84%, transparent) 72%, var(--bg)); }
+  .ground:not(.of-one) .great { left: 50%; top: calc(124px + 43cqw); width: 124cqw; mask: none; opacity: .2; } .ground.nobody .great { opacity: .12; }
+  .ground:not(.of-one) .art-at.framed > .art { --at-x: 50; --at-y: 44; --face: 15.5; --foot: 108; mask: none; } .app .ground:not(.of-one) .art-at.placed > .art { inset: 70px 0 0; width: 100%; height: auto; mask: linear-gradient(transparent, #000 14%); }
+  .app .ground:not(.of-one) > .change-art { top: calc(124px + var(--lift) - 60px); }
+
+  .app :is(.hall.of-page, .hall.of-count, .hall.pretend, .parade > .hall.of-page, .of-day > .energy:first-child), .app .calendar-page > .hall.of-page { --clock: min(54cqw, 260px); grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 20px; min-height: 0; margin-bottom: 30px; text-align: center; }
+  .app .parade > .hall.of-page > .dial { justify-self: center; } :is(.hall-text, .count-text, .energy-text) { justify-items: center; } :is(.hall-text, .count-text, .energy-text) :is(.buttons, .tabs, .chips, .of-kinds, .pairs) { justify-content: center; } .app .count-text .toggle { justify-content: center; text-align: start; }
+  .app :is(.hall-text h1, .of-day .energy:first-child h2, .route-page .hall h1, .shown-day h2) { font-size: clamp(32px, 9.400cqw, 46px); } .shown-day { justify-items: center; }
+  .app .of-day > .energy:first-child .energy-text .buttons { margin-top: 14px; } .app .game-page > .halls.of-day { gap: 26px; margin-bottom: 26px; }
+  .app .of-day > .energy + .energy { --clock: 104px; grid-template-columns: max-content minmax(0, 1fr); justify-items: start; gap: 20px; padding: 0; text-align: start; } .of-day > .energy + .energy .energy-text { justify-items: start; } .of-day > .energy + .energy .buttons { justify-content: flex-start; }
+
+  .app .whose strong { font-size: 18.5px; }
+
+  /* The ways on reach to both edges, so it can be seen that there are more. */
+  .app .game-page:has(> .ground) > .doors { gap: 26px; margin-inline: calc(-1 * var(--side)); padding-inline: var(--side); } .app .game-page:has(> .ground) > .doors strong { font-size: 21px; } .doors small { font-size: 14px; }
+
+  .app .offer { text-align: start; } .app .offer strong { min-height: 0; padding: 0; } .offer p:not(:has(strong)) { padding: 0; } .app .offer:not(.owner-ask) > :is(.buttons, button) { position: static; margin-top: 14px; }
+  .app .to-dos-of li { grid-template-columns: 50px minmax(0, 1fr) auto; gap: 8px 16px; align-items: start; padding: 18px 0; } .app .to-dos-of .token { width: 50px; height: 50px; } .app .to-dos-of li > p { grid-column: 2 / -1; min-height: 50px; align-content: center; } .app .to-dos-of li > :last-child { grid-column: 2; justify-self: start; } .app .to-dos-of li > .later { grid-column: 3; grid-row: 2; opacity: 1; }
+  .app .to-dos-of li:has(> .tick.lone) { align-items: center; } .app .to-dos-of li:has(> .tick.lone) > p { grid-column: 2; } .app .to-dos-of li > .tick.lone { grid-area: 1 / 3; justify-self: end; } .app .to-dos-of .tick.lone > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .app .to-dos-of li:has(> .tick.lone) > .later { grid-column: 2; }
+  .app .gift-codes li { padding: 20px 20px 12px; } .app .gift-codes b { font-size: 24px; }
+
+  /* The draws */
+  .counting { gap: 14px; } .app .counting-top { justify-content: center; gap: 10px; } .app .counting-top h1 { flex: 1 1 100%; text-align: center; font-size: clamp(32px, 9.400cqw, 46px); } .app .counting .of-kinds { justify-content: center; }
+  .app .fortune dl { gap: 22px 20px; } .app .fortune dl > div { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 8px; } .app .fortune .say { font-size: 24px; }
+  .app .game-page .sources li { grid-template-columns: 62px minmax(0, 1fr) auto; gap: 14px; } .app .game-page .sources b { flex-direction: column; gap: 2px; font-size: 25px; } .app .game-page .sources p { font-size: 17px; }
+  .app .record h2 { font-size: 25px; } .app .purse { flex-wrap: wrap; justify-content: center; gap: 20px 24px; margin-top: 8px; } .app .purse > .latest { padding: 0; border: 0; } .app .latest .picture { width: 42px; height: 42px; }
+
+  /* Everybody of a game, and somebody's own page */
+  .everyone .people { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 12px 10px; } .app .everyone .tools { flex-wrap: wrap; } .app .everyone .tools .find { flex: 1 1 50%; max-width: none; }
+
+  .app .game-page > .ground.of-one, .app .game-page > .ground.of-one.reading { --art: 50; --ring: 84cqw; position: relative; top: 0; margin-bottom: 124px; }
+  .of-one > .behind { height: calc(124px + 148cqw); mask: linear-gradient(#000 72%, transparent); } .of-one > .behind::after, .reading.of-one > .behind::after { background: linear-gradient(var(--bg), transparent 20%, transparent 46%, color-mix(in srgb, var(--bg) 82%, transparent) 72%, var(--bg)); }
+  .of-one .great { top: calc(124px + 52cqw); mask: none; } .ground.of-one .art-at.framed > .art { --at-x: 50; --at-y: 35; --face: 12.5; --foot: 106; mask: none; } .app .ground.of-one .art-at.placed > .art { mask: none; } .set-stones { top: calc(124px + 52cqw); } .set-stones li { --size: 40px; transform: rotate(calc(var(--i) * 15deg)) translateX(calc(var(--ring) * .5)) rotate(calc(var(--i) * -15deg)); }
+  .app .game-page:has(> .ground) > .sheet { grid-template: auto auto auto auto / minmax(0, 1fr); min-height: 0; }
+  .app .who-is { width: 100%; justify-items: center; padding-top: 74cqw; text-align: center; transition: padding-top var(--calm) var(--settle); } .reading ~ .sheet > .who-is { padding-top: 50cqw; } .app .who-is h1 { margin: 0; font-size: clamp(40px, 12.500cqw, 60px); } .app .who-is h1.long { font-size: clamp(30px, 8.800cqw, 44px); } .app .who-is .reckon { justify-content: center; }
+  .app .who-is .parts { display: flex; justify-content: safe center; gap: 24px; width: calc(100% + 2 * var(--side)); margin-inline: calc(-1 * var(--side)); padding-inline: var(--side); } .app .who-is .parts button { flex: none; display: grid; justify-items: center; align-content: start; gap: 2px; width: auto; padding-inline: 0; border-bottom: 1px solid transparent; border-radius: 0; } .app .who-is .parts [aria-current] { border-color: var(--metal); } .app .who-is .parts small { font: 450 14px/1.2 var(--text); }
+  .app .sheet > .reader { grid-area: 3 / 1; justify-self: stretch; width: 100%; padding: 30px 0; } .app .doing { grid-area: 3 / 1; justify-self: center; align-self: start; padding: 22px 0 8px; } .app .tucked > div { right: 50%; translate: 50% 0; } .app .sheet > .faces { grid-area: 4 / 1; }
+
+  .app .game-page > .crumbs button { padding: 5px 14px 6px 10px; border-radius: 20px; background: color-mix(in srgb, var(--bg) 62%, transparent); color: var(--ink); }
+
+  /* A case: what was picked lies on a tray at the lower edge, always in reach of the thumb. */
+  .app .case { grid-template-columns: minmax(0, 1fr); gap: 0; } .app .locket { --locket: 124px; position: sticky; z-index: 3; top: auto; bottom: -70px; grid-template-columns: auto minmax(0, 1fr); align-content: center; align-items: center; justify-items: start; gap: 18px; min-height: 0; max-height: 52vh; overflow-y: auto; margin: 10px calc(-1 * var(--side)) 0; padding: 14px var(--side) 16px; text-align: start; background: linear-gradient(color-mix(in oklab, var(--bg), var(--light) 12%), var(--bg)); border-top: 1px solid var(--hair-2); }
+  .app .locket:has(.needed, .hopes, .notches) .dial, .app .locket:has(.rolled) .dial { width: 104px; } .app .locket .engraved { justify-items: start; gap: 4px; width: 100%; } .app .engraved h2 { font-size: 23px; line-height: 1.12; } .app .locket .dial-text > b.code { font-size: 27px !important; letter-spacing: .04em; margin: 0; } .engraved .buttons { justify-content: flex-start; margin-top: 8px; } .app .engraved > p { max-width: none; } .app .locket .dial-text > .pin { width: 34px; height: 34px; }
+  .app .shelves .tools { flex-wrap: wrap; } .app .shelves .tools .find { flex: 1 1 100%; max-width: none; } .gems { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 9px; }
+
+  /* The drawers of the bag: the words keep to the left, whatever lies in them to the right. */
+  .app button.drawer:not(.large) { min-height: 118px; padding: 16px 78px 16px 18px; } .app .drawer:not(.large) .drawer-text strong { font-size: 17.5px; line-height: 1.14; hyphens: manual; } .app .drawer:not(.large) .drawer-text small { font-size: 14px; } .drawer:not(.large) .inside { width: 82px; } .drawer:not(.large) .inside .picture { width: 64px; }
+  .app .drawer.large { padding-right: 52%; } .drawer.large .inside { width: 50%; } .drawer.large .inside .picture { width: 116px; }
+
+  /* The account manager: the amount under what it is for. */
+  .app .job-groups .jobs li { flex-wrap: wrap; gap: 0; padding-block: 8px 12px; } .app .job-groups .jobs .tick { flex: 1 1 100%; } .app .job-groups .job-pays { margin-inline-start: 42px; }
+
+  /* The posters of the start page lie across, so the way into the game sits at their right end. */
+  .world .launch-at { left: auto; right: 14px; transform: none; }
+  .app .away-line.hint { justify-content: center; text-align: center; } .app .away-line.hint > .star { flex: 1 1 100%; } .app .away-line.hint > strong { flex: 1 1 100%; text-wrap: balance; }
+  .world::after { inset: 0; --shade: color-mix(in oklab, var(--bg), var(--light) 8%); background: linear-gradient(90deg, var(--shade) 14%, color-mix(in srgb, var(--shade) 84%, transparent) 36%, color-mix(in srgb, var(--shade) 42%, transparent) 56%, transparent 80%); }
+
+  /* A question: both answers as wide as the card. */
+  .app dialog:not(.art-picker) .buttons { display: grid; justify-items: stretch; } .app dialog:not(.art-picker) .buttons > button { width: 100%; }
+
+  .app .game-page .at-once { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 24px; text-align: center; } .app .game-page > .book > .parts { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--side)) !important; padding-inline: var(--side); } .app .game-page > .book > .parts button { flex: none; }
+  .app .six-weeks > header { justify-content: center; }
+}

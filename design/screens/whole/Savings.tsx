@@ -80,7 +80,7 @@ function Month({ v, m, set }: { v: SavingsView; m: MonthView; set: (what: "earne
         {m.left && <div><dt>{m === v.months.at(-1) ? "Left now" : "Left at the end"}</dt><dd>{n(m.left.pulls)}</dd><p><Sure>{m.left.sure}</Sure></p></div>}
       </dl>
       {parts.length > 0 && (
-        <div class="sources">
+        <div class="from-where">
           <h3>Where it came from</h3>
           <ul>{parts.map((p) => <li key={p.name}><span>{p.name}</span><i style={{ "--at": p.pulls / parts[0]!.pulls }} /><b>{p.pulls < 10 ? (Math.round(p.pulls * 10) / 10).toLocaleString("en-GB") : n(p.pulls)}</b></li>)}</ul>
         </div>
