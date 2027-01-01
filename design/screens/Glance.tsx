@@ -1,3 +1,4 @@
+import { Star } from "./Orbit";
 import type { Game, GlanceView } from "./types";
 
 /** What a piece on the screen is worth, small enough to stand beside it. The clock says how many of a hundred pieces like it fall short of it. */
@@ -9,7 +10,7 @@ export function Glance({ game, view: v }: { game: Game; view: GlanceView }) {
         <Dial share={v.beats / 100}><b>{v.beats}</b></Dial>
         <div><h2>{v.title}</h2><p>{v.note}</p></div>
       </header>
-      <div class="reach" style={{ "--now": v.now / 100, "--likely": v.likely / 100, ...(v.worn && { "--worn": v.worn.at / 100 }) }} aria-hidden="true"><i class="may" /><i class="is" />{v.worn && <i class="worn" />}</div>
+      <div class="reach" style={{ "--now": v.now / 100, "--likely": v.likely / 100, ...(v.worn && { "--worn": v.worn.at / 100 }) }} aria-hidden="true"><i class="may" /><i class="is" />{v.worn && <i class="worn" />}<Star /></div>
       <dl>
         <div><dt>Now</dt><dd>{v.now}%</dd></div>
         {v.end && <div><dt>{v.end}</dt><dd>~{v.likely}%</dd></div>}

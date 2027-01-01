@@ -6,28 +6,32 @@
 
 /* The bar: the first stamina as a line along its foot, with the star on it */
 .strip, .float { --behind: color-mix(in srgb, var(--bg) calc(var(--solid-over, .84) * 100%), transparent); text-shadow: 0 1px 4px var(--bg), 0 0 1px var(--bg); }
-.strip { position: relative; display: flex; align-items: center; gap: 0 22px; width: fit-content; max-width: calc(100% - 20px); margin: 10px auto 0; padding: 7px 24px 9px; white-space: nowrap; font-size: 16px; color: var(--soft); background: var(--behind); border-radius: 9px; corner-shape: scoop; }
-.strip b, .float b { color: var(--ink); }
-.strip > span { display: flex; align-items: center; gap: 8px; } .strip > .fills { font-size: 19px; }
-.strip > .fills i { font-style: normal; font-size: 15px; margin-inline-start: -5px; }
-.strip > .run { position: absolute; left: 12px; right: 12px; bottom: 0; height: 2px; background: linear-gradient(90deg, var(--metal) calc(var(--at) * 100%), var(--hair-2) 0); }
-.strip .run .star { position: absolute; top: 50%; left: calc(var(--at) * 100%); translate: -50% -50%; width: 15px; height: 15px; fill: var(--metal-a); } [data-style="porcelain"] .strip .run .star { fill: var(--metal-b); }
+.strip { position: relative; display: flex; align-items: center; gap: 0 26px; width: fit-content; max-width: calc(100% - 20px); margin: 10px auto 0; padding: 8px 30px 11px; white-space: nowrap; font-size: 16px; color: var(--soft); background: var(--behind); border-radius: 13px; corner-shape: scoop; }
+.strip b, .float b { color: var(--ink); } .strip b { font-weight: 550; }
+.strip > span { display: flex; align-items: center; gap: 8px; } .strip > .fills b { font: 400 25px/1 var(--display); }
+.strip > .fills i { font-style: normal; font-size: 15px; align-self: end; margin-inline-start: -4px; }
+:is(.strip, .on-line) > .run { position: absolute; left: 0; right: 0; bottom: 0; height: 1.5px; background: linear-gradient(90deg, var(--metal) calc(var(--at) * 100%), var(--hair-2) 0); } .strip > .run { left: 16px; right: 16px; }
+.run .star { position: absolute; top: 50%; left: calc(var(--at) * 100%); translate: -50% -50%; width: 17px; height: 17px; fill: var(--metal-a); } [data-style="porcelain"] .run .star { fill: var(--metal-b); }
 
 .overlay > :is(.strip, .card) { zoom: var(--over-size, 1); }
 
-/* The cards */
-.over > .cards { position: absolute; top: 74px; right: 18px; width: 290px; display: grid; gap: 14px; }
-.float { padding: 20px 24px 22px; font-size: 16px; background: var(--behind); border: 1px solid var(--hair-2); border-radius: 12px; }
-.overlay .card { position: absolute; width: 290px; max-width: 47%; }
-:is(.overlay, .over-stage) .float h2 { font-size: 21px; }
-.small-clock { display: flex; align-items: center; gap: 18px; } .small-clock > div:last-child { min-width: 0; } .small-clock + .small-clock { margin-top: 16px; }
-.float .dial { flex: none; width: 92px; } .float .dial .ticks { display: none; } .float .dial .arc { stroke-width: 6; } .float .dial .track { stroke-width: 3; } .float .dial .mark { transform: rotate(calc(var(--at) * 360deg)) translateY(-88px) rotate(calc(var(--at) * -360deg)) scale(1.7); }
-:is(.overlay, .over-stage) .float .dial-text > b { font: 400 34px/1 var(--display) !important; } :is(.overlay, .over-stage) .float .dial-text > b.long { font-size: 25px !important; }
-:is(.overlay, .over-stage) .float .small-clock h2 { display: flex; align-items: center; gap: 8px; font-size: 19px; } .small-clock p { margin-top: 5px; color: var(--soft); }
-.next { margin-top: 12px !important; display: grid; gap: 9px; } .next li { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; color: var(--soft); } .next b { flex: none; font: 400 18px/1.1 var(--display); }
-.todo { margin-top: 10px !important; display: grid; gap: 7px; } .todo li { display: flex; justify-content: space-between; gap: 10px; } .todo li:not(.rest) { padding-inline-start: 20px; position: relative; }
-.todo li:not(.rest)::before { content: ""; position: absolute; left: 0; top: .4em; width: 10px; height: 10px; border: 1.5px solid var(--metal); border-radius: 3px; corner-shape: scoop; } .todo .rest { color: var(--soft); }
-.moving .card { cursor: grab; touch-action: none; user-select: none; border-color: var(--metal); }
+/* The cards. A number lies on the game as a round watch, a list as a small plaque with the same star on its line. */
+.over > .cards { position: absolute; top: 82px; right: 22px; width: 290px; display: grid; justify-items: end; gap: 18px; }
+.overlay .card { position: absolute; max-width: 47%; } .overlay .card:is(.is-resets, .is-checklist) { width: 286px; }
+.float { padding: 17px 24px 20px; font-size: 16px; background: var(--behind); border: 1px solid var(--hair-2); border-radius: 16px; }
+.float:has(> .timepiece) { display: flex; align-items: flex-end; padding: 0; background: none; border-color: transparent; }
+.timepiece { --w: 178px; position: relative; flex: none; width: var(--w); padding: calc(var(--w) * .032); border-radius: 50%; background: var(--behind); } .timepiece + .timepiece { --w: 126px; margin: 0 0 -10px -20px; }
+.skin-silver-palace .timepiece { margin-top: 12px; } .skin-endfield .timepiece { border-radius: 30%; corner-shape: bevel; }
+.float .timepiece .dial { width: 100%; } .timepiece .dial .ticks path { stroke-width: 1.6; } .timepiece .dial :is(.halo, .paths, .inner) { opacity: .28; } .timepiece .dial .hours { display: none; } .timepiece .dial .arc { stroke-width: 3.4; } .timepiece .dial.astrolabe .mark { transform: rotate(calc(var(--at) * 360deg)) translateY(-88px) rotate(calc(var(--at) * -360deg)); }
+.timepiece .dial-text { align-content: center; gap: calc(var(--w) * .018); padding: 0 17% 7%; } .timepiece .glyph { --size: calc(var(--w) * .14) !important; }
+:is(.overlay, .over-stage) .timepiece .dial-text > b { font: 400 calc(var(--w) * .262)/.96 var(--display) !important; } :is(.overlay, .over-stage) .timepiece .dial-text > b.long { font-size: calc(var(--w) * .19) !important; }
+.timepiece small { max-width: 100%; font-size: max(12.5px, calc(var(--w) * .081)); line-height: 1.25; color: var(--soft); text-wrap: balance; } .timepiece small b { white-space: nowrap; font-weight: 550; }
+.on-line { position: relative; display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding-bottom: 13px; }
+:is(.overlay, .over-stage) .float .on-line h2 { min-width: 0; font-size: 20px; } .on-line > b { flex: none; font: 400 26px/1 var(--display); }
+.next { margin-top: 13px !important; display: grid; gap: 9px; } .next:empty { display: none; } .next li { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; color: var(--soft); } .next b { flex: none; font: 400 18px/1.1 var(--display); }
+.todo { margin-top: 13px !important; display: grid; gap: 8px; } .todo li { display: flex; justify-content: space-between; gap: 10px; line-height: 1.3; } .todo li:not(.rest) { padding-inline-start: 21px; position: relative; } .todo b { font-weight: 500; }
+.todo li:not(.rest)::before { content: ""; position: absolute; left: 1px; top: .32em; width: 9px; height: 9px; border: 1.2px solid var(--metal); rotate: 45deg; } .todo .rest { padding-inline-start: 21px; color: var(--soft); }
+.moving .card { cursor: grab; touch-action: none; user-select: none; border-color: var(--metal); } .moving .card:has(> .timepiece) { border-color: transparent; } .moving .timepiece { outline: 1px solid var(--metal); outline-offset: 2px; }
 .overlay > .close { position: absolute; bottom: 22px; left: 50%; translate: -50% 0; z-index: 2; }
 
 /* The whole view, called up over the game */
@@ -36,15 +40,18 @@
 .over-stage > footer button { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; padding: 8px 12px; color: var(--ink); background: var(--glass); border-color: var(--hair); } .over-stage > footer button[aria-pressed="true"] { border-color: var(--metal); }
 
 /* Blueprints and guide beside the running game */
-.desk { position: absolute; inset: 14px auto 14px 14px; width: min(440px, calc(100% - 28px)); display: grid; grid-template-rows: auto minmax(0, 1fr); pointer-events: auto; background: var(--glass); border: 1px solid var(--hair-2); border-radius: 14px; font-size: 16px; }
-.desk > header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 14px 0 24px; border-bottom: 1px solid var(--hair); }
-.desk .tabs { display: flex; gap: 22px; }
-.overlay .desk .tabs button { min-height: 46px; padding: 8px 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--soft); font: 400 21px/1 var(--display); } .overlay .desk .tabs button[aria-pressed="true"] { color: var(--ink); border-color: var(--metal); }
+.desk { position: absolute; inset: 14px auto auto 14px; width: min(456px, calc(100% - 28px)); max-height: calc(100% - 28px); display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; pointer-events: auto; background: var(--glass); border: 1px solid var(--hair-2); border-radius: 22px; corner-shape: scoop; font-size: 16.5px; }
+.desk > header { position: relative; isolation: isolate; display: grid; align-content: space-between; gap: 12px; padding: 16px 20px 0 28px; } .desk.has-one > header { min-height: 176px; } .desk > header > .small { justify-self: end; } .overlay .desk.has-one > header > .small { color: var(--ink); background: color-mix(in srgb, var(--bg) 78%, transparent); }
+.desk-one { position: absolute; z-index: -1; inset: 0; background: radial-gradient(70% 120% at 74% 30%, color-mix(in oklab, var(--bg), var(--tone, var(--light)) 62%), transparent 84%); mask: linear-gradient(#000 52%, transparent); }
+.desk-one .art-at.framed > .art { position: absolute; inset: 0; --at-x: 64; --at-y: 46; --face: 34; --foot: 110; mask: linear-gradient(90deg, transparent 14%, #000 46%); } .desk-one .art-at.placed > .art { position: absolute; inset: 0; width: 100%; height: 100%; mask: linear-gradient(90deg, transparent 14%, #000 46%); } .desk-one .art-at.placed img { object-fit: cover !important; }
+.desk .tabs { display: flex; gap: 24px; }
+.overlay .desk .tabs button { min-height: 44px; padding: 6px 0; border: 0; border-radius: 0; background: none; color: var(--soft); font: 400 21px/1 var(--display); text-shadow: 0 1px 10px var(--bg); } .overlay .desk .tabs button[aria-pressed="true"] { color: var(--ink); font-size: 33px; }
 .desk kbd { margin-inline-start: 10px; font: 450 15px/1 var(--text); color: var(--soft); }
-.desk-page { overflow-y: auto; padding: 20px 24px 28px; scrollbar-width: thin; scrollbar-color: var(--hair-2) transparent; }
-.desk .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
-.overlay .desk .chips button { min-height: 38px; padding: 6px 14px; border: 1px solid var(--hair-2); background: none; color: var(--soft); font-size: 15px; } .overlay .desk .chips button[aria-pressed="true"] { border-color: var(--metal); color: var(--ink); background: color-mix(in srgb, var(--metal) 18%, transparent); }
-.desk .note { color: var(--soft); } .desk .notes { border: 0; background: none; padding: 0 !important; }
+.desk-page { overflow-y: auto; padding: 8px 28px 30px; scrollbar-width: thin; scrollbar-color: var(--hair-2) transparent; }
+.desk .chips { display: flex; flex-wrap: wrap; gap: 0 18px; margin-bottom: 10px; border-bottom: 1px solid var(--hair); }
+.overlay .desk .chips button { position: relative; min-height: 44px; padding: 6px 0; border: 0; border-radius: 0; background: none; color: var(--soft); font-size: 16px; } .overlay .desk .chips button[aria-pressed="true"] { color: var(--ink); }
+.overlay .desk .chips button[aria-pressed="true"]::after { content: ""; position: absolute; inset: auto 0 -1px; height: 1.5px; background: var(--metal); } @media (hover: hover) { .overlay .desk :is(.tabs, .chips) button:hover { color: var(--ink); filter: none; } }
+.desk .note { color: var(--soft); } .desk .notes { border: 0; background: none; margin: 0 !important; padding: 0 !important; } .desk .notes summary { padding: 15px 0; font-size: 21px; } .desk .notes details > p { font-size: 16.5px; line-height: 1.55; } .desk .notes details > small { margin: 8px 0 16px; }
 /* While building, the list to tick off comes first. The picture already lies over the game. */
 .desk .print { display: flex; flex-direction: column; align-items: stretch; gap: 14px; } .desk .print > .back { align-self: flex-start; } .desk :is(.print-look, .print-facts) { display: contents; }
 .desk .print-facts > * { order: 4; } .desk .print-facts > :is(h2, h2 + .note, .draws) { order: 1; } .desk .print-facts > .placing { order: 2; margin: 0; } .desk .over-game { order: 3; } .desk .is-over .plan-sheet { display: none; }
@@ -57,27 +64,27 @@
 
 /* The worth of a piece, beside the piece itself. What counts for somebody shines, the rest steps back. */
 .overlay > .glance-at { position: absolute; width: 330px; zoom: var(--over-size, 1); }
-.glance { --behind: color-mix(in srgb, var(--bg) calc(var(--solid-over, .84) * 50% + 50%), transparent); display: grid; gap: 14px; padding: 20px 24px 16px; font-size: 16px; color: var(--soft); background: var(--behind); border: 1px solid var(--hair-2); border-radius: 14px; animation: glance-in .28s cubic-bezier(.2, .7, .2, 1); }
+.glance { --behind: color-mix(in srgb, var(--bg) calc(var(--solid-over, .84) * 50% + 50%), transparent); display: grid; gap: 14px; padding: 22px 26px 18px; font-size: 16px; color: var(--soft); background: var(--behind); border: 1px solid var(--hair-2); border-radius: 18px; corner-shape: scoop; animation: glance-in .28s cubic-bezier(.2, .7, .2, 1); }
 .glance.is-good { border-color: var(--metal); } .glance.is-poor .dial { opacity: .55; }
 @keyframes glance-in { from { opacity: 0; translate: 10px 0; } }
 .glance header { display: flex; align-items: center; gap: 18px; } .glance header > div:last-child { min-width: 0; }
-.glance .dial { flex: none; width: 88px; } .glance .dial .ticks { display: none; } .glance .dial .arc { stroke-width: 6; } .glance .dial .track { stroke-width: 3; } .glance .dial .mark { transform: rotate(calc(var(--at) * 360deg)) translateY(-88px) rotate(calc(var(--at) * -360deg)) scale(1.7); }
-.overlay .glance .dial-text > b { font: 400 34px/1 var(--display) !important; color: var(--ink); }
-.overlay .glance h2 { font: 400 22px/1.15 var(--display); color: var(--ink); text-wrap: balance; } .glance header p { text-wrap: balance; margin-top: 6px; line-height: 1.35; }
-.glance .reach { position: relative; height: 6px; background: var(--hair-2); border-radius: 3px; } .glance .reach i { position: absolute; inset-block: 0; left: 0; border-radius: 3px; }
+.glance .dial { flex: none; width: 104px; } .glance .dial .ticks path { stroke-width: 2; } .glance .dial :is(.halo, .paths, .inner, .hours) { opacity: .25; } .glance .dial .arc { stroke-width: 4; }
+.overlay .glance .dial-text > b { font: 400 36px/1 var(--display) !important; color: var(--ink); }
+.overlay .glance h2 { font: 400 25px/1.15 var(--display); color: var(--ink); text-wrap: balance; } .glance header p { text-wrap: balance; margin-top: 6px; line-height: 1.35; }
+.glance .reach { position: relative; height: 2px; margin: 5px 0; background: var(--hair-2); } .glance .reach i { position: absolute; inset-block: 0; left: 0; } .glance .reach .star { position: absolute; top: 50%; left: calc(var(--now) * 100%); translate: -50% -50%; width: 19px; height: 19px; fill: var(--metal-a); } [data-style="porcelain"] .glance .reach .star { fill: var(--metal-b); }
 .glance .reach .is { width: calc(var(--now) * 100%); background: linear-gradient(90deg, var(--metal-b), var(--metal-a)); } .glance .reach .may { width: calc(var(--likely) * 100%); background: color-mix(in srgb, var(--metal) 42%, transparent); }
-.glance .reach .worn { left: calc(var(--worn) * 100%); inset-block: -5px; width: 2px; translate: -1px 0; background: var(--ink); }
+.glance .reach .worn { left: calc(var(--worn) * 100%); inset-block: -7px; width: 1.5px; translate: -1px 0; background: var(--ink); }
 .glance dl { display: flex; justify-content: space-between; gap: 14px; margin: -4px 0 0 !important; } .glance dt { font-size: 14px; } .glance dl > .worn { min-width: 0; text-align: end; } .glance .worn dt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .glance dd { margin: 2px 0 0; font: 400 20px/1.1 var(--display); color: var(--ink); }
 .glance .counts { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 15px; } .glance .counts span { opacity: .62; } .glance .counts .good { opacity: 1; color: var(--metal); }
 .glance :is(.warn, .also) { font-size: 15px; line-height: 1.4; } .glance .warn { color: var(--ink); } .glance .certain { justify-self: end; }
-.overlay > .glance-hint { width: max-content; text-align: center; text-wrap: balance; position: absolute; left: 50%; bottom: 9%; translate: -50% 0; max-width: min(560px, 90%); padding: 11px 22px; font-size: 16px; color: var(--ink); background: color-mix(in srgb, var(--bg) 92%, transparent); border: 1px solid var(--hair-2); border-radius: 11px; }
+.overlay > .glance-hint { width: max-content; text-align: center; text-wrap: balance; position: absolute; left: 50%; bottom: 9%; translate: -50% 0; max-width: min(560px, 90%); padding: 11px 22px; font-size: 16px; color: var(--ink); background: color-mix(in srgb, var(--bg) 92%, transparent); border: 1px solid var(--hair-2); border-radius: 14px; corner-shape: scoop; }
 .overlay > .glance-hint.high { bottom: auto; top: 88px; }
 .glance-hint kbd { margin-inline-start: 12px; font: 450 15px/1 var(--text); color: var(--soft); white-space: nowrap; }
 [data-motion="calm"] .glance { animation: none; }
 
 @container overlay (max-width: 600px) {
-  .strip { gap: 0 14px; } .strip .more { display: none; }
-  .overlay .card.float { padding: 10px 12px; font-size: 14px; } .overlay .small-clock { gap: 10px; } .overlay .float .dial { width: 56px; } .overlay .float .dial-text > b { font-size: 21px !important; } .overlay .float .small-clock h2 { font-size: 15px; } .small-clock p { font-size: 13px; }
+  .strip { gap: 0 14px; padding-inline: 20px; } .strip .more { display: none; } .strip > .fills b { font-size: 21px; }
+  .overlay .card.float:not(:has(> .timepiece)) { width: 210px; padding: 11px 14px 13px; font-size: 14px; } .timepiece { --w: 122px; } .timepiece + .timepiece { --w: 92px; } .overlay .float .on-line h2 { font-size: 16px; } .on-line > b { font-size: 20px; } .on-line { padding-bottom: 9px; } :is(.next, .todo) { margin-top: 9px !important; gap: 5px; } .next b { font-size: 15px; }
   :is(.next span, .todo li) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .overlay .todo li { display: block; } .todo b { margin-inline-start: 6px; }
 }
 @container app (max-width: 760px) { .over-stage .strip { gap: 0 14px; } .over-stage .strip .more { display: none; } .over > .cards { right: 10px; top: 66px; width: 236px; } }
@@ -86,7 +93,7 @@
 .finding { pointer-events: auto; position: absolute; inset: 0; background: color-mix(in srgb, var(--bg) 34%, transparent); animation: finding-in .18s ease-out; } @keyframes finding-in { from { opacity: 0; } }
 .overlay .finding .word { position: absolute; min-height: 0; padding: 0; margin: -4px 0 0 -7px; box-sizing: content-box; border: 4px solid transparent; border-inline-width: 7px; background: color-mix(in srgb, var(--metal) 13%, transparent); background-clip: border-box; box-shadow: inset 0 0 0 0 transparent, 0 0 0 1px color-mix(in srgb, var(--metal) 60%, transparent); border-radius: 7px; cursor: pointer; transition: background .15s; }
 .overlay .finding .word:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--metal) 42%, transparent); box-shadow: 0 0 0 2px var(--metal-a); }
-.find-bar { position: absolute; left: 1.6%; top: 2%; zoom: var(--over-size, 1); width: min(880px, 56%); display: grid; gap: 14px; padding: 14px 20px 13px; color: var(--soft); background: color-mix(in srgb, var(--bg) 94%, transparent); border: 1px solid var(--hair-2); border-radius: 16px; }
+.find-bar { position: absolute; left: 1.6%; top: 2%; zoom: var(--over-size, 1); width: min(880px, 56%); display: grid; gap: 14px; padding: 16px 26px 15px; color: var(--soft); background: color-mix(in srgb, var(--bg) 94%, transparent); border: 1px solid var(--hair-2); border-radius: 18px; corner-shape: scoop; }
 .find-bar form { display: flex; align-items: center; gap: 12px; } .find-bar form > .icon { flex: none; width: 24px; height: 24px; fill: none; stroke: var(--metal); stroke-width: 1.6; }
 .find-bar input { flex: 1; min-width: 0; min-height: 44px; padding: 8px 4px; font: 400 21px/1.2 var(--text); color: var(--ink); background: none; border: 0; border-bottom: 1px solid var(--hair-2); outline: none; } .find-bar input:focus { border-color: var(--metal); } .find-bar input::placeholder { color: var(--soft); opacity: .8; }
 .overlay .find-bar .one-of-few button { min-height: 38px; padding: 6px 16px; border: 0; background: none; color: var(--soft); font-size: 16px; } .overlay .find-bar .one-of-few button[aria-checked="true"] { color: var(--ink); }
@@ -95,7 +102,7 @@
 .finds { display: flex; gap: 8px; list-style: none; margin: 0; padding: 0; } .finds li { flex: 0 1 auto; min-width: 0; }
 .overlay .finds button { display: flex; align-items: baseline; gap: 10px; width: 100%; min-height: 36px; padding: 6px 14px; font-size: 15px; color: var(--ink); background: none; border: 1px solid var(--hair-2); } .finds span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .finds small { color: var(--metal); }
 .guide-frame { position: absolute; border-radius: 4px; box-shadow: 0 0 0 1px var(--metal), 0 24px 60px rgb(0 0 0 / .5); background: var(--bg); }
-.guide-frame header { position: absolute; inset: auto -1px 100% -1px; display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 8px; color: var(--ink); background: var(--bg); border: 1px solid var(--metal); border-bottom: 0; border-radius: 14px 14px 0 0; cursor: grab; touch-action: none; user-select: none; } .guide-frame header:active { cursor: grabbing; }
+.guide-frame header { position: absolute; inset: auto -1px 100% -1px; display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 8px; color: var(--ink); background: var(--bg); border: 1px solid var(--metal); border-bottom: 0; border-radius: 16px 16px 0 0; corner-shape: scoop scoop round round; cursor: grab; touch-action: none; user-select: none; } .guide-frame header:active { cursor: grabbing; }
 .guide-frame strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 16px/1.3 var(--text); }
 .overlay .guide-frame header button { min-height: 34px; padding: 4px 12px; background: none; border: 0; color: var(--soft); } .guide-frame header .icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; }
 .guide-frame .size { position: absolute; right: -14px; bottom: -14px; width: 28px; height: 28px; cursor: nwse-resize; touch-action: none; border: solid var(--metal-a); border-width: 0 3px 3px 0; border-radius: 0 0 10px 0; }
