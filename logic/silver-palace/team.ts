@@ -90,6 +90,8 @@ export function play(b: Book, team: string[], lead: number, builds: (id: string)
   const sort = (w: Way) => `${w.wait}/${w.second}`, all = ways.sort((x, y) => y[0] - x[0]).map(([, w]) => w), best = all.filter((w, i) => all.findIndex((x) => sort(x) === sort(w)) === i), mean = (w: Way) => often(GAME, f, lead, UNTIL, w);
   return starts ? climb(best.slice(0, starts), (w) => near(w, lead, others), mean) : all.slice(0, 4).map(mean).reduce((a, x) => (x.steady > a.steady ? x : a));
 }
+/** The same team once more, played the same way, in other gear. */
+export const again = (b: Book, team: string[], builds: (id: string) => Build, lead: number, like: { way: Way }): Shown => often(GAME, team.map((id) => dress(b, id, builds(id))), lead, UNTIL, like.way);
 /** Damage per second, whatever the length of the fight. */
 export const worth = (r: { steady: number }) => r.steady;
 /** The best way to play a team: everybody who can be the main fighter gets a try. Without one, anybody does. */

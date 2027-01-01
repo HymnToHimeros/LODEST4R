@@ -87,6 +87,8 @@ export function play(b: Book, team: string[], lead: number, builds: (id: string)
   go({ ...top!.way, first: true });
   return top!;
 }
+/** The same team once more, played the same way, in other gear. */
+export const again = (b: Book, team: string[], builds: (id: string) => Build, lead: number, like: { way: Way }): Report & { way: Way } => ({ ...live(GAME, team.map((id) => dress(b, id, builds(id))), lead, UNTIL, like.way), way: like.way });
 /** Damage per second. */
 export const worth = (r: { steady: number }) => r.steady;
 /** The best way to play a team: everybody who can be the main fighter gets a try. Without one, anybody does. */

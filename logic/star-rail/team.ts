@@ -133,6 +133,11 @@ export function play(b: Book, team: string[], lead: number, builds: (id: string)
   }
   return tune ? tuned(top) : top;
 }
+/** The same team once more, played the same way, in other gear. */
+export function again(b: Book, team: string[], builds: (id: string) => Build, lead: number, like: Played): Played {
+  const paths = team.map((id) => b.base[id]!.path), worn = team.map(builds), members = team.map((id, i) => dress(b, id, worn[i]!, paths));
+  return { one: fight(GAME, members, lead, 1, UNTIL, like.left[0]), three: fight(GAME, members, lead, 3, UNTIL, like.left[1]), worn, left: like.left };
+}
 /** Strength of a team: half against one enemy, half against three (worth as much as they are on average), per round of play. */
 export const worth = (r: { one: Result; three: Result }) => (r.one.total + r.three.total / 2) / 2 / 5.5;
 

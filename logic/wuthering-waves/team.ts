@@ -102,6 +102,8 @@ export function play(b: Book, team: string[], lead: number, builds: Wears, only?
   if (rest.length) go([lead, ...top!.way.order!.slice(0, -1)]);
   return top!;
 }
+/** The same team once more, played the same way, in other gear. */
+export const again = (b: Book, team: string[], builds: Wears, lead: number, like: { way: Way }): Report & { way: Way } => play(b, team, lead, builds, like.way.order);
 /** Damage per second. */
 export const worth = (r: { total: number }) => r.total / UNTIL;
 /** Plays a team in the Echo sets that suit it. */

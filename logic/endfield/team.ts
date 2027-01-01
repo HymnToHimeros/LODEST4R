@@ -61,7 +61,7 @@ export function refine(b: Book, id: string, w: Build, value: (w: Build) => numbe
   return list.map(([x]) => [x, value(x)] as const).reduce((a, x) => (x[1] > a[1] ? x : a))[0];
 }
 /** Whether three pieces really belong to the set. */
-const three = (b: Book, w: Build) => w.wear.split("+").filter((x) => val(b.gear.get(x)!, "set") === w.set).length >= 3;
+const three = (b: Book, w: Build) => w.wear.split("+").filter((x) => { const g = b.gear.get(x); return g && val(g, "set") === w.set; }).length >= 3;
 
 /** An ordinary build to begin with. tools/turns.ts looks for better ones. */
 export function plain(b: Book, id: string): Build {
@@ -79,7 +79,7 @@ const SCHOOLS = ["physical", "heat", "electric", "cryo", "nature"], SORTS = ["sk
 export function dress(b: Book, id: string, w: Build): Fighter {
   const kit = b.kits.get(id)!, base = b.base[id]!, engine = b.gear.get(w.cone), set = three(b, w) ? b.gear.get(w.set) : undefined, g: Record<string, number> = { ...w.more };
   const add = (k: string, x: number) => { g[k] = (g[k] ?? 0) + x; };
-  for (const p of [engine, set, ...w.wear.split("+").map((x) => b.gear.get(x)!)]) for (const [k, x] of panel(p)) add(k, x);
+  for (const p of [engine, set, ...w.wear.split("+").map((x) => b.gear.get(x))]) for (const [k, x] of panel(p)) add(k, x);
   if (g.phys) { g.physical = (g.physical ?? 0) + g.phys; }
   const four: Record<string, number> = {}; for (const k of ["str", "agi", "int", "wil"] as const) four[k] = base[k] + (g[k] ?? 0);
   four[base.main]! += g.main ?? 0; four[base.main]! *= 1 + (g.mainp ?? 0) / 100; four[base.sub]! *= 1 + (g.subp ?? 0) / 100;
@@ -118,6 +118,8 @@ export function play(b: Book, team: string[], lead: number, builds: (id: string)
   go({ ...top!.way, wait: true });
   const four = best(4).map(mean).sort((x, y) => y.steady - x.steady); return starts ? climb(four.slice(0, starts).map((x) => x.way), (w) => near(w, team.length, eats, patient), mean) : four[0]!;
 }
+/** The same team once more, played the same way, in other gear. */
+export const again = (b: Book, team: string[], builds: (id: string) => Build, lead: number, like: { way: Way }): Shown => play(b, team, lead, builds, like.way);
 /** Damage per second, whatever the length of the fight. */
 export const worth = (r: { steady: number }) => r.steady;
 /** The best way to play a team: everybody who can be the main fighter gets a try as the one you control, and the strongest counts. All four fight at once, so the team belongs to whoever deals the most in it, controlled or not. If two deal about the same it is the one you control. */
