@@ -1,4 +1,5 @@
-import type { GameContent } from "../screens/types";
+import type { GameContent, TeamsView } from "../screens/types";
+import teams from "./teams.json";
 
 // Sample numbers for looking at the design. None of them are real, and nothing here is game logic.
 export const content: GameContent = {
@@ -19,12 +20,7 @@ export const content: GameContent = {
       { id: "stellar", name: "Stellar", prize: "5-star", since: 29, soft: 74, hard: 90, saved: 52, tries: 52, chance: "79%", chanceSure: "Estimated", most: 61, mostCost: "9,760 Stellar Jade", pays: [{ id: "main", name: "Stellar Jade", have: 8320 }, { id: "ticket", name: "Star Rail Special Passes", have: 0 }], last: [{ name: "Standard Light Cone", pulls: 77 }, { name: "Standard character", pulls: 52 }] },
     ],
   },
-  team: {
-    score: 87, name: "Follow-up attacks",
-    good: ["Turns come often", "Breaks shields quickly"], weak: ["Short on skill points"],
-    slots: [{ role: "Main damage", kind: "Fire, The Hunt", tone: "#e2705d", level: "Level 80" }, { role: "Second damage", kind: "Imaginary, Nihility", tone: "#dfc25a", level: "Level 80" }, { role: "Support", kind: "Wind, Harmony", tone: "#62c7a5", level: "Level 80" }, { role: "Healer", kind: "Quantum, Abundance", tone: "#8a7be6", level: "Level 70" }],
-    others: [{ name: "Super Break", score: 84 }, { name: "Damage over time", score: 73 }, { name: "Single big hitter", score: 70 }],
-  },
+  team: teams["star-rail"] as unknown as TeamsView,
   backlog: {
     pulls: 64, parts: [{ name: "Exploration", pulls: 31 }, { name: "Story and quests", pulls: 24 }, { name: "Events running now", pulls: 9 }],
     areas: [{ name: "Amphoreus", share: 0.38, pulls: 17 }, { name: "Penacony", share: 0.77, pulls: 9 }, { name: "The Xianzhou Luofu", share: 0.92, pulls: 4 }, { name: "Jarilo-VI", share: 0.98, pulls: 1 }],

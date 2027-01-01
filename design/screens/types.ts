@@ -491,15 +491,7 @@ export interface GameContent {
   anyone?: { name: string; art?: string; card?: string; face?: string; tone?: string; rarity?: number; artAt?: ArtAt; gameArt?: string; gameFace?: string }[];
   /** `title` names the page where the game's word for it isn't a word for one pull. */
   pulls?: { title?: string; one: string; many: string; way?: WayView; aims?: AimsView; moves?: Moves; banners: Banner[]; wish?: Wishlist; ahead?: Ahead[]; running?: { name: string; ends: string; prizes: { name: string; art?: string; card?: string; face?: string; pic?: string }[] }[]; saving?: Saving };
-  team?: {
-    score: number;
-    name: string;
-    good: string[];
-    weak: string[];
-    slots: { role: string; kind: string; tone: string; level: string }[];
-    helper?: string;
-    others: { name: string; score: number }[];
-  };
+  team?: TeamsView;
   backlog?: {
     /** Null when nothing is known yet. */
     pulls: number | null;
@@ -594,6 +586,103 @@ export interface Rehearsal {
   face(name: string): string | undefined;
 }
 
+/** Somebody in the team builder, owned or not. The pictures are missing as long as nobody knows them. */
+export interface Mate {
+  id: string; name: string; rarity: number;
+  art?: string; card?: string; face?: string; gameFace?: string; artAt?: ArtAt; tone?: string;
+  /** Their element or path, for the game's own icon. */
+  group?: string;
+  /** Only known from a test version, and can still change. */
+  leaked?: boolean;
+}
+/** Somebody in one team. */
+export interface Seat extends Mate {
+  /** What they are there for, in two or three words: "Main damage", "Heals", "Supports". */
+  role: string;
+  lead?: boolean;
+  /** Their part of the damage, 0 to 1. Missing where it wasn't played out. */
+  share?: number;
+  /** How much of what they could do for this team they do as they are now, 0 to 1. Missing if nothing is known about them. */
+  ready?: number;
+  /** How they stand now, in a few words: "Level 80, Favonius Lance". */
+  state?: string;
+  /** What to give them for this team: weapon, set, main stats. */
+  wears?: [weapon: string, set: string, stats: string];
+}
+/** One thing that makes a team stronger, and the percent it then has. */
+export interface Lift { who: Mate; text: string; to: number }
+/** One team. All percents are of the strongest team the game has, with everybody well built. */
+export interface TeamCard {
+  id: string;
+  /** As everybody is now, and once everybody is finished. */
+  now: number; once: number;
+  /** The same next to the best team of whoever it is built around. */
+  nowOfLead: number; onceOfLead: number;
+  /** The one it is built around comes first. */
+  seats: Seat[];
+  good: string[]; weak: string[];
+  /** What helps it most, best first. */
+  lifts: Lift[];
+  /** Who acts after whom. */
+  order?: string;
+  /** Guide pages that list it. Empty for teams of the app's own. */
+  known: { name: string; url: string }[];
+  /** "Known team", "Our own find", "Our idea for you". */
+  kind: string;
+}
+/** Somebody the person doesn't have, and what they would add. */
+export interface Wished {
+  who: Mate;
+  /** The best two teams before and after, in percent. Missing before where there were none. */
+  from?: [one: number, two?: number]; to: [one: number, two?: number];
+  /** The gain of both together in points, for a bar and for the order. */
+  more: number;
+  with: Mate[];
+  note: string;
+}
+export interface BuildView { weapon: string; pic?: string; set: string; setPic?: string; stats: string; /** Who it belongs to. Empty when it fits nearly every team. */ with: Mate[]; teams: number; /** They wear this already. */ worn?: boolean }
+/** Somebody of the person's own, as the team builder sees them. */
+export interface Fighter extends Mate {
+  /** Doesn't count, because the person said so. */
+  out?: boolean;
+  /** Only ticked here, without a level or gear, and with how many extra copies. */
+  ticked?: boolean; copies?: number;
+  ready?: number;
+  state?: string;
+  /** What nobody knows about them, in a sentence. They count as well built there. */
+  unknown?: string;
+  /** Their best team: its place in `teams`, and its percents. */
+  best?: { id: string; now: number; once: number; with: Mate[] };
+  /** What helps them most in that team, best first. */
+  lifts: Lift[];
+  builds: BuildView[];
+  /** Other weapons and sets, and what the team gains or loses with them: "+4%". */
+  swaps: { name: string; list: { name: string; pic?: string; worth: string }[] }[];
+}
+/** The team builder. Everything in it is an estimate. */
+export interface TeamsView {
+  /** "first": nothing is worked out yet. "finer": what is shown is a first answer, and a better one is on its way. */
+  busy?: "first" | "finer";
+  /** Why there is no team, in a sentence. */
+  none?: string;
+  /** Somebody's level, weapon or gear is known. Without it, `now` and `once` are the same. */
+  knows: boolean;
+  /** Best first, by `now` and by `once`. */
+  teams: TeamCard[]; byOnce: string[];
+  /** The two strongest teams that share nobody, by `now` and by `once`. */
+  pair?: [string, string]; pairOnce?: [string, string];
+  wished: Wished[];
+  fighters: Fighter[];
+  /** Everybody else in the game, to say that they are here too. */
+  others: Mate[];
+  /** What was fought out: "the Spiral Abyss". */
+  mode: string;
+  /** What extra copies of somebody are called, where they count for the teams. */
+  copies?: string;
+  /** How far to trust it, one thing at a time, and who helped. */
+  trust: string[]; thanks: { name: string; url: string }[];
+}
+
 export interface Actions {
   /** Pulling for pretend on a banner. Changes nothing that is saved. */
   rehearse?(banner: string): Rehearsal | undefined;
@@ -662,6 +751,10 @@ export interface Actions {
   newBanner?(banner: string): void;
   addPiece?(piece: { who: string; name: string; slot: string; level: number; main: string; subs: [name: string, value: string][] }): void;
   dropPiece?(id: string): void;
+  /** The team page is open, so its teams are worked out. That takes some seconds, so it isn't done before somebody looks. */
+  teams?(): void;
+  /** Somebody counts for the teams, or not. Somebody the app doesn't know yet is ticked with the number of extra copies. */
+  count?(id: string, as: "in" | "out" | number | null): void;
 }
 
 /** The button that starts the game itself. */

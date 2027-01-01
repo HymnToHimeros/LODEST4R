@@ -1,4 +1,5 @@
-import type { GameContent, Person } from "../screens/types";
+import type { GameContent, Person, TeamsView } from "../screens/types";
+import teams from "./teams.json";
 
 // Sample numbers for looking at the design. None of them are real, and nothing here is game logic.
 const stats = [{ id: "cr", name: "Crit. Rate", on: true }, { id: "cd", name: "Crit. DMG", on: true }, { id: "er", name: "Energy Regen", on: true }, { id: "hp", name: "HP%", on: true }, { id: "atk", name: "ATK%", on: false }];
@@ -67,4 +68,5 @@ export const content: GameContent = {
   },
   leaksOn: false, leaks: [],
   next: [{ hours: 5.4, time: "23:05", what: "Waveplates full" }],
+  team: teams["wuthering-waves"] as unknown as TeamsView,
 };
