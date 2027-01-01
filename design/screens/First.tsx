@@ -65,18 +65,22 @@ const Act = ({ x, list, go, worded }: { x: Todo; list: Done; go: (page: string) 
     : <button type="button" class="quiet small" onClick={() => list.press(x, go)}>{word}</button>;
 };
 
-/** The first three, large, one beside the other. */
-export function FirstThree({ list, go, named }: { list: Done; go: (game: string, page: string) => void; /** Which game it is has to be said. */ named?: boolean }) {
+/** How full it is, or how much of it is done. */
+const shareOf = (x: Todo, done: boolean) => { const e = x.kind === "stamina" && x.game.content.energies.find((y) => y.id === x.icon); return done ? 1 : e ? Math.min(1, (e.now ?? 0) / e.cap) : x.of ? (x.done ?? 0) / x.of : 0; };
+
+/** The first three, one beside the other, each on the clock of its game. */
+export function FirstThree({ list, go }: { list: Done; go: (game: string, page: string) => void }) {
   return (
-    <ol class="first-three">{list.shown.map((x) => (
-      <li key={keyOf(x)} class={`skin-${x.game.skin.id} ${list.isDone(x) ? "is-done" : ""}`}>
-        <Glyph game={x.game} of={x.icon ?? (named ? "game" : undefined)} size={52} />
-        {named && <small>{x.game.content.name}</small>}
-        <h3>{x.name}</h3>
-        <p>{x.why}</p>
-        <Act x={x} list={list} go={(page) => go(x.game.content.id, page)} worded />
-      </li>
-    ))}</ol>
+    <ol class="begin-with">{list.shown.map((x) => {
+      const { skin: { id, Dial }, content: { name } } = x.game;
+      return (
+        <li key={keyOf(x)} class={`skin-${id} ${list.isDone(x) ? "is-done" : ""}`}>
+          <Dial share={shareOf(x, list.isDone(x))}><Glyph game={x.game} of={x.icon ?? "game"} size={66} /></Dial>
+          <div><small>{name}</small><h3>{x.name}</h3><p>{x.why}</p></div>
+          <Act x={x} list={list} go={(page) => go(x.game.content.id, page)} worded />
+        </li>
+      );
+    })}</ol>
   );
 }
 
@@ -114,9 +118,9 @@ export function FirstHome({ games, go, children }: { games: Game[]; go: (game: s
   const rest = few.open.length - Math.min(3, few.open.length);
   if (!all.length) return null;
   return (
-    <section class="firsts" id="first">
-      <header class="first-head"><h2>{few.open.length ? "Start here" : "Everything is done"}</h2>{few.open.length > 0 ? <p>What would be lost soonest or pays most. <small class="certain">Rule of thumb</small></p> : <p>Nothing is left that would be lost by waiting.</p>}</header>
-      {open ? <FirstAll list={every} all={all} go={go} named /> : <FirstThree list={few} go={go} named />}
+    <section class="to-begin" id="first">
+      <header><h2>{few.open.length ? "Start here" : "Everything is done"}</h2>{few.open.length > 0 ? <p>What would be lost soonest or pays most. <small class="certain">Rule of thumb</small></p> : <p>Nothing is left that would be lost by waiting.</p>}</header>
+      {open ? <FirstAll list={every} all={all} go={go} named /> : <FirstThree list={few} go={go} />}
       {(rest > 0 || open) && <button type="button" class="quiet more-todo" aria-expanded={open} onClick={() => set(!open)}>{open ? "Only the first three" : "Show everything"}<Icon of="on" /></button>}
       {children}
     </section>

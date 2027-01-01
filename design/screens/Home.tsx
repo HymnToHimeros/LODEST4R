@@ -21,15 +21,17 @@ function Break({ games }: { games: Game[] }) {
   const [hours, set] = useKept("home/break", 8);
   const all = games.flatMap((game) => game.content.energies.filter((e) => e.fills).slice(0, 1).map((e) => ({ game, e, spend: spendFirst(e, hours) }))).sort((a, b) => b.spend / b.e.cap - a.spend / a.e.cap);
   if (!all.length) return null;
-  const busy = all.filter((x) => x.spend > 0);
+  const busy = all.filter((x) => x.spend > 0), back = new Date(Date.now() + hours * 3600e3).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   return (
-    <section class="panel break">
-      <header class="panel-head"><h2>Before a break</h2><div class="chips hours" role="group" aria-label="How long you are away">{BREAKS.map((h) => <button key={h} type="button" aria-pressed={h === hours} onClick={() => set(h)}>{h} h</button>)}</div></header>
-      {busy.length ? <ul class="spend">{busy.map(({ game, e, spend }) => { const { all, runs } = whole(spend, e); return (
-        <li key={game.content.id} class={`skin-${game.skin.id}`} title={game.content.name}>
-          <Glyph game={game} of={e.id} size={38} /><b>{all}</b><p>{e.short} to spend first{runs && <small>{runs}</small>}</p>
-        </li>
-      ); })}</ul> : <p class="note">Nothing fills up in {hours} hours. You can go.</p>}
+    <section class="leave">
+      <header>
+        <h2>Before a break</h2>
+        <div class="tabs" role="group" aria-label="How long you are away">{BREAKS.map((h) => <button key={h} type="button" aria-pressed={h === hours} onClick={() => set(h)}>{h} h</button>)}</div>
+        <p>{busy.length ? <>Spend this first, and nothing is lost until <b>{back}</b>.</> : <>Nothing fills up before <b>{back}</b>. You can go.</>}</p>
+      </header>
+      {busy.length > 0 && <ul>{busy.map(({ game, e, spend }) => { const { all, runs } = whole(spend, e); return (
+        <li key={game.content.id} class={`skin-${game.skin.id}`} title={game.content.name}><Glyph game={game} of={e.id} size={40} /><p><b>{all}</b> {e.short}{runs && <small>{runs}</small>}</p></li>
+      ); })}</ul>}
     </section>
   );
 }
