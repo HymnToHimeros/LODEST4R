@@ -13,7 +13,7 @@ export function Report({ game }: { game: Game }) {
   const shown = new Set([...r.rows, ...r.rounds].flatMap((x) => x.marks.map((m) => m.state)));
   return (
     <section class="report panel wide">
-      <header><p class="way-for">{r.who}, the last two weeks</p><h2>{r.verdict}</h2><p>{r.more}</p></header>
+      <header><h2>{r.verdict}</h2><p>{r.who}, the last two weeks. {r.more}</p></header>
       {r.rows.length > 0 && (
         <div class="report-days" style={{ "--days": r.days.length }}>
           <div class="report-row head" aria-hidden="true"><span />{r.days.map((d) => <small key={d.id}>{d.short}</small>)}<span /></div>
