@@ -14,8 +14,8 @@
 .app .ring .light { animation: arrive .5s ease-out backwards; animation-delay: calc(var(--i) * 9ms); }
 .ring-text { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; text-align: center; pointer-events: none; }
 .ring-text > b { font: 400 62px/.95 var(--display) !important; } .ring-text > span { color: var(--soft); }
-.app .ring .sign { position: absolute; translate: -50% -50%; display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; transition: opacity .4s, filter .4s, scale .22s var(--settle); }
-.ring .sign .glyph { border-radius: 9px; overflow: hidden; } .app .ring .sign.asleep:not(:hover, :focus-visible) { opacity: .5; filter: saturate(.5); }
+.app .ring > .sign { position: absolute; translate: -50% -50%; display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; transition: opacity .4s, filter .4s, scale .22s var(--settle); }
+.ring > .sign .glyph { border-radius: 9px; overflow: hidden; } .app .ring > .sign.asleep:not(:hover, :focus-visible) { opacity: .5; filter: saturate(.5); }
 
 .app .at-once h2 { font-size: 36px; margin-bottom: 14px; } .at-once .say { font-size: 18px; color: var(--soft); max-width: 42ch; } .at-once .say + .say { margin-top: 10px; }
 .at-once .buttons { margin-top: 24px; } .app .at-once .buttons > button:first-child:not(.quiet) { min-height: 50px; padding-inline: 28px; font-size: 17px; }
