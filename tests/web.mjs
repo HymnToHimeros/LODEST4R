@@ -3,6 +3,7 @@
 // coming in with a code, typing, being offline, a second tab, two answers, and being signed out.
 //
 //   node tests/web.mjs [parts]        e.g.  node tests/web.mjs camera,password
+//   node tests/web.mjs maps           opens the map of every game with the real websites, so it isn't among the others
 //
 // It writes pictures to screens-out/web-*.png, and ends with an error if something is wrong.
 //
@@ -171,8 +172,33 @@ async function around() {
   check("it doesn't draw inside another page", (await page.frames()[1].locator("button").count()) === 0);
 }
 
+/** The map of every game, as the real websites have it today. Two of them come through our server's own program, which runs here. */
+async function maps() {
+  const passOn = await (await load("tests/maps-function.ts")).mapsFunction({ sessions: new Map([["pass", { who: "me" }]]) }, fetch), { server, pc, code } = await world();
+  const { page, shot, context } = await phone("Pixel 7", server);
+  await context.route("https://hydvptmlrpbrufzwyxss.supabase.co/functions/v1/maps", async (r) => {
+    const q = r.request();
+    if (q.method() === "OPTIONS") return r.fulfill({ status: 204, headers: OPEN });
+    const a = await passOn(new Request("https://server.invalid/functions/v1/maps", { method: "POST", headers: { authorization: server.sessions.has(q.headers().authorization?.slice(7)) ? "Bearer pass" : "" }, body: q.postData() }));
+    await r.fulfill({ status: a.status, body: await a.text(), headers: Object.fromEntries(a.headers) });
+  });
+  await page.goto(`${PAGE}#${await code()}`); await button(page, "Open my games here").click(); await page.locator(".rail").waitFor({ timeout: 20_000 });
+  for (const a of pc.state.accounts) {
+    const { name } = pc.state.packs[a.packId].pack;
+    await page.locator(".rail").getByRole("button", { name, exact: true }).click();
+    const world = page.locator(".pages button", { hasText: "World" });
+    if (await world.count()) await world.click();
+    await page.getByRole("button", { name: /Explore/ }).first().click();
+    const there = await page.locator(".map-bar").waitFor({ timeout: 40_000 }).then(() => true, () => false);
+    await page.waitForTimeout(2500); await shot(`map-${a.packId}`);
+    const pins = there ? Number(await page.getAttribute(".map-pins", "data-pins")) : 0;
+    console.log(`${name}: ${pins} pins drawn. ${there ? (await page.locator(".map-bar").innerText()).replace(/\s+/g, " ").slice(0, 120) : (await page.locator("main").innerText()).replace(/\s+/g, " ").slice(0, 200)}`);
+    check(`the map of ${name} opens`, there);
+  }
+}
+
 const all = { camera, twice, password, around }, wanted = process.argv[2]?.split(",") ?? Object.keys(all);
-for (const r of await Promise.allSettled(wanted.map((w) => all[w]()))) if (r.status === "rejected") wrong.push(String(r.reason));
+for (const r of await Promise.allSettled(wanted.map((w) => ({ ...all, maps })[w]()))) if (r.status === "rejected") wrong.push(String(r.reason));
 await browser.close(); await parts.close(); site.close(); rmSync(made, { recursive: true, force: true });
 console.log(wrong.length ? `\n${wrong.length} wrong:\n${wrong.join("\n")}` : "\nNothing wrong.");
 process.exit(wrong.length ? 1 : 0);

@@ -66,7 +66,8 @@ export function accountServer() {
       }
       if (!me || !p) return no(401, "This device is signed out.");
       if (!me.password) return no(403, "Type your password again.");
-      if (body.do === "repass") { Object.assign(p, { pass, locks }); for (const [id, s] of sessions) if (s.who === me.who && id !== token) sessions.delete(id); return say(200, {}); }
+      // The real one lets nobody stay after a new password, not even the device that set it. Seen on 1 January 2027.
+      if (body.do === "repass") { Object.assign(p, { pass, locks }); for (const [id, s] of sessions) if (s.who === me.who) sessions.delete(id); return say(200, {}); }
       if (body.do === "recode") { Object.assign(p, { proof: sum(proof), locks }); return say(200, {}); }
       if (body.do === "erase") { people.delete(me.who); for (const [id, s] of sessions) if (s.who === me.who) sessions.delete(id); return say(200, { left: 0 }); }
       return no(400, "That couldn't be read.");

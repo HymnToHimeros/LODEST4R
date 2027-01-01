@@ -67,13 +67,13 @@ async function change(id: string, locks: { pass: string; code: string }, passwor
 }
 
 /** Who is asking, for everything that can't be taken back. A pass isn't enough for it: it has to come from a password typed just now. */
-async function me(req: Request) {
+async function me(req: Request): Promise<string> {
   const token = req.headers.get("authorization")?.replace(/^Bearer /, "") ?? "";
   const r = await ask("/auth/v1/user", { method: "GET", as: token });
   if (!r.ok || !r.data?.id) throw new No(401, "This device is signed out.");
-  const { session_id, amr } = JSON.parse(atob(token.split(".")[1]!.replace(/-/g, "+").replace(/_/g, "/"))) as { session_id: string; amr?: { method: string; timestamp: number }[] };
+  const { amr } = JSON.parse(atob(token.split(".")[1]!.replace(/-/g, "+").replace(/_/g, "/"))) as { amr?: { method: string; timestamp: number }[] };
   if (!amr?.some((a) => a.method === "password" && Date.now() / 1000 - a.timestamp < 300)) throw new No(403, "Type your password again.");
-  return { id: r.data.id as string, session: session_id };
+  return r.data.id as string;
 }
 
 const DOES: Record<string, (b: Bag, req: Request, agent: string) => Promise<unknown>> = {
@@ -126,24 +126,24 @@ const DOES: Record<string, (b: Bag, req: Request, agent: string) => Promise<unkn
     return { session: pass(got) };
   },
 
-  /** Every other device is out after it. */
+  /** Every device is out after it, this one too: the sign-in service lets nobody stay. It signs in again with the new password. */
   async repass(b, req) {
-    const { id, session } = await me(req);
+    const id = await me(req);
     await change(id, locksOf(b), text(b, "pass", WORD));
-    await door("account_devices_end", { id, but: session });
+    await door("account_devices_end", { id });
     return {};
   },
 
   /** A new recovery code. The old one is worth nothing after it. */
   async recode(b, req) {
-    const { id } = await me(req);
+    const id = await me(req);
     await door("account_relock", { id, locks: locksOf(b), proof: await sum(text(b, "proof", WORD)) });
     return {};
   },
 
   /** Everything of this person, for good. It looks afterwards whether anything is left. */
   async erase(_, req) {
-    const { id } = await me(req);
+    const id = await me(req);
     await ask(`/auth/v1/admin/users/${id}`, { method: "DELETE" });
     if (await door<number>("account_left", { id })) throw new No(500, "Not everything could be erased. Try again.");
     return { left: 0 };
@@ -165,3 +165,6 @@ Deno.serve(async (req) => {
     return say({ error: "Something went wrong on the server. Try again." }, 500);
   }
 });
+
+// Each function stands alone: its names are its own.
+export {};

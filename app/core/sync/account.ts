@@ -47,11 +47,11 @@ export async function comeBack(way: Way, name: string, recovery: string, passwor
   return { name: tidyName(name), session, ...secrets };
 }
 
-/** Signs every other device out. This one goes on with the session it gives back. */
+/** Signs every device out. This one goes on with the session it gives back. */
 export async function newPassword(way: Way, name: string, old: string, next: string): Promise<Came> {
   const was = await inside(way, name, old), me = await fromPassword(name, next);
   await line(way, was.session).account("repass", { pass: me.pass, locks: { pass: await shutSecrets(me.lock, was.secrets), code: was.locks.code } });
-  return { name: tidyName(name), session: was.session, ...was.secrets };
+  return { name: tidyName(name), session: await signIn(way, me.who, me.pass), ...was.secrets };
 }
 
 /** For somebody who lost the recovery code but knows the password. The old one stops working. */
