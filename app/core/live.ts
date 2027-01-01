@@ -70,8 +70,8 @@ export interface Pays extends Said {
 
 export interface Code { id: string; name: string; gives: string[]; note?: string; until?: Moment; since?: string; sources?: Place[] }
 
-/** Something that stands in a game's test version, but not in the live one yet. */
-export interface Newcomer { id: string; name: string; kind: "character" | "weapon"; version: string; about: string[]; since?: string; sources?: Place[] }
+/** Something that stands in a game's test version, but not in the live one yet. `version` is "7.4", or "after 7.3" as long as nobody says which one it is. */
+export interface Newcomer { id: string; name: string; kind: "character" | "weapon"; version: string; about: string[]; face?: string; art?: string; since?: string; sources?: Place[] }
 
 /** Something leaked. Always shown as leaked and unconfirmed. */
 export interface Leaked {
@@ -99,8 +99,10 @@ export interface Leaked {
 
 /** What the app holds of it, one for each game. It stays on this PC, so it is still there when the server isn't. */
 export interface Live {
-  /** When the server answered last. */
+  /** When the server answered last, by this PC's clock. */
   at: number;
+  /** How far this PC's clock is behind the real time, in milliseconds. */
+  late?: number;
   /** How new each list is, in the server's own words. */
   stamps: Record<string, string>;
   happenings?: Happening[];
@@ -122,6 +124,28 @@ export const askFor = (game: string, have: Record<string, string> = {}, only?: s
   url: `https://${SERVER}/rest/v1/rpc/live?${new URLSearchParams({ game, have: JSON.stringify(have), ...(only && { only_list: only }) })}`,
   headers: { apikey: DOOR },
 });
+
+const listOf = (l: Live | undefined, name: string) => (l as unknown as Record<string, { id: string }[] | undefined> | undefined)?.[name];
+
+/** What the app holds already, for the question. A list that got lost is asked for anew. */
+export const haveOf = (l?: Live): Record<string, string> => Object.fromEntries(Object.entries(l?.stamps ?? {}).filter(([name]) => Array.isArray(listOf(l, name))));
+
+/** Puts an answer together with what was there. Throws if it isn't an answer of the server. */
+export function mergeLive(old: Live | undefined, text: string, at: number): Live {
+  const a = JSON.parse(text) as Answer, now = Date.parse(a?.now);
+  if (Number.isNaN(now) || typeof a.lists !== "object" || !a.lists) throw new Error("The LODEST4R server said something that can't be read.");
+  // A list the server no longer has isn't carried along.
+  const next = { at, late: now - at, stamps: {} } as Live, lists = next as unknown as Record<string, { id: string }[]>;
+  for (const [name, { stamp, items, gone }] of Object.entries(a.lists)) {
+    if (["at", "late", "stamps"].includes(name)) continue;
+    const before = listOf(old, name);
+    if (!items && !before) continue;
+    const out = new Set([...(gone ?? []), ...(items ?? []).map((i) => i.id)]);
+    lists[name] = !items ? before! : gone ? [...items, ...(before ?? []).filter((i) => !out.has(i.id))] : items;
+    next.stamps[name] = stamp;
+  }
+  return next;
+}
 
 /** Large files that everybody may read, such as the team builder's and the long lists. Best read with host.kept(), which keeps a copy on this PC. */
 export const openFile = (path: string) => `https://${SERVER}/storage/v1/object/public/open/${path}`;

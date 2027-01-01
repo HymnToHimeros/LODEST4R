@@ -1,5 +1,6 @@
 import type { Newcomer } from "../../app/core/live";
 import { ELEMENTS as ZZZ_ELEMENTS, SPECIALTIES } from "../../connections/names/zenless";
+import { ELEMENTS as WW_ELEMENTS, picture as wwPicture, WEAPONS as WW_WEAPONS } from "../../connections/wuthering/tables";
 import type { Found, GameId, Source } from "../source";
 
 // Who stands in a game's test version and not in the live one yet, and which version is live. Nanoka (https://nanoka.cc) publishes both.
@@ -8,13 +9,12 @@ import type { Found, GameId, Source } from "../source";
 const DATA = "https://static.nanoka.cc";
 const FROM = { name: "Nanoka", url: "https://nanoka.cc" };
 
-interface Row { en?: string; rank?: number | string; element?: number | string; weapon?: number | string; type?: number | string; baseType?: string; damageType?: string; skin?: unknown }
+interface Row { en?: string; icon?: string; background?: string; rank?: number | string; element?: number | string; weapon?: number | string; type?: number | string; baseType?: string; damageType?: string; skin?: unknown }
 type Rows = Record<string, Row>;
 
 /** The games' own paths, as they are written inside Star Rail's files. */
 const PATHS: Record<string, string> = { Warrior: "Destruction", Rogue: "Hunt", Mage: "Erudition", Shaman: "Harmony", Warlock: "Nihility", Knight: "Preservation", Priest: "Abundance", Memory: "Remembrance", Elation: "Elation", Finality: "Finality" };
 const WEAPONS: Record<string, string> = { WEAPON_SWORD_ONE_HAND: "Sword", WEAPON_CLAYMORE: "Claymore", WEAPON_POLE: "Polearm", WEAPON_CATALYST: "Catalyst", WEAPON_BOW: "Bow" };
-const WW_ELEMENTS = ["", "Glacio", "Fusion", "Electro", "Aero", "Spectro", "Havoc"], WW_WEAPONS = ["", "Broadblade", "Sword", "Pistols", "Gauntlets", "Rectifier"];
 
 /** What kind of somebody it is, in the game's own words. Whatever isn't known is left out. */
 export const ABOUT: Record<string, (r: Row) => (string | undefined)[]> = {
@@ -24,13 +24,24 @@ export const ABOUT: Record<string, (r: Row) => (string | undefined)[]> = {
   zzz: (r) => [r.rank === 4 ? "S-rank" : r.rank === 3 ? "A-rank" : undefined, ZZZ_ELEMENTS[Number(r.element)], SPECIALTIES[Number(r.type)]].map((x) => x && String(x)),
 };
 
+/** Where Nanoka has the pictures: the small one, and the large one if there is any. Only file names that look like one are used. */
+const at = (key: string, file: string) => (/^[\w/]+$/.test(file) ? `${DATA}/assets/${key}/${file}.webp` : undefined);
+const PICTURES: Record<string, (kind: Newcomer["kind"], id: string, r: Row) => (string | undefined)[]> = {
+  gi: (kind, _, { icon = "" }) => [at("gi", icon), kind === "character" ? at("gi", icon.replace("UI_AvatarIcon_", "UI_Gacha_AvatarImg_")) : undefined],
+  hsr: (kind, id) => (kind === "character" ? ["avatarroundicon", "avatardrawcard"] : ["lightconemediumicon", "lightconemaxfigures"]).map((folder) => at("hsr", `${folder}/${id}`)),
+  zzz: (kind, _, { icon = "" }) => (kind === "character" ? [at("zzz", icon.replace("IconRole", "IconRoleCircle")), at("zzz", icon)] : [at("zzz", icon)]),
+  ww: (_, __, r) => [wwPicture(r.icon), wwPicture(r.background)],
+};
+
 /** Somebody without a name of their own yet, or the hero who is called what the player is called. */
 const nameless = (n?: string) => !n || n === "..." || /[{}]/.test(n);
 
 export function newIn(test: Rows, live: Rows, key: string, kind: Newcomer["kind"], version: string): Omit<Newcomer, "since">[] {
-  return Object.entries(test).filter(([id, r]) => !live[id] && !nameless(r.en) && !r.skin).map(([id, r]) => ({
-    id: `${kind}-${id}`, kind, name: r.en!, version, about: ABOUT[key]!(r).filter((x): x is string => Boolean(x)), sources: [FROM],
-  }));
+  // Another look for a weapon isn't a new one.
+  return Object.entries(test).filter(([id, r]) => !live[id] && !nameless(r.en) && r.skin !== true).map(([id, r]) => {
+    const [face, art] = PICTURES[key]!(kind, id, r);
+    return { id: `${kind}-${id}`, kind, name: r.en!, version, about: ABOUT[key]!(r).filter((x): x is string => Boolean(x)), ...(face && { face }), ...(art && art !== face && { art }), sources: [FROM] };
+  });
 }
 
 /** "7.3.52" is a test of what comes after 7.3. Zenless writes the coming version itself: "3.5.12". */

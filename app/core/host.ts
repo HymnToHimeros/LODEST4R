@@ -3,6 +3,7 @@ import { withoutAuto } from "./map";
 import type { Voice } from "./dialogue";
 import type { Word } from "./panel";
 import type { Ask, LoginPlan } from "./connection";
+import type { Live } from "./live";
 import type { AppState, Settings } from "./types";
 
 export interface OverlayMode {
@@ -180,6 +181,8 @@ export class Store {
   notice = "";
   /** Goes up whenever something outside the saved state changed, for whoever keeps what they worked out from it. */
   turn = 0;
+  /** What the LODEST4R server said. It is read like the rest of the state, but it is never saved with it. */
+  private live: Record<string, Live> = {};
   private listeners = new Set<() => void>();
   private queue: Promise<unknown> = Promise.resolve();
   private host: Host;
@@ -211,6 +214,13 @@ export class Store {
     this.tell();
   }
 
+  tellLive(live: Record<string, Live>) {
+    this.live = live;
+    this.put(this.state);
+    this.refresh();
+  }
+  private put({ live: _, ...s }: AppState) { this.state = Object.keys(this.live).length ? { ...s, live: this.live } : s; }
+
   do(...actions: Action[]) {
     return this.change((s) => actions.reduce((x, a) => act(x, a, Date.now()), s));
   }
@@ -225,11 +235,11 @@ export class Store {
   private change(fn: (s: AppState) => AppState): Promise<void> {
     const job = this.queue.then(async () => {
       for (let tries = 0; tries < 5; tries++) {
-        const base = this.state;
+        const { live: _, ...base } = this.state;
         const next = fn(base);
         if (next === base) return;
         if (await this.host.save(JSON.stringify(next), base.rev)) {
-          this.state = next;
+          this.put(next);
           this.tell();
           return;
         }
@@ -244,11 +254,11 @@ export class Store {
   private async reload() {
     const { text, previous } = await this.host.load();
     const main = text === null ? null : readState(text);
-    if (main) this.state = main;
+    if (main) this.put(main);
     else if (text !== null) {
       const old = previous === null ? null : readState(previous);
       // Keep the damaged file's number so the next save can replace it.
-      this.state = old ?? newState();
+      this.put(old ?? newState());
       this.notice = old ? "Your saved file was damaged, so the copy before it was opened." : "Your saved file was damaged and couldn't be opened.";
     }
     this.tell();

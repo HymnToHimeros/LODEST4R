@@ -14,6 +14,8 @@ const MAY = new Set<Action["do"]>([
 /** Everything but who else may read along. Logins aren't in the state to begin with. */
 export const forPhone = (s: AppState): string => JSON.stringify({
   ...s, grants: [], told: [],
+  // The pictures of leaks are only addresses on other websites, which the page on the phone doesn't open.
+  ...(s.live && { live: Object.fromEntries(Object.entries(s.live).map(([id, l]) => [id, { ...l, ...(l.leaks && { leaks: l.leaks.map(({ pictures: _, ...x }) => x) }) }])) }),
   connections: Object.fromEntries(Object.entries(s.connections).map(([id, c]) => [id, { on: c.on }])),
   settings: { ...s.settings, link: false, phone: false },
 });
