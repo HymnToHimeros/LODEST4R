@@ -19,6 +19,7 @@ What needs judgement is done by Claude in scheduled tasks of the project, not by
 |---|---|---|
 | 7:41 and 19:41 | Looks at the new leaks and says in plain words what they show | `tasks/leaks.md` |
 | Once a week | Looks up the dates of the coming versions, what has changed in each game, and events and rewards no open place publishes | `tasks/upkeep.md` |
+| Once a week | Adds new characters to the team builder, lets them fight and checks the result | `logic/TASK.md`, which comes with the team builder |
 
 ## How it is built
 
