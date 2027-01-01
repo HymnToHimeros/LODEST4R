@@ -34,5 +34,9 @@
 .turn-on .way-on > p { font-size: 16px; color: var(--soft); } .turn-on .way-on > p:first-of-type { color: var(--ink); } .turn-on .left-out > :is(header, p, details) { opacity: .45; }
 .turn-on .way-on details { grid-column: 2 / -1; font-size: 16px; } .turn-on .way-on summary { width: fit-content; cursor: pointer; color: var(--metal); } .turn-on .way-on details p { margin-top: 6px; color: var(--soft); } .turn-on .way-on details b { color: var(--ink); font-weight: 600; }
 .turn-on > .buttons { position: sticky; bottom: 0; margin: 0 -38px; padding: 18px 38px 24px; border-top: 1px solid var(--hair-2); background: var(--pop); }
-@container app (max-width: 820px) { .at-once { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; } .ring { max-width: 340px; } .at-once .buttons { justify-content: center; } .at-once form { text-align: start; margin-inline: auto; } .at-once .say { margin-inline: auto; } }
+@container app (max-width: 900px) {
+  .at-once { grid-template-columns: 236px minmax(0, 1fr); gap: 30px; } .app .at-once h2 { font-size: 30px; margin-bottom: 10px; } .at-once .say { font-size: 17px; }
+  .ring .sign .glyph { scale: .8; } .ring-text > b { font-size: 42px !important; } .ring-text > span { font-size: 14px; }
+}
+@container app (max-width: 660px) { .at-once { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: 24px; } .ring { max-width: 300px; } .at-once .buttons { justify-content: center; } .at-once form { text-align: start; margin-inline: auto; } .at-once .say { margin-inline: auto; } }
 @container app (max-width: 560px) { .turn-on .way-on { grid-template-columns: 54px minmax(0, 1fr); gap: 8px 16px; } .turn-on .way-on > :is(p, details) { grid-column: 1 / -1; } .app dialog.turn-on { padding: 26px 20px 0; } .turn-on > .buttons { margin: 0 -20px; padding: 14px 20px 18px; } .leaf .needs-you .rows li { flex-wrap: wrap; } .leaf .needs-you .rows li > span { flex: 1 0 100%; } }
