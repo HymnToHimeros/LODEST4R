@@ -17,11 +17,11 @@ const json = (x: unknown) => JSON.stringify(x).replaceAll("<", "\\u003c");
 const { rules: _, ...genshin } = load();
 const html = readFileSync(new URL("../page/index.html", import.meta.url), "utf8")
   .replace("/*CORE*/", () => code("../core/rank.ts") + code("../core/learned.ts") + code("../core/teams.ts") + apart("genshin", "(d)=>({...d,rules:RULES})", ["../genshin/index.ts"])
-    + apart("starRail", "data", ["../core/notation.ts", "../core/fight.ts", "../star-rail/rules.ts", "../star-rail/team.ts", "../star-rail/index.ts"])
-    + apart("zenless", "data", ["../core/notation.ts", "../core/foe.ts", "../core/live.ts", "../zenless/rules.ts", "../zenless/team.ts", "../zenless/index.ts"])
-    + apart("waves", "data", ["../core/notation.ts", "../core/foe.ts", "../core/live.ts", "../wuthering-waves/rules.ts", "../wuthering-waves/team.ts", "../wuthering-waves/index.ts"])
-    + apart("endfield", "data", ["../core/notation.ts", "../core/foe.ts", "../core/live.ts", "../endfield/rules.ts", "../endfield/team.ts", "../endfield/index.ts"])
-    + apart("palace", "data", ["../core/notation.ts", "../core/foe.ts", "../core/live.ts", "../silver-palace/rules.ts", "../silver-palace/team.ts", "../silver-palace/index.ts"]))
+    + apart("starRail", "data", ["../core/notation.ts", "../core/fight.ts", "../core/dress.ts", "../star-rail/rules.ts", "../star-rail/team.ts", "../star-rail/index.ts"])
+    + apart("zenless", "data", ["../core/notation.ts", "../core/foe.ts", "../core/live.ts", "../core/dress.ts", "../zenless/rules.ts", "../zenless/team.ts", "../zenless/index.ts"])
+    + apart("waves", "data", ["../core/notation.ts", "../core/foe.ts", "../core/live.ts", "../core/dress.ts", "../wuthering-waves/rules.ts", "../wuthering-waves/team.ts", "../wuthering-waves/index.ts"])
+    + apart("endfield", "data", ["../core/notation.ts", "../core/foe.ts", "../core/live.ts", "../core/dress.ts", "../endfield/rules.ts", "../endfield/team.ts", "../endfield/index.ts"])
+    + apart("palace", "data", ["../core/notation.ts", "../core/foe.ts", "../core/live.ts", "../core/dress.ts", "../silver-palace/rules.ts", "../silver-palace/team.ts", "../silver-palace/index.ts"]))
   .replace("/*DATA*/", () => `const FILES={genshin:${json(genshin)},"star-rail":${json(files())},zenless:${json(zenlessFiles())},"wuthering-waves":${json(wavesFiles())},endfield:${json(endfieldFiles())},"silver-palace":${json(palaceFiles())}};`);
 const out = process.argv[2]!;
 mkdirSync(dirname(out), { recursive: true });

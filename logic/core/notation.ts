@@ -48,11 +48,11 @@ export type Do =
   | { do: "count"; name: string; op: string; by: Expr; to?: string; if?: Expr }
   | { do: "other"; what: string; args: string[]; by?: Expr; if?: Expr };
 export interface Move { /** Seconds until it can be used again. */ wait?: number; name: string; does: Do[]; energy?: number; sp?: number; cost: number; /** Seconds, in games that run in real time. */ time?: number; /** Seconds after which somebody else can take over while this one finishes. */ leaves?: number; /** What kinds of attacks from the game's list it uses, besides its own name. */ kinds?: string[] }
-export interface Kit { id: string; base: string; flags: Set<string>; stays: number; energy: { max: number; counter?: string; cap: number }; moves: Map<string, Move>; on: Map<string, Do[]>; always: Extract<Do, { do: "boost" }>[]; use: { move: string; if?: Expr }[]; lock?: Expr; hold?: Expr; cost?: { by: Expr; if?: Expr }; reserve: number; maxsp: number; counters: Set<string>; text: string }
+export interface Kit { id: string; base: string; flags: Set<string>; stays: number; energy: { max: number; counter?: string; cap: number }; moves: Map<string, Move>; on: Map<string, Do[]>; always: Extract<Do, { do: "boost" }>[]; use: { move: string; if?: Expr; /** Comes before leaving skill points to somebody else. */ must?: boolean }[]; lock?: Expr; hold?: Expr; cost?: { by: Expr; if?: Expr }; reserve: number; maxsp: number; counters: Set<string>; text: string }
 
 const STATS = new Set("atk atkf hp hpf def spd spdf cr cd dmg res pen vuln be eff true el final sb sbself luster dotkind early err ehr imp impf ap am er daze bu ano dis stun stirs sheer sf mult deff lac abl apg anocr anocd amf shred weak dec amp tbb expl rpen rcr rcd".split(" "));
 const OF = new Set("atk hp def joy flat lend lendx breakdmg superbreak truedmg imp ap flat ano bloom".split(" "));
-const WORDS = new Set("heal do energy adv clock timer stop hold go delay dot burst lose aha aha20 punch force again echo repeat turnon full extend dec ask fill polar quick shield veil tell shut proc mark con pop inflict react take again vulnerable lift knock crush breach link back cue hasten burstof capture flash drop".split(" "));
+const WORDS = new Set("heal do energy adv clock timer stop hold go delay dot burst lose aha aha20 punch force again echo repeat turnon full extend dec ask fill polar quick shield veil tell shut proc mark con pop inflict react take again vulnerable lift knock crush breach link back cue hasten burstof capture flash drop used turn implant ticked sap".split(" "));
 /** Splits at "/" outside brackets: main target, its neighbours, everybody else. */
 const parts = (s: string) => { const out = [""]; let d = 0; for (const c of s) { if (c === "(") d++; if (c === ")") d--; if (c === "/" && !d) out.push(""); else out[out.length - 1] += c; } return out; };
 
@@ -94,7 +94,7 @@ function one(text: string, n: number, move?: Move): Do | undefined {
   if (first === "sp0") { move!.sp = 0; return; }
   if (WORDS.has(first)) {
     const out: Do = { do: "other", what: first, args: w.slice(1), ...maybe };
-    const at: Record<string, number> = { do: 2, energy: 1, adv: 1, clock: 2, timer: 2, delay: 1, dot: 2, burst: 1, lose: 1, aha: 1, aha20: 1, punch: 1, echo: 1, repeat: 1, force: 2, extend: 1, dec: 1, fill: 1, polar: 1, shut: 1, con: 1, mark: 2, pop: 2, react: 2, vulnerable: 1, lift: 1, knock: 1, crush: 1, breach: 1, back: 1, hasten: 1, burstof: 2, capture: 1, flash: 1 }, v = w[at[first] ?? 99];
+    const at: Record<string, number> = { do: 2, energy: 1, adv: 1, clock: 2, timer: 2, delay: 1, dot: 2, burst: 1, lose: 1, aha: 1, aha20: 1, punch: 1, echo: 1, repeat: 1, force: 2, extend: 1, dec: 1, fill: 1, polar: 1, shut: 1, con: 1, mark: 2, pop: 2, react: 2, vulnerable: 1, lift: 1, knock: 1, crush: 1, breach: 1, back: 1, hasten: 1, burstof: 2, capture: 1, flash: 1, implant: 1, ticked: 1, sap: 1 }, v = w[at[first] ?? 99];
     // "do fua 0.6" plays it at 60%; "do basic3 astra-yao" lets somebody else do it.
     if (v !== undefined && !(first === "do" && /^[a-z][\w-]*$/.test(v) && !/^(frac|scale)$/.test(v))) out.by = expr(v.replace(/%$/, ""));
     return out;
@@ -114,18 +114,18 @@ export function kits(text: string): Map<string, Kit> {
     const [head, ...rows] = block.trim().split("\n"), [id, base, ...flags] = head!.trim().split(/\s+/), e = flags.find((f) => f.startsWith("e="))?.slice(2).split(":") ?? [];
     const named = e.length > 1;
     const val = (k: string, or: number) => Number(flags.find((f) => f.startsWith(k + "="))?.slice(k.length + 1) ?? or);
-    const kit: Kit = { id: id!, base: base!, flags: new Set(flags.filter((f) => !f.includes("="))), stays: flags.includes("stay2") ? 2 : flags.includes("stay1") ? 1 : 0, energy: named ? { counter: e[0]!, max: Number(e[1]), cap: Number(e[2]) } : { max: Number(e[0] ?? 0), cap: Number(e[0] ?? 0) }, moves: new Map(), on: new Map(), always: [], use: [], reserve: val("reserve", 0), maxsp: val("maxsp", 0), counters: new Set(), text: block };
+    const kit: Kit = { id: id!, base: base!, flags: new Set(flags.filter((f) => !f.includes("="))), stays: flags.includes("stay2") ? 2 : flags.includes("stay1") ? 1 : 0, energy: named ? { counter: e[0]!, max: Number(e[1]), cap: Number(e[2]) } : { max: Number(e[0] ?? 0), cap: Number(e[0] ?? 0) + val("over", 0) }, moves: new Map(), on: new Map(), always: [], use: [], reserve: val("reserve", 0), maxsp: val("maxsp", 0), counters: new Set(), text: block };
     if (named) kit.counters.add(e[0]!);
     for (const row of rows) {
       const line = row.trim(); if (!line || line.startsWith("//")) continue;
       const k = line.indexOf(":"), name = line.slice(0, k).trim(), rest = line.slice(k + 1).trim();
       try {
         if (k < 0) throw new Error("no colon");
-        if (name === "use") kit.use = rest.split(",").map((u) => { const [m, c] = u.trim().split(/\s+if\s+/) as [string, string?]; return { move: m, ...(c ? { if: expr(c) } : {}) }; });
+        if (name === "use") kit.use = rest.split(",").map((u) => { const [m, c] = u.trim().split(/\s+if\s+/) as [string, string?]; return { move: m.replace("!", ""), ...(c ? { if: expr(c) } : {}), ...(m.endsWith("!") ? { must: true } : {}) }; });
         else if (name === "always") kit.always.push(...(list(rest) as Kit["always"]).map((b, i) => { if (b.do !== "boost") throw new Error("only boosts can always be there"); return { ...b, key: `${b.stat}@${kit.always.length + i}` }; }));
         else if (name === "lock") kit.lock = expr(rest.replace(/^ult if /, "")); else if (name === "hold") kit.hold = expr(rest);
         else if (name === "cost") { const [n, c] = rest.split(" if ") as [string, string?]; kit.cost = { by: expr(n), ...(c ? { if: expr(c) } : {}) }; }
-        else if (name === "start" || name.startsWith("on ")) { const ev = name.replace("on ", ""); kit.on.set(ev, [...(kit.on.get(ev) ?? []), ...list(rest)]); }
+        else if (name === "start" || name === "tech" || name === "tech1" || name.startsWith("on ")) { const ev = name.replace("on ", ""); kit.on.set(ev, [...(kit.on.get(ev) ?? []), ...list(rest)]); }
         else { const m: Move = { name, does: [], cost: 0 }; if (name === "basic") m.sp = 1; if (name === "skill") m.sp = -1; m.does = list(rest, m); kit.moves.set(name, m); }
       } catch (err) { throw new Error(`${id}, "${name}": ${(err as Error).message}`); }
     }

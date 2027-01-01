@@ -1,5 +1,6 @@
 // Dresses a Wuthering Waves team and lets it fight. Gear is the same quality for everybody: level 90, 4-star weapons fully refined, five gold Echoes with the same number of good rolls.
 import { live, type Attack, type Fighter, type Report, type Way } from "../core/live.ts";
+import { whose } from "../core/dress.ts";
 import { kits, type Kit } from "../core/notation.ts";
 import { GAME, UNTIL } from "./rules.ts";
 
@@ -87,5 +88,5 @@ export const worth = (r: { total: number }) => r.total / UNTIL;
 /** The best way to play a team: everybody who can be the main fighter gets a try. Without one, anybody does. */
 export function strongest(b: Book, team: string[], builds: (id: string) => Build) {
   const can = team.filter((id) => b.kits.get(id)!.flags.has("lead"));
-  return (can.length ? can : team).map((id) => { const r = play(b, team, team.indexOf(id), builds); return { lead: id, ...r, worth: worth(r) }; }).reduce((a, x) => (x.worth > a.worth ? x : a));
+  return whose((can.length ? can : team).map((id) => { const at = team.indexOf(id), r = play(b, team, at, builds); return { lead: id, at, ...r, worth: worth(r) }; }));
 }

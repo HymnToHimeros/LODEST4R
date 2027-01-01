@@ -1,5 +1,6 @@
 // Dresses an Endfield team and lets it fight. Gear is the same quality for everybody: level 90, skills at rank 12, a full set of level 70 gear plus one free piece.
 import { live, type Fighter, type Report, type Way } from "../core/live.ts";
+import { whose } from "../core/dress.ts";
 import { kits, type Kit } from "../core/notation.ts";
 import { GAME, UNTIL } from "./rules.ts";
 
@@ -74,6 +75,7 @@ export function play(b: Book, team: string[], lead: number, builds: (id: string)
 export const worth = (r: { total: number }) => r.total / UNTIL;
 /** The best way to play a team: everybody who can be the main fighter gets a try as the one you control. They only count as the main fighter if nobody does more. Without one, anybody does. */
 export function strongest(b: Book, team: string[], builds: (id: string) => Build) {
-  const can = team.filter((id) => b.kits.get(id)!.flags.has("lead")), all = (can.length ? can : team).map((id) => { const at = team.indexOf(id), r = play(b, team, at, builds); return { lead: id, ...r, worth: worth(r), first: r.by[at]! >= Math.max(...r.by) }; });
-  return (all.some((x) => x.first) ? all.filter((x) => x.first) : all).reduce((a, x) => (x.worth > a.worth ? x : a));
+  const can = team.filter((id) => b.kits.get(id)!.flags.has("lead"));
+  // All four fight at once here, so the main fighter has to be the one who deals the most.
+  return whose((can.length ? can : team).map((id) => { const at = team.indexOf(id), r = play(b, team, at, builds); return { lead: id, at, ...r, worth: worth(r) }; }), 1);
 }

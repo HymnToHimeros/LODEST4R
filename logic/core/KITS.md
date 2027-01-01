@@ -28,6 +28,22 @@ Kinds: `atk hp def spd cr cd dmg res pen vuln be el eff err true final sb`, and 
 
 **Factors in front**, such as `0.5*36`, are ours: how often something is there on average. They are estimates, the other numbers are the game's.
 
+## Turn by turn
+
+Star Rail needs a few words of its own (`fight.ts`):
+
+- `tech:` is a Technique everybody can use before the fight, `tech1:` one that opens the fight or lays down a field: only one of those counts in a team, the main fighter's first. `skill!` in `use` is an ability they always use when its condition holds, however few Skill Points are left. `sp0` in an ability: it costs no Skill Point. `cost:` is an ultimate that needs another amount than the full bar, `over=80` energy that can be saved up beyond it.
+- `energy 8 fix` doesn't grow with Energy Regeneration. `energy 4 who` and `charge+1 who` go to whoever set off the event.
+- `adv 100 partner+` also moves the partner's summons, `adv 50 @numby` a clock of their own, `adv -10 @wing` slows it. `turn partner` is an extra turn right away, `again partner` the partner's last Skill once more without paying for it, `hold self ult` no turns but ultimates, `hold allies` sends the others off the field, `go` brings them back.
+- `used skill` says that something counts as using a Skill. `shield` and `heal` are different things: `on healed` hears only healing, `on tended` both.
+- Before an ability's hits: `on pre-ult`. About the main fighter: `on partner-skill -basic -ult -attack -turn`. Somebody else: `on ally-…`. Everybody: `on any-…`. A helper's ability that helped the main fighter: `on aid`. The end of a turn: `on end`, `on any-turnend`. Any moment in between: `on act`.
+- Weakening an enemy: every ability counts once, whatever it does (`on debuff`, `who` did it, `ult` is 1 for an ultimate). `sap` is a weakening without a number, such as slowing down; `sap 0.5` while the enemy acts says how often.
+- Damage over time: `on dot` tells `count`, how many pieces an enemy takes, and `reach`, on what part of the enemies. `burst 80 one` sets it off on one enemy, `ticked 1` adds a piece of their own.
+- Elation: `joy 90 split` is joy damage, `aha` brings Aha's turn closer, `punch 5` adds Punchline, `bang+20` Certified Banger, `on elation` answers an Elation Skill, `on ally-banged` somebody else's new Certified Banger, `maxsp=3:elation` in a Light Cone gives up to three more Skill Points, one for each Elation character.
+- Readable: `summoned`, `crowd` (everybody on the field, memosprites too), `shredded` (somebody lowers the enemy's defence), `spmax`, `who.same` (the same element), `who.paired` (somebody else has their path), `who.counter` (their ultimate needs no energy), `p.cr` and `who.hp` a stat of theirs.
+- What abilities set off comes after the rest of a rule: in `on lord: do swing; stk=3` the swing would see 3. Write what belongs to the ability into the ability.
+- "Lasts 2 turns" counts at the end of the turns of whoever has it. A boost given at the start of a turn loses one right away.
+
 ## In real time
 
 - `@ex` is an attack from the game's own list (`moves.json`): damage, stun, energy, charge and build-up. `@basic/1-3` only those hits, `x0.5` half of it, `as=after el=ice` how it counts.

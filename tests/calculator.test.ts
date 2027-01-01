@@ -44,6 +44,23 @@ describe("the fight", () => {
     const r = run([one("# x 1 lead atk crit e=999\nbasic: atk 1\nskill: atk 100\nback: atk 1; sp+1\nuse: skill if sp>=2, basic")], 1, 100);
     expect(Object.keys(r.parts[0]!)).toContain("skill");
   });
+  const times = (r: ReturnType<typeof run>, i: number, name: string) => r.parts[i]?.[name]?.[0] ?? 0;
+  it("counts weakening once for every ability, whoever adds to it", () => {
+    const a = one("# a 1 lead atk crit e=999\nbasic: atk 100; sap; +vuln 1 foes 1f\ntold: heal\non debuff: do told if who.a");
+    expect(times(run([a], 1, 100), 0, "told")).toBe(1);
+    const b = one("# b 2 help atk e=100\nbasic: atk 0\non ally-attack: +pen 10 foes 1f", 50);
+    expect(times(run([a, b], 1, 100), 0, "told")).toBe(1);
+    expect(times(run([one("# a 1 lead atk crit e=999\nbasic: atk 100\ntold: heal\non debuff: do told if who.a"), b], 1, 100), 0, "told")).toBe(1);
+    expect(times(run([one("# a 1 lead atk crit e=999\nbasic: atk 100\ntold: heal\non debuff: do told if who.a")], 1, 100), 0, "told")).toBe(0);
+  });
+  it("sets damage over time off on everybody or on one enemy", () => {
+    const by = (how: string) => { const r = run([one(`# a 1 lead atk crit e=999\nstart: dot atk 90 9f burn all\nbasic: burst 100${how}`)], 3, 60); return r.total; }, soon = (how: string) => run([one(`# a 1 lead atk crit e=999\nstart: dot atk 90 9f burn all\nbasic: burst 100${how}`, 200)], 3, 60).total;
+    expect(by("")).toBe(0); expect(soon("") / soon(" one")).toBeCloseTo(3, 5);
+  });
+  it("lets only one of them open the fight with an attack", () => {
+    const a = one("# a 1 lead atk crit e=999\ntech1: atk 100\nbasic: atk 100"), b = one("# b 2 help atk e=100\ntech1: atk 100\ntech: atk 7\nbasic: atk 100");
+    const r = run([a, b], 1, 50); expect(r.by[0]).toBeCloseTo(1000 * THROUGH, 5); expect(r.by[1]).toBeCloseTo(70 * THROUGH, 5);
+  });
   it("leaves nothing out when it says who did what", () => {
     const team = ["himeko-nova", "sunday", "blade-mortenax", "dan-heng-permansor-terrae"], r = play(book, team, 0, (id) => plain(book, id)).one;
     r.by.forEach((d, i) => expect(Object.values(r.parts[i]!).reduce((s, x) => s + x[1], 0)).toBeCloseTo(d, 0));

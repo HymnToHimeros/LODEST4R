@@ -1,4 +1,4 @@
-// Who wears what in a team, the same for every game that is played on our own calculator.
+// Who wears what in a team, and whose team it is, the same for every game that is played on our own calculator.
 import type { Kit } from "./notation.ts";
 
 /** What every game's build has in common: the set, and what somebody would rather wear when another one in the team already has it, with what that costs in %. */
@@ -17,4 +17,10 @@ export function spread<B extends Worn>(gear: Map<string, Kit>, team: string[], b
     for (const id of same.slice(0, -1)) { const w = wear.get(id)!, next = w.others?.find(([s]) => !taken(s) || !helps(gear.get(s))); if (next) wear.set(id, { ...w, set: next[0] }); }
   }
   return (id) => wear.get(id) ?? builds(id);
+}
+
+/** Whose team it is. Everybody who can be the main fighter gets a try, and the strongest way to play it counts. But nobody is the main fighter while somebody else deals more than twice as much. */
+export function whose<T extends { worth: number; by: number[]; at: number }>(tries: T[], part = 0.5): T {
+  const real = tries.filter((x) => x.by[x.at]! >= Math.max(...x.by) * part - 1e-9);
+  return (real.length ? real : tries).reduce((a, x) => (x.worth > a.worth ? x : a));
 }
