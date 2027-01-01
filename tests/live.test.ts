@@ -1,37 +1,105 @@
 import { describe, expect, it } from "vitest";
-import { load } from "../logic/zenless/data";
-import { fits, ideas, played, teamsFor, usual } from "../logic/zenless/index";
-import { plain, strongest } from "../logic/zenless/team";
-import { kits } from "../logic/core/notation";
-import { files } from "../logic/zenless/data";
+import { Store, type Host } from "../app/core/host";
+import { askFor, haveOf, mergeLive, momentAt, type Live } from "../app/core/live";
+import { forPhone } from "../app/core/phone";
+import { backupText } from "../app/core/state";
+import { available } from "../app/ui/catalog";
+import { Content } from "../app/ui/live";
 
-const d = load(), book = d.book, e = files();
+const NOW = Date.parse("2027-01-02T10:00:00Z");
+const said = (lists: object, now = "2027-01-02T10:00:00Z") => JSON.stringify({ now, game: "genshin", lists });
+const A = { id: "a", name: "A" }, B = { id: "b", name: "B" }, C = { id: "c", name: "C" };
 
-describe("Zenless", () => {
-  it("knows everybody's numbers, and can play everybody the same way twice", () => {
-    expect(book.kits.size).toBeGreaterThanOrEqual(67);
-    for (const id of book.kits.keys()) {
-      expect(book.base[id], id).toBeDefined();
-      const team = [id, ...["astra-yao", "nicole-demara", "lycaon"].filter((x) => x !== id).slice(0, 2)], r = strongest(book, team, (q) => plain(book, q));
-      expect(r.worth, id).toBeGreaterThan(0); expect(r.worth, id).toBeLessThan(2e6);
-      if (id === "ellen") expect(strongest(book, team, (q) => plain(book, q)).worth).toBe(r.worth);
-    }
-  }, 30000);
-  it("gives W-Engines and disc sets their own places", () => {
-    for (const [id, b] of Object.entries(e.builds)) { expect(book.gear.get(b.cone)?.base, id).toBe("engine"); expect(book.gear.get(b.set)?.base, id).toBe("set"); }
+describe("what the server says", () => {
+  it("takes a whole list, then only what changed in it", () => {
+    const one = mergeLive(undefined, said({ leaks: { stamp: "1", items: [A, B] }, codes: { stamp: "1", items: [C] } }), NOW);
+    expect([one.leaks, one.codes, one.stamps]).toEqual([[A, B], [C], { leaks: "1", codes: "1" }]);
+    const two = mergeLive(one, said({ leaks: { stamp: "2", items: [{ ...B, name: "B2" }, C], gone: ["a"] }, codes: { stamp: "1" } }), NOW);
+    expect(two.leaks).toEqual([{ ...B, name: "B2" }, C]);
+    expect(two.codes).toEqual([C]);
+    // Without `gone` it is everything, also when there is less than before.
+    expect(mergeLive(two, said({ leaks: { stamp: "3", items: [A] } }), NOW).leaks).toEqual([A]);
   });
-  it("counts the same boost from two abilities once", () => {
-    const k = [...kits("# x 1 lead crit e=1\nex: +cd 30 all 20s\nult: +cd 30 all 20s; +cd 30 all 20s x2").values()][0]!, key = (m: string, i: number) => (k.moves.get(m)!.does[i] as { key: string }).key;
-    expect(key("ex", 0)).toBe(key("ult", 0)); expect(key("ult", 1)).not.toBe(key("ult", 0));
+
+  it("forgets a list the server no longer has, and asks anew for one that got lost", () => {
+    const one = mergeLive(undefined, said({ leaks: { stamp: "1", items: [A] } }), NOW);
+    expect(mergeLive(one, said({}), NOW).leaks).toBeUndefined();
+    expect(haveOf({ ...one, leaks: undefined })).toEqual({});
+    expect(haveOf(one)).toEqual({ leaks: "1" });
   });
-  it("has teams of three with results that still hold", () => {
-    expect(d.strengths.filter((s) => s.by === "played").length).toBeGreaterThan(d.known.length);
-    for (const s of d.strengths) expect(new Set(s.team).size).toBe(3);
-    for (const s of d.strengths.filter((_, i) => i % 50 === 0)) expect(played(book, e.builds, e.names, s.team).dps, s.team.join()).toBe(s.dps);
+
+  it("refuses anything else, and knows when this PC's clock is off", () => {
+    for (const bad of ["<html>", "{}", '{"message":"down"}', "null"]) expect(() => mergeLive(undefined, bad, NOW)).toThrow();
+    expect(mergeLive(undefined, said({}, "2027-01-02T10:05:00Z"), NOW).late).toBe(300_000);
   });
-  it("gives a small account teams it can field, its own only where they hold up", () => {
-    const own = Object.fromEntries(["ellen", "lycaon", "soukaku", "nicole-demara", "anby-demara", "billy-kid", "corin"].map((id) => [id, usual(d.people.find((p) => p.id === id)!)]));
-    for (const x of ideas(d, own)) expect(fits(d, x.detail.strength, own), x.members.join("+")).toBe(true); const list = teamsFor(d, own); expect(list.length).toBeGreaterThan(3);
-    for (const t of list) for (const m of t.members) expect(own[m]).toBeDefined();
+
+  it("asks without a word about the person", () => {
+    const { url, headers } = askFor("genshin", { leaks: "2027-01-01T20:19:23.252000Z" });
+    expect(Object.fromEntries(new URL(url).searchParams)).toEqual({ game: "genshin", have: '{"leaks":"2027-01-01T20:19:23.252000Z"}' });
+    expect(Object.keys(headers)).toEqual(["apikey"]);
+  });
+
+  it("reads a moment on a game server's own clock", () => {
+    expect(momentAt("2027-01-11T03:59", 1)).toBe(Date.parse("2027-01-11T02:59:00Z"));
+    expect(momentAt("2027-01-11", 8)).toBe(Date.parse("2027-01-10T16:00:00Z"));
+    expect(momentAt("2027-01-11T02:59:00Z", 8)).toBe(Date.parse("2027-01-11T02:59:00Z"));
+  });
+});
+
+describe("the copy on this PC", () => {
+  const setup = async () => {
+    const shelf = new Map<string, string>(), asked: string[] = [], saved: string[] = [];
+    let answer: () => string = () => said({ leaks: { stamp: "1", items: [A] } });
+    const store = new Store({ save: async (t: string) => { saved.push(t); return true; } } as unknown as Host);
+    await store.do({ do: "addPack", pack: available.find((p) => p.id === "genshin")! });
+    const host = { askOpen: async (_: string[], a: { url: string }) => { asked.push(a.url); return answer(); } };
+    const box = { getItem: (k: string) => shelf.get(k) ?? null, setItem: (k: string, v: string) => void shelf.set(k, v), removeItem: (k: string) => void shelf.delete(k) };
+    return { store, shelf, asked, saved, say: (f: () => string) => { answer = f; }, make: () => new Content(store, host, box) };
+  };
+
+  it("is never in the saved file or a backup, and the phone gets no pictures", async () => {
+    const x = await setup();
+    x.say(() => said({ leaks: { stamp: "1", items: [{ ...A, pictures: ["https://cdn4.telesco.pe/file/x.jpg"] }] } }));
+    await x.make().tick(NOW);
+    expect(x.store.state.live?.genshin?.leaks).toHaveLength(1);
+    await x.store.do({ do: "settings", change: { onDesktop: true } });
+    expect(x.store.state.live?.genshin?.leaks).toHaveLength(1);
+    expect(x.saved.at(-1)).not.toContain("telesco");
+    expect(backupText(x.store.state)).not.toContain('"live"');
+    expect(forPhone(x.store.state)).not.toContain("telesco");
+    expect(forPhone(x.store.state)).toContain('"leaks":[{"id":"a","name":"A"}]');
+  });
+
+  it("asks once an hour, and less and less often while nothing answers", async () => {
+    const x = await setup(), c = x.make();
+    await c.tick(NOW);
+    await c.tick(NOW + 59 * 60_000);
+    expect(x.asked).toHaveLength(1);
+    x.say(() => { throw new Error("Are you online?"); });
+    await c.tick(NOW + 60 * 60_000);
+    expect([x.asked.length, c.trouble, x.store.state.live?.genshin?.leaks]).toEqual([2, "Are you online?", [A]]);
+    await c.tick(NOW + 64 * 60_000);
+    expect(x.asked).toHaveLength(2);
+    await c.tick(NOW + 65 * 60_000);
+    await c.tick(NOW + 70 * 60_000);
+    expect(x.asked).toHaveLength(3);
+  });
+
+  it("is still there after a restart without the server, and goes out of sight when switched off", async () => {
+    const x = await setup();
+    await x.make().tick(NOW);
+    x.store.tellLive({});
+    x.say(() => { throw new Error("down"); });
+    const c = x.make();
+    c.open();
+    expect((x.store.state.live?.genshin as Live).leaks).toEqual([A]);
+    await x.store.do({ do: "settings", change: { server: false } });
+    await c.tick(NOW + 2 * 3_600_000);
+    expect(x.store.state.live).toBeUndefined();
+    expect(x.asked).toHaveLength(1);
+    await x.store.do({ do: "settings", change: { server: true } });
+    await c.tick(NOW + 3 * 3_600_000);
+    expect(x.store.state.live?.genshin?.leaks).toEqual([A]);
+    expect(x.asked).toHaveLength(2);
   });
 });

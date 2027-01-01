@@ -1,4 +1,5 @@
 import type { VoiceChoice } from "./dialogue";
+import type { Live } from "./live";
 // The shapes every game piece and every saved file must follow.
 // Nothing in app/ may name a real game or assume how one works.
 
@@ -579,6 +580,8 @@ export interface Settings {
   pictures: boolean;
   /** Asks the makers of each game now and then which version is the newest. */
   versions: boolean;
+  /** Asks the LODEST4R server what is new in each game. It only hears which game. */
+  server: boolean;
   /** Lets approved apps on this computer read what they were granted. */
   link: boolean;
   /** Shows LODEST4R on the person's own phone, over their Wi-Fi. */
@@ -671,6 +674,8 @@ export interface AppState {
   /** "account/connection" to its switch. Missing means off. */
   connections: Record<string, ConnectionState>;
   leaks: Leak[];
+  /** What the LODEST4R server knows about each game. It is never in the saved file, a backup or anything that is sent on, because it is large and can be had again. */
+  live?: Record<string, Live>;
   grants: LinkGrant[];
   settings: Settings;
   /** Pictures chosen in place of the game's own, by game and by the place they fill. No import ever touches them. */

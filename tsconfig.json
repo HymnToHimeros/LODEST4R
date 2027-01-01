@@ -15,5 +15,5 @@
     "noEmit": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["app", "design", "logic", "tests", "vite.config.ts", "vite.preview.config.ts"]
+  "include": ["app", "design", "logic", "server", "tests", "vite.config.ts", "vite.preview.config.ts"]
 }
