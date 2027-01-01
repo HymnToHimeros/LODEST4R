@@ -97,10 +97,15 @@ export async function get<T>(job: Job, path: string, { query = {}, body, role, f
 /** The servers in the game file, and SKPORT's numbers for them. */
 export const SERVERS: Record<string, string> = { asia: "2", "america-europe": "3" };
 
+/** Every Endfield account that belongs to the login. */
+export async function roles(job: Job): Promise<Role[]> {
+  const { data } = await get<{ list?: { appCode: string; bindingList?: { roles?: Role[] }[] }[] }>(job, "/api/v1/game/player/binding");
+  return (data?.list ?? []).filter((a) => a.appCode === "endfield").flatMap((a) => a.bindingList ?? []).flatMap((b) => b.roles ?? []);
+}
+
 /** The account to read, and the server it is on if that isn't the one picked here. */
 export async function mine(job: Job) {
-  const { data } = await get<{ list?: { appCode: string; bindingList?: { roles?: Role[] }[] }[] }>(job, "/api/v1/game/player/binding");
-  const all = (data?.list ?? []).filter((a) => a.appCode === "endfield").flatMap((a) => a.bindingList ?? []).flatMap((b) => b.roles ?? []);
+  const all = await roles(job);
   if (!all.length) throw new NeedsPerson("This SKPORT login has no Endfield account. Sign in with the one you play on.", "website");
   const here = all.filter((r) => r.serverId === SERVERS[job.server]);
   const role = here.find((r) => r.isDefault) ?? here[0] ?? (all.length === 1 ? all[0] : undefined);
@@ -108,6 +113,15 @@ export async function mine(job: Job) {
   const there = Object.keys(SERVERS).find((id) => SERVERS[id] === role.serverId);
   const who = { uid: role.roleId, ...(role.nickname && { name: role.nickname }), ...(Number(role.level) > 0 && { level: Number(role.level) }) };
   return { role, moved: { who, ...(there && there !== job.server && { server: there }) } as Pick<Reading, "who" | "server"> };
+}
+
+const SIGN_IN = "/web/v1/game/endfield/attendance";
+/** Takes today's sign-in reward for one account. */
+export async function signInToday(job: Job, role: Role): Promise<void> {
+  // Today's reward is the one that can be taken. If there is none, it was taken already.
+  const { data } = await get<{ calendar?: { available: boolean; done: boolean }[] }>(job, SIGN_IN, { role });
+  if (!data?.calendar) throw new Error("SKPORT didn't show its sign-in page.");
+  if (data.calendar.some((x) => x.available && !x.done)) await get(job, SIGN_IN, { body: {}, role });
 }
 
 /** A key to the pull history. It is asked for each time, and never kept. */

@@ -1,5 +1,5 @@
 import type { Connection, Reading } from "../../app/core/connection";
-import { checkInFor, cleared, get, readMarks, loginFor, mine, NOTES_OFF, stamped, switchNotesOn, trouble, type Site } from "./site";
+import { CHECK_IN, checkInFor, cleared, get, readMarks, loginFor, mine, NOTES_OFF, stamped, switchNotesOn, trouble, type Site } from "./site";
 import type { About, Owned } from "../../app/core/types";
 
 // What HoYoLAB knows about Genshin Impact, turned into the names used in games/genshin.
@@ -68,7 +68,7 @@ const notes: Connection = {
   },
 };
 
-const checkIn = checkInFor(login, "https://sg-hk4e-api.hoyolab.com/event/sol", "act_id=e202102251931481&lang=en-us", "hk4e");
+const checkIn = checkInFor(login, ...CHECK_IN.genshin);
 
 const WEAPONS: Record<number, string> = { 1: "Sword", 10: "Catalyst", 11: "Claymore", 12: "Bow", 13: "Polearm" };
 const PRIMOGEM = 201;

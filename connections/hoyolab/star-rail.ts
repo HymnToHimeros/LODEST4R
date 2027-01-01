@@ -1,7 +1,7 @@
 import type { Connection, Reading } from "../../app/core/connection";
 import type { About, Owned, Piece } from "../../app/core/types";
 import { LIST_HOST, nameOf, pathNumber, setNames, skillsOf, slotOf } from "../star-rail/words";
-import { checkInFor, cleared, get, loginFor, maybe, mine, readMarks, NOTES_OFF, stamped, switchNotesOn, trouble, type Site } from "./site";
+import { CHECK_IN, checkInFor, cleared, get, loginFor, maybe, mine, readMarks, NOTES_OFF, stamped, switchNotesOn, trouble, type Site } from "./site";
 
 // What HoYoLAB knows about Honkai: Star Rail, turned into the names used in games/star-rail.
 // Addresses and shapes follow genshin.py 1.7.32 (MIT) and what HoYoLAB's own record page reads, both looked at on 28 December 2026.
@@ -79,7 +79,7 @@ const notes: Connection = {
   },
 };
 
-const checkIn: Connection = { ...checkInFor(login, "https://sg-public-api.hoyolab.com/event/luna/hkrpg/os", "act_id=e202303301540311&lang=en-us", "hkrpg"), id: "star-rail-check-in" };
+const checkIn: Connection = { ...checkInFor(login, ...CHECK_IN["star-rail"]), id: "star-rail-check-in" };
 
 interface Prop { property_type: number; value: string; times?: number }
 interface Relic { id: number; pos: number; rarity: number; level: number; name: string; main_property: Prop | null; properties: Prop[] }
