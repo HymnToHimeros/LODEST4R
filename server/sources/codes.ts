@@ -10,6 +10,7 @@ const gacha = (game: GameId, name: string): Source => ({
   game,
   from: { name: "Open Gacha Codes", url: `https://api.ennead.cc/codes/${name}` },
   everyHours: 1,
+  mayBeEmpty: ["codes"],
   // It spells the codes the way the games do, and throws old ones out sooner.
   rank: 12,
   async read(ask) {

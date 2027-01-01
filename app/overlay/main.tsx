@@ -3,6 +3,7 @@ import "../../design/screens/screens.css";
 import { render } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { Store, type OverlayMode } from "../core/host";
+import { Content } from "../ui/live";
 import { guideWindow, overlayMode, reader, shellHost, speaker } from "../ui/shell";
 import { Overlay } from "./Overlay";
 
@@ -18,4 +19,6 @@ function Root() {
 }
 
 await store.start();
+// The window asks the LODEST4R server. This layer only reads the copy it leaves on this PC.
+new Content(store, shellHost).open();
 render(<Root />, document.getElementById("root")!);

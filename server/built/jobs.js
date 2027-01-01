@@ -9,6 +9,479 @@ var __exportAll = (all, flags) => {
 	if (!(flags & 1)) __defProp(target, Symbol.toStringTag, { value: "Module" });
 	return flags & 2 ? target : Object.preventExtensions(target);
 };
+// app/core/connection.ts
+/** Only the person can fix this. Trying again by itself would not help. */
+var NeedsPerson = class extends Error {
+	/** "sign in" when the login stopped working, "website" when something has to be done on the website. */
+	where;
+	constructor(message, where) {
+		super(message);
+		this.where = where;
+	}
+};
+// app/core/md5.ts
+/** MD5 of plain text. Some websites ask for it as a stamp on each request. It protects nothing here. */
+function md5(text) {
+	const bytes = new TextEncoder().encode(text);
+	const words = new Uint32Array(((bytes.length + 8 >> 6) + 1) * 16);
+	bytes.forEach((b, i) => {
+		words[i >> 2] |= b << i % 4 * 8;
+	});
+	words[bytes.length >> 2] |= 128 << bytes.length % 4 * 8;
+	words[words.length - 2] = bytes.length * 8;
+	const turns = [
+		[
+			7,
+			12,
+			17,
+			22
+		],
+		[
+			5,
+			9,
+			14,
+			20
+		],
+		[
+			4,
+			11,
+			16,
+			23
+		],
+		[
+			6,
+			10,
+			15,
+			21
+		]
+	];
+	let [a0, b0, c0, d0] = [
+		0x67452301,
+		0xefcdab89,
+		0x98badcfe,
+		271733878
+	];
+	for (let at = 0; at < words.length; at += 16) {
+		let [a, b, c, d] = [
+			a0,
+			b0,
+			c0,
+			d0
+		];
+		for (let i = 0; i < 64; i++) {
+			const round = i >> 4;
+			const [f, g] = round === 0 ? [b & c | ~b & d, i] : round === 1 ? [d & b | ~d & c, (5 * i + 1) % 16] : round === 2 ? [b ^ c ^ d, (3 * i + 5) % 16] : [c ^ (b | ~d), 7 * i % 16];
+			const sum = a + f + Math.floor(Math.abs(Math.sin(i + 1)) * 2 ** 32) + words[at + g] | 0;
+			const by = turns[round][i % 4];
+			[a, d, c, b] = [
+				d,
+				c,
+				b,
+				b + (sum << by | sum >>> 32 - by) | 0
+			];
+		}
+		a0 = a0 + a | 0;
+		b0 = b0 + b | 0;
+		c0 = c0 + c | 0;
+		d0 = d0 + d | 0;
+	}
+	return [
+		a0,
+		b0,
+		c0,
+		d0
+	].map((n) => [
+		0,
+		8,
+		16,
+		24
+	].map((s) => (n >>> s & 255).toString(16).padStart(2, "0")).join("")).join("");
+}
+// connections/hoyolab/site.ts
+var works = (ask) => roles$1(ask).then(() => true, (e) => {
+	if (e instanceof NeedsPerson) return false;
+	throw e;
+});
+/** The sign-in for a game: the page to open, and the websites that may be sent the login besides the two every game needs. */
+var loginFor = (biz, page, hosts) => ({
+	id: "hoyolab",
+	part: "hoyolab",
+	name: "HoYoLAB",
+	page,
+	hosts: [
+		"api-os-takumi.mihoyo.com",
+		"bbs-api-os.hoyolab.com",
+		...hosts
+	],
+	cookies: [[
+		"ltoken_v2",
+		"ltuid_v2",
+		"ltmid_v2"
+	], ["ltoken", "ltuid"]],
+	works,
+	whose: async (ask) => (await roles$1(ask)).flatMap((r) => r.game_biz === biz ? [r.game_uid] : []),
+	once: {
+		does: "You sign in once, on HoYoLAB's own page, and it counts for all of their games. LODEST4R never sees your password. From then on it reads your account there, presses the daily check-in for you, redeems new gift codes, and switches Real-Time Notes on if it is off.",
+		wrong: "It isn't an official way in, so it can break or ask whether you are human, and HoYoverse could object to it. A redeemed code can't be given back. Whoever stole the saved login from this computer could use your account. HoYoverse ends the part for gift codes every few days, and then it asks you to sign in once more."
+	}
+});
+var SALT = "6s25p5ox5y14umn1p61aqyyvbvvl3lrt";
+var LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+function stamp$1(now, random = Math.random) {
+	const t = Math.floor(now / 1e3);
+	const r = Array.from({ length: 6 }, () => LETTERS[Math.floor(random() * 52)]).join("");
+	return `${t},${r},${md5(`salt=${SALT}&t=${t}&r=${r}`)}`;
+}
+var SIGN_IN$1 = [
+	-100,
+	10001,
+	10103
+];
+var TOO_FAST = -110;
+var PROVE_HUMAN = [
+	1034,
+	5003,
+	10035,
+	10041
+];
+/** Turns HoYoLAB's number codes into plain words. */
+function trouble(code, message = "") {
+	if (/^authkey/i.test(message)) return /* @__PURE__ */ new Error(`The history didn't take the key HoYoLAB gave for it (${code}, ${message}). LODEST4R tries again in an hour with a new one.`);
+	if (SIGN_IN$1.includes(code)) return new NeedsPerson("Your HoYoLAB login has stopped working. Sign in again.", "sign in");
+	if (PROVE_HUMAN.includes(code)) return new NeedsPerson("HoYoLAB wants to check that you're human. Open HoYoLAB here, look at your Battle Chronicle, and do the check it shows.", "website");
+	if (code === 10102) return new NeedsPerson("Real-Time Notes is switched off in HoYoLAB. Open HoYoLAB here and switch it on.", "website");
+	if (code === TOO_FAST) return /* @__PURE__ */ new Error("HoYoLAB asked to slow down. LODEST4R tries again in an hour.");
+	return /* @__PURE__ */ new Error(`HoYoLAB answered with a problem (${code}${message ? `, ${message}` : ""}).`);
+}
+async function get$1(ask, a, fine = [0]) {
+	const text = await ask(a);
+	let answer;
+	try {
+		answer = JSON.parse(text);
+	} catch {
+		throw new Error("HoYoLAB sent something unreadable. It may be down for maintenance.");
+	}
+	if (typeof answer?.retcode !== "number") throw new Error("HoYoLAB sent something unexpected.");
+	if (!fine.includes(answer.retcode)) throw trouble(answer.retcode, answer.message);
+	return answer;
+}
+var stamped = () => ({
+	"x-rpc-app_version": "1.5.0",
+	"x-rpc-client_type": "5",
+	"x-rpc-language": "en-us",
+	"x-rpc-lang": "en-us",
+	ds: stamp$1(Date.now())
+});
+/** Every game account that belongs to the login. */
+var roles$1 = async (ask) => (await get$1(ask, {
+	method: "GET",
+	url: "https://api-os-takumi.mihoyo.com/binding/api/getUserGameRolesByCookie",
+	headers: stamped()
+})).data?.list ?? [];
+var ALREADY = -5003;
+/** Each game's own check-in page, and what it calls itself there. The server uses them too, for whoever left a login there. */
+var CHECK_IN = {
+	genshin: [
+		"https://sg-hk4e-api.hoyolab.com/event/sol",
+		"act_id=e202102251931481&lang=en-us",
+		"hk4e"
+	],
+	"star-rail": [
+		"https://sg-public-api.hoyolab.com/event/luna/hkrpg/os",
+		"act_id=e202303301540311&lang=en-us",
+		"hkrpg"
+	],
+	zenless: [
+		"https://sg-public-api.hoyolab.com/event/luna/zzz/os",
+		"act_id=e202406031448091&lang=en-us",
+		"zzz"
+	]
+};
+/** Presses the daily check-in button once a day. `base` and `event` are the game's own check-in page. */
+var checkInFor = (login, base, event, sign) => ({
+	id: "hoyolab-check-in",
+	login,
+	everyMinutes: 60,
+	untilDone: "check-in",
+	async run({ ask }) {
+		const headers = {
+			"x-rpc-signgame": sign,
+			referer: "https://act.hoyolab.com/"
+		};
+		const done = { done: [{
+			itemId: "check-in",
+			count: 1
+		}] };
+		if ((await get$1(ask, {
+			method: "GET",
+			url: `${base}/info?${event}`,
+			headers
+		})).data?.is_sign) return done;
+		if ((await get$1(ask, {
+			method: "POST",
+			url: `${base}/sign?${event}`,
+			headers
+		}, [0, ALREADY])).data?.gt_result?.is_risk) throw trouble(1034);
+		return done;
+	}
+});
+// connections/skport/site.ts
+var ACCOUNT = "https://as.gryphline.com";
+var SKPORT = "https://zonai.skport.com";
+var BINDING = "https://binding-api-account-prod.gryphline.com";
+var HISTORY = "https://ef-webview.gryphline.com";
+/** What the website calls itself, and what the history page does. */
+var WEBSITE = "6eb76d4e13aa36e6";
+var VERSION = "1.0.0";
+/** Its numbers for a login that ended. */
+var ENDED = [
+	1e4,
+	10001,
+	10002,
+	10003
+];
+var again = () => new NeedsPerson("Your SKPORT login has stopped working. Sign in again.", "sign in");
+var host = (url) => new URL(url).host;
+var login = {
+	id: "skport",
+	part: "skport",
+	name: "SKPORT",
+	page: "https://game.skport.com/endfield/sign-in",
+	at: "https://web-api.skport.com/cookie_store/account_token",
+	hosts: [host(ACCOUNT)],
+	open: [
+		host(SKPORT),
+		host(BINDING),
+		host(HISTORY)
+	],
+	cookies: [["ACCOUNT_TOKEN"]],
+	works: (ask) => grant(ask, WEBSITE, 0).then(() => true, (e) => {
+		if (e instanceof NeedsPerson) return false;
+		throw e;
+	}),
+	once: {
+		does: "You sign in once, on SKPORT's own page. LODEST4R never sees your password. From then on it reads your Endfield account there and presses the daily sign-in for you.",
+		wrong: "In March 2026 Gryphline told players not to sign in through unofficial tools, and this is one, so it is at your own risk. Nobody is known to have been punished for it, but that proves nothing. Whoever stole the saved login from this computer could use your Gryphline account."
+	}
+};
+async function read(ask, a) {
+	const text = await ask(a);
+	try {
+		return JSON.parse(text);
+	} catch {
+		throw new Error("SKPORT sent something unreadable. It may be down for maintenance.");
+	}
+}
+var post = (url, body, headers = {}) => ({
+	method: "POST",
+	url,
+	headers: {
+		"content-type": "application/json",
+		...headers
+	},
+	body: JSON.stringify(body)
+});
+var refused = (e, codes = "401") => new RegExp(`error (${codes})\\.`).test(e.message);
+/** The one question the login itself goes along with. The shell puts it in, so it is never seen here. */
+async function grant(ask, appCode, type) {
+	const got = await read(ask, post(`${ACCOUNT}/user/oauth2/v2/grant`, {
+		token: "{{cookie:ACCOUNT_TOKEN}}",
+		appCode,
+		type
+	})).catch((e) => {
+		throw refused(e, "400|401") ? again() : e;
+	});
+	if (got.status !== 0 || !got.data) throw again();
+	return got.data;
+}
+async function stamp(path, sent, key, now) {
+	const timestamp = String(Math.floor(now / 1e3));
+	const head = {
+		platform: "3",
+		timestamp,
+		dId: "",
+		vName: VERSION
+	};
+	const bytes = (s) => new TextEncoder().encode(s);
+	const secret = await crypto.subtle.importKey("raw", bytes(key), {
+		name: "HMAC",
+		hash: "SHA-256"
+	}, false, ["sign"]);
+	const mac = await crypto.subtle.sign("HMAC", secret, bytes(path + sent + timestamp + JSON.stringify(head)));
+	return {
+		...head,
+		sign: md5([...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, "0")).join(""))
+	};
+}
+/** A pass for the website, good for a while. It is kept only while the app runs, so signing in isn't repeated every few minutes. */
+async function pass({ ask, memo }) {
+	const known = memo.get("skport");
+	if (known) return JSON.parse(known);
+	const { code } = await grant(ask, WEBSITE, 0);
+	const got = await read(ask, post(`${SKPORT}/web/v1/user/auth/generate_cred_by_code`, {
+		kind: 1,
+		code
+	}, { platform: "3" }));
+	const { cred, token = "" } = got.data ?? {};
+	if (got.code !== 0 || !cred) throw new Error(`SKPORT gave no pass (${got.code}${got.message ? `, ${got.message}` : ""}).`);
+	const fresh = {
+		cred,
+		token: token || (await read(ask, {
+			method: "GET",
+			url: `${SKPORT}/web/v1/auth/refresh`,
+			headers: {
+				cred,
+				platform: "3"
+			}
+		})).data?.token || ""
+	};
+	if (!fresh.token) throw new Error("SKPORT gave no pass.");
+	memo.set("skport", JSON.stringify(fresh));
+	return fresh;
+}
+/** Asks SKPORT. A pass that ran out is replaced once. `fine` are number codes besides 0 that count as an answer. */
+async function get(job, path, { query = {}, body, role, fine = [] } = {}) {
+	for (let attempt = 0;; attempt++) {
+		const { cred, token } = await pass(job);
+		const q = new URLSearchParams(query).toString();
+		const sent = body ? JSON.stringify(body) : "";
+		const headers = {
+			cred,
+			...await stamp(path, body ? sent : q, token, Date.now()),
+			"sk-language": "en",
+			origin: "https://game.skport.com",
+			referer: "https://game.skport.com/",
+			...body && { "content-type": "application/json" },
+			...role && { "sk-game-role": `3_${role.roleId}_${role.serverId}` }
+		};
+		const got = await read(job.ask, {
+			method: body ? "POST" : "GET",
+			url: SKPORT + path + (q && `?${q}`),
+			headers,
+			...body && { body: sent }
+		}).catch((e) => {
+			if (refused(e)) return { code: ENDED[0] };
+			throw e;
+		});
+		const code = got.code ?? -1;
+		if (code === 0 || fine.includes(code)) return {
+			code,
+			data: got.data
+		};
+		if (!ENDED.includes(code)) throw new Error(`SKPORT answered with a problem (${code}${got.message ? `, ${got.message}` : ""}).`);
+		job.memo.delete("skport");
+		if (attempt) throw again();
+	}
+}
+/** Every Endfield account that belongs to the login. */
+async function roles(job) {
+	const { data } = await get(job, "/api/v1/game/player/binding");
+	return (data?.list ?? []).filter((a) => a.appCode === "endfield").flatMap((a) => a.bindingList ?? []).flatMap((b) => b.roles ?? []);
+}
+var SIGN_IN = "/web/v1/game/endfield/attendance";
+/** Takes today's sign-in reward for one account. */
+async function signInToday(job, role) {
+	const { data } = await get(job, SIGN_IN, { role });
+	if (!data?.calendar) throw new Error("SKPORT didn't show its sign-in page.");
+	if (data.calendar.some((x) => x.available && !x.done)) await get(job, SIGN_IN, {
+		body: {},
+		role
+	});
+}
+// server/check-in.ts
+var HOYOLAB = loginFor("", "", Object.values(CHECK_IN).map(([base]) => new URL(base).host));
+/** What HoYoLAB calls the games. */
+var GAMES = {
+	hk4e_global: ["Genshin Impact", CHECK_IN.genshin],
+	hkrpg_global: ["Honkai: Star Rail", CHECK_IN["star-rail"]],
+	nap_global: ["Zenless Zone Zero", CHECK_IN.zenless]
+};
+/** So many people at a time. */
+var AT_ONCE$1 = 3;
+var plain$1 = (v) => {
+	try {
+		return decodeURIComponent(v);
+	} catch {
+		return v;
+	}
+};
+/** Asks a website in the name of a login, by the same rules as the app on Windows: only its own websites get it, no redirect is followed, and no error repeats an address or a login. */
+var askAs = (cookies, { hosts, open = [] }) => async (a) => {
+	const url = new URL(a.url), theirs = hosts.includes(url.host);
+	if (url.protocol !== "https:" || !(theirs || open.includes(url.host))) throw new Error("This login may not be sent there.");
+	const body = theirs && a.body ? Object.entries(cookies).reduce((text, [name, v]) => text.replaceAll(`{{cookie:${name}}}`, () => JSON.stringify(plain$1(v)).slice(1, -1)), a.body) : a.body;
+	const r = await fetch(url, {
+		method: a.method,
+		redirect: "manual",
+		signal: AbortSignal.timeout(25e3),
+		...body !== void 0 && { body },
+		headers: {
+			"user-agent": "Mozilla/5.0 (compatible; reader/1.0)",
+			...a.headers,
+			...theirs && { cookie: Object.entries(cookies).map(([name, v]) => `${name}=${v}`).join("; ") }
+		}
+	}).catch(() => {
+		throw new Error("It couldn't be reached.");
+	});
+	if (!r.ok) {
+		await r.body?.cancel();
+		throw new Error(`It answered with error ${r.status}.`);
+	}
+	return r.text();
+};
+/** Checks in everywhere the login has an account. One game that fails doesn't cost the others theirs. */
+async function checkInWith({ site, cookies }) {
+	const wrong = [];
+	let done = 0;
+	const one = async (name, run) => {
+		try {
+			await run();
+			done++;
+		} catch (e) {
+			if (e instanceof NeedsPerson && e.where === "sign in") throw e;
+			wrong.push(`${name}: ${e.message}`);
+		}
+	};
+	if (site === "hoyolab") {
+		const ask = askAs(cookies, HOYOLAB), mine = new Set((await roles$1(ask)).map((r) => r.game_biz));
+		for (const [biz, [name, page]] of Object.entries(GAMES)) if (mine.has(biz)) await one(name, () => checkInFor(HOYOLAB, ...page).run({ ask }));
+	} else if (site === "skport") {
+		const job = {
+			ask: askAs(cookies, login),
+			memo: /* @__PURE__ */ new Map()
+		};
+		for (const r of await roles(job)) await one("Arknights: Endfield", () => signInToday(job, r));
+	} else throw new Error(`There is no check-in for ${site}.`);
+	if (wrong.length) throw new Error(wrong.join(" "));
+	return done;
+}
+async function checkIn({ store, until }) {
+	const all = await store.call("logins_for", { what: "check-in" }), queue = [...all];
+	let done = 0, failed = 0;
+	const one = async (l) => {
+		let trouble = null;
+		try {
+			done += await checkInWith(l);
+		} catch (e) {
+			failed++;
+			trouble = String(e.message).slice(0, 300);
+		}
+		await store.call("login_said", {
+			id: l.id,
+			ok: trouble === null,
+			trouble
+		});
+	};
+	await Promise.all(Array.from({ length: AT_ONCE$1 }, async () => {
+		while (queue.length && Date.now() < until) await one(queue.shift());
+	}));
+	return {
+		logins: all.length,
+		done,
+		failed,
+		later: queue.length
+	};
+}
 // connections/codes/index.ts
 /** Rewards nobody has a name for yet come as long numbers. Those say nothing to a person. */
 var readCodes = (list) => list.filter((c) => /^[\w-]{3,40}$/.test(c.code)).map((c) => {
@@ -37,6 +510,7 @@ var gacha = (game, name) => ({
 		url: `https://api.ennead.cc/codes/${name}`
 	},
 	everyHours: 1,
+	mayBeEmpty: ["codes"],
 	rank: 12,
 	async read(ask) {
 		const list = JSON.parse(await ask(this.from.url));
@@ -112,7 +586,7 @@ var codes_default = [
 	hoyo("zenless", "nap")
 ];
 // connections/names/zenless.ts
-var ELEMENTS = {
+var ELEMENTS$1 = {
 	200: "Physical",
 	201: "Fire",
 	202: "Ice",
@@ -130,6 +604,29 @@ var SPECIALTIES = {
 	6: "Rupture",
 	7: "Armorer"
 };
+var DATA$1 = `https://static.nanoka.cc`;
+/** The lists name a picture by its place in the game's files: "/Game/Aki/UI/Some/Place/Name.Name". */
+var picture = (path) => {
+	const m = path?.match(/^\/Game\/Aki\/UI\/([\w/-]+)\.[\w-]+$/);
+	return m ? `${DATA$1}/assets/ww/${m[1]}.webp` : void 0;
+};
+var ELEMENTS = [
+	"",
+	"Glacio",
+	"Fusion",
+	"Electro",
+	"Aero",
+	"Spectro",
+	"Havoc"
+];
+var WEAPONS$1 = [
+	"",
+	"Broadblade",
+	"Sword",
+	"Pistols",
+	"Gauntlets",
+	"Rectifier"
+];
 // server/sources/nanoka.ts
 var nanoka_exports = /* @__PURE__ */ __exportAll({
 	ABOUT: () => ABOUT,
@@ -162,22 +659,6 @@ var WEAPONS = {
 	WEAPON_CATALYST: "Catalyst",
 	WEAPON_BOW: "Bow"
 };
-var WW_ELEMENTS = [
-	"",
-	"Glacio",
-	"Fusion",
-	"Electro",
-	"Aero",
-	"Spectro",
-	"Havoc"
-], WW_WEAPONS = [
-	"",
-	"Broadblade",
-	"Sword",
-	"Pistols",
-	"Gauntlets",
-	"Rectifier"
-];
 /** What kind of somebody it is, in the game's own words. Whatever isn't known is left out. */
 var ABOUT = {
 	gi: (r) => [
@@ -192,26 +673,39 @@ var ABOUT = {
 	],
 	ww: (r) => [
 		typeof r.rank === "number" ? `${r.rank}-star` : void 0,
-		WW_ELEMENTS[Number(r.element)],
-		WW_WEAPONS[Number(r.weapon ?? r.type)]
+		ELEMENTS[Number(r.element)],
+		WEAPONS$1[Number(r.weapon ?? r.type)]
 	],
 	zzz: (r) => [
 		r.rank === 4 ? "S-rank" : r.rank === 3 ? "A-rank" : void 0,
-		ELEMENTS[Number(r.element)],
+		ELEMENTS$1[Number(r.element)],
 		SPECIALTIES[Number(r.type)]
 	].map((x) => x && String(x))
+};
+/** Where Nanoka has the pictures: the small one, and the large one if there is any. Only file names that look like one are used. */
+var at = (key, file) => /^[\w/]+$/.test(file) ? `${DATA}/assets/${key}/${file}.webp` : void 0;
+var PICTURES = {
+	gi: (kind, _, { icon = "" }) => [at("gi", icon), kind === "character" ? at("gi", icon.replace("UI_AvatarIcon_", "UI_Gacha_AvatarImg_")) : void 0],
+	hsr: (kind, id) => (kind === "character" ? ["avatarroundicon", "avatardrawcard"] : ["lightconemediumicon", "lightconemaxfigures"]).map((folder) => at("hsr", `${folder}/${id}`)),
+	zzz: (kind, _, { icon = "" }) => kind === "character" ? [at("zzz", icon.replace("IconRole", "IconRoleCircle")), at("zzz", icon)] : [at("zzz", icon)],
+	ww: (_, __, r) => [picture(r.icon), picture(r.background)]
 };
 /** Somebody without a name of their own yet, or the hero who is called what the player is called. */
 var nameless = (n) => !n || n === "..." || /[{}]/.test(n);
 function newIn(test, live, key, kind, version) {
-	return Object.entries(test).filter(([id, r]) => !live[id] && !nameless(r.en) && !r.skin).map(([id, r]) => ({
-		id: `${kind}-${id}`,
-		kind,
-		name: r.en,
-		version,
-		about: ABOUT[key](r).filter((x) => Boolean(x)),
-		sources: [FROM]
-	}));
+	return Object.entries(test).filter(([id, r]) => !live[id] && !nameless(r.en) && r.skin !== true).map(([id, r]) => {
+		const [face, art] = PICTURES[key](kind, id, r);
+		return {
+			id: `${kind}-${id}`,
+			kind,
+			name: r.en,
+			version,
+			about: ABOUT[key](r).filter((x) => Boolean(x)),
+			...face && { face },
+			...art && art !== face && { art },
+			sources: [FROM]
+		};
+	});
 }
 /** "7.3.52" is a test of what comes after 7.3. Zenless writes the coming version itself: "3.5.12". */
 var versionOf = (test, live) => {
@@ -223,6 +717,7 @@ var game = (id, key, weapons) => ({
 	game: id,
 	from: FROM,
 	everyHours: 3,
+	mayBeEmpty: ["newcomers"],
 	async read(ask) {
 		const { live, latest } = JSON.parse(await ask(`${DATA}/manifest.json`))[key] ?? {};
 		if (!live || !latest || ![live, latest].every((v) => /^[\w.+]{1,40}$/.test(v))) throw new Error("Nanoka doesn't say which version is live.");
@@ -269,7 +764,7 @@ async function gather({ store, ask, now, until, more }) {
 				trouble: null,
 				rank: s.rank ?? 10
 			});
-			for (const [list, items] of lists) told[`${s.id} ${list}`] = {
+			for (const [list, items] of lists) told[`${s.id} ${list}`] = items.length ? {
 				all: items.length,
 				...await store.call("put", {
 					game: s.game,
@@ -278,6 +773,13 @@ async function gather({ store, ask, now, until, more }) {
 					items,
 					whole: true
 				})
+			} : {
+				all: 0,
+				gone: s.mayBeEmpty?.includes(list) ? await store.call("take_out", {
+					game: s.game,
+					list,
+					by: s.id
+				}) : 0
 			};
 		} catch (e) {
 			failed++;
@@ -320,7 +822,7 @@ function sortPost(words, near) {
 	const [all = "", inside = ""] = /^[「\[【(『]\s*([^」\]】)』\n]{1,40})\s*[」\]】)』]/.exec(text) ?? [];
 	const rest = text.slice(all.length).trim();
 	const version = NUMBER.exec(inside)?.[1]?.toLowerCase();
-	const name = inside.replace(/\d.*$/, "").replace(/[\s:–-]+$/, "").trim();
+	const name = inside.replace(/(^|[\s:–-])v?\d{1,2}\.[\dx].*$/i, "").replace(/\s*\bbeta\b.*$/i, "").replace(/[\s:–-]+$/, "").trim();
 	for (const [tag, game] of TAGS) if (name && tag.test(name)) return game ? {
 		game,
 		ours: true,
@@ -641,7 +1143,8 @@ var doors = async ({ store, now, more }) => {
 var JOBS = {
 	gather,
 	leaks,
-	doors
+	doors,
+	"check-in": checkIn
 };
 var answer = (status, said) => new Response(JSON.stringify(said), {
 	status,

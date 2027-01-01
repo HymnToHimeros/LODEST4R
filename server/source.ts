@@ -27,6 +27,8 @@ export interface Source {
   game: GameId;
   from: { name: string; url: string; licence?: string };
   everyHours: number;
+  /** Lists in which having nothing is an answer too. Otherwise an empty list is taken for a place that has changed, and leaves everything as it was. */
+  mayBeEmpty?: string[];
   /** When two places speak about the same thing, the higher one wins, field by field. 10 if missing, and always below 50, which is Claude's. */
   rank?: number;
   read(ask: Ask, now: number): Promise<Found>;

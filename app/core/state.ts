@@ -973,7 +973,11 @@ export const isOn = (s: AppState, accountId: string, connectionId: string) =>
 /** Leaks that may be shown. Empty when the switch is off, everywhere in the app. */
 export function visibleLeaks(s: AppState): Leak[] {
   if (!s.settings.showLeaks) return [];
-  return s.leaks.filter((l) => s.packs[l.packId]?.enabled);
+  const told = Object.entries(s.live ?? {}).flatMap(([packId, l]) => [
+    ...(l.newcomers ?? []).map(({ id, name, kind, version, about, face, art, since, sources }): Leak => ({ id, packId, kind: kind === "character" ? "Character" : "Weapon", name, note: "", source: sources?.[0]?.name ?? "", url: sources?.[0]?.url, fetched: since ?? "", version, about, face, art })),
+    ...(l.leaks ?? []).map(({ at, by, version, since: _, ...x }): Leak => ({ ...x, packId, source: by ?? x.id.split("/")[0]!.replaceAll("_", " "), fetched: at, version: version ?? "" })),
+  ]);
+  return [...s.leaks, ...told].filter((l) => s.packs[l.packId]?.enabled);
 }
 
 export function activeAccount(s: AppState, packId: string): Account | undefined {

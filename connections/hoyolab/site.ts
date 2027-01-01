@@ -141,6 +141,13 @@ export async function mine(site: Site, ask: Job["ask"], server: string, uid?: st
 
 const ALREADY = -5003;
 
+/** Each game's own check-in page, and what it calls itself there. The server uses them too, for whoever left a login there. */
+export const CHECK_IN = {
+  genshin: ["https://sg-hk4e-api.hoyolab.com/event/sol", "act_id=e202102251931481&lang=en-us", "hk4e"],
+  "star-rail": ["https://sg-public-api.hoyolab.com/event/luna/hkrpg/os", "act_id=e202303301540311&lang=en-us", "hkrpg"],
+  zenless: ["https://sg-public-api.hoyolab.com/event/luna/zzz/os", "act_id=e202406031448091&lang=en-us", "zzz"],
+} satisfies Record<string, [base: string, event: string, sign: string]>;
+
 /** Presses the daily check-in button once a day. `base` and `event` are the game's own check-in page. */
 export const checkInFor = (login: LoginPlan, base: string, event: string, sign: string): Connection => ({
   id: "hoyolab-check-in",

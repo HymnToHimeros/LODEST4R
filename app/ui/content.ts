@@ -14,7 +14,8 @@ import { gameDate } from "../core/waste";
 import { flowOf, givesOf, helpEnds, helpLines, helpNow, offsetOf, resetOf, type Line } from "../core/flow";
 import { when as seenAt } from "../core/days";
 import { standing } from "../core/rounds";
-import { emptyData, isOn, plainName, visibleLeaks , type Action } from "../core/state";
+import { emptyData, isOn, plainName, type Action } from "../core/state";
+import { dayOf, leaksOf } from "./leaks";
 import { choicesOf, needsOf, ownPages, printOfLine } from "./own";
 import { aimable, comesLater, curveOf, savedBy, wishesOf } from "../core/goal";
 import { tempoOf } from "../core/tempo";
@@ -271,10 +272,9 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
         marks: wanted ? [{ name: "Even odds", pulls: half, more: wait(half) }, { name: "Nine in ten", pulls: most, more: wait(most) }, { name: "Certain", pulls: curve.length - 1, more: wait(curve.length - 1) }] : [],
       } }),
       ...(pack.versions && { ahead: comingUp(pack.versions, now).map((m) => {
-        const iso = new Date(m.at).toISOString().slice(0, 10);
-        const n = daysUntil(iso, now), then = savedBy(pack, offset, d, now, wallet, m.at);
+        const then = savedBy(pack, offset, d, now, wallet, m.at);
         return {
-          name: m.version ? `Version ${m.version}` : ["This version", "The next version", "The version after that"][m.turn] ?? "A later version", what: WHAT[m.what], iso, day: day(m.at), left: n < 1 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`, sure: m.known ? "Announced" : SURE["rule of thumb"],
+          name: m.version ? `Version ${m.version}` : ["This version", "The next version", "The version after that"][m.turn] ?? "A later version", what: WHAT[m.what], ...dayOf(m.at, now), sure: m.known ? "Announced" : SURE["rule of thumb"],
           ...(m.what !== "stream" && { pulls: then, ...(wanted && { chance: chanceThen(then) }) }),
         };
       }) }),
@@ -560,13 +560,6 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     ?? (nobody && { name: col!.face!, art: nobody.art, card: nobody.card, face: nobody.face, tone: nobody.element && col!.tones[nobody.element] });
 
   const tempo = tempoOf(state, pack.id, now);
-  const versions = new Map<string, GameContent["leaks"][number]>();
-  for (const l of visibleLeaks(state).filter((x) => x.packId === pack.id)) {
-    const v = versions.get(l.version) ?? { version: `Version ${l.version}`, items: [] };
-    v.items.push({ name: l.name, kind: l.kind, note: l.note, source: `${l.source}, ${l.fetched}` });
-    versions.set(l.version, v);
-  }
-
   const undone = col && backlog();
   const [one, many] = pack.pullWords.map((w) => w.charAt(0).toUpperCase() + w.slice(1)) as [string, string];
   return dressed({
@@ -592,7 +585,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     ...ownPages(pack, d, server.id, offset, now, (id) => energies.find((e) => e.id === id)?.now ?? null, pics),
     ...(pack.notice && { notice: pack.notice }),
     leaksOn: state.settings.showLeaks,
-    leaks: [...versions.values()],
+    ...leaksOf(state, pack, now),
     gallery: state.gallery,
     ...(pics?.everyone && { anyone: everyone([pics], () => pics.everyone!.map((name) => { const l = pics.person(name); return { name, art: l?.art, card: l?.card, face: l?.face, rarity: l?.rarity, tone: l?.element && col?.tones[l.element] }; }).sort((a, b) => a.name.localeCompare(b.name))) }),
   }, state.art[pack.id]);

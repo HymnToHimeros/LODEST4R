@@ -23,6 +23,7 @@ import { available, bundledLeaks, updateFor } from "../ui/catalog";
 import { Connector } from "../ui/connections";
 import { Everything } from "../ui/everything";
 import { dress, openGames, solid, wear } from "../ui/games";
+import { Content } from "../ui/live";
 import { useNow, useStore } from "../ui/hooks";
 import { loadOwn, loadPicture, usePictures } from "../ui/pictures";
 import { awayView } from "../ui/plus";
@@ -157,6 +158,16 @@ export function App({ store, host }: { store: Store; host: Host }) {
     const starts = on ? Object.fromEntries(state.grants.filter((g) => g.mayStart).map((g) => [g.keyHash, g.packIds.filter((id) => state.packs[id]?.enabled)])) : {};
     void host.setLink(on, views, starts).catch((e: Error) => store.say(e.message));
   }, [host, store, state]);
+
+  // What the LODEST4R server knows: the copy on this PC at once, and whatever is new since then. Looked at once a minute, asked about once an hour.
+  const content = useMemo(() => new Content(store, host), [store, host]);
+  const { server } = state.settings;
+  useEffect(() => content.open(), [content]);
+  useEffect(() => {
+    void content.tick();
+    const t = setInterval(() => void content.tick(), 60_000);
+    return () => clearInterval(t);
+  }, [content, here, server]);
 
   useDoor(store, host, state);
 
