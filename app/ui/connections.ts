@@ -449,7 +449,7 @@ export class Connector {
     return {
       known: Boolean(c), site: login?.name, login: login?.id, /** One sign-in there can serve several games. */ shared: Boolean(login?.whose), once: login?.once, typed: Boolean(login?.typed),
       file: Boolean(c?.readFile && !c.helper), files: c?.files ?? ".json", bytes: Boolean(c?.bytes), paste: c?.paste, trail: Boolean(c?.trail), helper: c?.helper, screen: Boolean(c?.screen),
-      away: c?.away, asks: Boolean(c?.run), needs: c?.needs, needsUid: Boolean(c?.needsUid), forCodes: Boolean(c?.forCodes),
+      away: c?.away, /** It can get its new logins by itself. */ again: Boolean(login?.again && this.host.renewing), runsOut: Boolean(login?.runsOut), asks: Boolean(c?.run), needs: c?.needs, needsUid: Boolean(c?.needsUid), forCodes: Boolean(c?.forCodes),
     };
   }
 

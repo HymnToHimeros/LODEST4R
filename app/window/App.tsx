@@ -17,9 +17,12 @@ import { ToolsHere } from "../../design/screens/Prints";
 import { toSay } from "../core/reminders";
 import { viewForApp } from "../core/state";
 import type { Host, Store } from "../core/host";
+import type { Account } from "../core/types";
 import { MapPage } from "../map/MapPage";
 import { mapFor } from "../map/source";
 import { keeperFor, useKeeper } from "../ui/account";
+import { Logins, type SignIn } from "../ui/logins";
+import { SignBackIn } from "./SignBackIn";
 import { available } from "../ui/catalog";
 import { Connector } from "../ui/connections";
 import { Everything } from "../ui/everything";
@@ -50,7 +53,7 @@ const LATER = "later/all/home";
 const WHOLE = [{ id: "home", name: "Now" }, { id: "calendar", name: "Calendar" }, { id: "savings", name: "Savings" }, { id: "journal", name: "Journal" }, { id: "sky", name: "Sky" }];
 /** What of the app itself the search finds. */
 const FINDS = [...WHOLE.map((w) => ({ ...w, ...(w.id === "home" && { name: "All games", what: "Start page", icon: "sky" }) })), { id: "route", name: "I have 20 minutes", what: "What to do in the time you have" }, { id: "settings", name: "Settings", what: "LODEST4R" },
-  ...[["account", "Your account: the same on every device"], ["look", "Look, colours, movement and size"], ["start", "Starting up: opening page, start with Windows"], ["over", "Over the game: overlay, bar and cards"], ["keys", "Shortcuts"], ["remind", "Reminders and quiet hours"], ["games", "Games and their accounts: add, remove, how they start"], ["phone", "Your phone: LODEST4R beside the game"], ["apps", "Other apps"], ["backup", "Your data and backup"], ["about", "About, version and rights"]].map(([id, name]) => ({ id: "settings", name: name!, what: "Settings", opens: [["settings", id!]] as [string, string][] }))];
+  ...[["account", "Your account: the same on every device"], ["logins", "Game logins: sign back in by itself, check in while the computer is off"], ["look", "Look, colours, movement and size"], ["start", "Starting up: opening page, start with Windows"], ["over", "Over the game: overlay, bar and cards"], ["keys", "Shortcuts"], ["remind", "Reminders and quiet hours"], ["games", "Games and their accounts: add, remove, how they start"], ["phone", "Your phone: LODEST4R beside the game"], ["apps", "Other apps"], ["backup", "Your data and backup"], ["about", "About, version and rights"]].map(([id, name]) => ({ id: "settings", name: name!, what: "Settings", opens: [["settings", id!]] as [string, string][] }))];
 
 export function App({ store, host, advisor }: { store: Store; host: Host; /** Works the teams out. */ advisor: Advisor }) {
   const state = useStore(store);
@@ -171,6 +174,9 @@ export function App({ store, host, advisor }: { store: Store; host: Host; /** Wo
   // The person's own account, if they made one. Without it nothing is asked and nothing is sent.
   const keeper = useMemo(() => keeperFor(store, host), [store, host]);
   useKeeper(keeper);
+  // Gets new logins by itself, and takes them along to the person's other computers.
+  const logins = useMemo(() => new Logins(store, host, connector, keeper), [store, host, connector, keeper]);
+  const [renewing, renew] = useState<SignIn | null>(null);
 
   const shown = Object.keys(state.packs).filter((id) => state.packs[id]!.enabled);
   // Before there is a game, and where games are added, every game shows its icon.
@@ -199,7 +205,8 @@ export function App({ store, host, advisor }: { store: Store; host: Host; /** Wo
     keep(key, leaf);
     move(() => go({ game: id, page: "connections" }));
   };
-  const press = { everything, games, turnOn: () => ask(true), show: (id: string, page?: string) => (page ? move(() => go({ game: id, page })) : wires(id, listOf(connector, games.find((g) => g.pack.id === id)!.pack))) };
+  const toAccount = () => { keep("settings", "account"); again(jump + 1); go({ page: "settings" }); };
+  const press = { everything, games, turnOn: () => ask(true), renew: (account: Account, id: string) => { const s = logins.signIns().find((s) => s.uses.some((x) => x.account.id === account.id && x.id === id)); return s?.plan.again && host.renewing && (!s.again || s.again.over) ? () => renew(s) : undefined; }, show: (id: string, page?: string) => (page ? move(() => go({ game: id, page })) : wires(id, listOf(connector, games.find((g) => g.pack.id === id)!.pack))) };
   const parts = game && { store, state, connector, host, pack: game.pack, account: game.account, ...press };
   return (
     <PictureLoader.Provider value={state.settings.pictures ? loadPicture : loadOwn}><ToolsHere.Provider value={tools}>
@@ -209,6 +216,7 @@ export function App({ store, host, advisor }: { store: Store; host: Host; /** Wo
         account={parts && <Accounts store={store} state={state} pack={parts.pack} account={parts.account} connector={connector} manage={game.content.helper ? () => go({ game: game.pack.id, page: "manager" }) : undefined} />}>
         {store.notice && <div class="notice" role="status"><p>{store.notice}</p><button type="button" class="quiet" onClick={() => store.say("")}>Close</button></div>}
         {finding && <Find games={games} own={FINDS} close={() => find(false)} open={(f) => move(() => { for (const [k, v] of f.opens ?? []) keep(k, v); again(jump + 1); go({ game: f.game?.content.id, page: f.page }); })} />}
+        {renewing && <SignBackIn s={renewing} logins={logins} host={host} store={store} close={() => renew(null)} />}
         {asking && <TurnOn {...{ state, connector, everything, games }} close={() => ask(false)} begin={(groups) => {
           ask(false);
           wires(game?.pack.id ?? games[0]!.pack.id, ALL);
@@ -223,16 +231,16 @@ export function App({ store, host, advisor }: { store: Store; host: Host; /** Wo
         )}
         {at.page === "home" && (games.length ? (
           <Home games={games} day={today.toLocaleDateString("en-GB", { weekday: "long" })} date={today.toLocaleDateString("en-GB", { day: "numeric", month: "long" })} open={(id, page = "today") => go({ game: id, page })} away={awayView(state, games, now, pictures)} read={() => void store.do({ do: "caughtUp" })} route={{ open: () => go({ page: "route" }), going: Boolean(state.route && !state.route.ended) }}
-            hint={clashes > seen ? { text: clashes === 1 ? "Two of your devices said something different." : `Two of your devices said ${clashes} things differently.`, name: "Choose what counts", go: () => { keep("settings", "account"); go({ page: "settings" }); }, later: () => see(clashes) } : later || everything.going || Object.keys(state.connections).length > 0 ? undefined : { text: "Sign in once, and all your games fill themselves in.", name: "Turn everything on…", go: press.turnOn, later: () => { localStorage.setItem(LATER, "1"); leave(true); } }} />
+            hint={clashes > seen ? { text: clashes === 1 ? "Two of your devices said something different." : `Two of your devices said ${clashes} things differently.`, name: "Choose what counts", go: toAccount, later: () => see(clashes) } : later || everything.going || Object.keys(state.connections).length > 0 ? undefined : { text: "Sign in once, and all your games fill themselves in.", name: "Turn everything on…", go: press.turnOn, later: () => { localStorage.setItem(LATER, "1"); leave(true); } }} />
         ) : (
-          <Start store={store} state={state} icons={icons} own={() => { keep("settings", "games"); go({ page: "settings" }); }} signIn={keeper && !keeper.name ? () => { toSignIn(); keep("settings", "account"); go({ page: "settings" }); } : undefined} />
+          <Start store={store} state={state} icons={icons} own={() => { keep("settings", "games"); go({ page: "settings" }); }} signIn={keeper && !keeper.name ? () => { toSignIn(); toAccount(); } : undefined} />
         ))}
         {games.length > 0 && at.page === "route" && <Route games={games} route={whole.route} back={() => go({ page: "home" })} />}
         {games.length > 0 && at.page === "calendar" && <Calendar view={whole.calendar()} />}
         {games.length > 0 && at.page === "savings" && <Savings views={whole.savings()} typeLog={whole.typeLog} offer={(id) => { const g = games.find((x) => x.pack.id === id)!; return <Offer key={g.account.id} page="savings" all={() => go({ game: id, page: "connections" })} {...press} store={store} state={state} connector={connector} host={host} pack={g.pack} account={g.account} />; }} />}
         {games.length > 0 && at.page === "journal" && <Journal games={games} view={whole.journal()} whole={whole} {...(host.speaker && { book: { read: host.speaker.story, drop: host.speaker.drop, keys: state.settings.hotkeys.voice } })} />}
         {games.length > 0 && at.page === "sky" && <Sky parts={whole.sky()} savePicture={whole.savePicture} wallpaper={whole.wallpaper} />}
-        {at.page === "settings" && <SettingsPage key={jump} starts={starts} keeper={keeper} host={host} store={store} state={state} connector={connector} icons={icons} games={games} manage={(id) => go({ game: id, page: "manager" })} wires={(id) => move(() => go({ game: id, page: "connections" }))} />}
+        {at.page === "settings" && <SettingsPage key={jump} starts={starts} keeper={keeper} logins={logins} renew={renew} toAccount={toAccount} host={host} store={store} state={state} connector={connector} icons={icons} games={games} manage={(id) => go({ game: id, page: "manager" })} wires={(id) => move(() => go({ game: id, page: "connections" }))} />}
       </Frame>
     </ToolsHere.Provider></PictureLoader.Provider>
   );
