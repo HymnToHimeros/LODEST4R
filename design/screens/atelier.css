@@ -284,6 +284,14 @@
 /* One line of news, as a ribbon that fades at both ends. */
 .app .away-line { --line: linear-gradient(90deg, transparent, color-mix(in srgb, var(--metal) 70%, transparent) 16% 84%, transparent); justify-content: center; margin-bottom: 14px; padding-inline: 22px; border: 0; border-radius: 0; background: var(--line) top / 100% 1px no-repeat, var(--line) bottom / 100% 1px no-repeat, linear-gradient(90deg, transparent, color-mix(in srgb, var(--metal) 9%, transparent) 20% 80%, transparent); font-weight: 450; } .app .away-line > strong { flex: 0 1 auto; font: 400 19px/1.25 var(--display); } .app .away-line .link { margin-inline-start: 10px; }
 .world::after { inset-block-start: 22%; background: linear-gradient(transparent, color-mix(in srgb, color-mix(in oklab, var(--bg), var(--light) 8%) 66%, transparent) 46%, color-mix(in oklab, var(--bg), var(--light) 8%) 82%); }
+/* Everything on a poster fits the width that is left of it while another one opens, and the words stay below the faces. */
+@container app (min-width: 761px) {
+  .app .worlds .world-name { font-size: clamp(19px, calc(var(--s) * .128), 30px); } .app .worlds .world-now b { font-size: clamp(30px, calc(var(--s) * .225), 58px); } .app .worlds .world-now i { margin: 0 0 .3em .28em; font-size: clamp(13px, calc(var(--s) * .082), 18px); }
+  .app .worlds .world-now .glyph { --size: clamp(24px, calc(var(--s) * .15), 34px) !important; margin-inline-end: 7px; } .world .art-at.framed > .art { --at-y: 21; }
+}
+@media (max-height: 700px) { @container app (min-width: 761px) { .app .wall.with-news { grid-template-rows: auto auto 340px auto; } } }
+.app .away-line .link { white-space: nowrap; } @container app (max-width: 900px) { .app .away-line { gap: 12px; padding-inline: 10px; } .app .away-line > strong { font-size: 17.5px; } .app .away-line .link { margin-inline-start: 4px; } }
+@media (max-height: 860px) { .app .wall.with-news .world-more { min-height: 0; } .app .wall.with-news .world-more > :nth-child(2) { display: none; } }
 @container app (max-width: 760px) { .app .begin-with { grid-template-columns: minmax(0, 1fr); gap: 44px; } .app .begin-with li + li { border: 0; } .app .leave > header { grid-template-columns: minmax(0, 1fr); } .app .home-page > .to-begin { margin-inline: 20px; padding-block: 44px 60px !important; } }
 
 /* ---- The pages of all games together ---- */
