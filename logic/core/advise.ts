@@ -53,7 +53,7 @@ export function* advise(from: Data, t: Table, ask: Ask): Generator<Told> {
   const nameOf = (p: Person) => { const n = called.get(p.id); return n && !p.name.startsWith(`${n} (`) ? n : p.name; };
   // Whoever somebody has is out, whatever the files say, and so is everybody whose day has come.
   const today = ask.today ?? new Date().toISOString().slice(0, 10), day = (x: string) => new Date(x).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
-  const d: Data = { ...from, people: from.people.map((p) => ({ ...p, name: nameOf(p), ...(p.unreleased && (have.has(p.id) || p.out && p.out <= today) ? { unreleased: false } : {}) })) }, people = new Map(d.people.map((p) => [p.id, p]));
+  const d: Data = { ...from, people: from.people.map((p) => ({ ...p, name: nameOf(p), ...(p.unreleased && (have.has(p.id) || p.out && p.out <= today) ? { unreleased: false, out: p.out ?? today } : {}) })) }, people = new Map(d.people.map((p) => [p.id, p]));
   const name = (id: string) => people.get(id)?.name ?? id, knows = [...have.values()].some(({ c }) => c && !c.typed && (c.gear || c.pieces?.length || c.level));
   const known = ask.people.some((c) => !c.typed && (c.gear || c.pieces?.length)), ones = new Map<string, One>();
   for (const [id, { c, ticked }] of have) { const f = (lead: boolean) => fit(t, id, c ?? { id, name: id, rarity: 0, level: 0, rank: 0, typed: true }, lead, known, ask.weapons); ones.set(id, { id, ...(c ? { c } : {}), ticked, lead: f(true), help: f(false) }); }

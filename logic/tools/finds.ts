@@ -1,7 +1,7 @@
-// Picks the core's own best ideas for every main fighter, so they can be played out in full.
+// Picks the core's own best ideas for every main fighter, so they can be played out in full. Those that passed before stay in.
 // Usage: node logic/tools/finds.ts <trials file> <how many per fighter>
 import { writeFileSync } from "node:fs";
-import { data, key, people } from "./common.ts";
+import { data, finds, key, people } from "./common.ts";
 import { trials } from "./learn.ts";
 import { ALIVE } from "../genshin/index.ts";
 import { fits } from "../core/teams.ts";
@@ -24,5 +24,6 @@ for (const lead of new Set([...best.values()].map((t) => t.lead))) for (const le
   }
   picked.push(...mine.map((t) => [lead, ...t.team.filter((x) => x !== lead)]));
 }
+const now = new Set(picked.map(key)); picked.push(...finds.filter((t) => !now.has(key(t)) && !known.has(key(t))));
 writeFileSync(new URL("../genshin/finds.json", import.meta.url), "[\n" + picked.map((t) => "  " + JSON.stringify(t)).join(",\n") + "\n]\n");
 console.log(picked.length, "own teams");
