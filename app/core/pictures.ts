@@ -37,6 +37,8 @@ export interface Pictures {
    * "game" is the icon of the game itself.
    */
   signs?: Record<string, string>;
+  /** Only the icons are here so far. The names and pictures are on their way. */
+  early?: boolean;
 }
 
 export interface PictureSource {

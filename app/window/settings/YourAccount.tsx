@@ -11,6 +11,7 @@ import { Devices, standsOf, useLook } from "../../ui/AccountParts";
 import { Boxes, messageOf, useJob, type Field } from "../../ui/Boxes";
 import { Dialog } from "../../ui/parts";
 import { TwoAnswers } from "../../ui/TwoAnswers";
+import { Both } from "../../../design/screens/Both";
 import { Star } from "../../../design/screens/Orbit";
 import { keep, useKept } from "../../../design/screens/parts";
 import { Code } from "./Code";
@@ -75,7 +76,7 @@ function Outside({ keeper, come }: { keeper: Keeper; /** Signs this computer in,
   return (
     <>
       <section class="calm-page">
-        <div class="sign" aria-hidden="true"><i /><Star /></div>
+        <Both />
         <h2>{keeper.trouble ? "You were signed out here" : "LODEST4R on every device"}</h2>
         <p class="lede">{keeper.trouble ? `${keeper.trouble} Everything on this computer is still here.` : ANYWHERE}</p>
         <div class="buttons"><button type="button" onClick={() => to(keeper.trouble ? "enter" : "make")}>{keeper.trouble ? "Sign in again" : "Make an account"}</button></div>

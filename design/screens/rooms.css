@@ -218,7 +218,7 @@
 .app .leaf h2 { font-size: 30px; margin-bottom: 18px; } .leaf .lede { margin: -4px 0 26px !important; font-size: 18px; } .leaf .rows li { min-height: 76px; } .leaf .rows li > span { font-size: 18px; } .leaf .rows li + li { border-top-color: var(--hair); }
 .app .leaf .connection { padding: 24px 0; } .app .leaf .connection strong { font: 400 21px/1.25 var(--display); } .leaf .connection p { margin-top: 4px; color: var(--soft); }
 .app .leaf .styles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; } .app .leaf .styles .look { min-height: 230px; border-radius: 18px; font-size: 26px; }
-.app .leaf .slots-in { grid-template-columns: minmax(0, 1fr); gap: 0; margin-bottom: 60px; } .app .leaf .slot { padding: 24px 0; margin: 0 !important; border: 0; border-radius: 0; background: none; } .app .leaf .slot + .slot { border-top: 1px solid var(--hair); } .app .leaf .slot h2 { margin: 0; } .leaf .badge { width: 72px; height: 72px; } .app .slot .change-art { position: static; background: none; } .leaf .slot .buttons { margin-inline-start: 90px; } .app .leaf .can { margin: 6px 0 14px 90px; color: var(--soft); }
+.leaf .badge { width: 72px; height: 72px; }
 
 
 /* The map takes the whole window, and the way back lies on it */
