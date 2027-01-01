@@ -221,32 +221,34 @@ export class Store {
   }
   private put({ live: _, ...s }: AppState) { this.state = Object.keys(this.live).length ? { ...s, live: this.live } : s; }
 
-  do(...actions: Action[]) {
-    return this.change((s) => actions.reduce((x, a) => act(x, a, Date.now()), s));
+  async do(...actions: Action[]): Promise<void> {
+    await this.change((s) => actions.reduce((x, a) => act(x, a, Date.now()), s));
   }
+  /** Puts in what another device of this person changed. False if that couldn't be saved. */
+  join(fn: (s: AppState) => AppState): Promise<boolean> { return this.change(fn); }
 
   restore(text: string): boolean {
     const next = readState(text);
     if (!next) return false;
-    void this.change((s) => ({ ...next, data: Object.fromEntries(Object.entries(next.data).map(([id, d]) => [id, withoutAuto(d)])), connections: {}, grants: [], settings: { ...next.settings, phone: false }, rev: s.rev + 1 }));
+    void this.change((s) => ({ ...next, data: Object.fromEntries(Object.entries(next.data).map(([id, d]) => [id, withoutAuto(d)])), connections: {}, grants: [], settings: { ...next.settings, phone: false }, rev: s.rev + 1, sync: s.sync, clashes: s.clashes }));
     return true;
   }
 
-  private change(fn: (s: AppState) => AppState): Promise<void> {
+  private change(fn: (s: AppState) => AppState): Promise<boolean> {
     const job = this.queue.then(async () => {
       for (let tries = 0; tries < 5; tries++) {
         const { live: _, ...base } = this.state;
         const next = fn(base);
-        if (next === base) return;
+        if (next === base) return true;
         if (await this.host.save(JSON.stringify(next), base.rev)) {
           this.put(next);
           this.tell();
-          return;
+          return true;
         }
         await this.reload();
       }
       throw new Error("Another window kept changing things.");
-    }).catch((e) => this.say(`That wasn't saved. ${e instanceof Error ? e.message : String(e)}`));
+    }).catch((e) => { this.say(`That wasn't saved. ${e instanceof Error ? e.message : String(e)}`); return false; });
     this.queue = job;
     return job;
   }
@@ -257,8 +259,8 @@ export class Store {
     if (main) this.put(main);
     else if (text !== null) {
       const old = previous === null ? null : readState(previous);
-      // Keep the damaged file's number so the next save can replace it.
-      this.put(old ?? newState());
+      // Keep the damaged file's number so the next save can replace it. What is missing in the older copy wasn't thrown away by anybody.
+      this.put(old ? { ...old, sync: undefined } : newState());
       this.notice = old ? "Your saved file was damaged, so the copy before it was opened." : "Your saved file was damaged and couldn't be opened.";
     }
     this.tell();

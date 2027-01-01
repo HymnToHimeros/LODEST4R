@@ -696,4 +696,20 @@ export interface AppState {
   visit?: { last: number; from?: number };
   /** What was looked up over the games, newest first. */
   finds?: Find[];
+  /** Says which account in LODEST4R this was last in step with. Without it nothing missing here counts as thrown away (see sync/). */
+  sync?: string;
+  /** What two devices said differently. The newer one counts, and the other waits here. */
+  clashes?: Clash[];
+}
+
+/** Something typed on one device while another one typed something else. */
+export interface Clash {
+  id: string;
+  /** Where it belongs, in the words of sync/pieces.ts. */
+  of: string;
+  key: string;
+  at: number;
+  /** What doesn't count, and when it was typed. */
+  other: unknown;
+  when: number;
 }
