@@ -15,7 +15,7 @@ import { STYLE_IDS } from "./types";
 import { addWaste, gameDate } from "./waste";
 import type {
   Find,
-  About, Account, BannerDef, ArtChoice, AccountData, AppState, BagPiece, CardId, Earned, GamePack, Goal, Kept, Leak, LinkGrant, Need, Owned, PullRecord, Route, Session, Settings, StaminaEntry, CameIn, Help, Redeemed, Tempo } from "./types";
+  About, Account, BannerDef, ArtChoice, AccountData, AppState, BagPiece, CardId, Earned, GamePack, Goal, Kept, Leak, LinkGrant, Need, Owned, PullRecord, Route, Session, Settings, StaminaEntry, CameIn, Help, Redeemed, SafeLogin, Tempo } from "./types";
 
 /** Shorter than this isn't being away. */
 export const AWAY = 3 * 3_600_000;
@@ -37,7 +37,7 @@ export function newState(): AppState {
     gallery: [],
     settings: {
       style: "own",
-      link: false, phone: false, showLeaks: false,
+      link: false, phone: false, showLeaks: false, keepLogins: false,
       bar: true,
       solid: { over: 84, art: 100 },
       cards: {
@@ -132,6 +132,10 @@ export type Action =
   | { do: "setWallet"; accountId: string; currency: string; amount: number }
   | { do: "connect"; accountId: string; connectionId: string; warningAccepted: boolean; /** The account whose sign-in it uses. */ via?: string }
   | { do: "disconnect"; accountId: string; connectionId: string }
+  /** What this PC notes about its logins. Nothing in the place of something takes it away. */
+  | { do: "noteLogin"; device?: string; again?: [browser: string, is: { at: number; over?: true } | null]; mark?: [slot: string, is: { safe?: string; given?: string } | null] }
+  /** Puts a locked login into the account, or takes it out. */
+  | { do: "safeLogin"; slot: string; is: SafeLogin | null }
   | { do: "map"; accountId: string; change: MapChange }
   | { do: "redeemed"; accountId: string; code: string; what: Omit<Redeemed, "at"> }
   | { do: "importEarned"; accountId: string; months: Record<string, Earned[]> }
@@ -760,6 +764,19 @@ export function act(old: AppState, a: Action, now: number): AppState {
     case "disconnect":
       delete s.connections[`${a.accountId}/${a.connectionId}`];
       break;
+    case "noteLogin": {
+      const { device, again = {}, marks = {} } = s.logins ?? {}, name = a.device ?? device;
+      const put = <T,>(all: Record<string, T>, [k, is]: [string, T | null]) => { const next = { ...all }; if (is) next[k] = is; else delete next[k]; return next; };
+      s.logins = { ...(name && { device: name }), again: a.again ? put(again, a.again) : again, marks: a.mark ? put(marks, a.mark) : marks };
+      break;
+    }
+    case "safeLogin": {
+      // Never without the person's switch, whatever was on its way when they turned it off.
+      if (a.is && !s.settings.keepLogins) return old;
+      const { [a.slot]: _, ...rest } = s.safe ?? {}, next = a.is ? { ...rest, [a.slot]: a.is } : rest;
+      if (Object.keys(next).length) s.safe = next; else delete s.safe;
+      break;
+    }
     case "map": {
       const d = data(a.accountId);
       d.map = changeMap(d.map, a.change);
@@ -874,6 +891,7 @@ export function act(old: AppState, a: Action, now: number): AppState {
       break;
     case "settings":
       s.settings = { ...s.settings, ...a.change };
+      if (!s.settings.keepLogins) delete s.safe;
       break;
     case "card":
       s.settings.cards[a.card] = { ...s.settings.cards[a.card], ...a.change };
@@ -1043,5 +1061,5 @@ export function readState(text: string): AppState | null {
   }
 }
 
-/** A backup never carries connection switches, so restoring one can't turn anything on. What the server said isn't in it either, because it comes again by itself. */
-export const backupText = (s: AppState) => JSON.stringify({ ...s, live: undefined, sync: undefined, clashes: undefined, data: Object.fromEntries(Object.entries(s.data).map(([id, d]) => [id, withoutAuto(d)])), connections: {}, grants: [] }, null, 2);
+/** A backup never carries connection switches or logins, so restoring one can't turn anything on. What the server said isn't in it either, because it comes again by itself. */
+export const backupText = (s: AppState) => JSON.stringify({ ...s, live: undefined, sync: undefined, clashes: undefined, safe: undefined, logins: undefined, settings: { ...s.settings, keepLogins: false }, data: Object.fromEntries(Object.entries(s.data).map(([id, d]) => [id, withoutAuto(d)])), connections: {}, grants: [] }, null, 2);

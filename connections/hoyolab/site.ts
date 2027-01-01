@@ -1,5 +1,6 @@
 import { NeedsPerson, whichOf, type Ask, type Connection, type Job, type LoginPlan, type Reading } from "../../app/core/connection";
 import { md5 } from "../../app/core/md5";
+import { again } from "./again";
 
 // How HoYoLAB is asked. It is unofficial and can change without notice.
 // Addresses and stamps follow genshin.py 1.7.32 (MIT, Copyright (c) 2021 sadru), read on 27 December 2026.
@@ -41,6 +42,7 @@ export const loginFor = (biz: string, page: string, hosts: string[]): LoginPlan 
   hosts: ["api-os-takumi.mihoyo.com", "bbs-api-os.hoyolab.com", ...hosts],
   // Newer accounts get the first set, some older ones the second.
   cookies: [["ltoken_v2", "ltuid_v2", "ltmid_v2"], ["ltoken", "ltuid"]],
+  again,
   works,
   whose: async (ask) => (await roles(ask)).flatMap((r) => (r.game_biz === biz ? [r.game_uid] : [])),
   once: {
@@ -152,6 +154,7 @@ export const CHECK_IN = {
 export const checkInFor = (login: LoginPlan, base: string, event: string, sign: string): Connection => ({
   id: "hoyolab-check-in",
   login,
+  away: "hoyolab",
   everyMinutes: 60,
   untilDone: "check-in",
   async run({ ask }) {

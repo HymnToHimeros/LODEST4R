@@ -61,6 +61,12 @@ export const shellHost: Host = {
     return invoke<string>("login_typed", { key, hosts: plan.hosts, open: plan.open ?? [], start, typed, ask }).catch(fail);
   },
   forgetLogin: (key) => invoke<void>("login_forget", { key }).catch(fail),
+  renewing: {
+    swap: (key, hosts, ask) => invoke<string>("login_typed", { key, hosts, open: [], start: {}, typed: {}, ask }).catch(fail),
+    renew: (key, slots, { ask, parts, whose }) => invoke<{ answer: string; slots: string[] }>("login_renew", { key, ask: ask(), anew: { slots, parts, whose: [whose.cookies, whose.part] } }).catch(fail),
+    settle: (slot, good, first = false) => invoke<boolean>("login_settle", { slot, good, first }).catch(fail),
+    prove: async (browser, puzzle) => JSON.parse(await invoke<string>("login_prove", { browser, puzzle }).catch(fail)) as Record<string, string>,
+  },
   askOpen: (hosts, a) => invoke<string>("open_ask", { hosts, ask: a }).catch(fail),
   kept: async (name, url, days) => new TextDecoder().decode(await invoke<ArrayBuffer>("kept", { name, url, days }).catch(fail)),
   savePicture: async (picture) => `${OWN}${await invoke<string>("own_picture", new Uint8Array(await picture.arrayBuffer())).catch(fail)}`,

@@ -2,7 +2,7 @@ import { act, newState, readState, type Action } from "./state";
 import { withoutAuto } from "./map";
 import type { Voice } from "./dialogue";
 import type { Word } from "./panel";
-import type { Ask, LoginPlan } from "./connection";
+import type { Again, Ask, LoginPlan, Puzzle } from "./connection";
 import type { Live } from "./live";
 import type { Ground } from "./sync/keeper";
 import type { AppState, Settings } from "./types";
@@ -76,13 +76,25 @@ export interface Versions { now: string; soon: string | null }
 /** The door for the person's phone: what the phone has to open, and how many seconds ago one last asked. */
 export interface PhoneHere { on: boolean; links: string[]; seen: number | null }
 
+/** Getting a new login without the person. No window ever sees one: the Windows side puts it beside the one that is there, under its name with "-next", and it only takes that place once somebody tried it. */
+export interface Renewing {
+  /** Asks a website for the key that brings new logins later, and locks it away beside the one before. What the person typed stands in the question, locked for the website alone. Gives back the answer without the key. */
+  swap(key: string, hosts: string[], a: Ask): Promise<string>;
+  /** Asks for new logins with that key, for these saved ones and the cookies each of them needs. Gives back the top of the answer, and for which of them there is one. */
+  renew(key: string, slots: [slot: string, cookies: string[]][], again: Again): Promise<{ answer: string; slots: string[] }>;
+  /** Puts what was tried in its place, or throws it away. Only with `first` may it be the first one there. False if it didn't go in. */
+  settle(slot: string, good: boolean, first?: boolean): Promise<boolean>;
+  /** Shows the person a website's human check in the sign-in's own browser, and waits for them. */
+  prove(browser: string, p: Puzzle): Promise<Record<string, string>>;
+}
+
 /** The LODEST4R account, and the game logins in it. No window ever sees a login: it only hands them from one lock into another. */
 export interface AccountHere extends Ground {
   /** Hands over the key for the game logins. Nothing gives it back. */
   key(data: string): Promise<void>;
   /** A saved login, locked for the account. `mark` changes whenever the login does. Nothing if there is none. */
   shut(slot: string): Promise<{ text: string; mark: string } | null>;
-  /** Puts a login from the account in the place of the one on this PC, and gives back its mark. */
+  /** Puts a login from the account beside the one on this PC, to be tried (see Renewing), and gives back its mark. */
   open(slot: string, text: string): Promise<string>;
   /** Leaves a copy of a login on the server, for the daily check-in. */
   give(slot: string, site: string, headers: Record<string, string>): Promise<{ status: number; text: string }>;
@@ -112,6 +124,8 @@ export interface Host {
   /** Asks a website with the stored login. Gives back only the answer. */
   ask(key: string, a: Ask): Promise<string>;
   forgetLogin(key: string): Promise<void>;
+  /** Missing where logins can't renew themselves. */
+  renewing?: Renewing;
   /** Erases everything the login's own browser remembers. */
   forgetBrowser(browser: string): Promise<void>;
   /** Asks one of these websites without any login. */
@@ -252,7 +266,7 @@ export class Store {
   restore(text: string): boolean {
     const next = readState(text);
     if (!next) return false;
-    void this.change((s) => ({ ...next, data: Object.fromEntries(Object.entries(next.data).map(([id, d]) => [id, withoutAuto(d)])), connections: {}, grants: [], settings: { ...next.settings, phone: false }, rev: s.rev + 1, sync: s.sync, clashes: s.clashes }));
+    void this.change((s) => ({ ...next, data: Object.fromEntries(Object.entries(next.data).map(([id, d]) => [id, withoutAuto(d)])), connections: {}, grants: [], settings: { ...next.settings, phone: false, keepLogins: s.settings.keepLogins }, rev: s.rev + 1, sync: s.sync, clashes: s.clashes, safe: s.safe, logins: s.logins }));
     return true;
   }
 

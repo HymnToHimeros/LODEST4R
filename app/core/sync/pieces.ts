@@ -3,7 +3,7 @@ import { offsetOf, resetOf } from "../flow";
 import { COUNTED, noMarks, type MapMarks } from "../map";
 import { checkPack } from "../pack";
 import { emptyData } from "../state";
-import type { About, Account, AccountData, AppState, GamePack, PullRecord, Settings } from "../types";
+import type { About, Account, AccountData, AppState, GamePack, PullRecord, SafeLogin, Settings } from "../types";
 
 // What is saved, cut into small pieces, so that two devices can change different things at the same time and both stay.
 // A piece is whatever only makes sense as a whole: a number with the moment it was typed, one goal, one pull.
@@ -52,7 +52,7 @@ const id = (x: Obj) => x.id, at = (x: Obj) => x.at, from = (x: Obj) => x.from;
 const rising = (f: (x: Obj) => number) => (a: Obj, b: Obj) => f(a) - f(b);
 
 const SPEC: Record<string, Record<string, Cut>> = {
-  self: { packs: each(), account: each(each()), order: whole, settings: each(), art: each(each()), tempo: each(), pace: each(), route: whole, finds: items((f) => `${f.packId} ${f.url}`, (a, b) => b.when - a.when), clashes: items(id, rising(at)) },
+  self: { packs: each(), account: each(each()), order: whole, settings: each(), art: each(each()), tempo: each(), pace: each(), route: whole, finds: items((f) => `${f.packId} ${f.url}`, (a, b) => b.when - a.when), clashes: items(id, rising(at)), safe: each() },
   journal: { journal: items(id, rising(from)) },
   now: {
     stamina: each(), cap: each(), wallet: each(), count: each(), check: each(),
@@ -146,7 +146,7 @@ export const readOf = (of: string): [kind: string, accountId: string] => { const
 /** Games everybody has with LODEST4R aren't sent along. Only a game somebody added from a file is. */
 export type Shelf = (packId: string) => GamePack | undefined;
 
-/** All papers of what is saved. Connections, logins, leaks and who else may read along are in none of them. */
+/** All papers of what is saved. Connections, leaks and who else may read along are in none of them. Logins for the games only are if the person wants that, each one locked on a PC before. */
 export function split(s: AppState, shelf: Shelf): Record<string, Values> {
   const settings = Object.fromEntries(Object.entries(s.settings).filter(([k]) => !HERE.has(k as keyof Settings)));
   const art = Object.fromEntries(Object.entries(s.art).map(([p, all]) => [p, Object.fromEntries(Object.entries(all).filter(([, c]) => travels(c.pic)))]));
@@ -154,7 +154,7 @@ export function split(s: AppState, shelf: Shelf): Record<string, Values> {
     self: cut("self", {
       packs: Object.fromEntries(Object.entries(s.packs).map(([p, { pack, enabled }]) => [p, { on: enabled, ...(!shelf(p) && { pack }) }])),
       account: Object.fromEntries(s.accounts.map(({ id: _, ...a }) => [_, a])), order: s.accounts.map(id),
-      settings, art, tempo: s.tempo, pace: s.pace, route: s.route, finds: s.finds, clashes: s.clashes,
+      settings, art, tempo: s.tempo, pace: s.pace, route: s.route, finds: s.finds, clashes: s.clashes, safe: s.safe,
     }),
     // What is still being played isn't finished yet, and only the PC it is played on knows how it began.
     journal: cut("journal", { journal: s.journal?.filter((x) => !x.was) }),
@@ -181,6 +181,14 @@ function once(pack: GamePack, account: Account, d: AccountData): AccountData {
   }) };
 }
 
+/** The logins that somebody still needs. One goes with its account, and a key once nobody lives from that sign-in any more. */
+function safeIn(o: Obj, there: ReadonlySet<string>): AppState["safe"] {
+  const all = Object.entries((o.settings?.keepLogins && o.safe) || {}) as [string, SafeLogin][], whose = (slot: string) => slot.slice(0, slot.lastIndexOf("_"));
+  const left = all.filter(([slot]) => there.has(whose(slot))), via = new Set(left.map(([, l]) => l.via));
+  const kept = all.filter(([slot]) => there.has(whose(slot)) || (slot.endsWith("-again") && via.has(whose(slot))));
+  return kept.length ? Object.fromEntries(kept) : undefined;
+}
+
 function withSelf(s: AppState, o: Obj, shelf: Shelf): AppState {
   const packs: AppState["packs"] = {};
   for (const [p, { on, pack }] of Object.entries((o.packs ?? {}) as Record<string, { on: boolean; pack?: GamePack }>)) {
@@ -200,7 +208,7 @@ function withSelf(s: AppState, o: Obj, shelf: Shelf): AppState {
     data: Object.fromEntries(Object.entries(s.data).filter(([a]) => there.has(a))),
     connections: Object.fromEntries(Object.entries(s.connections).filter(([k]) => stays(k))),
     settings: { ...s.settings, ...o.settings, ...Object.fromEntries([...HERE].map((k) => [k, s.settings[k]])) },
-    tempo: o.tempo, pace: o.pace, route: o.route, finds: o.finds, clashes: o.clashes,
+    tempo: o.tempo, pace: o.pace, route: o.route, finds: o.finds, clashes: o.clashes, safe: safeIn(o, there),
     journal: s.journal?.filter((x) => there.has(x.accountId)),
   };
 }
