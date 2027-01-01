@@ -1,5 +1,5 @@
-import type { Gift, Give } from "../../app/core/gives.ts";
-import { amountOf, bare, checked, field, filled, folders, groupBy, open, parts, slug, sum, times, whole, type Lists, type Row } from "./kit.ts";
+import type { Gift } from "../../app/core/live.ts";
+import { amountOf, bare, checked, field, filled, folders, groupBy, open, parts, slug, sum, times, whole, type Lists, type Pays, type Row } from "./kit.ts";
 
 // Genshin Impact, from https://gitlab.com/Dimbreath/animegamedata2 (the game's own tables, renewed with every version).
 export const SOURCE = { name: "The game's own tables", url: "https://gitlab.com/Dimbreath/animegamedata2" };
@@ -36,8 +36,8 @@ export function read(root: string, today = new Date().toISOString().slice(0, 10)
   }))]));
   const tasks = new Map<number, Row>(table("NewActivityWatcher").map((w) => [w.id, w]));
 
-  const gives: Give[] = [], achievements: Give[] = [], quests: Give[] = [], shops: Give[] = [], missing: string[] = [];
-  const made = (g: Omit<Give, "sure" | "source" | "seen"> & Partial<Give>): Give => ({ sure: "exact", source: SOURCE, seen: today, ...g });
+  const gives: Pays[] = [], achievements: Pays[] = [], quests: Pays[] = [], shops: Pays[] = [], events: Pays[] = [], missing: string[] = [];
+  const made = (g: Omit<Pays, "sure"> & Partial<Pays>): Pays => ({ sure: "exact", ...g });
   const part = parts(missing);
 
   part("Daily commissions", () => {
@@ -45,7 +45,7 @@ export function read(root: string, today = new Date().toISOString().slice(0, 10)
     const [one, , ,] = table("DailyTaskReward"), last = one!.dropVec.filter((x: Row) => x.previewRewardId).at(-1);
     const each = shown.get(last.previewRewardId)!;
     gives.push(made({ id: "commissions", group: "day", name: "Daily commissions", how: "Four commissions, or the same points from adventures in the world. Then Katheryne.", every: "day", needs: "Adventure Rank 12",
-      steps: [{ name: "Four commissions", gives: times(each, 4) }, { name: "Katheryne", gives: gift(201, 20) }], gives: sum(times(each, 4), gift(201, 20)) }));
+      parts: [{ name: "Four commissions", gives: times(each, 4) }, { name: "Katheryne", gives: gift(201, 20) }], gives: sum(times(each, 4), gift(201, 20)) }));
   });
 
   part("Spiral Abyss", () => {
@@ -54,8 +54,8 @@ export function read(root: string, today = new Date().toISOString().slice(0, 10)
     const stars = (f: Row) => [3, 6, 9].map((n) => ({ name: `Floor ${f.floor}, ${n} stars`, gives: pays(f[`rewardId${n}Stars`]) }));
     const rooms = (f: Row) => ({ name: `Floor ${f.floor}, the three chambers`, gives: pays(...f.rewardIdRoom) });
     const moon = floors.filter((f) => f.floor >= 9).flatMap((f) => [...stars(f), rooms(f)]), first = floors.filter((f) => f.floor < 9).flatMap((f) => [...stars(f), rooms(f)]);
-    gives.push(made({ id: "abyss", group: "rounds", name: "Spiral Abyss, floors 9 to 12", how: "All 36 stars. Starts anew on the 16th of each month.", every: "month", steps: filled(moon), gives: whole(moon) }));
-    gives.push(made({ id: "abyss-corridor", group: "firsts", part: "Spiral Abyss", name: "Spiral Abyss, floors 1 to 8", how: "All 72 stars, once only.", every: "once", steps: filled(first), gives: whole(first) }));
+    gives.push(made({ id: "abyss", group: "rounds", name: "Spiral Abyss, floors 9 to 12", how: "All 36 stars. Starts anew on the 16th of each month.", every: "month", parts: filled(moon), gives: whole(moon) }));
+    gives.push(made({ id: "abyss-corridor", group: "firsts", part: "Spiral Abyss", name: "Spiral Abyss, floors 1 to 8", how: "All 72 stars, once only.", every: "once", parts: filled(first), gives: whole(first) }));
   });
 
   part("Imaginarium Theater", () => {
@@ -67,9 +67,9 @@ export function read(root: string, today = new Date().toISOString().slice(0, 10)
     const acts = rows.filter((r) => r[set] === season[set]).map((r, i, all) => ({ name: `Act ${r[act]}${all[i - 1]?.[act] === r[act] ? `, extra stage ${all.slice(0, i).filter((x) => x[act] === r[act]).length}` : ""}`, gives: pays(r[pay]) }));
     const stars = Object.keys(medals[0]!).find((k) => k !== set && k !== "rewardId")!;
     const marks = medals.filter((m) => m[set] === Math.max(...medals.map((x) => x[set]))).map((m) => ({ name: `${m[stars]} stars`, gives: pays(m.rewardId) }));
-    gives.push(made({ id: "theater", group: "rounds", name: "Imaginarium Theater", how: "All acts on the highest difficulty, with every star. Starts anew on the 1st of each month.", every: "month", steps: filled([...acts, ...marks]), gives: whole([...acts, ...marks]) }));
+    gives.push(made({ id: "theater", group: "rounds", name: "Imaginarium Theater", how: "All acts on the highest difficulty, with every star. Starts anew on the 1st of each month.", every: "month", parts: filled([...acts, ...marks]), gives: whole([...acts, ...marks]) }));
     const firsts = once.map((r) => ({ name: `Act ${r[act]} for the first time`, gives: pays(r[pay]) }));
-    gives.push(made({ id: "theater-first", group: "firsts", part: "Imaginarium Theater", name: "Imaginarium Theater, first time", how: "Every act once, over all seasons together.", every: "once", steps: filled(firsts), gives: whole(firsts) }));
+    gives.push(made({ id: "theater-first", group: "firsts", part: "Imaginarium Theater", name: "Imaginarium Theater, first time", how: "Every act once, over all seasons together.", every: "once", parts: filled(firsts), gives: whole(firsts) }));
   });
 
   part("Stygian Onslaught", () => {
@@ -77,7 +77,7 @@ export function read(root: string, today = new Date().toISOString().slice(0, 10)
     const start = field(rounds, (v, r) => typeof v === "string" && DATE.test(v) && Object.values(r).every((o) => !DATE.test(String(o)) || String(o) >= v));
     const now = rounds.filter((r) => r[start].slice(0, 10) <= today).at(-1)!;
     const all = (now.levelIdList as number[]).map((id, i) => ({ name: names[i] ?? `Step ${i + 1}`, gives: pays(...levels.get(id)!.watcherList.map((w: number) => tasks.get(w)?.rewardID)) }));
-    gives.push(made({ id: "stygian", group: "rounds", name: "Stygian Onslaught", how: "Every difficulty up to Dire. Primogems are only in the first three.", every: "version", steps: filled(all), gives: whole(all) }));
+    gives.push(made({ id: "stygian", group: "rounds", name: "Stygian Onslaught", how: "Every difficulty up to Dire. Primogems are only in the first three.", every: "version", parts: filled(all), gives: whole(all) }));
   });
 
   part("Achievements", () => {
@@ -87,7 +87,7 @@ export function read(root: string, today = new Date().toISOString().slice(0, 10)
       if (a.isDisuse || !name || NEVER.test(name)) continue;
       achievements.push(made({ id: `achievement-${a.id}`, group: "achievements", part: books.get(a.goalId ?? 0) ?? "Others", name, how: say(a.descTextMapHash).replaceAll("{param0}", String(a.progress ?? 1)), every: "once", gives: pays(a.finishRewardId) }));
     }
-    gives.push(made({ id: "achievements", group: "achievements", name: `All ${achievements.length.toLocaleString("en")} achievements`, every: "once", steps: folders(achievements, (a) => a.part!, "achievements"), gives: whole(achievements) }));
+    gives.push(made({ id: "achievements", group: "achievements", name: `All ${achievements.length.toLocaleString("en")} achievements`, every: "once", parts: folders(achievements, (a) => a.part!, "achievements"), gives: whole(achievements) }));
   });
 
   part("Quests", () => {
@@ -110,7 +110,22 @@ export function read(root: string, today = new Date().toISOString().slice(0, 10)
     for (const [kind, list] of groupBy(quests, (q) => q.part!)) {
       if (kind === "Event quests") continue;
       const chapter = folders(list, (q) => q.how ?? "Without a chapter", "quests"), region = folders(list, (q) => Object.values(REGIONS).find((r) => q.how?.startsWith(r)) ?? "Others", "quests");
-      gives.push(made({ id: `quests-${slug(kind)}`, group: "story", name: `All ${kind}`, how: `${list.length.toLocaleString("en")} quests.`, every: "once", steps: chapter.length <= 60 ? chapter : region, gives: whole(list) }));
+      gives.push(made({ id: `quests-${slug(kind)}`, group: "story", name: `All ${kind}`, how: `${list.length.toLocaleString("en")} quests.`, every: "once", parts: chapter.length <= 60 ? chapter : region, gives: whole(list) }));
+    }
+  });
+
+  part("Events", () => {
+    const during = groupBy(table("MainQuest").filter((m) => m.activityId), (m) => m.activityId as number);
+    // Newest first, so an event that came back is there once, as it was the last time.
+    for (const a of [...table("NewActivity")].reverse()) {
+      const name = say(a.nameTextMapHash), id = slug(name);
+      if (!id || NEVER.test(name) || events.some((e) => e.id === id)) continue;
+      const goals = (a.watcherId ?? []).map((w: number) => tasks.get(w)).filter(Boolean).map((w: Row) => {
+        const told = say(w.activitychallengetipsTextMapHash).replace(/^#/, "").replace(/\{NON_BREAK_SPACE\}/g, " ").replace(/\{param(\d)\}/g, (_, n: string) => (n === "0" ? Number(w.progress ?? 1).toLocaleString("en") : w.triggerConfig.paramList[Number(n) - 1] ?? "")).trim();
+        return { name: told || (/QUEST/.test(w.triggerConfig.triggerType) ? "A quest of the event" : "A goal of the event"), gives: pays(w.rewardID) };
+      });
+      const all = filled([...(during.get(a.activityId) ?? []).map((m) => ({ name: `Quest: ${say(m.titleTextMapHash) || "without a name"}`, gives: pays(...(m.rewardIdList ?? [])) })), ...goals]);
+      if (all.length) events.push(made({ id, group: "version", name, every: "once", parts: all, gives: whole(all) }));
     }
   });
 
@@ -118,7 +133,7 @@ export function read(root: string, today = new Date().toISOString().slice(0, 10)
     const chapters = new Map(table("Chapter").map((c) => [c.id, c]));
     for (const [id, rows] of groupBy(table("CoopReward"), (r) => r.chapterId as number)) {
       const all = rows.map((r) => ({ name: say(r.condTipTextMapHash), gives: pays(r.rewardId) })), c = chapters.get(Math.floor(id / 100) === 0 ? id : id) ?? chapters.get(Math.floor(id / 10));
-      gives.push(made({ id: `hangout-${id}`, group: "story", part: "Hangouts", name: say(c?.chapterTitleTextMapHash) || `Hangout ${id}`, how: [say(c?.chapterNumTextMapHash), "all endings"].filter(Boolean).join(", "), every: "once", steps: all, gives: whole(all) }));
+      gives.push(made({ id: `hangout-${id}`, group: "story", part: "Hangouts", name: say(c?.chapterTitleTextMapHash) || `Hangout ${id}`, how: [say(c?.chapterNumTextMapHash), "all endings"].filter(Boolean).join(", "), every: "once", parts: all, gives: whole(all) }));
     }
   });
 
@@ -126,7 +141,7 @@ export function read(root: string, today = new Date().toISOString().slice(0, 10)
     const levels = groupBy(table("CityLevelup").filter((r) => r.rewardID), (r) => r.cityId as number);
     for (const [city, rows] of levels) {
       const all = rows.map((r) => ({ name: `Level ${r.level + 1}`, gives: pays(r.rewardID) }));
-      gives.push(made({ id: `statue-${city}`, group: "exploring", part: REGIONS[city] ?? `Region ${city}`, name: "Statue of The Seven", how: "Every level, with the oculi found in this region.", every: "once", steps: all, gives: whole(all) }));
+      gives.push(made({ id: `statue-${city}`, group: "exploring", part: REGIONS[city] ?? `Region ${city}`, name: "Statue of The Seven", how: "Every level, with the oculi found in this region.", every: "once", parts: all, gives: whole(all) }));
     }
     const points = table("TransPointReward").filter((r) => r.rewardId);
     gives.push(made({ id: "waypoints", group: "exploring", part: "Everywhere", name: `All ${points.length} waypoints and domains`, how: "Each one unlocked for the first time.", every: "once", gives: pays(...points.map((r) => r.rewardId)) }));
@@ -134,28 +149,28 @@ export function read(root: string, today = new Date().toISOString().slice(0, 10)
     for (const [id, rows] of groupBy(table("OfferingLevelUp").filter((r) => r.rewardId), (r) => r.offeringId as number)) {
       const all = rows.map((r) => ({ name: `Level ${r.level}`, gives: pays(r.rewardId) })), name = names.get(id);
       if (!name) { missing.push(`Offering ${id} has no name in the tables and is left out.`); continue; }
-      gives.push(made({ id: `offering-${id}`, group: "exploring", part: "Offerings", name, how: `All ${rows.length} levels.`, every: "once", steps: filled(all), gives: whole(all) }));
+      gives.push(made({ id: `offering-${id}`, group: "exploring", part: "Offerings", name, how: `All ${rows.length} levels.`, every: "once", parts: filled(all), gives: whole(all) }));
     }
   });
 
   part("First clears", () => {
     const halls = table("Dungeon").filter((d) => d.firstPassRewardPreviewID && d.type === "DUNGEON_FIGHT" && say(d.nameTextMapHash) && !NEVER.test(say(d.nameTextMapHash)));
     const all = halls.map((d) => ({ name: say(d.nameTextMapHash), gives: shown.get(d.firstPassRewardPreviewID) ?? [] }));
-    gives.push(made({ id: "domains-first", group: "firsts", part: "Domains", name: "One-time domains", how: "Each one cleared for the first time.", every: "once", steps: filled(all), gives: whole(all) }));
+    gives.push(made({ id: "domains-first", group: "firsts", part: "Domains", name: "One-time domains", how: "Each one cleared for the first time.", every: "once", parts: filled(all), gives: whole(all) }));
   });
 
   part("Levels", () => {
     const ranks = table("PlayerLevel").filter((r) => r.rewardId).map((r) => ({ name: `Adventure Rank ${r.level}`, gives: pays(r.rewardId) }));
-    gives.push(made({ id: "adventure-rank", group: "firsts", part: "Levels", name: "Adventure Rank", how: "Katheryne hands them out.", every: "once", steps: ranks, gives: whole(ranks) }));
+    gives.push(made({ id: "adventure-rank", group: "firsts", part: "Levels", name: "Adventure Rank", how: "Katheryne hands them out.", every: "once", parts: ranks, gives: whole(ranks) }));
     const trust = table("HomeworldLevel").filter((r) => r.rewardId).map((r) => ({ name: `Trust Rank ${r.level}`, gives: pays(r.rewardId) }));
-    gives.push(made({ id: "trust-rank", group: "firsts", part: "Levels", name: "Serenitea Pot, Trust Rank", every: "once", steps: trust, gives: whole(trust) }));
+    gives.push(made({ id: "trust-rank", group: "firsts", part: "Levels", name: "Serenitea Pot, Trust Rank", every: "once", parts: trust, gives: whole(trust) }));
     const cards = table("GCGLevel").filter((r) => r.rewardId).map((r) => ({ name: `Player Level ${r.level}`, gives: pays(r.rewardId) }));
-    gives.push(made({ id: "card-level", group: "firsts", part: "Levels", name: "Genius Invokation TCG, Player Level", every: "once", steps: cards, gives: whole(cards) }));
+    gives.push(made({ id: "card-level", group: "firsts", part: "Levels", name: "Genius Invokation TCG, Player Level", every: "once", parts: cards, gives: whole(cards) }));
     const marks = table("InvestigationTarget");
     for (const i of table("Investigation").filter((x) => x.rewardId)) {
       const name = say(i.titleTextMapHash), all = [...marks.filter((m) => m.investigationId === i.id && m.rewardId).map((m) => ({ name: say(m.infoDesTextMapHash), gives: pays(m.rewardId) })), { name: "The whole page", gives: pays(i.rewardId) }];
       const book = i.id < 20_000 ? "Adventurer Handbook" : i.id < 30_000 ? "Serenitea Pot" : "Genius Invokation TCG";
-      gives.push(made({ id: `handbook-${i.id}`, group: "firsts", part: "Handbook", name: `${book}, ${name}`, every: "once", steps: filled(all), gives: whole(all) }));
+      gives.push(made({ id: `handbook-${i.id}`, group: "firsts", part: "Handbook", name: `${book}, ${name}`, every: "once", parts: filled(all), gives: whole(all) }));
     }
     const tips = table("PushTips").filter((p) => p.rewardId);
     gives.push(made({ id: "tutorials", group: "firsts", part: "Reading", name: `All ${tips.length} tutorials and enemy notes`, how: "Open each one in the Archive once.", every: "once", gives: pays(...tips.map((p) => p.rewardId)) }));
@@ -167,8 +182,8 @@ export function read(root: string, today = new Date().toISOString().slice(0, 10)
     const mine = rows.filter((r) => r[set] === (now.levelRewardIndexId ?? 1)), of = (k: string) => mine.map((r) => ({ name: `Level ${r.level}`, gives: pays(...r[k].filter(Boolean)) }));
     // The free half has Acquaint Fates, the paid one Intertwined Fates.
     const free = lists.find((k) => amountOf(whole(of(k)), "acquaint"))!, paid = lists.find((k) => k !== free)!;
-    gives.push(made({ id: "battle-pass", group: "version", name: "Battle Pass, free half", how: `"${say(now.titleNameTextMapHash)}", up to level 50.`, every: "version", needs: "Adventure Rank 20", steps: filled(of(free)), gives: whole(of(free)) }));
-    gives.push(made({ id: "gnostic-hymn", group: "passes", name: "Gnostic Hymn", how: "The paid half of the Battle Pass, up to level 50.", every: "version", steps: filled(of(paid)), gives: whole(of(paid)) }));
+    gives.push(made({ id: "battle-pass", group: "version", name: "Battle Pass, free half", how: `"${say(now.titleNameTextMapHash)}", up to level 50.`, every: "version", needs: "Adventure Rank 20", parts: filled(of(free)), gives: whole(of(free)) }));
+    gives.push(made({ id: "gnostic-hymn", group: "passes", name: "Gnostic Hymn", how: "The paid half of the Battle Pass, up to level 50.", every: "version", parts: filled(of(paid)), gives: whole(of(paid)) }));
   });
 
   part("Passes and crystals", () => {
@@ -180,7 +195,7 @@ export function read(root: string, today = new Date().toISOString().slice(0, 10)
 
   part("Shops", () => {
     const COIN: Record<string, string> = { "Masterless Stardust": "Stardust Exchange", "Masterless Starglitter": "Starglitter Exchange", "Realm Currency": "Realm Depot", "Anemo Sigil": "Souvenir shop, Mondstadt", "Geo Sigil": "Souvenir shop, Liyue", "Electro Sigil": "Souvenir shop, Inazuma", "Dendro Sigil": "Souvenir shop, Sumeru", "Hydro Sigil": "Souvenir shop, Fontaine", "Pyro Sigil": "Souvenir shop, Natlan", "Luna Sigil": "Souvenir shop, Nod-Krai", Primogem: "Primogems" };
-    const often: Record<string, Give["every"]> = { SHOP_REFRESH_DAILY: "day", SHOP_REFRESH_WEEKLY: "week", SHOP_REFRESH_MONTHLY: "month" };
+    const often: Record<string, Pays["every"]> = { SHOP_REFRESH_DAILY: "day", SHOP_REFRESH_WEEKLY: "week", SHOP_REFRESH_MONTHLY: "month" };
     const clock = `${today} 12:00:00`, pots = new Set(table("HomeWorldFurniture").map((f) => f.id));
     for (const g of table("ShopGoods")) {
       if ((g.beginTime && g.beginTime > clock) || (g.endTime && g.endTime < clock) || !g.itemId || pots.has(g.itemId)) continue;
@@ -195,8 +210,7 @@ export function read(root: string, today = new Date().toISOString().slice(0, 10)
     gives.push(made({ id: "test-run", group: "version", name: "One character test run", how: "Each character on a running banner has one.", every: "version", gives: pays(tests.firstPassReward) }));
   });
 
-  const version = "";
-  return { version, lists: { gives: checked(gives), achievements: checked(achievements), quests: checked(quests), shops: checked(shops) }, missing };
+  return { lists: { gives: checked(gives), achievements: checked(achievements), quests: checked(quests), shops: checked(shops), events: checked(events) }, missing };
 }
 
 /** The player's own name becomes "Traveler". */

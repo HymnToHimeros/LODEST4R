@@ -1,6 +1,6 @@
 import { readdirSync } from "node:fs";
-import type { Gift, Give } from "../../app/core/gives.ts";
-import { bare, checked, filled, folders, groupBy, open, parts, slug, sum, times, whole, type Lists, type Row } from "./kit.ts";
+import type { Gift } from "../../app/core/live.ts";
+import { bare, checked, filled, folders, groupBy, open, parts, slug, sum, times, whole, type Lists, type Pays, type Row } from "./kit.ts";
 
 // Honkai: Star Rail, from https://gitlab.com/Dimbreath/turnbasedgamedata (the game's own tables, renewed with every version).
 export const SOURCE = { name: "The game's own tables", url: "https://gitlab.com/Dimbreath/turnbasedgamedata" };
@@ -26,22 +26,22 @@ export function read(root: string, today = new Date().toISOString().slice(0, 10)
   const tasks = new Map<number, Row>(table("QuestData").map((q) => [q.QuestID, q]));
   const task = (id: number) => pays(tasks.get(id)?.RewardID);
 
-  const gives: Give[] = [], achievements: Give[] = [], quests: Give[] = [], shops: Give[] = [], events: Give[] = [], missing: string[] = [];
-  const made = (g: Omit<Give, "sure">): Give => ({ sure: "exact", ...g });
+  const gives: Pays[] = [], achievements: Pays[] = [], quests: Pays[] = [], shops: Pays[] = [], events: Pays[] = [], missing: string[] = [];
+  const made = (g: Omit<Pays, "sure">): Pays => ({ sure: "exact", ...g });
   const part = parts(missing);
 
   part("Daily training", () => {
     const rows = table("DailyActiveConfig"), top = Math.max(...rows.map((r) => r.WorldLevel ?? 0));
     const all = rows.filter((r) => (r.WorldLevel ?? 0) === top).map((r) => ({ name: `${r.DailyActivePoint} points`, gives: pays(r.DailyActiveReward) }));
-    gives.push(made({ id: "training", group: "day", name: "Daily Training", how: `500 points. Amounts are for Equilibrium Level ${top}.`, every: "day", steps: filled(all), gives: whole(all) }));
+    gives.push(made({ id: "training", group: "day", name: "Daily Training", how: `500 points. Amounts are for Equilibrium Level ${top}.`, every: "day", parts: filled(all), gives: whole(all) }));
   });
 
   part("Weekly points", () => {
     const pools = groupBy(table("RogueScoreReward"), (r) => r.RewardPoolID as number), best = pools.get(Math.max(...pools.keys()))!;
     const all = best.map((r) => ({ name: `${r.Score.toLocaleString("en")} points`, gives: pays(r.Reward) }));
-    gives.push(made({ id: "points", group: "week", name: "Weekly Points in the Simulated Universe or Divergent Universe", how: "Once a week. Points from the Currency Wars count for the same weekly Stellar Jade.", every: "week", steps: filled(all), gives: whole(all) }));
+    gives.push(made({ id: "points", group: "week", name: "Weekly Points in the Simulated Universe or Divergent Universe", how: "Once a week. Points from the Currency Wars count for the same weekly Stellar Jade.", every: "week", parts: filled(all), gives: whole(all) }));
     const wars = table("GridFightScoreReward").map((r) => ({ name: `${r.Score.toLocaleString("en")} points`, gives: pays(r.Reward) }));
-    gives.push(made({ id: "points-wars", group: "week", name: "Weekly Points in the Currency Wars", how: "Instead of the Simulated Universe, with a little other material.", every: "week", insteadOf: "points", steps: filled(wars), gives: whole(wars) }));
+    gives.push(made({ id: "points-wars", group: "week", name: "Weekly Points in the Currency Wars", how: "Instead of the Simulated Universe, with a little other material.", every: "week", insteadOf: "points", parts: filled(wars), gives: whole(wars) }));
   });
 
   part("Endgame", () => {
@@ -55,15 +55,15 @@ export function read(root: string, today = new Date().toISOString().slice(0, 10)
       // The row about the extra stage is scrambled. Its reward is the one number that names a bundle with Stellar Jade.
       const row = table(m.extra).at(-1), last = row && Object.values(row).filter((v): v is number => typeof v === "number" && v > 100_000 && v < 110_000).map((v) => pays(v)).find((g) => g.some((x) => x.currency === "jade"));
       if (last) all.push({ name: "The extra stage with a third team", gives: last });
-      gives.push(made({ id: m.id, group: "rounds", name: m.name, how: "Every star in all stages.", every: 42, steps: filled(all), gives: whole(all) }));
+      gives.push(made({ id: m.id, group: "rounds", name: m.name, how: "Every star in all stages.", every: 42, parts: filled(all), gives: whole(all) }));
     }
     const KIND: Record<string, string> = { MOB_PASS_REWARD: "Knights cleared", MOB_STAR_REWARD: "Stars against the knights", BOSS_STAR_REWARD: "Stars against the king", BOSS_STAR_LIMIT_REWARD: "Stars against the king, this round only", BOSS_COLOR_TARGET_REWARD: "The king on the highest difficulty" };
     const peak = table("ChallengePeakReward").map((r) => ({ name: `${KIND[r.RewardType] ?? "Another goal"}${r.TypeValue ? `: ${r.TypeValue}` : ""}`, gives: pays(r.RewardID) }));
-    gives.push(made({ id: "anomaly-arbitration", group: "rounds", name: "Anomaly Arbitration", how: "Every goal. It gives no Stellar Jade.", every: 42, steps: filled(peak), gives: whole(peak) }));
+    gives.push(made({ id: "anomaly-arbitration", group: "rounds", name: "Anomaly Arbitration", how: "Every goal. It gives no Stellar Jade.", every: 42, parts: filled(peak), gives: whole(peak) }));
     const FIRST: Record<number, string> = { 1: "Forgotten Hall, The Last Vestiges of Towering Citadel", 21: "Forgotten Hall, The Voyage of Navis Astriger" };
     for (const [id, rows] of groupBy(table("ChallengeMazeRewardLine"), (r) => (r.GroupID ?? 0) as number)) if (FIRST[id]) {
       const all = rows.map((l) => ({ name: `${l.StarCount} stars`, gives: pays(l.RewardID) }));
-      gives.push(made({ id: `hall-${id}`, group: "firsts", part: "Forgotten Hall", name: FIRST[id]!, how: "Every star, once only.", every: "once", steps: filled(all), gives: whole(all) }));
+      gives.push(made({ id: `hall-${id}`, group: "firsts", part: "Forgotten Hall", name: FIRST[id]!, how: "Every star, once only.", every: "once", parts: filled(all), gives: whole(all) }));
     }
   });
 
@@ -74,7 +74,7 @@ export function read(root: string, today = new Date().toISOString().slice(0, 10)
       if (!name || NEVER.test(name) || !got.length) continue;
       achievements.push(made({ id: `achievement-${a.AchievementID}`, group: "achievements", part: books.get(a.SeriesID) ?? "Others", name, how: say(a.AchievementDesc, a.ParamList), every: "once", gives: got }));
     }
-    gives.push(made({ id: "achievements", group: "achievements", name: `All ${achievements.length.toLocaleString("en")} achievements`, every: "once", steps: folders(achievements, (a) => a.part!, "achievements"), gives: whole(achievements) }));
+    gives.push(made({ id: "achievements", group: "achievements", name: `All ${achievements.length.toLocaleString("en")} achievements`, every: "once", parts: folders(achievements, (a) => a.part!, "achievements"), gives: whole(achievements) }));
   });
 
   part("Missions", () => {
@@ -89,28 +89,28 @@ export function read(root: string, today = new Date().toISOString().slice(0, 10)
       quests.push(made({ id: `quest-${m.MainMissionID}`, group: "story", part: kind, name, how: [...new Set([where, say(c?.ChapterName), say(c?.StageName)])].filter(Boolean).join(", ") || undefined, every: "once", gives: got }));
     }
     if (unnamed) missing.push(`Missions: ${unnamed} with Stellar Jade have no name in the tables and are left out.`);
-    for (const [kind, list] of groupBy(quests, (q) => q.part!)) gives.push(made({ id: `quests-${slug(kind)}`, group: "story", name: `All ${kind}`, how: `${list.length.toLocaleString("en")} missions.`, every: "once", steps: folders(list, (q) => [...worlds.values()].find((w) => w && q.how?.startsWith(w)) ?? "Elsewhere", "missions"), gives: whole(list) }));
+    for (const [kind, list] of groupBy(quests, (q) => q.part!)) gives.push(made({ id: `quests-${slug(kind)}`, group: "story", name: `All ${kind}`, how: `${list.length.toLocaleString("en")} missions.`, every: "once", parts: folders(list, (q) => [...worlds.values()].find((w) => w && q.how?.startsWith(w)) ?? "Elsewhere", "missions"), gives: whole(list) }));
   });
 
   part("Exploring", () => {
     for (const shop of table("CityShopConfig")) {
       const all = table("CityShopRewardList").filter((r) => r.GroupID === shop.RewardListGroupID).map((r) => ({ name: `Level ${r.Level}, ${r.TotalItem ?? r.ItemNeed ?? 0} ${named.get(shop.ItemID) ?? ""}`, gives: pays(r.RewardID) }));
-      gives.push(made({ id: `exchange-${shop.ShopID}`, group: "exploring", part: worlds.get(shop.WorldID) ?? "Elsewhere", name: say(shop.Name), how: `All ${shop.MaxLevel} levels, paid with ${named.get(shop.ItemID) ?? "what lies in its chests"}.`, every: "once", steps: filled(all), gives: whole(all) }));
+      gives.push(made({ id: `exchange-${shop.ShopID}`, group: "exploring", part: worlds.get(shop.WorldID) ?? "Elsewhere", name: say(shop.Name), how: `All ${shop.MaxLevel} levels, paid with ${named.get(shop.ItemID) ?? "what lies in its chests"}.`, every: "once", parts: filled(all), gives: whole(all) }));
     }
   });
 
   part("Levels and firsts", () => {
     const ranks = table("PlayerLevelConfig").map((r) => ({ name: `Trailblaze Level ${r.Level}`, gives: pays(r.LevelRewardID) }));
-    gives.push(made({ id: "trailblaze-level", group: "firsts", part: "Levels", name: "Trailblaze Level", every: "once", steps: filled(ranks), gives: whole(ranks) }));
+    gives.push(made({ id: "trailblaze-level", group: "firsts", part: "Levels", name: "Trailblaze Level", every: "once", parts: filled(ranks), gives: whole(ranks) }));
     const rises = table("AvatarPromotionReward").map((r) => ({ name: `Ascension ${r.Promotion}`, gives: pays(r.PromotionRewardId) }));
-    gives.push(made({ id: "ascension", group: "firsts", part: "Levels", name: "Ascending one character", how: "Each character once.", every: "once", steps: filled(rises), gives: whole(rises) }));
+    gives.push(made({ id: "ascension", group: "firsts", part: "Levels", name: "Ascending one character", how: "Each character once.", every: "once", parts: filled(rises), gives: whole(rises) }));
     const tips = table("TutorialGuideGroup").filter((g) => pays(g.RewardID).length);
     gives.push(made({ id: "tutorials", group: "firsts", part: "Reading", name: `All ${tips.length} tutorials`, how: "Open each one once.", every: "once", gives: pays(...tips.map((g) => g.RewardID)) }));
     const party = table("TrainPartyRewardConfig").map((r) => ({ name: say(r.Name) || `Level ${r.Level}`, gives: pays(r.RewardID) }));
-    gives.push(made({ id: "express-party", group: "firsts", part: "Astral Express", name: "The party car of the Astral Express", how: `All ${party.length} levels.`, every: "once", steps: filled(party), gives: whole(party) }));
+    gives.push(made({ id: "express-party", group: "firsts", part: "Astral Express", name: "The party car of the Astral Express", how: `All ${party.length} levels.`, every: "once", parts: filled(party), gives: whole(party) }));
     for (const [season, rows] of groupBy(table("RogueTournExpReward"), (r) => (r.MainTournID ?? 0) as number)) {
       const all = rows.map((r) => ({ name: `Level ${r.Level}`, gives: pays(r.RewardID) }));
-      gives.push(made({ id: `divergent-${season}`, group: "firsts", part: "Divergent Universe", name: `Divergent Universe, synchronicity of season ${season}`, how: `All ${rows.length} levels.`, every: "once", steps: filled(all), gives: whole(all) }));
+      gives.push(made({ id: `divergent-${season}`, group: "firsts", part: "Divergent Universe", name: `Divergent Universe, synchronicity of season ${season}`, how: `All ${rows.length} levels.`, every: "once", parts: filled(all), gives: whole(all) }));
     }
     const WHICH = [["RogueDLCEndGameReward", "Swarm Disaster, endings"], ["RogueDLCMainStoryReward", "Swarm Disaster, story"], ["RogueNousEndGameReward", "Gold and Gears, endings"], ["RogueNousMissionReward", "Gold and Gears, tasks"], ["RogueNousStoryReward", "Gold and Gears, story"]] as const;
     for (const [name, title] of WHICH) {
@@ -124,8 +124,8 @@ export function read(root: string, today = new Date().toISOString().slice(0, 10)
     const now = table("BattlePassConfig").at(-1)!, rows = table("BattlePassLevel").filter((r) => r.GroupID === now.GroupID);
     const free = rows.map((r) => ({ name: `Level ${r.Level}`, gives: pays(r.FreeReward) }));
     const paid = [{ name: "At once", gives: pays(now.Purchase68) }, ...rows.map((r) => ({ name: `Level ${r.Level}`, gives: pays(r.PremiumFixedReward1, r.PremiumFixedReward2) }))];
-    gives.push(made({ id: "nameless-honor", group: "version", name: "Nameless Honor, free half", how: "Up to level 70.", every: "version", steps: filled(free), gives: whole(free) }));
-    gives.push(made({ id: "nameless-glory", group: "passes", name: "Nameless Glory", how: "The paid half of the Nameless Honor, up to level 70.", every: "version", steps: filled(paid), gives: whole(paid) }));
+    gives.push(made({ id: "nameless-honor", group: "version", name: "Nameless Honor, free half", how: "Up to level 70.", every: "version", parts: filled(free), gives: whole(free) }));
+    gives.push(made({ id: "nameless-glory", group: "passes", name: "Nameless Glory", how: "The paid half of the Nameless Honor, up to level 70.", every: "version", parts: filled(paid), gives: whole(paid) }));
   });
 
   part("Test runs", () => {
@@ -133,7 +133,7 @@ export function read(root: string, today = new Date().toISOString().slice(0, 10)
   });
 
   part("Shops", () => {
-    const often: Record<string, Give["every"]> = { DAILY: "day", WEEKLY: "week", MONTHLY: "month" }, clock = `${today} 12:00:00`;
+    const often: Record<string, Pays["every"]> = { DAILY: "day", WEEKLY: "week", MONTHLY: "month" }, clock = `${today} 12:00:00`;
     const sales = new Map(table("ScheduleDataShop").map((s) => [s.ID, s])), names = new Map(table("ShopConfig").map((s) => [s.ShopID, s]));
     for (const g of table("ShopGoodsConfig")) {
       const when = sales.get(g.ScheduleDataID), open = sales.get(names.get(g.ShopID)?.ScheduleDataID);
@@ -155,12 +155,12 @@ export function read(root: string, today = new Date().toISOString().slice(0, 10)
     for (const q of table("ActivityQuestRewardData")) add(q.ActivityModuleID, q.QuestList ?? []);
     for (const q of table("ActivityQuestRewardConfig")) add(q.ActivityModule, [q.FinalRewardQuest]);
     const logins = groupBy(table("ActivityLoginConfig"), (l) => l.ActivityModuleID as number), modules = new Map(table("ActivityConfig").map((c) => [c.ActivityPanelID ?? c.ActivityID, c.ActivityModuleIDList as number[]]));
-    const seen = new Map<string, Give>();
+    const seen = new Map<string, Pays>();
     for (const p of table("ActivityPanel")) {
       const name = say(p.TitleName) || say(p.TabName), list = modules.get(p.PanelID) ?? [];
       const all = [...list.flatMap((m) => [...(of.get(m) ?? [])].map((id) => ({ name: say(tasks.get(id)?.QuestTitle, tasks.get(id)?.ParamList) || "One more task", gives: task(id) }))), ...list.flatMap((m) => (logins.get(m) ?? []).flatMap((l) => l.RewardList.map((id: number, i: number) => ({ name: `Day ${i + 1}`, gives: pays(id) }))))];
       const got = whole(all), id = slug(name);
-      if (id && got.length) seen.set(id, made({ id, group: "version", name, how: say(p.PanelDesc) || undefined, every: "once", steps: filled(all), gives: got }));
+      if (id && got.length) seen.set(id, made({ id, group: "version", name, how: say(p.PanelDesc) || undefined, every: "once", parts: filled(all), gives: got }));
     }
     events.push(...seen.values());
   });

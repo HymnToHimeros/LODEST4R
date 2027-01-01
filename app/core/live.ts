@@ -14,7 +14,10 @@ export interface Place { name: string; url: string }
 export interface Gift {
   /** As the game writes it in English. */
   name: string;
+  /** 0 means that there is some of it, but nobody says how much. */
   amount: number;
+  /** Where it is random: `amount` is the least, this is the most. */
+  most?: number;
   /** If it is one of the currencies in the game's own file, its id there. Only these are added up into pulls. */
   currency?: string;
 }
@@ -34,7 +37,8 @@ interface Said {
   parts?: Part[];
   link?: string;
   sure: Sure;
-  sources: Place[];
+  /** Left out where a whole list comes from one place. */
+  sources?: Place[];
   /** The day somebody last checked it: "2027-01-01". */
   seen?: string;
   /** When the server first heard of it. */
@@ -51,22 +55,31 @@ export interface Happening extends Said {
   claim?: Moment;
   /** Banners: who or what is featured. */
   up?: string[];
+  /** The address of its picture at the game's maker or another open place. The app fetches it when somebody looks at it. */
+  picture?: string;
   /** The game's own version it belongs to. */
   version?: string;
 }
 
 /** What something pays every time it comes round: dailies, weeklies, shops, passes, quests, achievements. */
 export interface Pays extends Said {
-  /** The heading it stands under, and a smaller one below it. */
-  group: string;
+  /** The heading it stands under, one of GROUPS, and a smaller one below it. */
+  group: Group;
   part?: string;
-  /** A number is that many days. */
-  every: "day" | "week" | "month" | "version" | "once" | number;
+  /** How often it can be had. A number is that many days. */
+  every: Every;
   /** What has to be given for it, in a shop for example. */
   costs?: Gift[];
-  /** How often it can be had each time. Once if missing. */
+  /** How often it can be had each time. Once if missing, and 0 means as often as one likes. */
   times?: number;
+  /** The id of something else that is done in its place, so the two aren't added up. */
+  insteadOf?: string;
+  /** How many steps it has. They are in the long list "steps", under the same id. */
+  steps?: number;
 }
+export const GROUPS = ["day", "week", "rounds", "version", "story", "exploring", "achievements", "firsts", "shops", "passes", "stamina"] as const;
+export type Group = (typeof GROUPS)[number];
+export type Every = "day" | "week" | "month" | "version" | "once" | number;
 
 export interface Code { id: string; name: string; gives: string[]; note?: string; until?: Moment; since?: string; sources?: Place[] }
 

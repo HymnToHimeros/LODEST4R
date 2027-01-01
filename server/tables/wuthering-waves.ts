@@ -1,5 +1,5 @@
-import type { Gift, Give } from "../../app/core/gives.ts";
-import { bare, checked, filled, folders, groupBy, open, parts, slug, sum, times, whole, type Lists, type Row } from "./kit.ts";
+import type { Gift } from "../../app/core/live.ts";
+import { bare, checked, filled, folders, groupBy, open, parts, slug, sum, times, whole, type Lists, type Pays, type Row } from "./kit.ts";
 
 // Wuthering Waves, from https://github.com/Arikatsu/WutheringWaves_Data (the game's own tables, one branch per version).
 // The names of fields are plain words here. Only the goods of the shops are packed, see `goods`.
@@ -19,33 +19,33 @@ export function read(root: string): Lists {
   const bundles = new Map<number, Gift[]>(table("drop/droppackage").map((d) => [d.Id, pairs(d.DropPreview)]));
   const pays = (...ids: unknown[]) => sum(...ids.flat().map((id) => bundles.get(id as number)));
 
-  const gives: Give[] = [], achievements: Give[] = [], quests: Give[] = [], shops: Give[] = [], events: Give[] = [], missing: string[] = [];
-  const made = (g: Omit<Give, "sure">): Give => ({ sure: "exact", ...g });
+  const gives: Pays[] = [], achievements: Pays[] = [], quests: Pays[] = [], shops: Pays[] = [], events: Pays[] = [], missing: string[] = [];
+  const made = (g: Omit<Pays, "sure">): Pays => ({ sure: "exact", ...g });
   const part = parts(missing);
 
   part("Activity Points", () => {
     const all = table("daily_activity/liveness").map((r) => ({ name: `${r.Goal} Activity Points`, gives: pays(r.DropId) }));
-    gives.push(made({ id: "activity", group: "day", name: "Activity Points", how: "100 points.", every: "day", steps: all, gives: whole(all) }));
+    gives.push(made({ id: "activity", group: "day", name: "Activity Points", how: "100 points.", every: "day", parts: all, gives: whole(all) }));
   });
 
   part("Towers", () => {
     const rows = table("tower/towerseasonreward"), group = Math.max(...rows.map((r) => r.RewardGroup)), of = (difficulty: number) => rows.find((r) => r.RewardGroup === group && r.Difficulty === difficulty)!.Reward.map((x: Row) => ({ name: `${x.Item1} ${x.Item1 === 1 ? "crest" : "crests"}`, gives: pays(x.Item2) }));
-    gives.push(made({ id: "tower", group: "rounds", name: "Tower of Adversity, Hazard Zone", how: "All 36 crests.", every: 28, steps: of(3), gives: whole(of(3)) }));
-    gives.push(made({ id: "tower-stable", group: "firsts", part: "Tower of Adversity", name: "Tower of Adversity, Stable Zone", how: "All crests, once only.", every: "once", steps: of(1), gives: whole(of(1)) }));
-    gives.push(made({ id: "tower-experimental", group: "firsts", part: "Tower of Adversity", name: "Tower of Adversity, Experimental Zone", how: "All crests, once only.", every: "once", steps: of(2), gives: whole(of(2)) }));
+    gives.push(made({ id: "tower", group: "rounds", name: "Tower of Adversity, Hazard Zone", how: "All 36 crests.", every: 28, parts: of(3), gives: whole(of(3)) }));
+    gives.push(made({ id: "tower-stable", group: "firsts", part: "Tower of Adversity", name: "Tower of Adversity, Stable Zone", how: "All crests, once only.", every: "once", parts: of(1), gives: whole(of(1)) }));
+    gives.push(made({ id: "tower-experimental", group: "firsts", part: "Tower of Adversity", name: "Tower of Adversity, Experimental Zone", how: "All crests, once only.", every: "once", parts: of(2), gives: whole(of(2)) }));
   });
 
   part("Whimpering Wastes", () => {
     const rows = table("ShipTower/slashandtowerreward"), now = Math.max(...rows.map((r) => r.BelongToSeason)), of = (season: number) => rows.filter((r) => r.BelongToSeason === season).map((r) => ({ name: say(r.Desc).replace(/^Obtain a total of /, ""), gives: pays(r.RewardId) }));
-    gives.push(made({ id: "wastes", group: "rounds", name: "Whimpering Wastes, Respawning Waters", how: "15,000 points in the Chasm and 4,500 in the Torrents.", every: 28, steps: of(now), gives: whole(of(now)) }));
-    gives.push(made({ id: "wastes-once", group: "firsts", part: "Whimpering Wastes", name: "Whimpering Wastes, Forbidden Waters", how: "9,600 points, once only.", every: "once", steps: of(0), gives: whole(of(0)) }));
+    gives.push(made({ id: "wastes", group: "rounds", name: "Whimpering Wastes, Respawning Waters", how: "15,000 points in the Chasm and 4,500 in the Torrents.", every: 28, parts: of(now), gives: whole(of(now)) }));
+    gives.push(made({ id: "wastes-once", group: "firsts", part: "Whimpering Wastes", name: "Whimpering Wastes, Forbidden Waters", how: "9,600 points, once only.", every: "once", parts: of(0), gives: whole(of(0)) }));
   });
 
   part("Doubled Pawns Matrix", () => {
     // Each round has two levels, Stability Accords and Singularity Expansion. The last two are running.
     const rows = table("NewTower/newtowerscorereward"), levels = [...new Set(rows.map((r) => r.Level))].sort((a, b) => a - b).slice(-2);
     const all = rows.filter((r) => levels.includes(r.Level)).map((r) => ({ name: say(r.Desc), gives: pays(r.DropId) }));
-    gives.push(made({ id: "matrix", group: "rounds", name: "Doubled Pawns Matrix", how: "Every goal of one round.", every: 14, steps: filled(all), gives: whole(all) }));
+    gives.push(made({ id: "matrix", group: "rounds", name: "Doubled Pawns Matrix", how: "Every goal of one round.", every: 14, parts: filled(all), gives: whole(all) }));
   });
 
   part("Achievements", () => {
@@ -55,7 +55,7 @@ export function read(root: string): Lists {
       if (!group?.Enable || !name || !got.length) continue;
       achievements.push(made({ id: `achievement-${a.Id}`, group: "achievements", part: say(group.Name) || kinds.get(group.Category), name, how: say(a.Desc) || undefined, every: "once", gives: got }));
     }
-    gives.push(made({ id: "achievements", group: "achievements", name: `All ${achievements.length.toLocaleString("en")} achievements`, every: "once", steps: folders(achievements, (a) => a.part!, "achievements"), gives: whole(achievements) }));
+    gives.push(made({ id: "achievements", group: "achievements", name: `All ${achievements.length.toLocaleString("en")} achievements`, every: "once", parts: folders(achievements, (a) => a.part!, "achievements"), gives: whole(achievements) }));
   });
 
   part("Quests", () => {
@@ -78,32 +78,32 @@ export function read(root: string): Lists {
   part("Exploring", () => {
     const areas = new Map(table("area/area").map((a) => [a.AreaId, a])), rows = table("explore_progress/exploreprogressreward");
     const regions = [...groupBy(rows, (r) => say(areas.get(r.Area)?.Title))].filter(([n]) => n).map(([name, l]) => ({ name: `${name}, 100%`, gives: sum(...l.map((r) => pays(r.DropReward))) }));
-    gives.push(made({ id: "exploration", group: "exploring", name: "Exploration Progress", how: "A gift at 25%, 50%, 75% and 100% of every area.", every: "once", steps: filled(regions), gives: whole(regions) }));
+    gives.push(made({ id: "exploration", group: "exploring", name: "Exploration Progress", how: "A gift at 25%, 50%, 75% and 100% of every area.", every: "once", parts: filled(regions), gives: whole(regions) }));
     // The last digit of a chest's bundle says what kind it is, and each new region has the same kinds again.
     const chest = (no: number) => pays(1500 + no).map((g) => (g.currency ? g : { ...g, amount: 0 }));
     const kinds = ([[1, "Basic"], [2, "Standard"], [3, "Advanced"], [4, "Premium"]] as const).map(([no, name]) => ({ name: `${name} Supply Chest`, gives: chest(no) }));
-    gives.push(made({ id: "chests", group: "exploring", name: "One Premium Supply Chest", how: "What a chest gives depends on its kind.", every: "once", steps: filled(kinds), gives: kinds[3]!.gives }));
+    gives.push(made({ id: "chests", group: "exploring", name: "One Premium Supply Chest", how: "What a chest gives depends on its kind.", every: "once", parts: filled(kinds), gives: kinds[3]!.gives }));
     const levels = table("explore_progress/explorereward").map((r) => ({ name: say(r.ScoreName), gives: pays(r.Drop) }));
-    gives.push(made({ id: "pioneer", group: "exploring", name: "Pioneer levels of Huanglong", how: "Waiting at the Pioneer Association.", every: "once", steps: filled(levels), gives: whole(levels) }));
+    gives.push(made({ id: "pioneer", group: "exploring", name: "Pioneer levels of Huanglong", how: "Waiting at the Pioneer Association.", every: "once", parts: filled(levels), gives: whole(levels) }));
     const topics = new Map(table("FragmentMemory/photomemorytopic").map((t) => [t.Id, say(t.Title)])), shots = table("FragmentMemory/photomemorycollect");
     const places = [...groupBy(shots, (r) => topics.get(r.TopicID) ?? "")].filter(([n]) => n).map(([name, l]) => ({ name: `${name}, ${l.length} pieces`, gives: sum(...l.map((r) => pays(r.DropId))) }));
-    gives.push(made({ id: "memories", group: "exploring", name: "Memories of the regions", how: "Every piece of the collection.", every: "once", steps: places, gives: whole(places) }));
+    gives.push(made({ id: "memories", group: "exploring", name: "Memories of the regions", how: "Every piece of the collection.", every: "once", parts: places, gives: whole(places) }));
   });
 
   part("Levels and firsts", () => {
     const bank = table("calabash/calabashlevel").map((r) => ({ name: `Data Bank Level ${r.Level}`, gives: pays(r.RewardId) }));
-    gives.push(made({ id: "data-bank", group: "firsts", part: "Levels", name: "Data Bank", how: "Absorb new Echoes to raise its level.", every: "once", steps: filled(bank), gives: whole(bank) }));
+    gives.push(made({ id: "data-bank", group: "firsts", part: "Levels", name: "Data Bank", how: "Absorb new Echoes to raise its level.", every: "once", parts: filled(bank), gives: whole(bank) }));
     const guide = table("adventuretask/adventuretaskchapter").map((r) => ({ name: say(r.Name), gives: pays(r.DropIds) })).filter((r) => r.name);
-    gives.push(made({ id: "milestones", group: "firsts", part: "Levels", name: "Pioneer milestones", how: "The goals of the guidebook.", every: "once", steps: filled(guide), gives: whole(guide) }));
+    gives.push(made({ id: "milestones", group: "firsts", part: "Levels", name: "Pioneer milestones", how: "The goals of the guidebook.", every: "once", parts: filled(guide), gives: whole(guide) }));
     const start = table("NewbieCourse/newbiecourse").map((r) => ({ name: `Union Level ${r.Id}`, gives: pays(r.Reward) }));
-    gives.push(made({ id: "start", group: "firsts", part: "Levels", name: "Gifts for new Rovers", how: "For reaching Union Levels.", every: "once", steps: filled(start), gives: whole(start) }));
+    gives.push(made({ id: "start", group: "firsts", part: "Levels", name: "Gifts for new Rovers", how: "For reaching Union Levels.", every: "once", parts: filled(start), gives: whole(start) }));
     const bosses = [...groupBy(table("LordGym/lordgym").filter((r) => !r.IsDebug), (r) => say(r.NewGymTitle))].filter(([n]) => n).map(([name, l]) => ({ name: `${name}, all ${l.length} difficulties`, gives: sum(...l.map((r) => pays(r.RewardId))) }));
-    gives.push(made({ id: "holograms", group: "firsts", part: "Holograms", name: "Tactical Holograms", how: "Every boss on every difficulty.", every: "once", steps: filled(bosses), gives: whole(bosses) }));
+    gives.push(made({ id: "holograms", group: "firsts", part: "Holograms", name: "Tactical Holograms", how: "Every boss on every difficulty.", every: "once", parts: filled(bosses), gives: whole(bosses) }));
   });
 
   part("Events", () => {
     // Runs of the same event come one after another. The newest one counts.
-    const seen = new Map<string, Give>();
+    const seen = new Map<string, Pays>();
     for (const a of table("activity/activity")) {
       const name = say(a.Name), got = pays(a.PreviewDrop, a.PermanentPreviewDrop);
       if (name && got.some((g) => g.currency && g.amount)) seen.set(slug(name), made({ id: slug(name), group: "version", part: a.PermanentPreviewDrop ? "Events that stay" : undefined, name, how: say(a.Desc).slice(0, 400) || undefined, every: "once", gives: got }));
@@ -114,15 +114,15 @@ export function read(root: string): Lists {
   part("Podcast", () => {
     const pass = table("battle_pass/battlepass").at(-1)!, rows = table("battle_pass/battlepassreward").filter((r) => r.BattlePassId === pass.BattlePassRewardId);
     const of = (side: "FreeReward" | "PayReward") => rows.map((r) => ({ name: `Level ${r.Level}`, gives: pairs(r[side]) }));
-    gives.push(made({ id: "podcast", group: "version", name: "Pioneer Podcast, free half", how: `Up to level ${pass.LevelLimit}.`, every: "version", steps: filled(of("FreeReward")), gives: whole(of("FreeReward")) }));
-    gives.push(made({ id: "podcast-paid", group: "passes", name: "Pioneer Podcast, Insider Channel", how: `Up to level ${pass.LevelLimit}.`, every: "version", steps: filled(of("PayReward")), gives: whole(of("PayReward")) }));
+    gives.push(made({ id: "podcast", group: "version", name: "Pioneer Podcast, free half", how: `Up to level ${pass.LevelLimit}.`, every: "version", parts: filled(of("FreeReward")), gives: whole(of("FreeReward")) }));
+    gives.push(made({ id: "podcast-paid", group: "passes", name: "Pioneer Podcast, Insider Channel", how: `Up to level ${pass.LevelLimit}.`, every: "version", parts: filled(of("PayReward")), gives: whole(of("PayReward")) }));
     const month = table("monthCardContent/monthcardcontent")[0]!;
     gives.push(made({ id: "subscription", group: "passes", name: "Lunite Subscription", how: `90 Astrite a day for ${month.Days} days, and the Lunites at once.`, every: 30, gives: sum(times(gift(3, 90), month.Days), gift(month.ItemId, month.Count)) }));
   });
 
   part("Shops", () => {
     const names = new Map(table("payshop/payshop").map((s) => [s.Id, say(s.Name)])), tabs = new Map(table("payshop/payshoptab").map((t) => [`${t.ShopId}-${t.TabId}`, say(t.Name)]));
-    const newest = new Map<string, Give>();
+    const newest = new Map<string, Pays>();
     for (const row of table("payshop/payshopgoods")) {
       const shop = names.get(row.ShopId), tab = tabs.get(`${row.ShopId}-${row.TabId}`), g = goods(row.BinData);
       // Only what is paid for with things from playing. Item 4 is the bought currency.

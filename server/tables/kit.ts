@@ -1,13 +1,15 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Gift, Give } from "../../app/core/gives.ts";
+import type { Gift, Pays as Said } from "../../app/core/live.ts";
 
 // The makers' own number tables say exactly what everything gives. These files read the tables, add up and check the result.
 // The tables are fetched for each new version of a game and thrown away again. Nothing of them is kept in LODEST4R.
 
 /** One row of a table. Some names of fields are scrambled by the makers and change with every version. */
 export type Row = Record<string, any>;
-export interface Lists { lists: Record<string, Give[]>; /** What couldn't be read, in plain words. */ missing: string[] }
+/** Nothing goes into a list here without what it gives. */
+export type Pays = Said & { gives: Gift[] };
+export interface Lists { lists: Record<string, Pays[]>; /** What couldn't be read, in plain words. */ missing: string[] }
 
 /** Opens the folder with one game's tables. Each is read once. Numbers longer than JavaScript can count are read as words where `long` says so. */
 export function open(root: string, endings: string[] = [".json"], long?: RegExp) {
@@ -58,13 +60,13 @@ export const parts = (missing: string[]) => (what: string, run: () => void) => {
 export const filled = (list: { name: string; gives: Gift[] }[]) => list.filter((s) => s.gives.length);
 export const whole = (list: { gives: Gift[] }[]) => sum(...list.map((s) => s.gives));
 /** Many things of one kind as the steps of one record. */
-export const folders = (list: Give[], name: (g: Give) => string, many: string) => [...groupBy(list, name)].map(([n, l]) => ({ name: `${n}, ${l.length.toLocaleString("en")} ${many}`, gives: whole(l) }));
+export const folders = (list: Pays[], name: (g: Pays) => string, many: string) => [...groupBy(list, name)].map(([n, l]) => ({ name: `${n}, ${l.length.toLocaleString("en")} ${many}`, gives: whole(l) }));
 
 /** Stops everything if a record is broken, before it can reach anybody. */
-export function checked(list: Give[]): Give[] {
+export function checked(list: Pays[]): Pays[] {
   const seen = new Set<string>();
   for (const g of list) {
-    const gifts = [...g.gives, ...(g.costs ?? []), ...(g.steps ?? []).flatMap((s) => s.gives)];
+    const gifts = [...g.gives, ...(g.costs ?? []), ...(g.parts ?? []).flatMap((s) => s.gives)];
     const wrong = !g.id || seen.has(g.id) ? "its id" : !g.name.trim() ? "its name" : !g.gives.length ? "what it gives"
       : gifts.some((x) => !x.name.trim() || !(x.amount >= 0) || !Number.isFinite(x.amount) || (x.most !== undefined && x.most < x.amount)) ? "an amount" : "";
     if (wrong) throw new Error(`"${g.name}" (${g.id}): something is wrong with ${wrong}. ${JSON.stringify(g).slice(0, 300)}`);

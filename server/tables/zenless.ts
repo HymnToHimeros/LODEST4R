@@ -1,5 +1,5 @@
-import type { Gift, Give } from "../../app/core/gives.ts";
-import { bare, checked, field, filled, folders, groupBy, open, parts, sum, whole, type Lists, type Row } from "./kit.ts";
+import type { Gift } from "../../app/core/live.ts";
+import { bare, checked, field, filled, folders, groupBy, open, parts, sum, whole, type Lists, type Pays, type Row } from "./kit.ts";
 
 // Zenless Zone Zero, from https://git.mero.moe/dimbreath/ZenlessData (the game's own tables, renewed with every version).
 // All names of fields are scrambled, but the same name means the same thing in every table. So each is found once, by what it holds.
@@ -31,14 +31,14 @@ export function read(root: string): Lists {
   /** The field of a table with the numbers of bundles. */
   const bundle = (rows: Row[], from = once) => field(rows, (v) => [v].flat().some((x) => number(x) && x > 0 && from.has(x)), [], true);
 
-  const gives: Give[] = [], achievements: Give[] = [], quests: Give[] = [], missing: string[] = [];
-  const made = (g: Omit<Give, "sure">): Give => ({ sure: "exact", ...g });
+  const gives: Pays[] = [], achievements: Pays[] = [], quests: Pays[] = [], missing: string[] = [];
+  const made = (g: Omit<Pays, "sure">): Pays => ({ sure: "exact", ...g });
   const part = parts(missing);
 
   part("Daily errands", () => {
     const [row] = table("VitalityReward"), [points, got] = Object.values(row!).filter(Array.isArray).sort((a, b) => a[0] - b[0]) as [number[], number[]];
     const all = got.map((id, i) => ({ name: `${points[i]} Engagement`, gives: pays(id, again) }));
-    gives.push(made({ id: "engagement", group: "day", name: "Daily errands", how: "400 Engagement.", every: "day", steps: filled(all), gives: whole(all) }));
+    gives.push(made({ id: "engagement", group: "day", name: "Daily errands", how: "400 Engagement.", every: "day", parts: filled(all), gives: whole(all) }));
   });
 
   part("Ridu Weekly", () => {
@@ -46,7 +46,7 @@ export function read(root: string): Lists {
     // Each version has its own sheet. The last one is running.
     const sheet = Object.keys(rows[0]!).find((k) => number(rows[0]![k]) && rows[0]![k] > 1_000_000)!, now = rows.at(-1)![sheet], points = Object.keys(rows.at(-1)!).find((k) => number(rows.at(-1)![k]) && rows.at(-1)![k] >= 1000 && rows.at(-1)![k] < 10_000)!;
     const all = rows.filter((r) => r[sheet] === now && r[pay]).map((r) => ({ name: `${r[points].toLocaleString("en")} points`, gives: pays(r[pay], again) }));
-    gives.push(made({ id: "ridu-weekly", group: "week", name: "Ridu Weekly", how: "All tasks of the week.", every: "week", steps: filled(all), gives: whole(all) }));
+    gives.push(made({ id: "ridu-weekly", group: "week", name: "Ridu Weekly", how: "All tasks of the week.", every: "week", parts: filled(all), gives: whole(all) }));
   });
 
   part("Shiyu Defense", () => {
@@ -54,14 +54,14 @@ export function read(root: string): Lists {
     const rows = table("RewardInfo"), set = Object.keys(rows[0]!).find((k) => number(rows[0]![k]) && rows[0]![k] >= 100)!, no = Object.keys(rows[0]!).find((k) => number(rows[0]![k]) && k !== set)!;
     const of = (id: number, from: Map<number, Gift[]>) => rows.filter((r) => r[set] === id).map((r) => ({ name: `Frontier ${r[no]}`, gives: sum(...Object.values(r).filter(Array.isArray).map((l) => pays(l, from))) }));
     const now = of(Math.max(...rows.map((r) => r[set])), again);
-    gives.push(made({ id: "shiyu", group: "rounds", name: "Shiyu Defense, Critical Node", how: "Rank S on every frontier.", every: 28, steps: filled(now), gives: whole(now) }));
-    for (const [id, name] of [[101, "Stable Node"], [102, "Disputed Node"]] as const) { const all = of(id, once); if (whole(all).length) gives.push(made({ id: `shiyu-${id}`, group: "firsts", part: "Shiyu Defense", name: `Shiyu Defense, ${name}`, how: "Rank S on every frontier, once only.", every: "once", steps: filled(all), gives: whole(all) })); }
+    gives.push(made({ id: "shiyu", group: "rounds", name: "Shiyu Defense, Critical Node", how: "Rank S on every frontier.", every: 28, parts: filled(now), gives: whole(now) }));
+    for (const [id, name] of [[101, "Stable Node"], [102, "Disputed Node"]] as const) { const all = of(id, once); if (whole(all).length) gives.push(made({ id: `shiyu-${id}`, group: "firsts", part: "Shiyu Defense", name: `Shiyu Defense, ${name}`, how: "Rank S on every frontier, once only.", every: "once", parts: filled(all), gives: whole(all) })); }
   });
 
   part("Deadly Assault", () => {
     const rows = table("BossRewardInfo"), pay = Object.keys(rows[0]!).find((k) => Array.isArray(rows[0]![k]) && again.has(rows[0]![k][0]))!, [set, no] = Object.keys(rows[0]!).filter((k) => number(rows[0]![k])).sort((a, b) => rows[0]![b] - rows[0]![a]);
     const all = rows.filter((r) => r[set!] === rows[0]![set!]).map((r) => ({ name: `${r[no!]} ${r[no!] === 1 ? "star" : "stars"}`, gives: pays(r[pay], again) }));
-    gives.push(made({ id: "deadly-assault", group: "rounds", name: "Deadly Assault", how: "All nine stars. Polychromes are in the first six.", every: 14, steps: filled(all), gives: whole(all) }));
+    gives.push(made({ id: "deadly-assault", group: "rounds", name: "Deadly Assault", how: "All nine stars. Polychromes are in the first six.", every: 14, parts: filled(all), gives: whole(all) }));
   });
 
   part("Achievements", () => {
@@ -75,7 +75,7 @@ export function read(root: string): Lists {
       const rows = table("ArcadeAchievementConfig"), name = key(rows, /^Arcade\w*Name/i), how = key(rows, /^Arcade\w*Des/i), pay = bundle(rows);
       for (const a of rows) { const title = say(a[name]), got = pays(a[pay]); if (title && got.length) achievements.push(made({ id: `arcade-${String(a[name]).replace(/\D/g, "")}`, group: "achievements", part: "Arcade games", name: title, how: say(a[how]) || undefined, every: "once", gives: got })); }
     });
-    gives.push(made({ id: "achievements", group: "achievements", name: `All ${achievements.length.toLocaleString("en")} achievements`, every: "once", steps: folders(achievements, (a) => a.part!, "achievements"), gives: whole(achievements) }));
+    gives.push(made({ id: "achievements", group: "achievements", name: `All ${achievements.length.toLocaleString("en")} achievements`, every: "once", parts: folders(achievements, (a) => a.part!, "achievements"), gives: whole(achievements) }));
   });
 
   part("Commissions", () => {
@@ -90,7 +90,7 @@ export function read(root: string): Lists {
     }
     const areas = table("MiniscapeQuest"), mine = Object.keys(areas[0]!).find((k) => number(areas[0]![k]) && new Set(areas.map((r) => r[k])).size === areas.length)!, title = key(areas, /^QuestName_/), where = key(areas, /^Miniscape_AreaName/), pays2 = Object.keys(areas[0]!).find((k) => areas.every((r) => Array.isArray(r[k]) && r[k].every((v: unknown) => number(v) && once.has(v))) && areas.some((r) => r[k].length))!;
     for (const r of areas) { const got = pays(r[pays2]); if (say(r[title]) && got.length) quests.push(made({ id: `area-${r[mine]}`, group: "story", part: "Investigation Zones", name: say(r[title]), how: say(r[where]) || undefined, every: "once", gives: got })); }
-    for (const [what, list] of groupBy(quests, (q) => q.part!)) gives.push(made({ id: `quests-${what.split(" ")[0]!.toLowerCase()}`, group: "story", name: what, how: `${list.length.toLocaleString("en")} in all, also those of past events.`, every: "once", steps: what === "Investigation Zones" ? folders(list, (q) => q.how ?? "Elsewhere", "commissions") : undefined, gives: whole(list) }));
+    for (const [what, list] of groupBy(quests, (q) => q.part!)) gives.push(made({ id: `quests-${what.split(" ")[0]!.toLowerCase()}`, group: "story", name: what, how: `${list.length.toLocaleString("en")} in all, also those of past events.`, every: "once", parts: what === "Investigation Zones" ? folders(list, (q) => q.how ?? "Elsewhere", "commissions") : undefined, gives: whole(list) }));
     for (const [no, [slug, what, how]] of Object.entries(MANY)) { const got = sum(...paid.filter((r) => r[kind] === Number(no)).map((r) => pays(r[pay]))); if (got.length) gives.push(made({ id: slug, group: slug === "targets" ? "story" : "firsts", part: slug === "targets" ? undefined : "Training", name: what, how, every: "once", gives: got })); }
   });
 
@@ -108,11 +108,11 @@ export function read(root: string): Lists {
 
   part("Levels and firsts", () => {
     const ranks = table("YorozuyaLevel"), pay = bundle(ranks), all = ranks.map((r, i) => ({ name: `Inter-Knot Level ${i + 1}`, gives: pays(r[pay]) }));
-    gives.push(made({ id: "inter-knot-level", group: "firsts", part: "Levels", name: "Inter-Knot Level", how: "Waiting at Random Play.", every: "once", steps: filled(all), gives: whole(all) }));
+    gives.push(made({ id: "inter-knot-level", group: "firsts", part: "Levels", name: "Inter-Knot Level", how: "Waiting at Random Play.", every: "once", parts: filled(all), gives: whole(all) }));
     for (const [name, title, what] of [["AvatarLevelAdvance", "Promoting one Agent", "Each Agent once."], ["BuddyLevelAdvance", "Promoting one Bangboo", "Each Bangboo once."]] as const) {
       const rows = table(name), pay = bundle(rows), first = rows.filter((r) => pays(r[pay]).length).slice(0, 12), who = Object.keys(first[0]!).find((k) => number(first[0]![k]) && first[0]![k] > 1000 && k !== pay)!;
       const mine = first.filter((r) => r[who] === first[0]![who]).map((r, i) => ({ name: `Promotion ${i + 1} with a gift`, gives: pays(r[pay]) }));
-      gives.push(made({ id: name.toLowerCase(), group: "firsts", part: "Levels", name: title, how: what, every: "once", steps: mine, gives: whole(mine) }));
+      gives.push(made({ id: name.toLowerCase(), group: "firsts", part: "Levels", name: title, how: what, every: "once", parts: mine, gives: whole(mine) }));
     }
     part("Time with Agents", () => {
       const dates = table("PartnerDateReward"), pay = bundle(dates), whose = field(dates, (v) => number(v) && v > 100_000 && v < 1_000_000);
@@ -135,8 +135,8 @@ export function read(root: string): Lists {
     // The paid half has the Polychromes, the free half the Master Tapes. Lists are things to choose one from, so they are left out.
     const single = fields.filter((k) => !Array.isArray(now[0]![k])), has = (k: string, c: string) => whole(of(k)).some((g) => g.currency === c);
     const free = single.find((k) => has(k, "master-tapes"))!, paid = single.find((k) => has(k, "polychromes"))!;
-    gives.push(made({ id: "city-fund", group: "version", name: "New Eridu City Fund, free half", how: "Up to level 60. Material to choose from comes on top.", every: "version", steps: filled(of(free)), gives: whole(of(free)) }));
-    gives.push(made({ id: "city-fund-paid", group: "passes", name: "New Eridu City Fund, paid half", how: "Up to level 60. Material to choose from comes on top.", every: "version", steps: filled(of(paid)), gives: whole(of(paid)) }));
+    gives.push(made({ id: "city-fund", group: "version", name: "New Eridu City Fund, free half", how: "Up to level 60. Material to choose from comes on top.", every: "version", parts: filled(of(free)), gives: whole(of(free)) }));
+    gives.push(made({ id: "city-fund-paid", group: "passes", name: "New Eridu City Fund, paid half", how: "Up to level 60. Material to choose from comes on top.", every: "version", parts: filled(of(paid)), gives: whole(of(paid)) }));
   });
 
   missing.push("Shops: the tables only have the numbers of the goods, not what they cost.");
