@@ -12,7 +12,7 @@ const names = (l: Mate[]) => and(l.map((m) => m.name));
 const portrait = (m: Mate) => m.face ?? m.card ?? m.art;
 
 /** Somebody's face, or their first letter as long as there is no picture. */
-const Face = ({ of: m, size = 56 }: { of: Mate; size?: number }) => <span class="of-face" title={m.name} style={{ "--tone": m.tone, "--size": `${size}px` }}>{portrait(m) ? <Picture of={portrait(m)} width={size} class="round" /> : <span class="round" aria-hidden="true">{m.name[0]}</span>}</span>;
+const Face = ({ of: m, size = 56 }: { of: Mate; size?: number }) => <span class="of-face" title={m.name} style={{ "--tone": m.tone, "--size": `${size}px` }}>{portrait(m) ? <Picture of={portrait(m)} width={size} class="round" /> : <span class="letter" aria-hidden="true">{m.name[0]}</span>}</span>;
 const coverFor = (m: Mate): Cover => ({ name: m.name, art: m.art ?? m.card, card: m.card, face: m.gameFace ?? m.face, tone: m.tone, at: m.artAt });
 
 /** What is worth doing, and where the team stands after that. `from` is where it stands now. */
@@ -63,7 +63,7 @@ function Get({ game, t }: { game: Game; t: TeamsView }) {
   return (
     <>
       <p class="say">What somebody new would do for your two best teams, once everybody is well built. <Sure>Estimated</Sure></p>
-      <ul class="posters wanted">{t.wished.map((w) => (
+      <ul class="posters wanted" style={{ "--n": t.wished.length }}>{t.wished.map((w) => (
         <li key={w.who.id}><Poster game={game} of={coverFor(w.who)} ware={w.who.face}>
           <b>+{w.more}%</b>
           <small>With {names(w.with)}{w.who.leaked && ". Leaked"}</small>
@@ -139,7 +139,7 @@ export function Team({ game, offer }: PageProps) {
   ] : [];
   return (
     <>
-      <Ground game={game} place="team" quiet />
+      <Ground game={game} place="team" quiet={!nobody} />
       <div class={at || waits ? "parade" : ""}>
         <Hall game={game} title="Team" share={at ? percent(at) / 100 : 0} now={at ? `${percent(at)}%` : "–"} of={at && "of the best there is"}>
           {at && lead ? <>
@@ -155,7 +155,7 @@ export function Team({ game, offer }: PageProps) {
             {once ? s.wears && <small>{s.wears[0]}</small> : s.ready !== undefined && <><span class="track" aria-hidden="true" style={{ "--at": Math.min(1, s.ready) }} /><small>{Math.round(Math.min(1, s.ready) * 100)}% ready</small></>}
           </Poster></li>
         ))}</ul>}
-        {waits && <ul class="lineup waiting" aria-hidden="true">{[0, 1, 2, 3].map((i) => <li key={i}><Poster game={game} of={{ name: "" }} /></li>)}</ul>}
+        {waits && <ul class="lineup to-come" aria-hidden="true">{[0, 1, 2, 3].map((i) => <li key={i}><Poster game={game} of={{ name: "", tone: "var(--light)" }} /></li>)}</ul>}
       </div>
       {offer}
       {doors.length > 0 && <Doors id={door} label="Team" doors={doors} />}
