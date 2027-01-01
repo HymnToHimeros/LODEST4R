@@ -1,5 +1,5 @@
 import type { Host, Store } from "../core/host";
-import { askFor, haveOf, lineOf, mergeLive, openFile, pieceFile, SERVER, type Live } from "../core/live";
+import { askFor, haveOf, lineOf, mergeLive, openFile, pieceFile, SERVER, withFacts, type Live } from "../core/live";
 import { checkPack, isNewer } from "../core/pack";
 
 // Asks the LODEST4R server what is new in the games that are switched on. It hears which game it is about and what the app has already, and nothing else.
@@ -75,10 +75,12 @@ export class Content {
 
   /** Takes a newer piece of the game, with the dates of versions, rewards and banners in it. Nothing the person saved changes. */
   private async renew(id: string, live: Live) {
-    const has = this.store.state.packs[id]?.pack.version, line = has && lineOf(has), offer = live.pieces?.find((p) => p.id === line);
-    if (!has || !line || !offer || !isNewer(offer.name, has)) return;
+    const has = this.store.state.packs[id]?.pack, line = has && lineOf(has.version), offer = live.pieces?.find((p) => p.id === line);
+    if (!has || !line || !offer || !isNewer(offer.name, has.version)) return;
     const got = checkPack(JSON.parse(await this.host.askOpen([SERVER], { method: "GET", url: openFile(pieceFile(id, line)), headers: {} })));
-    if ("pack" in got && got.pack.id === id && got.pack.version === offer.name) await this.store.do({ do: "updatePack", pack: got.pack });
+    if (!("pack" in got) || got.pack.id !== id || got.pack.version !== offer.name) return;
+    const both = checkPack(withFacts(has, got.pack));
+    if ("pack" in both) await this.store.do({ do: "updatePack", pack: both.pack });
   }
 
   /** Says once if this PC's clock is wrong. */

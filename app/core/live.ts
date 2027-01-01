@@ -1,3 +1,5 @@
+import type { GamePack } from "./types";
+
 // What the LODEST4R server knows about the games, and how it is written down. Nothing in here is about a person.
 // The server (server/) goes by these shapes too. The app works without it: then it only lacks what nobody else tells it.
 
@@ -132,6 +134,11 @@ export interface Live {
 /** Where the newest piece of a line lies. A piece only moves within its line: what raises the middle number may need a newer program. */
 export const lineOf = (version: string) => version.split(".").slice(0, 2).join(".");
 export const pieceFile = (game: string, line: string) => `games/${game}-${line.replaceAll(".", "-")}.json`;
+
+/** What a piece from the server may change: the facts that get old. Whom the app asks, which windows it looks for, its warnings and every address stay as they came with the program. */
+const FACTS = ["versions", "resets", "checklist", "currencies", "income", "rewards", "banners", "collection", "stamina", "time", "notice"] as const satisfies (keyof GamePack)[];
+export const withFacts = (has: GamePack, from: GamePack): GamePack =>
+  ({ ...has, version: from.version, ...Object.fromEntries(FACTS.flatMap((k) => (from[k] === undefined ? [] : [[k, from[k]]]))) });
 
 export const SERVER = "hydvptmlrpbrufzwyxss.supabase.co";
 /** This only opens the door that everybody may use. It is no secret, and it belongs to no one. */
