@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "zenless",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "name": "Zenless Zone Zero",
   "shortName": "Zenless",
   "badge": "ZZ",
@@ -512,6 +512,17 @@
       "couldGoWrong": "This isn't an official way in, so it can break or ask you to prove you're human. HoYoverse could object to it. Anyone who stole the cookie could use your HoYoLAB account.",
       "gives": "Battery Charge that is right even with the game closed, updated every 10 minutes while LODEST4R runs. It also ticks off errands, the scratch card, the video store, bounty commissions and Ridu Weekly. If Real-Time Notes is off in HoYoLAB, this switches it on for you.",
       "instead": "Type your Battery Charge in. It counts up by itself from there."
+    },
+    {
+      "id": "zenless-screen",
+      "name": "Battery from the screen",
+      "short": "Read off the game's own screen whenever it shows your Battery. No login.",
+      "risk": "low",
+      "uses": "The top right corner of the game's picture, where it shows your Battery, and its lowest line, where your UID stands. Windows reads both like a photo, only while the game is in front. Only the words are looked at, and no picture is kept. The game itself isn't touched.",
+      "sentTo": "Nowhere. It is read on this computer.",
+      "couldGoWrong": "A number can be misread, so each one is read twice and only counts if both say the same. LODEST4R knows what the game showed last and counts on from there, so after spending some, open the menu once more.",
+      "gives": "Your Battery Charge as the game itself shows it, in every menu that has it at the top right. It is right at that moment, while HoYoLAB can be ten minutes behind, and it works without HoYoLAB too.",
+      "instead": "Type your Battery in. It counts up by itself from there."
     },
     {
       "id": "zenless-check-in",

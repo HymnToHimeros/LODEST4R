@@ -48,7 +48,7 @@ Add Star Rail in Settings, Games first. Its login is separate from Genshin's, so
 
 ## Zenless Zone Zero
 
-These need Zenless and your own HoYoLAB account. Add Zenless in Settings, Games first. Everything below is on its Connections page. It has its own sign-in, apart from Genshin's.
+These need Zenless and your own HoYoLAB account. Add Zenless in Settings, Games first. Everything below is on its Connections page. Whoever signed in to HoYoLAB for Genshin or Star Rail doesn't have to do it again.
 
 - **Live Battery.** Turn it on, sign in, and compare the number with the game. Good: it is the same, and errands and the scratch card are ticked if you did them.
 - **Daily check-in.** Turn it on. Good: it doesn't ask you to sign in again, and HoYoLAB shows today as collected.
@@ -180,6 +180,14 @@ V. **Beside the game.** Leave the phone lying there and start a game. Good: the 
 W. **Look something up.** In any game, press Alt+7. Good: the words on the screen get a frame. Press the name of a quest or a boss: a small window with videos opens. Choose one, press Alt+7 again and play on. Good: only the video is left, the game gets every click, Alt+8 pauses and Alt+9 goes back. Then try the same with "Wiki".
 X. **Typing there.** Alt+7, press the field, type something and press Enter. Good: the letters arrive in the field and not in the game, and afterwards the game listens to the keyboard again. If the game becomes small when you press the field, note which game and whether it runs in full screen.
 Y. **Story aloud.** Talk to somebody without a voice, with the game in English, and press Alt+0. Good: each line is read once, two people sound different, and nothing else on the screen is read. Note any game where the name or the text is wrong. Afterwards the lines are in the Journal under Story.
+
+## The one press, new for 1.0
+
+Z. **Turn everything on.** Any game, Connections, "Turn everything on…", "I understand, turn it on". Sign in to HoYoLAB and to SKPORT in the windows that open, and type in your Kuro Games login or press "Skip this one". Windows asks once, press Yes. Good: each window closes by itself as soon as you are in, the stars of all your games light up, and at the end it says "Everything is on" or names exactly what still needs you. HoYoLAB asks only once for Genshin, Star Rail and Zenless.
+AA. **The right numbers.** Look at Today in each game. Good: stamina, UID and name are the ones in the game.
+AB. **Stamina off the screen.** Open the map in any game, with the number at the top right in sight, and wait ten seconds. Good: LODEST4R shows the same number, and Connections, "Without signing in" says when it was on the screen. Do it in Silver Palace too, where there is no other way. If a number is wrong, note the game and both numbers.
+AC. **A few days later.** Good: if HoYoLAB has ended its part for gift codes, Connections says so in one line, and one more sign-in brings it back in all three games.
+AD. **Everything off.** At the foot of the same page, "Turn everything off…". Good: all stars go out, and what was read so far is still there.
 
 ## Exploration map
 

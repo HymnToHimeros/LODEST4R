@@ -37,7 +37,7 @@ function Break({ games }: { games: Game[] }) {
 const ON_PATH = 7;
 
 /** Every game stands side by side with the next day below. The first press opens one of them into its rundown, the second goes all the way in. */
-export function Home({ games, day, date, open: enter, route, away, read, children }: { games: Game[]; day: string; date: string; open: (id: string, page?: string) => void; /** Opens the way through all games. `going` if one was begun. */ route?: { open: () => void; going: boolean }; /** What happened since somebody last looked. */ away?: AwayView; read?: () => void; children?: ComponentChildren }) {
+export function Home({ games, day, date, open: enter, route, away, hint, read, children }: { games: Game[]; day: string; date: string; open: (id: string, page?: string) => void; /** Opens the way through all games. `going` if one was begun. */ route?: { open: () => void; going: boolean }; /** What happened since somebody last looked. */ away?: AwayView; /** One thing worth knowing, where there is nothing to tell yet. */ hint?: { text: string; name: string; go: () => void; later: () => void }; read?: () => void; children?: ComponentChildren }) {
   const [id, look] = useState("");
   // Whoever was open last, so that poster is the one the picture shrinks back into.
   const [last, was] = useState("");
@@ -55,12 +55,12 @@ export function Home({ games, day, date, open: enter, route, away, read, childre
   if (g) return <Rundown key="rundown" game={g} games={games} look={show} enter={enter} back={games.length > 1 ? () => show("") : undefined} />;
   return (
     <div class="home-page">
-      <div class={`wall ${away ? "with-news" : ""}`}>
+      <div class={`wall ${away || hint ? "with-news" : ""}`}>
         <header class="day">
           <h1>{day}<small>{date}</small></h1>
           {route && <button type="button" class="quiet with-time" onClick={() => move(route.open)}><Icon of="route" />{route.going ? "Go on with my route" : "I have 20 minutes"}</button>}
         </header>
-        {away && <Away away={away} games={games} read={() => read?.()} open={(to) => enter(to)} />}
+        {away ? <Away away={away} games={games} read={() => read?.()} open={(to) => enter(to)} /> : hint && <div class="away-line hint"><Star /><strong>{hint.text}</strong><button type="button" class="link" onClick={hint.go}>{hint.name}</button><button type="button" class="link" onClick={hint.later}>Not now</button></div>}
         <div class={`worlds n${games.length}`} style={{ "--n": games.length }}>
           {games.map((x, i) => {
             const { skin, content: { id: one, name, energies: [energy], headline, pulls, covers, cover } } = x;

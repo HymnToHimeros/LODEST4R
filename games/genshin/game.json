@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "genshin",
-  "version": "1.15.0",
+  "version": "1.16.0",
   "name": "Genshin Impact",
   "shortName": "Genshin",
   "badge": "GI",
@@ -495,6 +495,17 @@
       "sentTo": "Only HoYoLAB and HoYoverse's own servers (hoyolab.com and mihoyo.com).",
       "couldGoWrong": "This isn't an official way in, so it can break or ask you to prove you're human. HoYoverse could object to it. Anyone who stole the cookie could use your HoYoLAB account.",
       "gives": "Resin that is right even with the game closed, updated every 10 minutes while LODEST4R runs. It also ticks off commissions and weekly bosses. If Real-Time Notes is off in HoYoLAB, this switches it on for you.",
+      "instead": "Type your Resin in. It counts up by itself from there."
+    },
+    {
+      "id": "genshin-screen",
+      "name": "Resin from the screen",
+      "short": "Read off the game's own screen whenever it shows your Resin. No login.",
+      "risk": "low",
+      "uses": "The top right corner of the game's picture, where it shows your Resin, and its lowest line, where your UID stands. Windows reads both like a photo, only while the game is in front. Only the words are looked at, and no picture is kept. The game itself isn't touched.",
+      "sentTo": "Nowhere. It is read on this computer.",
+      "couldGoWrong": "A number can be misread, so each one is read twice and only counts if both say the same. LODEST4R knows what the game showed last and counts on from there, so after spending some, look at the map once more.",
+      "gives": "Your Resin as the game itself shows it, on the map and in every menu that has it at the top right. It is right at that moment, while HoYoLAB can be ten minutes behind, and it works without HoYoLAB too.",
       "instead": "Type your Resin in. It counts up by itself from there."
     },
     {

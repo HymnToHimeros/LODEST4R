@@ -30,6 +30,9 @@ export interface Spot { x: number; y: number; width: number; height: number }
 /** Whatever reads the screen while a piece is looked at. */
 export interface Reader { /** Until the returned function is called. */ watch(cb: (g: Glanced) => void, failed: (why: string) => void): () => void; /** Where to look from now on. */ at(s: Spot | null): void; /** How many dots make one of the page's. */ dots: number }
 
+/** What stood at the top right of a game's window, read twice from one picture, and along its lowest line. Places are dots of that window. */
+export interface TopSeen { title: string; words: Word[]; again: Word[]; foot: Word[]; width: number; height: number }
+
 /** What the page in the small window says about itself. */
 export interface GuideNow { title: string; url: string; at: number | null; long: number | null; plays: boolean }
 type Place = { x: number; y: number; width: number; height: number };
@@ -128,6 +131,10 @@ export interface Host {
   allowHelper?(on: boolean): Promise<void>;
   /** The games whose window is open, by title, and then every time that changes. */
   onOpen?(cb: (titles: string[]) => void): void;
+  /** Reads the top right of these games' windows now and then, for as long as one of them is in front. With none it stops. */
+  watchTop?(titles: string[]): Promise<void>;
+  /** What stood there, or why Windows can't read at all. */
+  onTop?(cb: (seen: TopSeen) => void, failed: (why: string) => void): void;
   /** How large everything in the app window is, 1 being the usual. */
   zoom?(share: number): Promise<void>;
   /** Whether Windows starts LODEST4R by itself, and the way to change that. It then waits in the tray. */

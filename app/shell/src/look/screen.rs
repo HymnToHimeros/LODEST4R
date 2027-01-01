@@ -145,12 +145,34 @@ pub fn placed(p: &Picture) -> Result<Vec<Word>, String> {
 /// Every word of a picture that is part of a game's window this many dots high, with its place in the picture.
 /// Tried on real screens: half as large again as on a screen of 1080 dots loses the fewest lines, twice as large already loses some.
 pub fn read(p: &Picture, high: u32) -> Result<Vec<Word>, String> {
-    let by = (1620.0 / high as f32).clamp(1.0, 2.5);
+    sized(p, (1620.0 / high as f32).clamp(1.0, 2.5))
+}
+
+/// The same once more at another size. Where both say the same, it hardly ever is a mistake.
+pub fn read_again(p: &Picture, high: u32) -> Result<Vec<Word>, String> {
+    sized(p, (2300.0 / high as f32).clamp(1.3, 3.3))
+}
+
+fn sized(p: &Picture, by: f32) -> Result<Vec<Word>, String> {
     if by <= 1.1 {
         return placed(p);
     }
     let back = by.recip();
     Ok(placed(&p.larger(by))?.into_iter().map(|w| Word { x: w.x * back, y: w.y * back, w: w.w * back, h: w.h * back, ..w }).collect())
+}
+
+/// Whether the mouse pointer is there. Games hide it while one plays and show it in their menus.
+#[cfg(windows)]
+pub fn pointer() -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::{GetCursorInfo, CURSORINFO, CURSOR_SHOWING};
+    let mut i = CURSORINFO { cbSize: size_of::<CURSORINFO>() as u32, ..Default::default() };
+    // SAFETY: it only fills in the one thing it is given.
+    unsafe { GetCursorInfo(&mut i).is_ok() && i.flags == CURSOR_SHOWING }
+}
+
+#[cfg(not(windows))]
+pub fn pointer() -> bool {
+    false
 }
 
 #[cfg(not(windows))]

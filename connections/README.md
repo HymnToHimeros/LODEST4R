@@ -3,6 +3,7 @@
 One folder for each place numbers can come from by themselves. Every connection is off until the person switches it on after reading its warning.
 
 - **hoyolab:** live Resin, the daily check-in, characters, exploration, events and the endgame for the HoYoverse games. `site.ts` knows how HoYoLAB is asked. `genshin.ts`, `star-rail.ts` and `zenless.ts` know what the answers mean. `history.ts` reads the pull history by the link a game leaves on the PC, without a login; `../trails.json` says where each game leaves it.
+- **screen:** the stamina, off the game's own screen, for all six games. No login and no website. `app/shell/src/look/top.rs` reads the words at the top right, and `app/core/panel.ts` decides which of them is the stamina.
 - **enka:** the characters on display in the game, by UID, without a login.
 - **good:** a file from another tool.
 - **enka-zenless:** the same for Zenless.
@@ -29,5 +30,7 @@ One folder for each place numbers can come from by themselves. Every connection 
 Every id must be used once only, across all games: the app finds a connection by its id alone.
 
 A connection never sees the login. It says what to ask, and the Windows side adds the login and refuses any website that isn't on the connection's own short list.
+
+One sign-in can serve several games. A login whose website can say which game accounts belong to it has `whose`, and then every game with the same `login.id` shares one sign-in. `login.once` holds the two sentences the one press shows about it: what it does, and what could go wrong.
 
 One kind of login has no website to sign in on (`login.typed`, used only by live Waveplates). There the app shows a form. The connection's code sees what is typed for that one moment, to write the question. It is sent once and saved nowhere. The Windows side locks away what comes back (`keep`) and takes it out of the answer before anything else sees it.

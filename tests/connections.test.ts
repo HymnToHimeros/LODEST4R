@@ -10,6 +10,7 @@ import type { GamePack } from "../app/core/types";
 import { Connector } from "../app/ui/connections";
 import { contentOf } from "../app/ui/content";
 import codes from "../connections/codes";
+import screen from "../connections/screen";
 import enka, { readShown } from "../connections/enka";
 import good from "../connections/good";
 import modules from "../connections/hoyolab";
@@ -39,7 +40,7 @@ function wishes(url: string) {
 
 const link = (key: string, biz = "hk4e_global") => `https://webstatic-sea.hoyoverse.com/genshin/event/index.html?authkey_ver=1&sign_type=2&auth_appid=webview_gacha&region=os_euro&game_biz=${biz}&authkey=${encodeURIComponent(key)}#/log`;
 let trail = link("made+up");
-const all = [...modules, ...enka, ...good, ...traffic, ...codes];
+const all = [...modules, ...enka, ...good, ...traffic, ...codes, ...screen];
 const helper: HelperLook[] = [];
 let allowed: "yes" | "no" | "old" = "no";
 
@@ -202,16 +203,18 @@ describe("HoYoLAB", () => {
     await connector.turnOn(pack, account, "hoyolab-notes");
     await connector.turnOn(pack, account, "hoyolab-check-in");
     await connector.turnOff(pack, account, "hoyolab-notes");
-    expect(log).toEqual([`open ${id}_hoyolab`, "close"]);
+    // What came in was tried under a name of its own, which is gone again at once.
+    expect(log.splice(0)).toEqual([`open ${id}_hoyolab`, "close", `forget ${id}_hoyolab-new`]);
     await connector.turnOff(pack, account, "hoyolab-check-in");
-    expect(log).toEqual([`open ${id}_hoyolab`, "close", `forget ${id}_hoyolab`, `erase ${id}_hoyolab`]);
+    expect(log).toEqual([`forget ${id}_hoyolab`, `erase ${id}_hoyolab`]);
   });
   it("doesn't take a dead login for a sign-in", async () => {
     const dead = { retcode: -100 };
     const { connector, account, store, log, asked } = await setup({ getUserGameRolesByCookie: [dead] }, ["waiting", "same", "same", "waiting", "new"]);
     await connector.turnOn(pack, account, "hoyolab-check-in");
-    expect(asked).toHaveLength(2);
-    expect(log.at(-1)).toBe("close");
+    // Too old, then fine, and then whose account it is.
+    expect(asked.map((a) => a.url.includes("getUserGameRolesByCookie"))).toEqual([true, true, true]);
+    expect(log.filter((l) => !l.startsWith("forget")).at(-1)).toBe("close");
     expect(store.state.connections[`${id}/hoyolab-check-in`]!.on).toBe(true);
   });
   it("stays off when the window is closed first", async () => {
@@ -593,7 +596,7 @@ describe("files, the listener and public profiles", () => {
     const { connector, account, log } = await setup({ genAuthKey: [dead, { retcode: 0, data: { authkey: "fresh" } }] });
     await connector.turnOn(pack, account, "hoyolab-redeem");
     // The old sign-in is erased, so the page really asks again.
-    expect(log).toEqual([`open ${id}_hoyolab`, "close", `erase ${id}_hoyolab`, `open ${id}_hoyolab`, "close"]);
+    expect(log).toEqual([`open ${id}_hoyolab`, "close", `erase ${id}_hoyolab`, `open ${id}_hoyolab`, "close", `forget ${id}_hoyolab-new`]);
   });
   it("reads a public profile without removing anyone else", async () => {
     const shown = [{
