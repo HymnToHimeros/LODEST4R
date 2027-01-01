@@ -35,7 +35,7 @@ export function Slide({ id, label, note, value, from = 0, to = 100, step = 5, sa
   );
 }
 
-export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ComponentChildren }) {
+export function Dialog({ title, kind, onClose, children }: { title: string; kind?: string; onClose: () => void; children: ComponentChildren }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (!ref.current?.open) ref.current?.showModal();
@@ -43,7 +43,7 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
     ref.current?.scrollTo(0, 0);
   }, []);
   return (
-    <dialog ref={ref} aria-label={title} onCancel={(e) => { e.preventDefault(); onClose(); }}>
+    <dialog ref={ref} class={kind} aria-label={title} onCancel={(e) => { e.preventDefault(); onClose(); }}>
       <h2>{title}</h2>
       {children}
     </dialog>

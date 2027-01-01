@@ -10,6 +10,7 @@ import type { AppState, CounterDef, GamePack, PullRecord } from "../app/core/typ
 import { Connector } from "../app/ui/connections";
 import { contentOf } from "../app/ui/content";
 import codes from "../connections/codes";
+import screen from "../connections/screen";
 import hoyolab from "../connections/hoyolab";
 import { readCalendar, readNotes, type Avatars, type Calendar, type Notes } from "../connections/hoyolab/star-rail";
 import starRail from "../connections/star-rail";
@@ -202,7 +203,7 @@ async function setup() {
   const store = new Store(host);
   await store.start();
   await store.do({ do: "addPack", pack, server: "europe" });
-  const modules = [...hoyolab, ...starRail, ...codes];
+  const modules = [...hoyolab, ...starRail, ...codes, ...screen];
   const connector = new Connector(store, host, (x) => modules.find((m) => m.id === x), async () => {});
   const account = () => store.state.accounts[0]!;
   const on = async (c: string) => { await connector.turnOn(pack, account(), c); asked.length = 0; if (modules.find((m) => m.id === c)!.run) await connector.run(pack, account(), c); };
@@ -218,7 +219,7 @@ describe("Star Rail's connections", () => {
   beforeEach(async () => { t = await setup(); });
 
   it("has a module for every connection in the piece, and all are off at first", async () => {
-    const modules = [...hoyolab, ...starRail, ...codes].map((m) => m.id);
+    const modules = [...hoyolab, ...starRail, ...codes, ...screen].map((m) => m.id);
     for (const c of pack.connections) expect(modules).toContain(c.id);
     await t.connector.tick();
     expect(t.asked).toEqual([]);

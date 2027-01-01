@@ -39,7 +39,7 @@ export const Crumbs = ({ of, here }: { of: [name: string, go: () => void][]; her
 
 export interface Door { id: string; name: string; note?: string; /** `open` leads on to another room of the same page. */ room: (open: (id: string) => void) => ComponentChildren }
 
-/** Opens one of a page's doors from elsewhere on that page. */
+/** Opens one of a page's doors, or a leaf of its book, from elsewhere on that page. */
 const doorways = new Map<string, (to: string) => void>();
 export const enter = (id: string, door: string) => doorways.get(id)?.(door);
 
@@ -71,6 +71,7 @@ export function Book({ id, label, pages }: { id: string; label: string; pages: {
   const [at, open] = useKept(id, "");
   const here = pages.find((p) => p.id === at) ?? pages[0];
   const leaf = useRef<HTMLDivElement>(null);
+  useEffect(() => { doorways.set(id, (to) => move(() => open(to))); return () => void doorways.delete(id); });
   // A new leaf begins at its first line, however far down the one before was read.
   useLayoutEffect(() => { const l = leaf.current; if (l && l.getBoundingClientRect().top < 0) l.closest("main")?.scrollTo(0, 0); }, [here?.id]);
   if (!here) return null;

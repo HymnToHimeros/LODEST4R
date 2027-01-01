@@ -26,7 +26,7 @@ The Revelation history, from a file (`connections/silver-palace`). Two free tool
 
 The calendar, codes and the 36 safes come from [silver-palace-launch-data](https://github.com/ken-zy/silver-palace-launch-data) (MIT). The history can't be read straight from the game's link: its ticket seems to work only once, and the game's own page uses it up.
 
-No way was found to get live stamina, a daily sign-in or the characters somebody owns. All of that is typed in.
+Both staminas come off the game's own screen, where they stand at the top right as 143/240 and 276/300 (seen in players' pictures, 1 January 2027; the numbers can go above the maximum). No website or app was found that tells them, and none for a daily sign-in or the characters somebody owns. Those are typed in.
 
 ## Decided here
 

@@ -40,6 +40,7 @@ Some features need a login cookie (a saved proof that you're signed in) or even 
 
 - **Off by default.** Nothing connects until you switch it on.
 - **One switch and one plain warning each.** The warning says what it uses, what could go wrong, and what you get for it.
+- **Or one press for all of them.** It shows one warning that names every way, and you can leave any of them out. Decided on 1 January 2027.
 - **Your login stays with you.** It is stored encrypted on your computer and sent only to that game company's own servers. It is never written into logs or given to connected apps.
 - **A "Forget this login" button** wipes it from the app.
 - **Typing things in always works instead.**
@@ -135,12 +136,20 @@ Leaks are tagged "leaked, unconfirmed" with their source and date. When somethin
 - Look something up without leaving the game: press Alt+7, then any words on the screen, and a guide video or the wiki stands in a small window over the game while you play on
 - Silent quests read aloud: press Alt+0, and Windows' voices read what the characters say, everybody in a voice of their own. Every line is kept, so a story can be searched later
 
+**Step 11: one press for everything, for 1.0**
+
+- One button on the Connections page turns everything on in all your games. You sign in once for each service: HoYoLAB for Genshin, Star Rail and Zenless, SKPORT for Endfield, and your Kuro Games login for Wuthering Waves. From then on LODEST4R fills your games by itself
+- What still needs you stands in one list with the button for it. What stayed off says why
+- Your stamina is read off the game's own screen while you play, in all six games. For Silver Palace that is the only way
+- Starting Endfield and Silver Palace without their launcher is not part of it and keeps its own switch
+
 Connecting other apps opens once Genshin's everyday things work, so there is something to share.
 
 ## What it already does
 
 Hold every new idea against this list first. If it is only a quicker way to something here, it isn't a new feature.
 
+- **Connecting:** one press that turns everything on in every game, one sign-in for each service
 - **Every day:** stamina, resets, checklist, events, codes, reminders, account manager, "I have 20 minutes", what was left open
 - **Pulls:** history, real odds, savings by a date, the way to a character
 - **Characters and gear:** who you have, builds typed in or imported, how good each piece is (also at a glance in the game), the farming planner
@@ -184,6 +193,7 @@ How it will be:
 |---|---|---|---|---|---|---|
 | Timers, checklist, typing in | We build it | We build it | We build it | We build it | We build it | We build it |
 | Live stamina, game closed | Yes | Yes | Yes | Yes, risky, see below | Yes | Not found |
+| Live stamina off the game's screen, while you play | Yes, not tried yet | Yes, not tried yet | Yes, not tried yet | Yes, not tried yet | Yes, not tried yet | Yes, not tried yet |
 | Automatic daily sign-in | Yes | Yes | Yes | Not found | Yes | Not found |
 | Pull history import | Yes | Yes | Yes | Yes | Yes | Partly |
 | Exploration progress | Yes, in percent | By your marks on the map | Not found | By your marks, or typed in | Yes, in percent | Typed in |
@@ -198,7 +208,7 @@ How it will be:
 **The catches**
 - **Wuthering Waves stamina:** the one tool I found needs your game email and password once, then keeps only a login key. LODEST4R can do the same. It is off until you switch it on, because it is riskier than anything else in the app: Kuro forbids it and could ban the account. Typing the number in once works without any risk, and it counts up. Not tried with a real account.
 - **Endfield:** stamina, sign-in and pulls can all come through your SKPORT login, which is an unofficial use of it. Gryphline's own launcher also shows your stamina.
-- **Silver Palace:** I found no way to get live stamina, sign-in or your characters, so you type those in. It has two kinds of stamina, so it gets two dials. Pulls can be imported, from the file of another tool. The game only came out on 14 December 2026, so tools are still new.
+- **Silver Palace:** no website or app tells your stamina, a daily sign-in or your characters (looked again on 1 January 2027). The stamina is read off the game's screen whenever it shows there, and it counts up from that. The rest you type in. It has two kinds of stamina, so it gets two dials. Pulls can be imported, from the file of another tool. The game only came out on 14 December 2026, so tools are still new.
 - **Silver Palace odds:** the featured character is guaranteed by pull 100 and the featured weapon by pull 80. Losing a 50/50 does not guarantee the next one.
 - **Star Rail exploration:** only a total chest count, not a percent per area.
 - **Leaks:** Nanoka can be read for Genshin, Star Rail and Zenless, and it marks which data is live and which is a test version. It also lists Wuthering Waves. I found no terms of use.
@@ -228,7 +238,8 @@ One folder for each thing, with a short note inside saying what it holds. A fold
 
 ## Good to know
 
-- Live resin and daily sign-in work only while your computer is on and LODEST4R is running, because there is no server behind it.
+- Live resin and daily sign-in work only while your computer is on and LODEST4R is running. The server that checks in while it is off is being built in a thread of its own.
+- HoYoverse ends the part of a sign-in that gift codes need every few days. LODEST4R then asks you to sign in once more, for all three games together.
 - The connections to HoYoLAB and to SKPORT, Endfield's companion site, are unofficial. They can break after an update, and sign-in can sometimes ask for a "prove you're human" check that you do yourself.
 - Wuthering Waves' fan rules leave software out, so they don't give the app permission. Endfield's and Silver Palace's don't mention software. The app says clearly that it is unofficial.
 - The overlay needs the game in windowed or borderless mode. It can't draw over exclusive full screen.
