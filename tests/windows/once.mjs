@@ -86,7 +86,9 @@ export async function checkTop({ main, home, out, args, shot, check, wait, log, 
   const saved = async (job) => JSON.parse((await main.evaluate(() => window.__TAURI_INTERNALS__.invoke("load_state"))).text).data[`${job.game}-main`];
   const data = async (job) => (await saved(job))?.stamina?.[job.of];
   // What Windows read, so that a mistake can be looked into later.
-  await main.evaluate(() => { const t = window.__TAURI_INTERNALS__; window.tops = []; return t.invoke("plugin:event|listen", { event: "top-words", target: { kind: "Any" }, handler: t.transformCallback((e) => window.tops.push(e.payload)) }); });
+  await main.evaluate(() => { const t = window.__TAURI_INTERNALS__; window.tops = []; return t.invoke("plugin:event|listen", { event: "top-words", target: { kind: "Any" }, handler: t.transformCallback((e) => window.tops.push({ ...e.payload, came: Date.now() })) }); });
+  // The app looks once in twelve seconds, and the first look can come before the game has drawn anything.
+  const LOOKS = 50000;
   let stand, now = "";
   try {
     for (const [i, job] of TOPS.entries()) {
@@ -119,7 +121,7 @@ export async function checkTop({ main, home, out, args, shot, check, wait, log, 
         now = job.title;
       }
       if (job.typed) {
-        const asks = await until(async () => (await saved(job))?.pending?.[job.of]?.value === job.value, 25000, wait), kept = await data(job);
+        const asks = await until(async () => (await saved(job))?.pending?.[job.of]?.value === job.value, LOOKS, wait), kept = await data(job);
         check(`${what}what somebody typed stays until they say otherwise`, asks >= 0 && kept.source === "typed" && kept.value === job.typed, JSON.stringify(kept));
         await open(main, job.title);
         const row = main.locator(".needs-you li", { hasText: "Numbers you typed in yourself" });
@@ -128,10 +130,10 @@ export async function checkTop({ main, home, out, args, shot, check, wait, log, 
         await row.locator("button").click();
       }
       // The same number may be known from before, so Windows has to have read one now.
-      const took = await until(async () => (await data(job))?.value === job.value && (await main.evaluate(() => window.tops.length)) > 0, 25000, wait), got = await data(job);
+      const from = Date.now(), took = await until(async () => (await data(job))?.value === job.value && (await main.evaluate(() => window.tops.length)) > 0, LOOKS, wait), got = await data(job);
       const read = await main.evaluate(() => window.tops.splice(0));
       writeFileSync(join(out, `top-${i}.json`), JSON.stringify(read));
-      log(`       ${what} ${JSON.stringify(got)} after ${took} ms, read ${read.flatMap((r) => r.words.map((w) => w.t)).join(" ").slice(0, 160)}`);
+      log(`       ${what} ${JSON.stringify(got)} after ${took} ms, looked after ${read.map((r) => r.came - from).join(", ")} ms, read ${read.flatMap((r) => r.words.map((w) => w.t)).join(" ").slice(0, 160)}`);
       if (took >= 0 || !job.small) check(`${what}the number on the screen comes into the app`, took >= 0 && got.source === "imported", JSON.stringify(got));
       if (i === 2) { shot("13-off-the-screen"); check("the game stays in front while it is read", !windows().some((w) => w.front)); }
     }
