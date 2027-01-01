@@ -1,0 +1,74 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Gift, Give } from "../../app/core/gives.ts";
+
+// The makers' own number tables say exactly what everything gives. These files read the tables, add up and check the result.
+// The tables are fetched for each new version of a game and thrown away again. Nothing of them is kept in LODEST4R.
+
+/** One row of a table. Some names of fields are scrambled by the makers and change with every version. */
+export type Row = Record<string, any>;
+export interface Lists { lists: Record<string, Give[]>; /** What couldn't be read, in plain words. */ missing: string[] }
+
+/** Opens the folder with one game's tables. Each is read once. Numbers longer than JavaScript can count are read as words where `long` says so. */
+export function open(root: string, endings: string[] = [".json"], long?: RegExp) {
+  const kept = new Map<string, unknown>();
+  return <T = Row[]>(name: string): T => {
+    if (!kept.has(name)) {
+      const file = ["", ...endings].map((e) => join(root, name + e)).find((f) => f.endsWith(".json") && existsSync(f));
+      if (!file) throw new Error(`The table ${name} isn't in ${root}.`);
+      const text = readFileSync(file, "utf8");
+      kept.set(name, JSON.parse(long ? text.replace(long, '$1"$2"') : text));
+    }
+    return kept.get(name) as T;
+  };
+}
+
+/** Finds a scrambled field by what it holds: the one in which every row that has it passes the test, and the most rows have. `mostly` lets single rows fail it. */
+export function field(rows: Row[], holds: (value: unknown, row: Row) => boolean, not: string[] = [], mostly = false): string {
+  const seen = new Map<string, number>();
+  for (const row of rows) for (const [k, v] of Object.entries(row)) if (!not.includes(k)) seen.set(k, (seen.get(k) ?? 0) + (holds(v, row) ? 1 : mostly ? 0 : -Infinity));
+  const [best] = [...seen].filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+  if (!best) throw new Error("A field of a table can't be found any more. The makers have changed the table.");
+  return best[0];
+}
+
+/** Puts gifts together, the same thing in one line. What counts toward pulls comes first, the rest stays in the order it came. */
+export function sum(...all: (Gift[] | undefined)[]): Gift[] {
+  const by = new Map<string, Gift>();
+  for (const g of all.flatMap((x) => x ?? [])) {
+    const had = by.get(g.name);
+    if (!had) by.set(g.name, { ...g });
+    else {
+      if (had.most !== undefined || g.most !== undefined) had.most = (had.most ?? had.amount) + (g.most ?? g.amount);
+      had.amount += g.amount;
+    }
+  }
+  return [...by.values()].sort((a, b) => Number(!!b.currency) - Number(!!a.currency));
+}
+export const times = (gifts: Gift[], n: number): Gift[] => gifts.map((g) => ({ ...g, amount: g.amount * n, ...(g.most !== undefined && { most: g.most * n }) }));
+export const amountOf = (gifts: Gift[] | undefined, currency: string) => gifts?.find((g) => g.currency === currency)?.amount ?? 0;
+
+export const slug = (text: string) => text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/['’]/g, "").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
+export const groupBy = <T, K>(list: T[], key: (x: T) => K) => list.reduce((m, x) => m.set(key(x), [...(m.get(key(x)) ?? []), x]), new Map<K, T[]>());
+
+/** Takes out the signs that colour words, and blanks that are only there for the layout. */
+export const bare = (text: string) => text.replace(/<[^>]+>/g, "").replace(/\\n/g, " ").replace(/\s+/g, " ").trim();
+/** One table that has changed must not take the others down with it. */
+export const parts = (missing: string[]) => (what: string, run: () => void) => { try { run(); } catch (e) { missing.push(`${what}: ${(e as Error).message}`); } };
+export const filled = (list: { name: string; gives: Gift[] }[]) => list.filter((s) => s.gives.length);
+export const whole = (list: { gives: Gift[] }[]) => sum(...list.map((s) => s.gives));
+/** Many things of one kind as the steps of one record. */
+export const folders = (list: Give[], name: (g: Give) => string, many: string) => [...groupBy(list, name)].map(([n, l]) => ({ name: `${n}, ${l.length.toLocaleString("en")} ${many}`, gives: whole(l) }));
+
+/** Stops everything if a record is broken, before it can reach anybody. */
+export function checked(list: Give[]): Give[] {
+  const seen = new Set<string>();
+  for (const g of list) {
+    const gifts = [...g.gives, ...(g.costs ?? []), ...(g.steps ?? []).flatMap((s) => s.gives)];
+    const wrong = !g.id || seen.has(g.id) ? "its id" : !g.name.trim() ? "its name" : !g.gives.length ? "what it gives"
+      : gifts.some((x) => !x.name.trim() || !(x.amount >= 0) || !Number.isFinite(x.amount) || (x.most !== undefined && x.most < x.amount)) ? "an amount" : "";
+    if (wrong) throw new Error(`"${g.name}" (${g.id}): something is wrong with ${wrong}. ${JSON.stringify(g).slice(0, 300)}`);
+    seen.add(g.id);
+  }
+  return list;
+}
