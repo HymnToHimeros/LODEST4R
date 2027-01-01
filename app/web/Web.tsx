@@ -9,6 +9,7 @@ import { Content } from "../ui/live";
 import { useUpkeep } from "../ui/upkeep";
 import { useAlone } from "./alone";
 import { ComeIn } from "./ComeIn";
+import { pass } from "./fetch";
 import { ThisPhone } from "./ThisPhone";
 
 const MINUTE = 60_000;
@@ -34,6 +35,8 @@ function Mine({ store, host, ground, clear }: Here & { store: Store }) {
   useUpkeep(store, state);
   const [gone, went] = useState<{ unsent: number } | null>(null);
   const [seen, see] = useState(0), clashes = state.clashes?.length ?? 0;
+  const { line } = keeper;
+  useEffect(() => { pass.get = line && (() => line.pass()); return () => { pass.get = undefined; }; }, [line]);
   const erase = async () => {
     await store.join((s) => ({ ...newState(), rev: s.rev + 1 }));
     await clear();

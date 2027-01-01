@@ -1,4 +1,6 @@
 import type { Host } from "../core/host";
+import { DOOR, SERVER } from "../core/live";
+import { isClosed } from "../map/source";
 import { phoneHost } from "../phone/host";
 import type { Fetcher } from "../ui/fetcher";
 import { get, loadState, pictures, put, saveState } from "./shelf";
@@ -27,6 +29,16 @@ async function ask(url: string, form = false): Promise<Response> {
   if (u.pathname.endsWith("/api.php")) u.searchParams.set("origin", "*");
   const r = await fetch(u, { method: form ? "POST" : "GET", credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(90 * SECOND) });
   if (!r.ok) throw new Error(`The website answered with error ${r.status}.`);
+  return r;
+}
+
+/** Lets this phone in at the LODEST4R server, once somebody is signed in. */
+export const pass: { get?: () => Promise<string> } = {};
+/** The maps that only let their own website read them. The LODEST4R server passes these on, and nothing else (server/functions/maps). */
+async function passedOn(url: string): Promise<Response> {
+  if (!pass.get) throw new Error("This map needs your account.");
+  const r = await fetch(`https://${SERVER}/functions/v1/maps`, { method: "POST", headers: { apikey: DOOR, authorization: `Bearer ${await pass.get()}`, "content-type": "application/json" }, body: JSON.stringify({ url }), credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(90 * SECOND) });
+  if (!r.ok) throw new Error(((await r.json().catch(() => null)) as { error?: string } | null)?.error ?? "The website couldn't be reached.");
   return r;
 }
 
@@ -60,7 +72,7 @@ export const webFetcher: Fetcher = {
     const key = `list/${name}`, had = await get<{ at: number; body: ArrayBuffer }>(key).catch(() => undefined);
     if (had && Date.now() - had.at < days * DAY) return had.body;
     try {
-      const body = await (await ask(url, form)).arrayBuffer();
+      const body = await (await (isClosed(url) ? passedOn(url) : ask(url, form))).arrayBuffer();
       // No room for it only means that it is fetched again next time.
       void put(key, { at: Date.now(), body }).catch(() => {});
       return body;

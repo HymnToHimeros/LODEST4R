@@ -125,6 +125,7 @@ const nameOf = (s?: Sheet) => (s ? (s.floor ? `${s.name}, ${s.floor}` : s.name) 
 const source: MapSource = {
   packId: "star-rail",
   website: "HoYoLAB's official map",
+  closed: [`${API}/`],
   note: "Each storey and each hidden room is a map of its own. Press a door to see where it leads.",
   words: { find: "Precious", quick: ["Come back here", "Treasure", "Puzzle", "Something odd"], counts: "Treasures, puzzles, and the birds, nymphs and wispae", landmark: "Space Anchor", opens: "treasure" },
   sheets: async (get) => sheetsOf(await tree(get)),
