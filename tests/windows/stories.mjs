@@ -162,8 +162,10 @@ export async function checkGuide({ main, over, home, out, desk, args, shot, chec
     // The wiki, by pressing words.
     await over.locator(".find-bar [role=radio]:has-text('Wiki')").click();
     await press(over.locator(".finding .word[title*='Seele']").first());
-    await until(() => /wiki/.test(page()?.url() ?? ""), 20000, wait);
-    await wait(5000);
+    // Wait for the pressed word's own page to land, not just any wiki URL: clicking the Wiki tab first
+    // loads the find-bar text ("Svarog boss"), and that intermediate page also matches /wiki/.
+    await until(() => /fandom\.com\/wiki\/(Special:Search\?search=)?Seele/i.test(page()?.url() ?? ""), 20000, wait);
+    await wait(2000);
     log("       the wiki:", page()?.url(), await page()?.title());
     check("the wiki is asked for the words that were pressed", /fandom\.com\/wiki\/(Special:Search\?search=)?Seele/.test(page()?.url() ?? ""), page()?.url());
     shot("guide-5-wiki");
