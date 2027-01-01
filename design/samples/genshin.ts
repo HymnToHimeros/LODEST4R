@@ -55,8 +55,11 @@ export const content: GameContent = {
   },
   leaksOn: true,
   leaks: [
-    { version: "Next version", when: "in about 5 weeks", items: [{ name: "New 5-star character", kind: "Cryo, sword", note: "Fights off the field, sample text." }, { name: "Returning 5-star", kind: "Second half", note: "Rerun with their own weapon, sample text." }] },
-    { version: "The one after", when: "in about 11 weeks", items: [{ name: "New area", kind: "Map", note: "A snowy region with its own reputation, sample text." }] },
+    { version: "The next version", begins: { iso: "2027-01-27", day: "27 January", left: "in 31 days", sure: "Rule of thumb" },
+      people: [{ id: "new-one", name: "Somebody New", kind: "Character", about: ["5-star", "Cryo", "Sword"] }, { id: "new-arm", name: "A Sword Like Glass", kind: "Weapon", about: ["5-star", "Sword"] }],
+      items: [{ id: "1", name: "Who comes back in the second half", kind: "Banner", note: "Sample text about two returning characters.", by: "Sample source", when: "2h ago", fresh: true }, { id: "2", name: "Scenes from the next chapter", kind: "Story", note: "Sample text that gives the story away.", by: "Sample source", when: "20 December", spoiler: true }] },
+    { version: "No version named", people: [], items: [{ id: "3", name: "A snowy region with its own reputation", kind: "World", note: "Sample text about a place nobody has seen yet.", by: "Sample source", when: "18 December" }] },
   ],
+  leaksFrom: "Sample text that says where it comes from and how fresh it is.",
   next: [{ hours: 3.7, time: "23:23", what: "Expeditions are back" }, { hours: 10.1, time: "05:51", what: "Resin full" }],
 };

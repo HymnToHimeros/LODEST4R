@@ -110,7 +110,15 @@ export interface Live {
   codes?: Code[];
   newcomers?: Newcomer[];
   leaks?: Leaked[];
+  /** One entry only: the version that can be played now. */
+  version?: { id: string; name: string }[];
+  /** Newer pieces of the game, one for each line of them: { id: "1.15", name: "1.15.3" }. */
+  pieces?: { id: string; name: string }[];
 }
+
+/** Where the newest piece of a line lies. A piece only moves within its line: what raises the middle number may need a newer program. */
+export const lineOf = (version: string) => version.split(".").slice(0, 2).join(".");
+export const pieceFile = (game: string, line: string) => `games/${game}-${line.replaceAll(".", "-")}.json`;
 
 export const SERVER = "hydvptmlrpbrufzwyxss.supabase.co";
 /** This only opens the door that everybody may use. It is no secret, and it belongs to no one. */

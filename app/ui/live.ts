@@ -1,5 +1,6 @@
 import type { Host, Store } from "../core/host";
-import { askFor, haveOf, mergeLive, SERVER, type Live } from "../core/live";
+import { askFor, haveOf, lineOf, mergeLive, openFile, pieceFile, SERVER, type Live } from "../core/live";
+import { checkPack, isNewer } from "../core/pack";
 
 // Asks the LODEST4R server what is new in the games that are switched on. It hears which game it is about and what the app has already, and nothing else.
 // A copy stays on this PC, so without the server the app only misses what came after that.
@@ -8,12 +9,15 @@ const MINUTE = 60_000;
 /** The server itself looks around once or twice an hour. */
 const EVERY = 60 * MINUTE;
 const KEY = "lodest4r-live-";
+/** A clock that is wrong by more than this makes every timer wrong. */
+const OFF = 2 * MINUTE;
 
 export class Content {
   /** When to ask about a game again, and how long the wait after a failure is. */
   private next = new Map<string, { at: number; wait: number }>();
   private live: Record<string, Live> = {};
   private busy = false;
+  private warned = false;
   /** Why the last question got no answer. */
   trouble = "";
 
@@ -59,10 +63,29 @@ export class Content {
       // No room for it on this PC only means that it is asked for again next time.
       try { this.shelf?.setItem(KEY + id, JSON.stringify(got)); } catch { /* as above */ }
       this.tell();
+      this.clock(got.late ?? 0);
+      // The piece that is there keeps working. It is tried again with the next question.
+      await this.renew(id, got).catch(() => {});
     } catch (e) {
       const wait = Math.min(EVERY, (this.next.get(id)?.wait || 2.5 * MINUTE) * 2);
       this.next.set(id, { at: now + wait, wait });
       this.trouble = (e as Error).message;
     }
+  }
+
+  /** Takes a newer piece of the game, with the dates of versions, rewards and banners in it. Nothing the person saved changes. */
+  private async renew(id: string, live: Live) {
+    const has = this.store.state.packs[id]?.pack.version, line = has && lineOf(has), offer = live.pieces?.find((p) => p.id === line);
+    if (!has || !line || !offer || !isNewer(offer.name, has)) return;
+    const got = checkPack(JSON.parse(await this.host.askOpen([SERVER], { method: "GET", url: openFile(pieceFile(id, line)), headers: {} })));
+    if ("pack" in got && got.pack.id === id && got.pack.version === offer.name) await this.store.do({ do: "updatePack", pack: got.pack });
+  }
+
+  /** Says once if this PC's clock is wrong. */
+  private clock(late: number) {
+    if (this.warned || Math.abs(late) < OFF) return;
+    this.warned = true;
+    const by = Math.round(Math.abs(late) / MINUTE);
+    this.store.say(`This PC's clock is ${by} minutes ${late > 0 ? "slow" : "fast"}, so every timer here is off by as much. Windows can set it right under Settings, Time and language, Date and time, Sync now.`);
   }
 }
