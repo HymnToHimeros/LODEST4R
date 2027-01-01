@@ -132,7 +132,10 @@ export function read(root: string): Lists {
       // Only what is paid for with things from playing. Item 4 is the bought currency.
       if (!["Item Exchange", "Points Shop"].includes(shop ?? "") || !tab || !g.price || g.money === 4) continue;
       const what = gift(row.ItemId, g.amount), costs = gift(g.money, g.promo || g.price);
-      if (what.length && costs.length) newest.set(`${tab}-${row.ItemId}-${g.amount}`, made({ id: `shop-${row.Id}`, group: "shops", part: tab, name: what[0]!.name, every: "month", gives: what, costs, times: g.limit }));
+      if (!what.length || !costs.length) continue;
+      // The tables say how many, but not when they come back. That part is what players report.
+      const waveband = what[0]!.name.endsWith("Waveband"), turns = waveband && g.price === 55, back = g.limit > 0 && !waveband;
+      newest.set(`${tab}-${row.ItemId}-${g.amount}`, made({ id: `shop-${row.Id}`, group: "shops", part: tab, name: what[0]!.name, how: turns ? "Two of the four-star ones each month, in turns." : back ? "Comes back each month, as players report." : undefined, every: turns || back ? "month" : "once", gives: what, costs, times: g.limit, ...((turns || back) && { sure: "estimated" as const }) }));
     }
     for (const row of table("shop/shopfixed")) {
       const shop = say(table("shop/shopinfo").find((s) => s.Id === row.ShopId)?.ShopName), what = gift(row.ItemId, row.ItemNum), costs = pairs(row.Price);

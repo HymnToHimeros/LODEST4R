@@ -54,7 +54,7 @@ export function read(root: string): Lists {
     const rows = table("RewardInfo"), set = Object.keys(rows[0]!).find((k) => number(rows[0]![k]) && rows[0]![k] >= 100)!, no = Object.keys(rows[0]!).find((k) => number(rows[0]![k]) && k !== set)!;
     const of = (id: number, from: Map<number, Gift[]>) => rows.filter((r) => r[set] === id).map((r) => ({ name: `Frontier ${r[no]}`, gives: sum(...Object.values(r).filter(Array.isArray).map((l) => pays(l, from))) }));
     const now = of(Math.max(...rows.map((r) => r[set])), again);
-    gives.push(made({ id: "shiyu", group: "rounds", name: "Shiyu Defense, Critical Node", how: "Rank S on every frontier.", every: 28, parts: filled(now), gives: whole(now) }));
+    gives.push(made({ id: "shiyu", group: "rounds", name: "Shiyu Defense, Critical Node", how: "Rank S on every frontier.", every: 14, parts: filled(now), gives: whole(now) }));
     for (const [id, name] of [[101, "Stable Node"], [102, "Disputed Node"]] as const) { const all = of(id, once); if (whole(all).length) gives.push(made({ id: `shiyu-${id}`, group: "firsts", part: "Shiyu Defense", name: `Shiyu Defense, ${name}`, how: "Rank S on every frontier, once only.", every: "once", parts: filled(all), gives: whole(all) })); }
   });
 

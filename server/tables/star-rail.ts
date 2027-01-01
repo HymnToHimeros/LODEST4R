@@ -8,7 +8,7 @@ export const SOURCE = { name: "The game's own tables", url: "https://gitlab.com/
 const MONEY: Record<number, string> = { 1: "jade", 101: "pass", 102: "special-pass" };
 const NEVER = /\(test\)|^test\b|\$HIDDEN|\$UNRELEASED/i;
 
-export function read(root: string, today = new Date().toISOString().slice(0, 10)): Lists {
+export function read(root: string, _version: string, today = new Date().toISOString().slice(0, 10)): Lists {
   // The numbers of the texts are longer than JavaScript can count.
   const table = open(`${root}/ExcelOutput`, [".json"], /("Hash":\s*)(-?\d+)/g), texts = open(`${root}/TextMap`);
   const words = { ...texts<Record<string, string>>("TextMapMainEN"), ...texts<Record<string, string>>("TextMapEN") };
@@ -133,7 +133,7 @@ export function read(root: string, today = new Date().toISOString().slice(0, 10)
   });
 
   part("Shops", () => {
-    const often: Record<string, Pays["every"]> = { DAILY: "day", WEEKLY: "week", MONTHLY: "month" }, clock = `${today} 12:00:00`;
+    const often: Record<string, Pays["every"]> = { DAILY: "day", WEEK: "week", MONTH: "month", CYCLE: "version" }, clock = `${today} 12:00:00`;
     const sales = new Map(table("ScheduleDataShop").map((s) => [s.ID, s])), names = new Map(table("ShopConfig").map((s) => [s.ShopID, s]));
     for (const g of table("ShopGoodsConfig")) {
       const when = sales.get(g.ScheduleDataID), open = sales.get(names.get(g.ShopID)?.ScheduleDataID);

@@ -9,9 +9,11 @@ const NAMED: Record<number, string> = { 201: "Primogem", 202: "Mora", 203: "Gene
 const REGIONS: Record<number, string> = { 1: "Mondstadt", 2: "Liyue", 3: "Inazuma", 4: "Sumeru", 5: "Fontaine", 6: "Natlan", 7: "Nod-Krai", 8: "Snezhnaya" };
 /** Leftovers the makers never show to anybody. */
 const NEVER = /\(test\)|\$HIDDEN|\$UNRELEASED|^test|（test）/i;
+/** What is only counted while an event runs, such as how much is going on at a festival. It is gone afterwards, so it isn't a gift. */
+const COUNTED = (id: number) => (id > 108 && id < 200) || (id > 399 && id < 500);
 const DATE = /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/;
 
-export function read(root: string, today = new Date().toISOString().slice(0, 10)): Lists {
+export function read(root: string, _version: string, today = new Date().toISOString().slice(0, 10)): Lists {
   const table = open(`${root}/ExcelBinOutput`, ["ExcelConfigData.json", "ConfigData.json", ".json"]);
   const texts = open(`${root}/TextMap`);
   const words = { ...texts<Record<string, string>>("TextMap_MediumEN"), ...texts<Record<string, string>>("TextMapEN") };
@@ -21,7 +23,7 @@ export function read(root: string, today = new Date().toISOString().slice(0, 10)
   for (const t of ["Material", "Weapon", "HomeWorldFurniture", "Reliquary", "DisplayItem"]) for (const r of table(t)) named.set(r.id, say(r.nameTextMapHash));
   for (const [id, name] of Object.entries(NAMED)) named.set(Number(id), name);
   const gift = (id: number, amount: number, most?: number): Gift[] => {
-    const name = named.get(id);
+    const name = COUNTED(id) ? "" : named.get(id);
     return name ? [{ name, amount, ...(most !== undefined && most > amount && { most }), ...(MONEY[id] && { currency: MONEY[id] }) }] : [];
   };
   const bundles = new Map<number, Gift[]>(table("Reward").map((r) => [r.rewardId, sum(
@@ -166,6 +168,8 @@ export function read(root: string, today = new Date().toISOString().slice(0, 10)
     gives.push(made({ id: "trust-rank", group: "firsts", part: "Levels", name: "Serenitea Pot, Trust Rank", every: "once", parts: trust, gives: whole(trust) }));
     const cards = table("GCGLevel").filter((r) => r.rewardId).map((r) => ({ name: `Player Level ${r.level}`, gives: pays(r.rewardId) }));
     gives.push(made({ id: "card-level", group: "firsts", part: "Levels", name: "Genius Invokation TCG, Player Level", every: "once", parts: cards, gives: whole(cards) }));
+    const rises = (table("Avatar").find((a) => a.avatarPromoteRewardIdList?.length)?.avatarPromoteRewardIdList as number[]).map((id, i) => ({ name: `Phase ${[1, 3, 5][i]}`, gives: pays(id) }));
+    gives.push(made({ id: "ascension", group: "firsts", part: "Levels", name: "Ascending one character", how: "Each character once.", every: "once", parts: filled(rises), gives: whole(rises) }));
     const marks = table("InvestigationTarget");
     for (const i of table("Investigation").filter((x) => x.rewardId)) {
       const name = say(i.titleTextMapHash), all = [...marks.filter((m) => m.investigationId === i.id && m.rewardId).map((m) => ({ name: say(m.infoDesTextMapHash), gives: pays(m.rewardId) })), { name: "The whole page", gives: pays(i.rewardId) }];

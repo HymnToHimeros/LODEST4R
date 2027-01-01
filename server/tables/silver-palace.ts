@@ -9,17 +9,34 @@ const MONEY: Record<string, string> = { 770002: "crystals", 21100002: "judgement
 const SCENE = /^(Act [IVX]+, Scene [IVX]+|Act [IVX]+)$/;
 const TO_DO = /^(Advertise|Arrive|Ask|Await|Cancel|Capture|Catch|Chase|Check|Choose|Collect|Continue|Deduce|Defeat|Enter|Escape|Examine|Explore|Find|Follow|Go|Head|Help|Inquire|Inspect|Interact|Investigate|Learn|Leave|Look|Meet|Observe|Open|Pick|Pursue|Reach|Read|Report|Reset|Return|Search|Select|Speak|Stop|Submit|Take|Talk|Tell|Try|Use|Wait)\b/;
 const OFTEN: Record<number, Pays["every"]> = { 1: "day", 2: "week", 3: "month", 4: "once" };
+// The store counts its limits with other numbers than the shops of the city. So far everything limited in it comes back with the month.
+const STORE: Record<number, Pays["every"]> = { 4: "month" };
+// What the store sold before the release, with other prices. Its real offers have a table of their own.
+const OLD = /^(197|198|199|9999)/;
 
-export function read(root: string, today = new Date().toISOString().slice(0, 10)): Lists {
+export function read(root: string, _version: string, today = new Date().toISOString().slice(0, 10)): Lists {
   const table = open(`${root}/BinData`), words = open(`${root}/TextMaps`)<Record<string, string | null>>("en");
   const text = (id: unknown) => bare(words[String(id)] ?? "").replace(/^"(.*)"$/, "$1");
-  const item = (id: number | string) => text(`11${String(id).padStart(8, "0")}`);
+  // The coin of the Curio Exchange has its name only where the exchange itself shows it.
+  const item = (id: number | string) => text(String(id) === "21100008" ? "1890000006" : `11${String(id).padStart(8, "0")}`);
   const gift = (id: number | string, amount: number): Gift[] => { const name = item(id); return name ? [{ name, amount, ...(MONEY[id] && { currency: MONEY[id] }) }] : []; };
   const list = (all?: string[]) => sum(...(all ?? []).map((x) => { const [id, n] = String(x).split("="); return id && n ? gift(id, Number(n)) : []; }));
   const drops = new Map<number, Gift[]>();
   // Where a bundle stands in several tables, the game takes the one of the system. The first table still holds amounts from before the release.
   for (const t of ["p_droptable", "p_droptable_mono", "p_droptable_system"]) for (const d of table(t)) drops.set(d.ID, list(d.FixedDrop ?? d.RewardShow));
   const drop = (...ids: (number | undefined)[]) => sum(...ids.map((id) => drops.get(id ?? 0)));
+
+  // A few partners hide their real name in the first text, then the second has the one they go by.
+  const partner = (id: string) => text(`160${id}001`) || text(`160${id}002`);
+  /** What a task of an event asks for. Some are only told by whom they are about, others by a number. */
+  const task = (t: Row) => {
+    const who = t.Param?.map((x: string) => /^CharacterID:(\d+)$/.exec(x)?.[1]).find(Boolean), title = text(t.Title);
+    if (title) return title;
+    if (t.SubType === 10 && who) return `Try out ${partner(who)}`;
+    if (t.SubType === 3) return `Reputation ${t.NeedCount}`;
+    return text(t.Desc).replace(/\{0\}\|plural\(one=(\w+),other=(\w+)\)/g, (_, one: string, many: string) => (t.NeedCount === 1 ? one : many)).replace(/\{0\}/g, String(t.NeedCount))
+      .replace("{1}", t.SubType === 144 && who ? partner(who) : String(t.Args?.[0] ?? ""));
+  };
 
   const gives: Pays[] = [], achievements: Pays[] = [], quests: Pays[] = [], events: Pays[] = [], shops: Pays[] = [], missing: string[] = [];
   const made = (g: Omit<Pays, "sure"> & Partial<Pays>): Pays => ({ sure: "exact", ...g });
@@ -53,14 +70,22 @@ export function read(root: string, today = new Date().toISOString().slice(0, 10)
 
   part("Quests", () => {
     const KINDS: [RegExp, string][] = [[/^1\d{4}$/, "Main quests"], [/^(2\d{4}|70100)$/, "Character quests"], [/^3\d{4}$/, "Side quests"], [/^4\d{4}$/, "Getting to know the city"], [/^8\d{4}$/, "Red Herring Society cases"]];
-    const unnamed = new Map<string, Gift[][]>();
-    for (const q of table("p_taskslist_questmain")) {
+    const unnamed = new Map<string, Gift[][]>(), all = new Map(table("p_taskslist_questmain").map((q) => [q.ID as number, q]));
+    // The events name some quests by what they ask for.
+    const told = new Map<number, string>(table("p_activitytasktable").filter((t) => t.SubType === 4).flatMap((t) => [Number(t.Args[0]), t.UnlockTaskID as number].map((id) => [id, text(t.Title)] as [number, string])));
+    // Where a text says "after Act II, Scene III: All Becomes Clear", it has the full title of a scene.
+    const scenes = new Map(Object.values(words).flatMap((t) => [...(t ?? "").matchAll(/(Act [IVX]+(?:, Scene [IVX]+)?): ([A-Z][^<.\n]+)/g)].map((m) => [m[1]!, m[2]!.trim()] as [string, string])));
+    const texts = (id: number) => Array.from({ length: 1000 }, (_, i) => text(`15${id}${String(i).padStart(3, "0")}`)).filter(Boolean);
+    for (const q of all.values()) {
       const got = drop(q.reward_id), kind = KINDS.find(([form]) => form.test(String(q.ID)))?.[1];
       if (!got.length || !kind) continue;
-      const near = Array.from({ length: 1000 }, (_, i) => text(`15${q.ID}${String(i).padStart(3, "0")}`)).filter(Boolean), act = near.findIndex((t) => SCENE.test(t));
+      // A quest in several parts gives its reward with the last one, and has its texts at the first.
+      let first = q.ID as number;
+      while (!texts(first).length && all.has(first - 1) && !all.get(first - 1)!.reward_id) first--;
+      const near = texts(first), act = near.findIndex((t) => SCENE.test(t));
       const title = (t?: string) => t && t.length < 60 && !TO_DO.test(t) && t.split(" ").every((w) => w.length < 4 || /^[^a-z]/.test(w)) ? t : undefined;
       // The title stands before "Act I, Scene II", after "Deduce", or first where a longer text says what it is about.
-      const name = (act > 0 && (title(near[act - 1]) ?? title(near[act - 2]))) || title(near.find((t) => /^Deduce [A-Z]/.test(t))?.slice(7).replace(/^the /, "")) || (near.some((t) => t.length > 60) && title(near[0])) || near[act];
+      const name = (kind !== "Main quests" && told.get(q.ID)) || scenes.get(near[act] ?? "") || (act > 0 && (title(near[act - 1]) ?? title(near[act - 2]))) || title(near.find((t) => /^Deduce [A-Z]/.test(t))?.slice(7).replace(/^the /, "")) || (near.some((t) => t.length > 60) && title(near[0])) || near[act];
       if (!name) unnamed.set(kind, [...(unnamed.get(kind) ?? []), got]);
       else quests.push(made({ id: `quest-${q.ID}`, group: "story", part: kind, name, how: act >= 0 && near[act] !== name ? near[act] : undefined, every: "once", gives: got }));
     }
@@ -132,20 +157,22 @@ export function read(root: string, today = new Date().toISOString().slice(0, 10)
     const tasks = groupBy(table("p_activitytasktable"), (t) => t.GroupId as number), groups = groupBy(table("p_activitytaskgrouptable"), (g) => g.ActivityId as number), days = groupBy(table("p_signinactivityrewardtable"), (d) => d.ActivityID as number);
     const seen = new Map<string, number>();
     for (const a of table("p_newactivitytable")) {
-      const name = text(a.Name), steps = filled([...(days.get(a.ID) ?? []).map((d) => ({ name: `Day ${d.Day}`, gives: list(d.Items) })), ...(groups.get(a.ID) ?? []).flatMap((g) => tasks.get(g.ID) ?? []).map((t, i) => ({ name: (text(t.Title) || text(t.Desc).replace(/\{0\} \{0\}\|plural\(one=(\w+),other=(\w+)\)/, (_, one: string, many: string) => `${t.NeedCount} ${t.NeedCount === 1 ? one : many}`).replace("{0}", String(t.NeedCount))) || `Goal ${i + 1}`, gives: list(t.Reward) }))]);
+      const name = text(a.Name), steps = filled([...(days.get(a.ID) ?? []).map((d) => ({ name: `Day ${d.Day}`, gives: list(d.Items) })), ...(groups.get(a.ID) ?? []).flatMap((g) => tasks.get(g.ID) ?? []).map((t, i) => ({ name: task(t) || `Goal ${i + 1}`, gives: list(t.Reward) }))]);
       if (!name || !steps.length) continue;
       const key = name.toLowerCase().replace(/['’]/g, "").replace(/\W+/g, "-"), n = (seen.get(key) ?? 0) + 1;
       seen.set(key, n);
-      events.push(made({ id: n > 1 ? `${key}-${n}` : key, group: "version", part: "Version 1.0", name, how: /\{|placeholder/i.test(text(a.Desc)) ? undefined : text(a.Desc).slice(0, 300) || undefined, every: "once", parts: steps, gives: whole(steps) }));
+      events.push(made({ id: n > 1 ? `${key}-${n}` : key, group: "version", part: "Version 1.0", name, how: /\{|placeholder|.{140}/i.test(text(a.Desc)) ? undefined : text(a.Desc) || undefined, every: "once", parts: steps, gives: whole(steps) }));
     }
   });
 
   part("Shops", () => {
-    for (const g of [...table("p_storetable_item").map((s) => ({ id: s.ID, item: s.Item_Id, n: s.Item_num, coin: s.Currency_Param, price: s.Original_Price, often: s.Limit_Type, limit: s.Limit_Count, hidden: s.Is_Hide })), ...table("p_shopgoodstable").map((s) => ({ id: s.ID, item: s.ItemID, n: s.ItemNum, coin: s.CostID, price: s.CostNum, often: s.LimitType, limit: s.LimitNum, hidden: false }))]) {
-      const got = gift(g.item, g.n), costs = gift(g.coin, g.price);
-      if (g.hidden || !got.length || !costs.length) continue;
-      const limited = g.limit > 0;
-      shops.push(made({ id: `shop-${g.id}`, group: "shops", part: `For ${costs[0]!.name}`, name: got[0]!.name, every: limited ? OFTEN[g.often] ?? "once" : "once", gives: got, costs, ...(limited ? g.limit > 1 && { times: g.limit } : { times: 0 }) }));
+    const store = table("p_storetable_item").filter((s) => !s.Is_Hide).map((s) => ({ id: s.ID, item: s.Item_Id, n: s.Item_num, coin: s.Currency_Param, price: s.Original_Price, limit: s.Limit_Count, every: STORE[s.Limit_Type], until: undefined as string | undefined }));
+    const city = table("p_shopgoodstable").filter((s) => !OLD.test(String(s.Group))).map((s) => ({ id: s.ID, item: s.ItemID, n: s.ItemNum, coin: s.CostID, price: s.CostNum, limit: s.LimitNum, every: OFTEN[s.LimitType], until: s.EndTime as string | undefined }));
+    for (const g of [...store, ...city]) {
+      const got = gift(g.item, g.n), costs = gift(g.coin, g.price), limited = g.limit > 0;
+      if (!got.length || !costs.length) continue;
+      if (limited && !g.every) throw new Error(`The offer ${g.id} has a kind of limit that isn't known yet.`);
+      shops.push(made({ id: `shop-${g.id}`, group: "shops", part: `For ${costs[0]!.name}`, name: got[0]!.name, ...(g.until && { how: `Until ${g.until.slice(0, 10)}.` }), every: limited ? g.every! : "once", gives: got, costs, ...(limited ? g.limit > 1 && { times: g.limit } : { times: 0 }) }));
     }
   });
 

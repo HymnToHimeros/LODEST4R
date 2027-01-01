@@ -7,9 +7,8 @@ export const SOURCE = { name: "AKEData", url: "https://data.akedata.wiki" };
 
 const MONEY: [RegExp, string][] = [[/^item_diamond$/, "oroberyl"], [/^item_gachabyproducts_weapongold$/, "arsenal"], [/^item_ticketgacha_standard/, "basic-permit"], [/^(item_)?ticketgacha_(special|joint)/, "chartered-permit"], [/^item_ticketgacha_beginner/, "new-permit"]];
 const SANITY: Record<string, string> = { exp: "Operator EXP", charbreak: "Operator promotion", skill: "Operator skills", wpexp: "Weapon EXP", wpbreak: "Weapon tuning", gold: "T-Creds" };
-const OFTEN: Record<number, Pays["every"]> = { 0: "once", 1: "day", 2: "week", 3: "month", 4: "version" };
 
-export function read(root: string): Lists {
+export function read(root: string, version: string): Lists {
   // The ids of texts are longer than JavaScript can count.
   const table = open(root, [".json"], /("id"\s*:\s*)(-?\d{12,})(?=\s*[,}])/g), rows = (name: string) => Object.values(table<Record<string, Row>>(name));
   const words = table<Record<string, string>>("I18nTextTable_EN");
@@ -153,13 +152,33 @@ export function read(root: string): Lists {
   });
 
   part("Shops", () => {
-    const groups = rows("ShopGroupTable"), named = new Map(rows("ShopTable").map((s) => { const g = groups.find((x) => x.shopIds.includes(s.shopId)); return [s.shopId, [say(g?.shopGroupName), say(s.shopName)].filter(Boolean).join(", ")]; }));
+    const CYCLE: Record<number, Pays["every"]> = { 1: "day", 2: "week" }, now = new RegExp(`_${version.replace(".", "_")}(_\\d+)?$`);
+    const groups = rows("ShopGroupTable"), all = new Map(rows("ShopTable").map((s) => [s.shopId as string, s]));
+    // 0.2 means that one pays a fifth. Where the price before is there as well, the other one is already the lower one.
+    const price = (g: Row) => (g.cnDiscount > 0 && g.cnDiscount < 1 && !(g.randomGoodsStandardPrice > 0) ? Math.floor((g.price * Math.round(g.cnDiscount * 100)) / 100) : g.price);
+    // The staple goods of an area come with the upgrades of its redistributors, which also say how many.
+    const brought = new Map<string, { n: number; how: string }>();
+    for (const c of rows("ShopChannelDevelopmentTable")) for (const [level, l] of Object.entries<Row>(c.channelLevelMap)) l.newGoodsList.forEach((id: string, i: number) => brought.set(id, { n: (brought.get(id)?.n ?? 0) + l.newGoodsNum[i], how: `Comes with the ${say(c.channelName)}, level ${level}.` }));
+    const offers = new Map<string, Pays>();
     for (const g of rows("ShopGoodsTable")) {
-      const got = pays(g.rewardId), shop = named.get(g.shopId);
-      if (!got.length || !shop || g.shopId.startsWith("shop_activity_") || g.price < 0) continue;
-      const often = g.limitCount > 0 ? OFTEN[g.limitCountRefreshType] ?? "once" : "once";
-      shops.push(made({ id: `shop-${slug(g.goodsId)}`, group: "shops", part: shop, name: got[0]!.name, every: often, gives: got, costs: gift(g.moneyId, g.price), ...(g.limitCount > 1 && { times: g.limitCount }), ...(g.limitCount <= 0 && { times: 0 }) }));
+      const s = all.get(g.shopId), got = pays(g.rewardId), costs = gift(g.moneyId, price(g)), by = brought.get(g.goodsId);
+      if (!s || !got.length || !costs.length || g.shopId.startsWith("shop_activity_") || g.price < 0) continue;
+      // What is sold for one version only carries its number at the end: "_1_7", or "_1_7_2" for its second banner. Offers of other versions still stand in the table.
+      const passing = /^shop_pay_(green|yellow)/.test(g.shopId) ? g.limitCount > 0 : g.shopId === "shop_pay_weapon_gacha" || /_wpn_5_\d+_\d+_\d+$/.test(g.goodsId);
+      if (passing && !now.test(g.goodsId)) continue;
+      const shop = [say(groups.find((x) => x.shopIds.includes(s.shopId))?.shopGroupName), say(s.shopName)].filter(Boolean).join(", ");
+      const elastic = s.shopId.startsWith("domainshop_page_rand"), picks = s.shopRefreshType === 1 || s.shopId === "shop_pay_weapon_weekly";
+      const every = CYCLE[g.limitCountRefreshType] ?? CYCLE[s.shopRefreshCycleType] ?? (passing ? "version" : "once"), limit = by?.n ?? g.limitCount, same = JSON.stringify([shop, got, picks || costs, every, limit > 0]), had = offers.get(same);
+      if (had) {
+        // The same thing for the same price is one line, with all there is of it. Where the day decides on the price, the line says from where to where.
+        if (by) Object.assign(had, { times: (had.times ?? 1) + limit, how: "Comes with the upgrades of the redistributors." });
+        else { const [c] = had.costs!, all = [c!.amount, c!.most ?? c!.amount, costs[0]!.amount], least = Math.min(...all), most = Math.max(...all); c!.amount = least; if (most > least) c!.most = most; if (had.times && limit > had.times) had.times = limit; }
+        continue;
+      }
+      const how = by?.how ?? (elastic ? "To sell again elsewhere. The price is another one every day, this is where it starts." : picks ? `Some of these goods are there each ${every}, not all.` : undefined);
+      if (shop) offers.set(same, made({ id: `shop-${slug(g.goodsId)}`, group: "shops", part: shop, name: got[0]!.name, how, every, gives: got, costs, ...(elastic && { sure: "estimated" as const }), ...(limit > 1 ? { times: limit } : limit <= 0 && { times: 0 }) }));
     }
+    shops.push(...offers.values());
   });
 
   part("Sanity", () => {
