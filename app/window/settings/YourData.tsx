@@ -5,7 +5,7 @@ import { backupText, isOn, readState } from "../../core/state";
 import type { AppState } from "../../core/types";
 import { Glyph } from "../../../design/screens/parts";
 import type { Game } from "../../../design/screens/types";
-import { Dialog } from "../../ui/parts";
+import { Dialog, Switch } from "../../ui/parts";
 
 const amount = (n: number) => n.toLocaleString("en-GB");
 const pullsIn = (s: AppState) => Object.values(s.data).reduce((n, d) => n + Object.values(d.pulls).reduce((m, l) => m + l.length, 0), 0);
@@ -17,7 +17,7 @@ export function YourData({ host, store, state, games, wires }: { host: Host; sto
   const [found, find] = useState<{ text: string; state: AppState } | null>(null);
   const [said, say] = useState("");
   const all = Object.values(state.data);
-  const size = useMemo(() => new Blob([JSON.stringify(state)]).size, [state]);
+  const size = useMemo(() => new Blob([JSON.stringify({ ...state, live: undefined })]).size, [state]);
   const facts: [string, string][] = [
     [amount(pullsIn(state)), "pulls remembered"],
     [amount(all.reduce((n, d) => n + (d.about.owned?.length ?? 0), 0)), "characters known"],
@@ -41,12 +41,13 @@ export function YourData({ host, store, state, games, wires }: { host: Host; sto
     <>
       <section>
         <h2>All of it stays here</h2>
-        <p class="lede">LODEST4R has no server and reports to nobody. What it knows lies in one file on this computer, and logins lie locked away beside it.</p>
+        <p class="lede">LODEST4R reports to nobody. What it knows lies in one file on this computer, and logins lie locked away beside it.</p>
         <dl class="facts">{facts.map(([n, what]) => <div key={what}><dt>{what}</dt><dd>{n}</dd></div>)}</dl>
       </section>
       <section>
         <h2>Who it asks for you</h2>
         <ul class="rows">
+          <li><span>The LODEST4R server<small>Leaks, gift codes and what is new, gathered in one place. It hears which games you have here, and nothing about you</small></span><Switch id="server-on" on={state.settings.server} label="The LODEST4R server" onChange={(server) => void store.do({ do: "settings", change: { server } })} /></li>
           {asked.map(({ game, names }) => <li key={game.content.id}><Glyph game={game} of="game" size={36} /><span>{game.content.name}<small>{names.length ? names.join(", ") : "Nobody. You type everything in"}</small></span><button type="button" class="quiet small" onClick={() => wires(game.content.id)}>Connections</button></li>)}
         </ul>
         {state.settings.pictures && <p class="note">Pictures come from sites made by players. They see which picture was asked for, and nothing about your account.</p>}

@@ -32,8 +32,11 @@ export const content: GameContent = {
   },
   leaksOn: true,
   leaks: [
-    { version: "Next version", when: "in about 4 weeks", items: [{ name: "New 5-star character", kind: "Ice, Remembrance", note: "Brings a companion into battle, sample text." }, { name: "New relic set", kind: "Gear", note: "Made for follow-up attacks, sample text." }] },
-    { version: "The one after", when: "in about 10 weeks", items: [{ name: "New world", kind: "Story", note: "The next stop of the train, sample text." }] },
+    { version: "The next version", begins: { iso: "2027-02-01", day: "1 February", left: "in 36 days", sure: "Rule of thumb" },
+      people: [{ id: "new-one", name: "Somebody New", kind: "Character", about: ["5-star", "Ice", "Remembrance"] }, { id: "new-arm", name: "A Seat by the Window", kind: "Weapon", about: ["5-star", "Remembrance"] }],
+      items: [{ id: "1", name: "Who comes back in the second half", kind: "Banner", note: "Sample text about two returning characters.", by: "Sample source", when: "2h ago", fresh: true }, { id: "2", name: "Scenes from the next chapter", kind: "Story", note: "Sample text that gives the story away.", by: "Sample source", when: "20 December", spoiler: true }] },
+    { version: "No version named", people: [], items: [{ id: "3", name: "The next stop of the train", kind: "World", note: "Sample text about a place nobody has seen yet.", by: "Sample source", when: "18 December" }] },
   ],
+  leaksFrom: "Sample text that says where it comes from and how fresh it is.",
   next: [{ hours: 6.1, time: "01:48", what: "Assignments are back" }, { hours: 8.2, time: "03:55", what: "Power full" }],
 };

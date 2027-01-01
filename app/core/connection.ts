@@ -1,3 +1,4 @@
+import type { Live } from "./live";
 import type { About, Bag, Earned, GamePack, Goal, Owned, PullRecord, Redeemed } from "./types";
 
 /**
@@ -101,6 +102,8 @@ export interface Job {
   /** What is in the bag, if anything ever read it. */
   bag?: Bag;
   uid?: string;
+  /** What the LODEST4R server knows about the game, if it is switched on and has ever answered. */
+  live?: Live;
   /** Gift codes nobody has used on this account yet. */
   codes: () => string[];
   /** Writes down at once what became of a code, so nothing is lost if the next one fails. False if the connection was switched off meanwhile. */
