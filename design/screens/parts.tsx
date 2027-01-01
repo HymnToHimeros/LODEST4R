@@ -43,14 +43,15 @@ export interface Door { id: string; name: string; note?: string; /** `open` lead
 const doorways = new Map<string, (to: string) => void>();
 export const enter = (id: string, door: string) => doorways.get(id)?.(door);
 
-/** A few large doors side by side, and only one room open behind them. So a page never shows everything at once. */
-export function Doors({ id, label, doors }: { id: string; label: string; doors: Door[] }) {
+/** A few large doors side by side, and only one room open behind them. So a page never shows everything at once. `seen` hears which one it is. */
+export function Doors({ id, label, doors, seen }: { id: string; label: string; doors: Door[]; seen?: (id: string) => void }) {
   const [at, open] = useKept(id, "");
   const line = useRef<HTMLDivElement>(null);
   const here = doors.find((d) => d.id === at) ?? doors[0];
   // The new room and the way to it are one movement: the page is already in its place when it comes up.
   const enter = (to: string) => move(() => { open(to); setTimeout(() => line.current?.scrollIntoView({ block: "start" }), 0); });
   useEffect(() => { doorways.set(id, enter); return () => void doorways.delete(id); });
+  useLayoutEffect(() => { if (here) seen?.(here.id); }, [here?.id]);
   if (!here) return null;
   return (
     <>

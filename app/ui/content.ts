@@ -135,7 +135,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     return real ? duration(real.ends - now) : `${r.every === "days" ? "about " : ""}${duration(nextReset(r, offset, now) - now)}`;
   };
   const timers: GameContent["timers"] = !has("resets") ? [] : pack.resets.filter((r) => r.listed !== false).map((r) => ({
-    name: r.name, left: until(r), share: resetShare(r, server.utcOffset, now),
+    name: r.name, left: until(r), share: resetShare(r, server.utcOffset, now), every: r.every,
   }));
   const challenges: Challenge[] = [];
   for (const c of has("checklist") ? pack.checklist : []) {

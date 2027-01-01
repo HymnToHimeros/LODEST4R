@@ -1,65 +1,68 @@
 import { useState } from "preact/hooks";
-import { ChangeArt } from "./ArtPicker";
+import { coverOf } from "./art";
+import { Ground } from "./Ground";
 import { Counted } from "./Helper";
 import { move } from "./move";
-import { Art, Cover, Doors, Glyph, Line, Panel, Scene, Sure, Toggle, TypeIn, enter, useKept, type Door, type PageProps } from "./parts";
+import { Art, Doors, Glyph, Line, Panel, Sure, Toggle, TypeIn, enter, useKept, type Door, type PageProps } from "./parts";
 import { Leaks } from "./Leaks";
 import { Picture } from "./Picture";
 import { Rehearse } from "./Rehearse";
 import { Way } from "./Way";
-import type { Banner, Count, Game, Saving, Wishlist } from "./types";
+import type { Banner, Count, Cover, Game, Saving, Wishlist } from "./types";
 
-const FEW = 12;
+const FEW = 18;
 
-/** One banner's count on the game's own clock. What else there is to know waits behind the doors. */
+/** One banner's count on the game's own clock. What else there is to know waits behind the doors, and whoever it is about stands beside it. */
 export function Pulls({ game, offer }: PageProps) {
   const { name, pulls: p } = game.content;
   const [id, choose] = useKept(`${name}/banner`, "");
+  // Which door is open, and whose poster was pressed.
+  const [room, come] = useState("");
+  const [shown, show] = useState<Cover>();
   const b = p?.banners.find((x) => x.id === id) ?? p?.banners[0];
   if (!p || !b) return null;
   const { Dial } = game.skin;
   const open = (door: string) => enter(`${name}/pulls`, door);
-  const prize = b === p.banners[0] ? p.running?.flatMap((r) => r.prizes).find((x) => x.art) : undefined;
   const more = b.also || b.gifts || b.note || b.run;
   const next = p.ahead?.find((a) => a.what === "begins") ?? p.ahead?.[0];
   const doors: Door[] = [
-    ...(p.running?.length ? [{ id: "run", name: "Running now", note: `${p.running.length} ${p.running.length === 1 ? "banner" : "banners"}`, room: () => <><Running game={game} /><Along game={game} b={b} /></> }] : []),
+    ...(p.running?.length ? [{ id: "run", name: "Running now", note: `${p.running.length} ${p.running.length === 1 ? "banner" : "banners"}`, room: () => <><Running game={game} at={shown?.name} show={(c) => move(() => show(c))} /><Along game={game} b={b} /></> }] : []),
     { id: "save", name: "Saving", note: `${b.saved} ${word(p, b.saved)} ready`, room: () => <Save game={game} b={p.banners[0]!} /> },
-    { id: "past", name: "History", note: b.luck ? `Every ${b.luck.average} ${word(p, 2)} on average` : "Nothing on record yet", room: () => (b.last ? <History game={game} b={b} /> : <p class="note">No {b.prize} on record yet. Your history comes in through a connection.</p>) },
+    { id: "past", name: "History", note: b.luck ? `${b.luck.average} on average` : "Nothing yet", room: () => (b.last ? <History game={game} b={b} /> : <p class="note">No {b.prize} on record yet. Your history comes in through a connection.</p>) },
     ...(more && !p.running?.length ? [{ id: "also", name: "On this banner", note: b.gifts ? "Presents along the way" : "Good to know", room: () => <Along game={game} b={b} /> }] : []),
     ...(game.act.rehearse ? [{ id: "try", name: "Rehearse", note: "Pull for pretend", room: () => <Rehearse game={game} b={b} /> }] : []),
-    { id: "next", name: "Coming up", note: next ? `${next.name} ${next.left}` : "Leaks", room: (open) => <Coming game={game} go={() => open("save")} /> },
+    { id: "next", name: "Coming up", note: next ? `${next.name.replace(/^version /i, "")} ${next.left}` : "Leaks", room: (open) => <Coming game={game} go={() => open("save")} /> },
   ];
   return (
     <>
-      <header class="stage daily counter">
-        <Scene game={game} />
-        {prize && !game.content.choices?.pulls ? <Art key={prize.art} of={prize.art} face={prize.face} /> : <Cover game={game} place="pulls" />}
-        <div class="counter-top">
+      <Ground game={game} place="pulls" who={room === "save" ? p.way : undefined} now={room === "run" ? shown : undefined} />
+      <header class="counting">
+        <div class="counting-top">
           <h1>{p.title ?? p.many}</h1>
           {p.banners.length > 1 && <Kinds all={p.banners} b={b} pick={(x) => move(() => choose(x))} />}
         </div>
-        <div class="hall">
+        <div class="hall of-count">
           <Dial share={Math.min(1, b.since / b.hard)}><Glyph game={game} of={b.pays[0]?.id} size={44} /><b>{b.since}</b><span>of {b.hard}</span></Dial>
           <Counter key={b.id} game={game} b={b} />
         </div>
-        <div class="have-line">
-          <button type="button" class="have-now" onClick={() => open("save")}>
+        <div class="purse">
+          <button type="button" class="saved-up" onClick={() => open("save")}>
             <b>{b.saved}</b><span>{word(p, b.saved)} saved<small>{b.pays.map((c) => <span key={c.id}><Glyph game={game} of={c.id} size={20} label={c.name} />{c.have.toLocaleString("en-GB")}</span>)}</small></span>
           </button>
           {b.last ? (
-            <button type="button" class="lately" aria-label={`Your last ${b.prize}s. Open the history`} onClick={() => open("past")}>
-              {b.last.slice(0, 6).map((x, i) => <span key={i} title={`${x.name}, after ${x.pulls}${x.least ? " or more" : ""}${x.won === false ? ", not the featured one" : ""}`}><Picture of={x.face} width={52} class="round" /><b class={x.won === false ? "lost" : ""}>{x.pulls}{x.least && "+"}</b></span>)}
+            <button type="button" class="latest" aria-label={`Your last ${b.prize}s. Open the history`} onClick={() => open("past")}>
+              {b.last.slice(0, 6).map((x, i) => <span key={i} title={said(x)}><Picture of={x.face} width={52} class="round" /><b class={x.won === false ? "lost" : ""}>{x.pulls}{x.least && "+"}</b></span>)}
             </button>
           ) : <p class="note">No {b.prize} on record yet.</p>}
         </div>
-        <ChangeArt game={game} spot={{ place: "pulls" }} />
       </header>
       {offer}
-      <Doors id={`${name}/pulls`} label={p.title ?? p.many} doors={doors} />
+      <Doors id={`${name}/pulls`} label={p.title ?? p.many} doors={doors} seen={(id) => { come(id); show(undefined); }} />
     </>
   );
 }
+
+const said = (x: { name: string; pulls: number; won?: boolean; least?: boolean }) => `${x.name}, after ${x.pulls}${x.least ? " or more" : ""}${x.won === false ? ", not the featured one" : ""}`;
 
 /** One line of names. Where a game has more banners than fit, the last ones wait in a list. */
 function Kinds({ all, b, pick }: { all: Banner[]; b: Banner; pick: (id: string) => void }) {
@@ -67,7 +70,7 @@ function Kinds({ all, b, pick }: { all: Banner[]; b: Banner; pick: (id: string) 
   const fits = all.reduce((n, x) => n + x.name.length, 0) <= room ? all : all.filter((x) => (room -= x.name.length) >= 14);
   const rest = all.filter((x) => !fits.includes(x));
   return (
-    <div class="kinds" role="group" aria-label="Banner">
+    <div class="of-kinds" role="group" aria-label="Banner">
       {fits.map((x) => <button key={x.id} type="button" aria-pressed={x === b} onClick={() => pick(x.id)}>{x.name}</button>)}
       {rest.length > 0 && (
         <select aria-label="More banners" class={rest.includes(b) ? "is-on" : ""} value={rest.includes(b) ? b.id : ""} onChange={(e) => pick(e.currentTarget.value)}>
@@ -79,54 +82,56 @@ function Kinds({ all, b, pick }: { all: Banner[]; b: Banner; pick: (id: string) 
   );
 }
 
-function Running({ game }: { game: Game }) {
+/** Every banner that runs is a poster. Whoever is pressed steps onto the page. */
+function Running({ game, at, show }: { game: Game; at?: string; show: (c: Cover) => void }) {
+  const { Dial } = game.skin;
   return (
-    <ul class="running">{game.content.pulls!.running!.map((r) => (
-      <li key={r.name + r.prizes.map((x) => x.name).join()}>
-        {r.prizes.find((x) => x.art) && <Art of={r.prizes.find((x) => x.art)!.art} face={r.prizes.find((x) => x.art)!.face} />}
-        {!r.prizes.some((x) => x.art) && r.prizes.find((x) => x.pic) && <Picture of={r.prizes.find((x) => x.pic)!.pic} width={460} height={0} class="ware" />}
-        {!r.prizes.some((x) => x.art || x.pic) && <div data-stand-in><Scene game={game} /></div>}
-        <p><strong>{r.prizes.map((x) => x.name).join(", ") || r.name}</strong><small>{[r.prizes.length > 0 && r.name, r.ends].filter(Boolean).join(", ")}</small>{r.prizes.length > 0 && !r.prizes.some((x) => x.art || x.pic) && <small class="certain">No picture of {r.prizes[0]!.name} yet</small>}</p>
-      </li>
-    ))}</ul>
+    <ul class="running posters">{game.content.pulls!.running!.map((r) => {
+      const lead = r.prizes.find((x) => x.art), ware = r.prizes.find((x) => x.pic), who: Cover | undefined = lead && (coverOf(game.content, lead.name) ?? lead);
+      const words = <span class="poster-text"><strong>{r.prizes.map((x) => x.name).join(", ") || r.name}</strong>{r.prizes.length > 0 && <small>{r.name}</small>}<small>{r.ends}</small>{r.prizes.length > 0 && !lead && !ware && <small class="certain">No picture of {r.prizes[0]!.name} yet</small>}</span>;
+      return (
+        <li key={r.name + r.prizes.map((x) => x.name).join()} style={{ "--tone": who?.tone }}>
+          {lead ? <button type="button" aria-pressed={at === who!.name} title={`Show ${lead.name}`} onClick={() => show(who!)}><Art of={who!.art} face={who!.face} />{words}</button>
+            : <div>{ware ? <Picture of={ware.pic} width={460} height={0} class="ware" /> : <div data-stand-in><Dial share={1} /></div>}{words}</div>}
+        </li>
+      );
+    })}</ul>
   );
 }
 
+/** How lucky the account was, and everybody who ever came. */
 function History({ game, b }: { game: Game; b: Banner }) {
   const p = game.content.pulls!;
   const [all, open] = useState(false);
-  const { luck: l, months = [], last = [] } = b;
+  const { luck: l, months = [], last = [] } = b, { Mark } = game.skin;
   const top = Math.max(1, ...months.map((m) => m.pulls));
   return (
-    <div class="panels" key={b.id}>
+    <div class="record" key={b.id}>
       {l && (
-        <section class="panel wide luck">
-          <p class="huge">{l.better}%<span>of players needed more {p.many.toLowerCase()} for as many</span></p>
-          <dl class="pairs four">
-            <div><dt>{word(p, 2)} for each on average</dt><dd>{l.average}</dd><small>usual is {l.usual}</small></div>
-            {l.won && <div><dt>times it was the featured one</dt><dd>{l.won}</dd><small>usual is {l.usualWon}, guaranteed ones left out</small></div>}
-            <div><dt>quickest</dt><dd>{l.best}</dd></div>
-            <div><dt>longest wait</dt><dd>{l.worst}</dd></div>
+        <section class="fortune">
+          <p class="say"><strong>{l.better}%</strong> of players needed more {p.many.toLowerCase()} for as many. <Sure>Estimated</Sure></p>
+          <dl>
+            <div><dd>{l.average}</dd><dt>{word(p, 2)} each on average<small>usual is {l.usual}</small></dt></div>
+            {l.won && <div><dd>{l.won}</dd><dt>were the featured one<small>usual is {l.usualWon}, guaranteed ones left out</small></dt></div>}
+            <div><dd>{l.best}</dd><dt>the quickest</dt></div>
+            <div><dd>{l.worst}</dd><dt>the longest wait</dt></div>
           </dl>
-          <Sure>Estimated</Sure>
           {l.of < 5 && <p class="note">With only {l.of} on record this says little yet.</p>}
         </section>
       )}
-      <Panel title={`${p.many} by month`} side={b.kept !== undefined ? `${b.kept.toLocaleString("en-GB")} on record` : undefined} wide>
-        <ol class="months">{months.map((m, i) => <li key={i} title={`${m.name}: ${m.pulls}`} tabIndex={0} aria-label={`${m.name}, ${m.pulls}`}><b class={m.pulls === top ? "peak" : ""}>{m.pulls || ""}</b><i style={{ height: `${(m.pulls / top) * 100}%` }} /><small>{m.name}</small></li>)}</ol>
-      </Panel>
-      <Panel title={`Every ${b.prize}`} wide>
-        <ul class="last two">
-          {last.slice(0, all ? last.length : FEW).map((x, i) => (
-            <li key={i}>
-              <Picture of={x.face} width={52} class="round" />
-              <span>{x.name}{x.won === false && <small>not the featured one</small>}</span>
-              <span class="track" style={{ "--at": x.pulls / b.hard }} /><strong>{x.pulls}{x.least && "+"}</strong>
-            </li>
-          ))}
-        </ul>
+      <section>
+        <header><h2>Every {b.prize}</h2>{last.length > 0 && <p>{last.length}</p>}</header>
+        <ol class="came">{last.slice(0, all ? last.length : FEW).map((x, i) => (
+          <li key={i} title={said(x)} class={x.won === false ? "lost" : ""} style={{ "--at": Math.min(1, x.pulls / b.hard) }}>
+            <i><Picture of={x.face} width={76} class="round" /></i><b>{x.pulls}{x.least && "+"}</b><span>{x.name}</span>{x.won === false && <small>not the featured one</small>}
+          </li>
+        ))}</ol>
         {last.length > FEW && <button type="button" class="quiet drop" onClick={() => open(!all)}>{all ? "Show fewer" : `Show all ${last.length}`}</button>}
-      </Panel>
+      </section>
+      <section>
+        <header><h2>{p.many} by month</h2>{b.kept !== undefined && <p>{b.kept.toLocaleString("en-GB")} on record</p>}</header>
+        <ol class="by-month">{months.map((m, i) => <li key={i} class={m.pulls === top ? "peak" : ""} title={`${m.name}: ${m.pulls}`} tabIndex={0} aria-label={`${m.name}, ${m.pulls}`} style={{ "--at": m.pulls / top }}><b>{m.pulls || ""}</b><i />{m.pulls === top && <span class="pin"><Mark /></span>}<small>{m.name}</small></li>)}</ol>
+      </section>
     </div>
   );
 }
@@ -283,7 +288,7 @@ function Counter({ game, b }: { game: Game; b: Banner }) {
   const add = (n: number) => (act.pulled ? act.pulled(b.id, n) : act.setPity(b.id, b.since + n));
   const got = (featured: boolean) => { ask(""); act.gotOne(b.id, featured); };
   return (
-    <div class="hall-text">
+    <div class="count-text">
       <div>
         <h2>{b.since === 1 ? content.pulls!.one : content.pulls!.many} since the last {b.prize}</h2>
         <p class="scale">{b.soft !== undefined && `Better odds from about ${b.soft}, `}certain at {b.hard}</p>

@@ -477,7 +477,7 @@ export interface GameContent {
   headline: string;
   /** `daily` marks the one that starts again every day. */
   lists: { name: string; ends: string; items: Item[]; daily?: boolean }[];
-  timers: { name: string; left: string; share: number }[];
+  timers: { name: string; left: string; share: number; /** How often it comes round, if it does so by the calendar. */ every?: string }[];
   challenges?: Challenge[];
   /** Whoever is on the cover. */
   cover?: Cover;
