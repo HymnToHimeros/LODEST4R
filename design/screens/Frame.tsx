@@ -37,8 +37,8 @@ export function Frame({ games, at, go, account, mine = [], whole = [], settings,
     const here = line.current?.querySelector<HTMLElement>("[aria-current]");
     if (here && line.current) line.current.scrollLeft = here.offsetLeft - (line.current.clientWidth - here.offsetWidth) / 2;
   }, [at.game, at.page]);
-  const page = (id: string, name: ComponentChildren, inside?: string[]) => (
-    <button key={id} type="button" aria-current={at.page === id || inside?.includes(at.page) ? "page" : undefined} onPointerEnter={() => game && id !== at.page && (id === "today" || id === "pulls") && nearly([game], id)} onClick={() => to({ game: at.game, page: id })}>{name}</button>
+  const page = (id: string, name: ComponentChildren, inside?: string[], title?: string) => (
+    <button key={id} type="button" title={title} aria-current={at.page === id || inside?.includes(at.page) ? "page" : undefined} onPointerEnter={() => game && id !== at.page && (id === "today" || id === "pulls") && nearly([game], id)} onClick={() => to({ game: at.game, page: id })}>{name}</button>
   );
   return (
     <div class={`app ${look} ${game ? "in-game" : ""} ${settings ? "" : "alone"} ${at.page === "home" ? "at-home" : ""}`} data-style={style} style={game?.content.cover?.tone ? { "--tone": game.content.cover.tone } : undefined}>
@@ -56,7 +56,7 @@ export function Frame({ games, at, go, account, mine = [], whole = [], settings,
         {game && (
           <header class="top">
             <p class="whose"><strong>{game.content.name}</strong>{account ?? <span>{game.content.account}, {game.content.server}</span>}</p>
-            <div class="more">{mine.map((p) => page(p.id, <><Icon of={p.id} />{p.name}</>))}{end}</div>
+            <div class="more">{mine.map((p) => page(p.id, <><Icon of={p.id} /><span>{p.name}</span></>, undefined, p.name))}{end}</div>
             <nav class="pages" aria-label="Pages" ref={line}>{pagesOf(game).map((p) => page(p.id, p.name, p.rooms?.map((r) => r.id)))}</nav>
           </header>
         )}

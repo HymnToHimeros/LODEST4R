@@ -40,3 +40,12 @@
 }
 @container app (max-width: 660px) { .at-once { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: 24px; } .ring { max-width: 300px; } .at-once .buttons { justify-content: center; } .at-once form { text-align: start; margin-inline: auto; } .at-once .say { margin-inline: auto; } }
 @container app (max-width: 560px) { .turn-on .way-on { grid-template-columns: 54px minmax(0, 1fr); gap: 8px 16px; } .turn-on .way-on > :is(p, details) { grid-column: 1 / -1; } .app dialog.turn-on { padding: 26px 20px 0; } .turn-on > .buttons { margin: 0 -20px; padding: 14px 20px 18px; } .leaf .needs-you .rows li { flex-wrap: wrap; } .leaf .needs-you .rows li > span { flex: 1 0 100%; } }
+
+/* Four places in one line, as long as there is room for it at all. */
+.app .game-page > .book > .parts:has(> :nth-child(4)) { gap: 8px clamp(16px, 2cqw, 30px); } .app .game-page > .book > .parts:has(> :nth-child(4)) button { font-size: clamp(15.5px, 1.500cqw, 19px); }
+/* A low window: what is asked comes first, and the two boxes stand side by side. */
+@media (max-height: 780px) { @container app (min-width: 661px) {
+  .app .game-page:has(> .ground) > .book:has(.at-once) > .parts { margin-bottom: 22px !important; } .app .at-once h2 { margin-bottom: 8px; font-size: 30px; } .at-once .buttons { margin-top: 16px; } .ring { max-width: 290px; }
+  .at-once:has(form) { grid-template-columns: minmax(0, 1fr); } .at-once:has(form) .ring { display: none; } .at-once form { grid-template-columns: 1fr 1fr; gap: 6px 16px; max-width: 520px; } .at-once form > :is(.buttons, .wrong) { grid-column: 1 / -1; }
+} }
+@container app (max-width: 900px) and (min-width: 661px) { .app .game-page:has(> .ground) .at-once:not(:has(form)) { grid-template-columns: 216px minmax(0, 1fr); gap: 26px; } }

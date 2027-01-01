@@ -18,7 +18,7 @@ const TOPS = [
   { game: "endfield", title: "Endfield", of: "sanity", value: 150, most: 150, url: "https://www.powerpyx.com/wp-content/uploads/arknights-endfield-building-an-outpost-9.jpg", small: true },
 ];
 
-const open = async (main, game) => { await main.click(`.switcher button[title*='${game}']`); await main.click(".more button:has-text('Connections')"); await main.click(".parts button:has-text('Everything at once')"); await main.waitForSelector(".at-once .ring"); };
+const open = async (main, game) => { await main.click(`.switcher button[title*='${game}']`); await main.click(".more button:has-text('Connections')"); await main.click(".parts button:has-text('Everything')"); await main.waitForSelector(".at-once .ring"); };
 const head = (main) => main.locator(".at-once h2").first().innerText();
 const until = async (ok, ms, wait) => { const start = Date.now(); while (Date.now() - start < ms) { if (await ok()) return Date.now() - start; await wait(150); } return -1; };
 const lit = (main) => main.locator(".ring-text b").innerText().then(Number);
@@ -96,7 +96,7 @@ export async function checkTop({ main, home, out, args, shot, check, wait, log, 
         // This one grows with the account, and can't be told apart before it is known.
         await main.click(`.switcher button[title*='${job.title}']`);
         await main.click(".more button:has-text('Connections')");
-        await main.click(".parts button:has-text('Everything at once')");
+        await main.click(".parts button:has-text('Everything')");
         check(`${what}the highest one is asked for first`, (await main.locator(".needs-you").allInnerTexts()).join(" ").includes("Your highest Sanity"));
         await main.click(".needs-you button:has-text('Open Today')");
         await main.click("button:has-text('My maximum')");
