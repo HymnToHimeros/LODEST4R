@@ -18,7 +18,7 @@ use crate::login;
 const PAGE: &str = include_str!("prove.html");
 const SCRIPT: &str = include_str!("prove.js");
 /// The makers of the check, and nobody else.
-const MAKERS: &str = "https://*.geetest.com https://*.geevisit.com https://*.captchami.com";
+const MAKERS: &str = "https://*.geetest.com https://*.geevisit.com https://*.gsensebot.com https://*.captchami.com";
 
 #[derive(Deserialize, Serialize)]
 pub struct Puzzle {
