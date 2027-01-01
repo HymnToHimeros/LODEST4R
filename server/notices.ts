@@ -24,6 +24,15 @@ export const rows = (html: string): string[] =>
 export const line = (html: string) => rows(html).join(" ");
 export const pictureIn = (html: string) => /<img[^>]+src="(https:\/\/[^"\s]+)"/i.exec(open(html))?.[1];
 
+const OWN = /^https:\/\/(?:act\.hoyoverse\.com|[\w-]+\.kurogames?-global\.com|[\w-]+\.gryphline\.com)\//;
+/** The page of an event that takes place on the web. Only the makers' own, and without what the game adds to it about the player. */
+export function linkIn(html: string): string | undefined {
+  const at = [...unpacked(unpacked(html)).matchAll(/https:\/\/[^\s'"<>)]+/g)].map((m) => m[0]).find((u) => OWN.test(u) && !/\.(?:png|jpe?g|webp|gif)\b|\{/.test(u));
+  if (!at) return undefined;
+  const u = new URL(at), biz = u.searchParams.get("game_biz");
+  return `${u.origin}${u.pathname}${biz ? `?game_biz=${biz}` : ""}`;
+}
+
 /** A notice in pieces, by its headings. What stands before the first heading is under "". */
 export function pieces(lines: string[], heading: RegExp): Map<string, string[]> {
   const all = new Map<string, string[]>([["", []]]);
@@ -60,9 +69,9 @@ export function momentsIn(text: string): Moment[] {
 }
 
 /** Lines beside the real time: when something is judged, shown afterwards, no longer sold or gets its next part. */
-const BESIDE = /judging|announcement period|showcase|preparation|purchas|unlock on|opens? on|update time|^※/i;
+const BESIDE = /judging|announcement period|showcase|preparation|purchas|unlock on|opens? on|speed up|update time|^※/i;
 const SINCE = /\bafter\b[^–—~\n]*\bversion\b[^–—~\n]*\bupdate|^\s*version [\d.]+ update|(?:during|throughout) the\b[^–—~\n]*\bversion\b/im;
-const TILL = /\bend of (?:the )?version ([\d.]+x?)|\bbefore (?:the )?(?:next )?(?:version )?[\d.]* ?(?:version )?update|(?:during|throughout) the\b[^–—~\n]*\bversion\b|until the next version/i;
+const TILL = /\bend of (?:the )?version ([\d.]+x?)|\bbefore (?:the )?(?:next )?(?:version )?[\d.]* ?(?:version )?update|\bbefore version [^–—~\n]* ends|(?:during|throughout) the\b[^–—~\n]*\bversion\b|until the next version/i;
 
 /** When something runs, from the lines that say so. */
 export function span(lines: string[], v: Version): Pick<Found, "from" | "until" | "ends" | "stays"> & { named?: string } {
@@ -76,8 +85,8 @@ export function span(lines: string[], v: Version): Pick<Found, "from" | "until" 
   if (last) return { ...start, until: last };
   const till = TILL.exec(text);
   if (!till) return start;
-  const which = till[1] ?? v.name ?? "this";
-  return { ...start, ...(which === v.name && v.until ? { until: v.until } : { ends: which }) };
+  const now = v.name ?? "this", which = till[1] ?? now;
+  return { ...start, ...(which === now && v.until ? { until: v.until } : { ends: which }) };
 }
 
 /** What counts toward pulls, as the notices call it: how its name begins, its real name and its id in the game's own file. */
@@ -86,7 +95,7 @@ const MONEY: Record<GameId, [string, string][]> = {
   "star-rail": [["Stellar Jade", "jade"], ["Star Rail Special Pass", "special-pass"], ["Star Rail Pass", "pass"]],
   zenless: [["Polychrome", "polychromes"], ["Encrypted Master Tape", "encrypted-tapes"], ["Master Tape", "master-tapes"], ["Boopon", "boopons"]],
   "wuthering-waves": [["Astrite", "astrite"], ["Radiant Tide", "radiant"], ["Forging Tide", "forging"], ["Lustrous Tide", "lustrous"]],
-  endfield: [["Oroberyl", "oroberyl"], ["Chartered HH Permit", "chartered-permit"], ["Basic HH Permit", "basic-permit"], ["Arsenal Ticket", "arsenal"]],
+  endfield: [["Oroberyl", "oroberyl"], ["Chartered HH Permit", "chartered-permit"], ["Basic HH Permit", "basic-permit"], ["New Horizons HH Permit", "new-permit"], ["Arsenal Ticket", "arsenal"]],
   "silver-palace": [["Reactor Crystal", "crystals"], ["Judgement Shot", "judgement"], ["Deduction Shot", "deduction"], ["Simulation Shot", "simulation"]],
 };
 /** One gift under its real name. "Primogems" and "Primogem" are the same. */
@@ -95,13 +104,38 @@ export function gift(game: GameId, name: string, amount: number): Gift {
   return { name: real ?? name, amount, ...(currency && { currency }) };
 }
 
-const COUNTED = /(\[[^\]]+\]|[\p{Lu}\d][\p{L}\d'’.&-]*:?(?: (?:[\p{Lu}\dⅠ-Ⅻ][\p{L}\d'’.&-]*:?|of|the|in|to|for|a|an|-|–))*)(?: \([^)]*\))? ?[×x*] ?(\d[\d,]*)/gu;
+const COUNTED = /(\[[^\]]+\]|[\p{Lu}\d][\p{L}\d'’.&-]*:?(?: (?:[\p{Lu}\dⅠ-Ⅻ][\p{L}\d'’.&-]*:?|of|the|in|to|for|at|on|from|by|a|an|-|–))*)(?: \([^)]*\))? ?[×x*] ?(\d[\d,]*)/gu;
 const VERBS = /^(?:Receive|Obtain|Claim|Get|Earn|Day \d+|(?:\w+ )*(?:Compensation|Rewards?)):? (?=[\p{Lu}[])/u;
-/** "Primogems ×400, Mora ×20,000" or "[Oroberyl]×500". With `loose`, names in brackets without a number count too: there is some of it, but nobody says how much. */
+/** Where a sentence comes to what there is to get. "To earn" only counts where no "including" follows. */
+const GETS = [/\b(?:includ(?:e|es|ing)|such as)\b:?/i, /\bto (?:earn|receive|claim|obtain|get)\b|\brewards?:/i];
+/** "Primogems ×400, Mora ×20,000" or "[Oroberyl]×500". With `loose`, names in brackets without a number count too, where the sentence speaks of rewards: there is some of it, but nobody says how much. */
 export function giftsIn(game: GameId, text: string, loose = false): Gift[] {
   const found = [...text.matchAll(COUNTED)].map((m) => gift(game, m[1]!.replace(/^\[|\]$/g, "").replace(VERBS, "").trim(), Number(m[2]!.replaceAll(",", ""))));
-  const named = loose ? [...text.matchAll(/\[([^\]]+)\](?! ?[×x*] ?\d)/g)].map((m) => gift(game, m[1]!, 0)) : [];
+  const told = loose ? text.split(/(?<=[.!])\s/).flatMap((s) => { const at = GETS.map((g) => g.exec(s)).find(Boolean); return at ? [s.slice(at.index + at[0].length)] : []; }) : [];
+  // Tokens that are only there to be spent in the event itself are no gift.
+  const token = (name: string) => text.includes(`spend [${name}]`) || text.includes(`[${name}] can be spent`);
+  const named = told.flatMap((s) => [...s.matchAll(/(operator )?\[([^\]]+)\](?! ?[×x*] ?\d)/g)].filter((m) => !token(m[2]!)).map((m) => gift(game, m[2]!, m[1] ? 1 : 0)));
   return agree(found, named) ?? [];
+}
+
+/** Everything of a list that names some things more than once, such as the seven days of a login. */
+export function addUp(gifts: Gift[]): Gift[] | undefined {
+  const by = new Map<string, Gift>();
+  for (const g of gifts) { const had = by.get(g.name); by.set(g.name, had ? { ...had, amount: had.amount + g.amount } : g); }
+  return agree([...by.values()]);
+}
+/** Rewards that are told day by day ("Day 1", and below it what there is) or stage by stage ("First stage: ..."). Everything together, and each part by itself. */
+export function inParts(game: GameId, lines: string[]): Pick<Found, "gives" | "parts"> {
+  const parts: { name: string; gives: Gift[] }[] = [];
+  let day = "";
+  for (const l of lines) {
+    const only = /^(?:Login )?(Day \d+)\b[:：]?(.*)$/i.exec(l), [, stage, rest] = /^((?:(?! ?[x×*] ?\d)[^:]){3,60}): (.+)$/.exec(l) ?? [];
+    if (only) day = only[1]!;
+    const gives = giftsIn(game, only ? only[2]! : stage && !day ? rest! : l);
+    if (gives.length) parts.push({ name: day || stage || "", gives });
+  }
+  const gives = addUp(parts.flatMap((p) => p.gives));
+  return tidy({ gives, parts: parts.length > 1 && parts.every((p) => p.name) ? parts : undefined });
 }
 
 const SOMEBODY = /(?:obtain|claim|receive|invite|get) (?:the |a |an )?(?:(?:limited|new|S-Rank|A-Rank|[45]-star|collaboration|Agent|character|Resonator) )*"?(?:[^"]+" )?([\p{Lu}][\p{L}'’.•-]*(?: [\p{Lu}•][\p{L}'’.•-]*)*)(?= \(| and receive|[!.])/u;
@@ -117,16 +151,17 @@ export const mentioned = (game: GameId, text: string): Gift[] => MONEY[game].fil
 export function agree(...all: (Gift[] | undefined)[]): Gift[] | undefined {
   const by = new Map<string, Gift>();
   for (const g of all.flatMap((l) => l ?? [])) {
-    const had = by.get(g.name.toLowerCase());
-    if (!had) by.set(g.name.toLowerCase(), g);
-    else if (!had.amount && g.amount) by.set(g.name.toLowerCase(), { ...g, name: had.name });
+    // "Marks of Perseverance" and "Mark of Perseverance" are the same.
+    const key = g.name.normalize("NFKC").toLowerCase().replace(/e?s\b/g, ""), had = by.get(key), name = had && had.name.length < g.name.length ? had.name : g.name;
+    if (!had) by.set(key, g);
+    else by.set(key, { ...(!had.amount && g.amount ? g : had), name });
   }
   return by.size ? [...by.values()].sort((a, b) => Number(!!b.currency) - Number(!!a.currency)) : undefined;
 }
 
 /** So much of a text as fits, in whole sentences. Greetings and footnotes are left out. */
 export function short(lines: string[], most = 280): string | undefined {
-  const text = lines.filter((l) => !/^(?:※|\*|dear )|^[A-Z][\w ]{2,30}:$/i.test(l)).map((l) => l.replace(/^(?:[●•·○◆■▼>\s-]+|\(?\d+[.)] ?)+/, "").replace(/^and (.)/i, (_, c: string) => c.toUpperCase())).filter(Boolean).map((l) => (/[.!?…:;,](?:["”)\]])?$/.test(l) ? l : `${l}.`)).join(" ");
+  const text = lines.filter((l) => !/^(?:※|\*|dear )|^[A-Z][\w ]{2,30}:$/i.test(l)).map((l) => l.replace(/^(?:[●•·○◆■▼>\s-]+|\(?\d+[.)] ?)+/, "").replace(/^and (.)/i, (_, c: string) => c.toUpperCase()).replace(/\[([^\]]+)\]/g, "$1")).filter(Boolean).map((l) => (/[.!?…:;,](?:["”)\]])?$/.test(l) ? l : `${l}.`)).join(" ");
   if (text.length <= most) return text || undefined;
   const cut = text.slice(0, most), end = Math.max(...[". ", "! ", "? ", ".” ", '." '].map((s) => { const at = cut.lastIndexOf(s); return at < 0 ? -1 : at + s.length - 1; }));
   return end > most / 3 ? cut.slice(0, end).trim() : `${cut.slice(0, cut.lastIndexOf(" "))} …`;
@@ -141,7 +176,7 @@ export const idOf = (name: string, when: { from?: Moment; named?: string }) => [
 export const kindOf = (name: string, text: string): Found["kind"] =>
   /battle pass|nameless honor|city fund|podcast|protocol pass/i.test(name) ? "pass"
     : /\bweb(?:site|page)? event\b|event page below|click to (?:take part|go)/i.test(text) ? "web"
-      : /\blog(?:ging)? ?in\b[^.]{0,60}\b(?:\d+|three|five|seven)[ -]days?\b|\b\d+-day (?:login|sign-in)|sign-in event/i.test(`${name}. ${text}`) ? "login" : "event";
+      : /\blog(?:ging)? ?in\b(?! within)[^.]{0,60}\b(?:\d+|three|five|seven)[ -]days?\b|\b\d+-day (?:login|sign-in)|sign-in event|\blog in(?:to the game)? every day\b/i.test(`${name}. ${text}`) ? "login" : "event";
 
 /** What is over for more than a day is of no use to anybody. */
 export const running = (now: number) => (f: Found) => !f.until || order(f.until) > now - 86_400_000;

@@ -1,4 +1,5 @@
 import type { Gift } from "../../app/core/live.ts";
+import { FRESH, LATER } from "../words.ts";
 import { bare, checked, filled, folders, groupBy, open, parts, slug, sum, times, whole, type Lists, type Pays, type Row } from "./kit.ts";
 
 // Wuthering Waves, from https://github.com/Arikatsu/WutheringWaves_Data (the game's own tables, one branch per version).
@@ -41,11 +42,11 @@ export function read(root: string): Lists {
     gives.push(made({ id: "wastes-once", group: "firsts", part: "Whimpering Wastes", name: "Whimpering Wastes, Forbidden Waters", how: "9,600 points, once only.", every: "once", parts: of(0), gives: whole(of(0)) }));
   });
 
-  part("Doubled Pawns Matrix", () => {
-    // Each round has two levels, Stability Accords and Singularity Expansion. The last two are running.
+  part("Endstate Matrix", () => {
+    // Each round has two levels, Stability Accords and Singularity Expansion. The last two are running. A new round begins with every version.
     const rows = table("NewTower/newtowerscorereward"), levels = [...new Set(rows.map((r) => r.Level))].sort((a, b) => a - b).slice(-2);
     const all = rows.filter((r) => levels.includes(r.Level)).map((r) => ({ name: say(r.Desc), gives: pays(r.DropId) }));
-    gives.push(made({ id: "matrix", group: "rounds", name: "Doubled Pawns Matrix", how: "Every goal of one round.", every: 14, parts: filled(all), gives: whole(all) }));
+    gives.push(made({ id: "matrix", group: "rounds", name: "Endstate Matrix", how: "Every goal of one phase, in both zones.", every: "version", parts: filled(all), gives: whole(all) }));
   });
 
   part("Achievements", () => {
@@ -103,10 +104,13 @@ export function read(root: string): Lists {
 
   part("Events", () => {
     // Runs of the same event come one after another. The newest one counts.
-    const seen = new Map<string, Pays>();
+    const seen = new Map<string, Pays>(), days = new Map<number, Row[]>(table("SevenDaySign/activitysign").map((s) => [s.Id, s.SignRewards]));
     for (const a of table("activity/activity")) {
-      const name = say(a.Name), got = pays(a.PreviewDrop, a.PermanentPreviewDrop);
-      if (name && got.some((g) => g.currency && g.amount)) seen.set(slug(name), made({ id: slug(name), group: "version", part: a.PermanentPreviewDrop ? "Events that stay" : undefined, name, how: say(a.Desc).slice(0, 400) || undefined, every: "once", gives: got }));
+      const name = say(a.Name), fresh = pays(a.PreviewDrop), stays = pays(a.PermanentPreviewDrop), logins = (days.get(a.Id) ?? []).map((d, i) => ({ name: `Day ${i + 1}`, gives: gift(d.ItemId, d.Count) }));
+      // What stays for good names the same bundle twice, unless it pays less later than in its first weeks.
+      const both = stays.length && fresh.length && a.PreviewDrop !== a.PermanentPreviewDrop ? [{ name: FRESH, gives: fresh }, { name: LATER, gives: stays }] : undefined;
+      const got = logins.length ? whole(logins) : stays.length ? stays : fresh;
+      if (name && got.some((g) => g.currency && g.amount)) seen.set(slug(name), made({ id: slug(name), group: "version", part: a.PermanentPreviewDrop ? "Events that stay" : undefined, name, how: say(a.Desc).slice(0, 400) || undefined, every: "once", parts: logins.length ? logins : both, gives: got }));
     }
     events.push(...seen.values());
   });

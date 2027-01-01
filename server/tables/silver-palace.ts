@@ -17,7 +17,8 @@ export function read(root: string, today = new Date().toISOString().slice(0, 10)
   const gift = (id: number | string, amount: number): Gift[] => { const name = item(id); return name ? [{ name, amount, ...(MONEY[id] && { currency: MONEY[id] }) }] : []; };
   const list = (all?: string[]) => sum(...(all ?? []).map((x) => { const [id, n] = String(x).split("="); return id && n ? gift(id, Number(n)) : []; }));
   const drops = new Map<number, Gift[]>();
-  for (const t of ["p_droptable_mono", "p_droptable_system", "p_droptable"]) for (const d of table(t)) drops.set(d.ID, list(d.FixedDrop ?? d.RewardShow));
+  // Where a bundle stands in several tables, the game takes the one of the system. The first table still holds amounts from before the release.
+  for (const t of ["p_droptable", "p_droptable_mono", "p_droptable_system"]) for (const d of table(t)) drops.set(d.ID, list(d.FixedDrop ?? d.RewardShow));
   const drop = (...ids: (number | undefined)[]) => sum(...ids.map((id) => drops.get(id ?? 0)));
 
   const gives: Pays[] = [], achievements: Pays[] = [], quests: Pays[] = [], events: Pays[] = [], shops: Pays[] = [], missing: string[] = [];
@@ -36,7 +37,8 @@ export function read(root: string, today = new Date().toISOString().slice(0, 10)
     const rounds = table("p_abysstable"), of = (id: number) => table("p_abyssrewardtable").filter((r) => r.AbyssID === id).map((r) => ({ name: `${r.Star} stars`, gives: drop(r.Drop) }));
     for (const a of rounds.filter((r) => !r.StartTime)) gives.push(made({ id: "thought-ongoing", group: "firsts", part: "Thought Experiment", name: "Thought Experiment, Ongoing Project", how: `All ${of(a.ID).length} rewards, once only.`, every: "once", parts: of(a.ID), gives: whole(of(a.ID)) }));
     const now = rounds.filter((r) => r.StartTime?.slice(0, 10) <= today).at(-1), then = rounds.find((r) => r.StartTime === now?.EndTime.replace("03:59:59", "04:00:00"));
-    if (now) gives.push(made({ id: "thought", group: "rounds", name: "Thought Experiment, Brainstorm", how: `All 21 stars. This round ends on ${now.EndTime.slice(0, 10)}${then ? `, the next one on ${then.EndTime.slice(0, 10)}` : ""}.`, every: 28, sure: "exact", parts: of(now.ID), gives: whole(of(now.ID)) }));
+    const days = (r: Row) => Math.round((Date.parse(`${r.EndTime.replace(" ", "T")}Z`) - Date.parse(`${r.StartTime.replace(" ", "T")}Z`)) / 86_400_000);
+    if (now) gives.push(made({ id: "thought", group: "rounds", name: "Thought Experiment, Brainstorm", how: `All 21 stars. This round ends on ${now.EndTime.slice(0, 10)}${then ? `, the next one on ${then.EndTime.slice(0, 10)}` : ""}.`, every: days(now), parts: of(now.ID), gives: whole(of(now.ID)) }));
   });
 
   part("Achievements", () => {

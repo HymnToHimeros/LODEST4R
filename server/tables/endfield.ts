@@ -116,9 +116,10 @@ export function read(root: string): Lists {
   part("Echoes of War", () => {
     const names = table<Record<string, Row>>("GameMechanicTable"), groups = groupBy(like(/^reward_season_tower_achievement_\d+_\d+$/), (id) => id.split("_")[4]!);
     const each = [...groups].map(([no, ids]) => ({ no, name: say(names[`indie_battletower${no}`]?.gameName).replace(/[:-]? *(Normal|Agony)$/, "").trim(), gives: pays(...ids) })).filter((x) => x.name);
-    const season = Object.entries(table<Record<string, Row>>("SeasonTowerTable")).at(-1)![1], now = new Set((Object.values(season.weeks) as Row[]).flatMap((w) => w.includeGameIdList.map((g: string) => g.replace(/\D/g, ""))));
-    const mine = each.filter((e) => now.has(e.no)).map(({ name, gives: g }) => ({ name, gives: g }));
-    gives.push(made({ id: "echoes", group: "rounds", name: "Echoes of War", sure: "estimated", how: `${say(season.name)}, all goals of its ${mine.length} stages.`, every: "version", needs: "Authority Level 40", parts: mine, gives: whole(mine) }));
+    const seasons = Object.values(table<Record<string, Row>>("SeasonTowerTable")).map((s) => ({ name: say(s.name), stages: new Set((Object.values(s.weeks) as Row[]).flatMap((w) => w.includeGameIdList.map((g: string) => g.replace(/\D/g, "")))) }));
+    // Every stage pays once. A season brings three new ones and lets six older ones return.
+    const now = seasons.at(-1)!, mine = each.filter((e) => now.stages.has(e.no)).map((e) => ({ name: e.name, gives: e.gives, fresh: !seasons.slice(0, -1).some((s) => s.stages.has(e.no)) })).sort((a, b) => Number(b.fresh) - Number(a.fresh)), fresh = mine.filter((e) => e.fresh);
+    gives.push(made({ id: "echoes", group: "rounds", name: "Echoes of War", how: `The ${fresh.length} new stages of a season. The older ones that return pay too if you haven't done them yet.`, every: 21, needs: "Authority Level 40", parts: mine.map(({ name, gives: g, fresh: f }) => ({ name: f ? `${name} (new)` : name, gives: g })), gives: whole(fresh) }));
   });
 
   part("Events", () => {
@@ -129,10 +130,11 @@ export function read(root: string): Lists {
       const name = say(a.name);
       // Left out are pages without anything to do, and those for people who come back after a long break.
       if (!name || /returnback|pullback|activity_more|benefits_display|gacha_beginner|level_rewards|newplayer_mission|weekly_task|seasontower/.test(id)) continue;
-      const day = (signs[id]?.stageList ?? []).map((s: Row) => ({ name: `Day ${s.day}`, gives: pays(s.rewardId) }));
+      // The free monthly pass can be claimed 30 times, although its table goes on for a few days more.
+      const day = (signs[id]?.stageList ?? []).slice(0, /pristine_access/.test(id) ? 30 : undefined).map((s: Row) => ({ name: `Day ${s.day}`, gives: pays(s.rewardId) }));
       const step = Object.values((stages[id]?.stageList ?? {}) as Record<string, Row>).sort((x, y) => x.sortId - y.sortId).map((s, i) => ({ name: say(s.name) || `Stage ${i + 1}`, gives: pays(s.rewardId) }));
-      // An overview with one of everything only shows which things there are, not how many.
-      const shown = pays(a.rewardId), only = shown.length > 0 && shown.every((g) => g.amount === 1) ? shown.map((g) => ({ ...g, amount: 0 })) : shown;
+      // An overview only shows which things there are, with a 1 for each. How many is known for what counts toward pulls.
+      const only = pays(a.rewardId).map((g) => (g.amount === 1 ? { ...g, amount: 0 } : g));
       const steps = filled(day.length ? day : step), got = steps.length && whole(steps).some((g) => g.amount) ? whole(steps) : only;
       if (!got.length) continue;
       const v = /v1d(\d)/.exec(id)?.[1] ?? /special_1_(\d)/.exec(a.timeId)?.[1] ?? /1_(\d)_\d/.exec(a.timeId)?.[1], key = slug(name), n = (taken.get(key) ?? 0) + 1;
