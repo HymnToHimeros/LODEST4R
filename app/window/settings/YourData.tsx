@@ -2,6 +2,7 @@ import { useMemo, useState } from "preact/hooks";
 import type { Host, Store } from "../../core/host";
 import { dayOf } from "../../core/days";
 import { backupText, isOn, readState } from "../../core/state";
+import type { Keeper } from "../../core/sync/keeper";
 import type { AppState } from "../../core/types";
 import { Glyph } from "../../../design/screens/parts";
 import type { Game } from "../../../design/screens/types";
@@ -12,7 +13,7 @@ const pullsIn = (s: AppState) => Object.values(s.data).reduce((n, d) => n + Obje
 const few = (n: number, one: string, many: string) => `${amount(n)} ${n === 1 ? one : many}`;
 
 /** What is kept, who is asked, and how to take all of it along. */
-export function YourData({ host, store, state, games, wires }: { host: Host; store: Store; state: AppState; games: Game[]; /** Opens a game's connections. */ wires: (gameId: string) => void }) {
+export function YourData({ host, store, state, games, wires, keeper }: { keeper?: Keeper; host: Host; store: Store; state: AppState; games: Game[]; /** Opens a game's connections. */ wires: (gameId: string) => void }) {
   const [pasting, paste] = useState(false);
   const [found, find] = useState<{ text: string; state: AppState } | null>(null);
   const [said, say] = useState("");
@@ -40,8 +41,8 @@ export function YourData({ host, store, state, games, wires }: { host: Host; sto
   return (
     <>
       <section>
-        <h2>All of it stays here</h2>
-        <p class="lede">LODEST4R reports to nobody. What it knows lies in one file on this computer, and logins lie locked away beside it.</p>
+        <h2>{keeper?.name ? "Here and in your account" : "All of it stays here"}</h2>
+        <p class="lede">LODEST4R reports to nobody. What it knows lies in one file on this computer, and logins lie locked away beside it.{keeper?.name && " Your account holds the same, locked so that only your own devices can open it."}</p>
         <dl class="facts">{facts.map(([n, what]) => <div key={what}><dt>{what}</dt><dd>{n}</dd></div>)}</dl>
       </section>
       <section>
@@ -65,7 +66,7 @@ export function YourData({ host, store, state, games, wires }: { host: Host; sto
       {found && (
         <Dialog title="Replace what you have now?" onClose={() => find(null)}>
           <p>The backup holds {few(Object.keys(found.state.packs).length, "game", "games")}, {few(found.state.accounts.length, "account", "accounts")} and {few(pullsIn(found.state), "pull", "pulls")}. Now you have {few(Object.keys(state.packs).length, "game", "games")}, {few(state.accounts.length, "account", "accounts")} and {few(pullsIn(state), "pull", "pulls")}.</p>
-          <p>Connections stay off until you turn them on again.</p>
+          <p>{keeper?.name && "This goes to your account and your other devices too. "}Connections stay off until you turn them on again.</p>
           <div class="buttons"><button type="button" class="quiet" autofocus onClick={() => find(null)}>Keep what I have</button><button type="button" class="danger" onClick={() => { store.restore(found.text); find(null); say("The backup is in place."); }}>Replace it</button></div>
         </Dialog>
       )}

@@ -68,7 +68,7 @@ export class Keeper {
   private heard = new Set<() => void>();
 
   /** `every` says how long it may go without asking what is new. */
-  constructor(private store: Store, private ground: Ground, private shelf: Shelf, private every: () => number = () => MINUTE) {
+  constructor(private store: Store, readonly ground: Ground, private shelf: Shelf, private every: () => number = () => MINUTE) {
     store.subscribe(() => {
       if (!this.name || store.state.rev === this.rev) return;
       this.rev = store.state.rev;
@@ -187,6 +187,20 @@ export class Keeper {
       this.busy = false;
       this.tell();
     }
+  }
+
+  /** How everything stood when that day began, in the place of what is here now. From here it goes to the account like anything else that is changed. */
+  async back(day: string) {
+    const { keys, line } = this, papers: Record<string, Values> = {};
+    if (!keys || !line) return;
+    for (const [call, { version, body }] of Object.entries(await line.door<Record<string, { version: number; body?: string | null }>>("papers_then", { day }))) {
+      if (!body) continue;
+      const p = await readPaper(keys, call, version, body);
+      papers[p.of] = valuesOf(p.pieces);
+    }
+    if (!papers.self) throw new Trouble("Nothing was kept for that day.");
+    if (!(await this.store.join((s) => ({ ...join(s, papers, this.shelf), rev: s.rev + 1 })))) throw new Trouble("This device couldn't save it.");
+    await this.turn();
   }
 
   /** What was changed here since both agreed, and when. */

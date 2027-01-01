@@ -4,7 +4,7 @@ import type { Way } from "../app/core/sync/server";
 // The LODEST4R server in small, for tests: it answers like server/functions/account and the doors in server/database/100_accounts.sql.
 
 type Bag = Record<string, any>;
-interface Person { pass: string; proof: string; locks: Bag; papers: Map<string, { version: number; body: string | null }>; logins: Map<string, Bag> }
+interface Person { pass: string; proof: string; locks: Bag; papers: Map<string, { version: number; body: string | null }>; logins: Map<string, Bag>; /** The papers as they stood when the day began. */ morning: Map<string, { version: number; body: string | null }> }
 const sum = (t: string) => createHash("sha256").update(t).digest("hex");
 
 export function accountServer() {
@@ -49,7 +49,7 @@ export function accountServer() {
       const { who, pass, proof, locks } = body, p = people.get(who ?? me?.who);
       if (body.do === "make") {
         if (p) return no(409, "This name is taken. Pick another one.");
-        people.set(who, { pass, proof: sum(proof), locks, papers: new Map(), logins: new Map() });
+        people.set(who, { pass, proof: sum(proof), locks, papers: new Map(), logins: new Map(), morning: new Map() });
         return say(200, { session: begin(who, true) });
       }
       if (body.do === "join") {
@@ -86,6 +86,11 @@ export function accountServer() {
       })));
     }
     if (name === "account_locks") return me.password ? say(200, p.locks) : say(403, { code: "PT403", message: "Sign in with your password first." });
+    if (name === "account_look") return say(200, { made: new Date().toISOString(), size: 1, days: [new Date().toISOString().slice(0, 10)], logins: [...p.logins.values()].map((l) => ({ slot: l.slot, site: l.site, what: l.what, given: new Date().toISOString(), said: null, ok: null, trouble: null })),
+      devices: [...sessions].filter(([, s]) => s.who === me.who).map(([id, s]) => ({ id, here: id === token, what: s.password ? "LODEST4R (Windows)" : "Mozilla/5.0 (iPhone; CPU iPhone OS 19_2 like Mac OS X)", since: new Date().toISOString(), seen: new Date().toISOString() })) });
+    if (name === "invite_look") return say(200, invites.has(body.id) ? "open" : "used");
+    if (name === "invite_end") { for (const [id, i] of invites) if (i.who === me.who) invites.delete(id); return say(204); }
+    if (name === "papers_then") return say(200, Object.fromEntries([...p.papers].filter(([, x]) => x.body).map(([n, x]) => [n, p.morning.get(n) ?? x])));
     if (name === "invite_make") { invites.set(body.id, { who: me.who, box: body.box }); return say(200, new Date(Date.now() + 900_000).toISOString()); }
     if (name === "device_end") { sessions.delete(body.device); return say(204); }
     if (name === "login_give") { p.logins.set(body.slot, body); return say(204); }

@@ -140,7 +140,7 @@ const HERE = new Set<keyof Settings>(["link", "phone", "size"]);
 const travels = (pic?: string) => !pic || pic.startsWith("https:");
 
 export const papersOf = (accountId: string) => ["now", "pulls", "about", "map"].map((k) => `${k}:${accountId}`);
-/** "now:genshin-main" into what it is and whose. */
+/** "now:game-main" into what it is and whose. */
 export const readOf = (of: string): [kind: string, accountId: string] => { const i = of.indexOf(":"); return i < 0 ? [of, ""] : [of.slice(0, i), of.slice(i + 1)]; };
 
 /** Games everybody has with LODEST4R aren't sent along. Only a game somebody added from a file is. */

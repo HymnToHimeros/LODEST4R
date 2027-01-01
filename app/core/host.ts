@@ -4,6 +4,7 @@ import type { Voice } from "./dialogue";
 import type { Word } from "./panel";
 import type { Ask, LoginPlan } from "./connection";
 import type { Live } from "./live";
+import type { Ground } from "./sync/keeper";
 import type { AppState, Settings } from "./types";
 
 export interface OverlayMode {
@@ -74,6 +75,18 @@ export interface Versions { now: string; soon: string | null }
 
 /** The door for the person's phone: what the phone has to open, and how many seconds ago one last asked. */
 export interface PhoneHere { on: boolean; links: string[]; seen: number | null }
+
+/** The LODEST4R account, and the game logins in it. No window ever sees a login: it only hands them from one lock into another. */
+export interface AccountHere extends Ground {
+  /** Hands over the key for the game logins. Nothing gives it back. */
+  key(data: string): Promise<void>;
+  /** A saved login, locked for the account. `mark` changes whenever the login does. Nothing if there is none. */
+  shut(slot: string): Promise<{ text: string; mark: string } | null>;
+  /** Puts a login from the account in the place of the one on this PC, and gives back its mark. */
+  open(slot: string, text: string): Promise<string>;
+  /** Leaves a copy of a login on the server, for the daily check-in. */
+  give(slot: string, site: string, headers: Record<string, string>): Promise<{ status: number; text: string }>;
+}
 
 /** What the screens need from whatever they run in: the Windows shell or a plain web page. */
 export interface Host {
@@ -169,6 +182,8 @@ export interface Host {
   speaker?: Speaker;
   /** Erases what the websites in the small window remember. */
   forgetGuide?(): Promise<void>;
+  /** Missing where there is no way to the account. */
+  account?: AccountHere;
   /** The page on the person's own phone. */
   phone?: {
     set(on: boolean): Promise<PhoneHere>;

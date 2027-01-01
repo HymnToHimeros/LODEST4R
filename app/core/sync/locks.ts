@@ -13,8 +13,10 @@ const toWord = (b: Uint8Array) => toText(b).replace(/\+/g, "-").replace(/\//g, "
 const toHex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
 export const random = (n: number): Bytes => crypto.getRandomValues(new Uint8Array(n));
 
+/** A name as it is shown. */
+export const tidyName = (typed: string) => typed.normalize("NFKC").trim().replace(/\s+/g, " ");
 /** However somebody types their name, it is the same one. */
-export const nameOf = (typed: string) => typed.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
+export const nameOf = (typed: string) => tidyName(typed).toLowerCase();
 /** What is wrong with a name, or nothing. */
 export const wrongName = (typed: string) => { const n = [...nameOf(typed)].length; return n < 3 ? "A name needs at least 3 letters." : n > 40 ? "That name is too long." : ""; };
 
@@ -22,7 +24,7 @@ const COMMON = /^(.)\1*$|^(?:0123456789|1234567890|9876543210|qwertzuiop|qwertyu
 /** What is wrong with a password, or nothing. It is the only thing between the account and somebody who knows the name. */
 export function wrongPassword(typed: string, name = ""): string {
   const p = typed.normalize("NFKC");
-  if ([...p].length < 10) return "A password needs at least 10 letters. A few words in a row are good and easy to remember.";
+  if ([...p].length < 10) return "That password is too short. It needs at least 10 letters.";
   if (COMMON.test(p) || (name && nameOf(p).replace(/[\d\W_]/g, "") === nameOf(name).replace(/[\d\W_]/g, ""))) return "That password is too easy to guess. Take a few words that don't belong together.";
   return "";
 }
@@ -116,7 +118,7 @@ export async function keysOf(data: Bytes): Promise<Keys> {
 
 /** One part of what is saved: each piece of it by its name, with the time it was changed last. */
 export type Pieces = Record<string, [at: number, value: unknown]>;
-export interface Paper { /** What is in it: "self", "now:genshin-main". */ of: string; /** Goes up when an older LODEST4R couldn't understand it any more. */ form: number; pieces: Pieces }
+export interface Paper { /** What is in it: "self", "now:game-main". */ of: string; /** Goes up when an older LODEST4R couldn't understand it any more. */ form: number; pieces: Pieces }
 
 /** What a paper is called on the server. It doesn't say what is in it. */
 export const callIt = async (keys: Keys, of: string) => toWord(new Uint8Array(await crypto.subtle.sign("HMAC", keys.name, bytesOf(of)))).slice(0, 32);

@@ -270,7 +270,7 @@ describe("an account on several devices", () => {
     await pc.keeper.renew(came.session);
     await phone.turn(); await pc.turn();
     expect([phone.keeper.name, phone.keeper.thrownOut, phone.d.wallet[gems], phone.disk.kept]).toEqual(["", true, 1600, null]);
-    expect([pc.keeper.trouble, pc.keeper.name]).toEqual(["", "himeros"]);
+    expect([pc.keeper.trouble, pc.keeper.name]).toEqual(["", "Himeros"]);
     await expect(enter(server.way, "Himeros", P1)).rejects.toThrow("don't belong together");
     // Signed in again, it goes on where it stopped.
     await phone.do({ do: "own", accountId: acc, key: "town/rank", value: 8 });
