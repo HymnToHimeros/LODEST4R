@@ -1,6 +1,7 @@
 import { affordable, comesBack, nextReset, notOpen, runKey } from "./calc";
 import { helpEnds, helpLines, helpNow, offsetOf, resetOf } from "./flow";
 import { chanceCurve, pullsFor, type Wish } from "./luck";
+import { openEvents } from "./events";
 import { plainName } from "./names";
 import { comingUp } from "./versions";
 import type { Account, AccountData, BannerDef, Certainty, CounterDef, GamePack } from "./types";
@@ -144,10 +145,10 @@ export function sourcesOf(pack: GamePack, offset: number, d: AccountData, now: n
   // Whatever comes in every day without being anything to do.
   for (const i of pack.income ?? []) if (d.plan.from.includes(i.id) && !pack.rewards?.some((r) => r.income === i.id)) out.push({ id: `income-${i.id}`, name: i.name, kind: "keeps", gives: { [first.pays[0]!.currency]: i.perDay * Math.max(0, Math.floor((until - now) / DAY)) }, sure: "estimated", ...off(`income-${i.id}`) });
 
-  for (const e of d.about.events ?? []) {
-    if (e.done || e.ends <= now || !e.pays || help?.does.includes("events") || !counts({ [e.pays.currency]: e.pays.amount })) continue;
-    const id = `event-${plainName(e.name)}`;
-    out.push({ id, name: e.name, kind: "once", gives: { [e.pays.currency]: e.pays.amount }, sure: e.guess ? "estimated" : "exact", ends: e.ends, ...off(id) });
+  for (const e of help?.does.includes("events") ? [] : openEvents(d, now)) {
+    if (!counts(e.gives)) continue;
+    const id = e.id === "mail" ? "event-mail" : `event-${plainName(e.name)}`;
+    out.push({ id, name: e.name, kind: "once", gives: e.gives, sure: e.guess ? "estimated" : "exact", ends: e.ends, ...off(id) });
   }
   if (lying > 0) out.push({ id: "chests", name: "Chests still on your map", kind: "once", gives: { [first.pays[0]!.currency]: lying }, sure: "rule of thumb", ...off("chests") });
   if (d.plan.extra > 0) out.push({ id: "extra", name: "Extra you expect", kind: "keeps", gives: { [first.pays[0]!.currency]: d.plan.extra }, sure: "estimated", ...off("extra") });
@@ -209,4 +210,6 @@ export function savedBy(pack: GamePack, offset: number, d: AccountData, now: num
 }
 
 /** How many pulls something is worth on its own, to a tenth. */
-export const worthIn = (pack: GamePack, gives: Record<string, number>) => Math.round((pack.banners[0]?.pays ?? []).reduce((n, p) => n + (gives[p.currency] ?? 0) / p.perPull, 0) * 10) / 10;
+export const worthIn = (pack: GamePack, gives: Record<string, number>) => Math.round(pullsIn(pack, gives) * 10) / 10;
+/** The same down to the smallest coin, for what is added up. */
+export const pullsIn = (pack: GamePack, gives: Record<string, number>) => (pack.banners[0]?.pays ?? []).reduce((n, p) => n + (gives[p.currency] ?? 0) / p.perPull, 0);

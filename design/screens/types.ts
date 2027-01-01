@@ -405,6 +405,8 @@ export interface FirstView {
   spend?: number;
   /** Put aside until it comes round again. */
   aside?: boolean;
+  /** The events that are ticked off with it. */
+  events?: string[];
 }
 
 export interface WayPart { id: string; name: string; note: string; kind: "once" | "keeps" | "help"; pulls: number; sure: string; on: boolean; until?: number }
@@ -460,6 +462,117 @@ export interface ReportView {
   letter: string;
 }
 
+/** Something somebody gets, or has to give for it. */
+export interface GiftView {
+  name: string;
+  /** "60", "20 to 30". Missing where nobody says how much it is. */
+  much?: string;
+  pic?: string;
+  /** The money it is, for the game's own sign. */
+  sign?: string;
+}
+/** One step of something: a stage, a day, a task. */
+export interface PartView { name: string; how?: string; needs?: string; gives: GiftView[] }
+/** How far something can be trusted, and who says so. */
+export interface KnownFrom { sure: string; from: { name: string; url: string }[]; /** "1 January" */ seen?: string }
+
+/** Something that goes on in a game for a while. */
+export interface EventView extends KnownFrom {
+  id: string;
+  name: string;
+  /** "Event", "On the web", "In the mail", "Banner" ... */
+  kind: string;
+  /** The maker's own picture of it, with its name painted in. */
+  pic?: string;
+  /** "24 days left", "begins in 3 days", "stays in the game". */
+  left: string;
+  /** What stands in the clock, and the words under it. */
+  big: [now: string, of: string];
+  /** How much of its time is over, 0 to 1. */
+  gone: number;
+  /** "Until 26 January at 03:59", in full sentences. */
+  days: string;
+  /** What there is to earn to pull with, in words: "620 Primogems". */
+  money: string;
+  gives: GiftView[];
+  /** Whom a banner features. */
+  who?: { name: string; face?: string }[];
+  also?: string;
+  how?: string;
+  needs?: string;
+  parts?: PartView[];
+  /** All tasks of it are in the long list of events, under this name. */
+  tasks?: string;
+  /** A page of its maker. */
+  page?: string;
+  /** Who says that it is done. */
+  done?: "account" | "ticked";
+  /** Nobody can be done with a banner. */
+  ticks?: boolean;
+  typed?: boolean;
+  /** Its reward can be put into the savings, or is in them already. */
+  adds?: "can" | "is";
+}
+export interface EventsView {
+  /** What is still to be had from everything that runs now. */
+  left: { money: string; pulls: string };
+  rooms: { id: string; name: string; note: string; shelves: { name: string; side?: string; items: EventView[] }[] }[];
+  done: EventView[];
+  /** There is a long list of earlier ones. */
+  earlier: boolean;
+  /** Where it comes from and how fresh it is, or why there is so little. */
+  read: string;
+}
+
+/** Something that pays, once or again and again. */
+export interface PayView extends KnownFrom {
+  id: string;
+  name: string;
+  /** "Every day", "Once", "Every month, up to 5 times". */
+  often: string;
+  gives: GiftView[];
+  /** What it gives to pull with, in words, and how many pulls that is. */
+  money: string;
+  pulls: number;
+  /** The same once more in everything else, where it gives nothing to pull with. */
+  other?: string;
+  costs?: GiftView[];
+  how?: string;
+  needs?: string;
+  parts?: PartView[];
+  /** So many steps are in the long list of steps, under its id. */
+  steps?: number;
+  /** It is there only once, so it can be ticked off. */
+  once?: boolean;
+  /** All of it stands in a long list, one by one. Without a part the whole list is meant. */
+  each?: { list: LongListName; part?: string };
+}
+/** One source of pulls in a version, as an arc on the ring. */
+export interface PaySource { id: string; name: string; often: string; pulls: string; money: string; share: number; sure: string; pay?: PayView; page?: "events" }
+/** A folder of things that are there only once. */
+export interface PayFolder { id: string; name: string; /** What is in it, in a few words. */ note: string; /** All of it together. */ money: string; pulls: string; /** The pictures of a few things in it. */ pics: string[]; shelves: { name: string; items: PayView[] }[]; /** How much of it was ticked off, 0 to 1, and in words. */ got: number; has: string }
+/** Something that can be ticked off once it was done: a record by its id, something in a long list, or a whole part of one without an id. */
+export interface Gotten { id?: string; list?: LongListName; part?: string; pulls: number }
+export interface RewardsView {
+  /** Everything one version gives to everybody, without paying. */
+  version: { name: string; days: string; pulls: string; sure: string; sources: PaySource[] };
+  /** What comes round, heading by heading. */
+  again: { name: string; items: PayView[] }[];
+  once: PayFolder[];
+  passes: { name: string; items: PayView[] }[];
+  /** What a stamina can be spent on. */
+  stamina: { name: string; items: PayView[] }[];
+  /** How many offers the list of the shops has. Missing where nobody says what the shops sell. */
+  shops?: number;
+  /** Where it comes from and how fresh it is, or why there is nothing. */
+  read: string;
+}
+export type LongListName = "achievements" | "quests" | "shops" | "events";
+/** One of the long lists, part by part. It is fetched once somebody opens it. */
+export interface LongList { state: "asking" | "here" | "none"; why?: string; parts: { name: string; money: string; pulls: number; items: PayView[] }[] }
+/** Everything that gives something, or whose name fits. */
+export interface FoundPays { /** More may still come, because a list is on its way. */ asking: boolean; total: number; items: { pay: PayView; /** Where it belongs. */ where: string; /** How much it gives of what was looked for. */ gives?: GiftView }[] }
+
 /** What the screens show. A part that is missing simply isn't drawn. */
 export interface GameContent {
   id: string;
@@ -504,6 +617,8 @@ export interface GameContent {
     events: { name: string; ends: string; pulls?: number; worth?: string }[];
     read?: string;
   };
+  events?: EventsView;
+  rewards?: RewardsView;
   planner?: Planner;
   bag?: BagView;
   album?: AlbumView;
@@ -753,6 +868,19 @@ export interface Actions {
   dropPiece?(id: string): void;
   /** The team page is open, so its teams are worked out. That takes some seconds, so it isn't done before somebody looks. */
   teams?(): void;
+  /** Ticks events off, or takes that back. */
+  finish?(events: string[], on: boolean): void;
+  /** Puts what an event gave into the savings, or takes it out again. */
+  addEvent?(id: string, on: boolean): void;
+  /** What there is of a long list. Asking for it has it fetched. */
+  list?(name: LongListName): LongList;
+  /** The steps of something, from the long list of steps or that of events. */
+  steps?(id: string, of: "steps" | "events"): { state: LongList["state"]; parts: PartView[] };
+  /** Everything that gives something, the most first. */
+  whatGives?(words: string): FoundPays;
+  /** Something that is there only once was done, or it wasn't after all. */
+  gotIt?(what: Gotten, on: boolean): void;
+  hasGot?(what: Gotten): boolean;
   /** Somebody counts for the teams, or not. Somebody the app doesn't know yet is ticked with the number of extra copies. */
   count?(id: string, as: "in" | "out" | number | null): void;
 }

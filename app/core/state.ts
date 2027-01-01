@@ -13,9 +13,7 @@ import { takenBy } from "./keys";
 import { remember } from "./lookup";
 import { STYLE_IDS } from "./types";
 import { addWaste, gameDate } from "./waste";
-import type {
-  Find,
-  About, Account, BannerDef, ArtChoice, AccountData, AppState, BagPiece, CardId, Earned, GamePack, Goal, Kept, Leak, LinkGrant, Need, Owned, PullRecord, Route, Session, Settings, StaminaEntry, CameIn, Help, Redeemed, Tempo } from "./types";
+import type { Find, About, Account, BannerDef, ArtChoice, AccountData, AppState, BagPiece, CardId, Earned, GamePack, Goal, Kept, Leak, LinkGrant, Need, Owned, PullRecord, Route, Session, Settings, StaminaEntry, CameIn, Certainty, Help, Redeemed, Tempo } from "./types";
 
 /** Shorter than this isn't being away. */
 export const AWAY = 3 * 3_600_000;
@@ -124,9 +122,12 @@ export type Action =
   /** Pulls made on a banner. They count for everything that is counted there. */
   | { do: "pull"; accountId: string; banner: string; count: number }
   | { do: "newBanner"; accountId: string; banner: string }
-  | { do: "own"; accountId: string; key: string; value: number }
+  /** `under` takes away everything that is kept below that key as well. */
+  | { do: "own"; accountId: string; key: string; value: number; under?: true }
   | { do: "keep"; accountId: string; list: string; item: Kept }
   | { do: "drop"; accountId: string; list: string; id: string }
+  /** What an event gave is put into the savings, or with nothing taken out again. */
+  | { do: "addEvent"; accountId: string; id: string; name: string; gives: Record<string, number> | null; sure: Certainty }
   | { do: "typePiece"; accountId: string; piece: BagPiece & { id: string } }
   | { do: "dropPiece"; accountId: string; id: string }
   | { do: "setWallet"; accountId: string; currency: string; amount: number }
@@ -654,6 +655,7 @@ export function act(old: AppState, a: Action, now: number): AppState {
     }
     case "own": {
       const d = data(a.accountId);
+      if (a.under) for (const k of Object.keys(d.own)) if (k.startsWith(`${a.key}/`)) delete d.own[k];
       if (a.value) d.own[a.key] = a.value;
       else {
         delete d.own[a.key];
@@ -670,6 +672,13 @@ export function act(old: AppState, a: Action, now: number): AppState {
     case "drop": {
       const d = data(a.accountId);
       d.lists[a.list] = (d.lists[a.list] ?? []).filter((x) => x.id !== a.id);
+      break;
+    }
+    case "addEvent": {
+      const d = data(a.accountId), had = d.gains?.some((g) => g.by === "event" && g.id === a.id);
+      if (!a.gives) { if (had) d.gains = d.gains!.filter((g) => g.by !== "event" || g.id !== a.id); }
+      // It is never counted twice.
+      else if (!had) d.gains = addGains(d.gains, [{ at: now, id: a.id, name: a.name, by: "event", gives: a.gives, sure: a.sure }], now);
       break;
     }
     case "typePiece": {

@@ -1,5 +1,7 @@
 import { duration, staminaOf, withCaps } from "./calc";
+import { withEvents } from "./events";
 import { firstOf } from "./first";
+import { offsetOf } from "./flow";
 import { activeAccount, emptyData } from "./state";
 import { matters, tempoOf } from "./tempo";
 import type { AppState } from "./types";
@@ -20,7 +22,7 @@ export function leftOpen(s: AppState, now: number): LeftOpen[] {
     const last = account && s.journal?.findLast((x) => x.accountId === account.id && !x.typed);
     // A minute in the game is somebody looking something up.
     if (!last || last.minutes < 2 || now - last.to < SOON || now - last.to > LATE) return [];
-    const d = s.data[account.id] ?? emptyData();
+    const d = withEvents(pack, offsetOf(pack, account), s.data[account.id] ?? emptyData(), s.live?.[pack.id], now);
     // What has to be done today, and only that. A week is long.
     const open = firstOf(pack, account, d, now).filter((c) => c.when === "day" && c.what !== "stamina" && c.what !== "banner" && !c.aside && !c.outside && matters(tempo, pack, c)).slice(0, 4);
     const names = open.map((c) => (c.count > 1 ? `${c.name}, ${c.count} to go` : c.name));
