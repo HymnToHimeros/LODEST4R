@@ -56,6 +56,10 @@ export const login: LoginPlan = {
     },
   },
   works: async (ask) => code(await ask(pass)) === 0 && code(await ask(ticket)) === 0,
+  once: {
+    does: "Kuro Games has no page to sign in on, so LODEST4R asks for the email and password of your game account. They go to Kuro Games once and are never saved. Only the key that comes back is, encrypted on this computer.",
+    wrong: "This is the riskiest one. It signs in the way the game's launcher does, which Kuro Games never allowed, and in the worst case your account could be banned. An account that only uses Google, Apple, Steam or PlayStation doesn't work. You can leave it out: your Waveplates then come off the game's screen.",
+  },
 };
 
 const again = () => new NeedsPerson("Your Kuro login has stopped working. Sign in again.", "sign in");
@@ -91,12 +95,12 @@ const open = (x: unknown): Record<string, unknown> | undefined => {
 /** The servers in the game file, and Kuro's names for them. */
 const SERVERS: Record<string, string> = { america: "America", europe: "Europe", asia: "Asia", hmt: "HMT", sea: "SEA" };
 
-/** The numbers of the account on the server picked here, or of the only one there is. */
+/** The numbers of the account whose UID stands here, of the one on the server picked here, or of the only one there is. */
 export async function base(job: Job): Promise<{ base: Record<string, unknown>; server?: string }> {
   await enter(job);
   const all = Object.entries(await launcher(job, "queryPlayerInfo", {})).flatMap(([region, x]) => { const id = open(x)?.roleId; return id ? [{ region, id: Number(id) }] : []; });
   if (!all.length) throw new NeedsPerson("This Kuro login has no Wuthering Waves account. Sign in with the one you play on.", "sign in");
-  const mine = all.find((r) => r.region === SERVERS[job.server]) ?? (all.length === 1 ? all[0] : undefined);
+  const mine = all.find((r) => String(r.id) === job.uid?.trim()) ?? all.find((r) => r.region === SERVERS[job.server]) ?? (all.length === 1 ? all[0] : undefined);
   if (!mine) throw new Error("You have accounts on several servers. Pick the right server under the game's name.");
   const got = open(open((await launcher(job, "queryRole", { playerId: mine.id, region: mine.region }))[mine.region])?.Base);
   if (!got) throw new Error("Kuro sent no Waveplates.");

@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { Voice } from "../core/dialogue";
-import type { FoundGame, Glanced, GuideNow, GuideWindow, HelperLook, Host, OverlayMode, PhoneHere, Reader, Speaker, StoryDay, Versions } from "../core/host";
+import type { FoundGame, Glanced, GuideNow, GuideWindow, HelperLook, Host, OverlayMode, PhoneHere, Reader, Speaker, StoryDay, TopSeen, Versions } from "../core/host";
 import { OWN } from "./pictures";
 
 const fail = (e: unknown) => {
@@ -77,6 +77,8 @@ export const shellHost: Host = {
   helperAllowed: () => invoke<"yes" | "no" | "old">("helper_permitted").catch(fail),
   allowHelper: (on) => invoke<void>("helper_permit", { on }).catch(fail),
   onOpen: (cb) => { void invoke<string[]>("games_open").then(cb, () => {}); void listen<string[]>("games-open", (e) => cb(e.payload)); },
+  watchTop: (titles) => invoke<void>("look_top", { titles }).catch(fail),
+  onTop: (cb, failed) => { hear<TopSeen>("top-words", cb); hear<string>("top-trouble", failed); },
   findGame: (game) => invoke<FoundGame>("game_look", { game }).catch(fail),
   startGame: (game, through) => invoke<string>("game_start", { game, through }).catch(fail),
   chooseGame: (game) => invoke<boolean>("game_choose", { game }).catch(fail),

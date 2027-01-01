@@ -244,14 +244,33 @@ export function panelsIn(words: Word[], col: CollectionDef, sets: string[] = [])
   return found.sort((a, b) => a.box.x - b.box.x);
 }
 
-/** "143/200" near the top of the screen, if 200 is the most this account can have. */
-export function staminaIn(words: Word[], cap: number, height: number): number | null {
-  for (const b of bitsOf(words.filter((w) => w.y < height * 0.12))) {
-    const m = /(?:^|[^\d.,/])(\d{1,4})\s*\/\s*(\d{2,4})(?![\d.,/])/.exec(` ${b.text}`);
-    if (m && Number(m[2]) === cap && Number(m[1]) <= cap * 20) return Number(m[1]);
-    // The stroke is often taken for a one. That is only certain where the game always shows three digits before it.
-    const one = /^(\d{3})[1Il|](\d{3})$/.exec(b.text);
-    if (one && Number(one[2]) === cap && Number(one[1]) <= cap) return Number(one[1]);
-  }
-  return null;
+/** A number out of another one, such as 143/200, and where its middle stands across the window, from 0 to 1. */
+export interface Share { value: number; x: number }
+
+/** Every "143/200" near the top of the window, if 200 is the most this account can have. */
+export function sharesIn(words: Word[], cap: number, width: number, height: number): Share[] {
+  return bitsOf(words.filter((w) => w.y < height * 0.12)).flatMap((b) => {
+    const x = (b.x + b.w / 2) / width;
+    const all = [...` ${b.text}`.matchAll(/(?<=[^\d.,/])(\d{1,4})\s*\/\s*(\d{2,4})(?![\d.,/])/g)].filter((m) => Number(m[2]) === cap && Number(m[1]) <= cap * 20);
+    if (all.length) return all.map((m) => ({ value: Number(m[1]), x }));
+    // The stroke is often taken for a letter, or for a one. That it was a one is only certain where the game always shows three digits before it.
+    const one = /^(\d{1,4})[Il|](\d{2,4})$/.exec(b.text) ?? /^(\d{3})1(\d{3})$/.exec(b.text);
+    return one && Number(one[2]) === cap && Number(one[1]) <= cap ? [{ value: Number(one[1]), x }] : [];
+  });
+}
+
+/** The first of them. */
+export const staminaIn = (words: Word[], cap: number, height: number): number | null => sharesIn(words, cap, 1, height)[0]?.value ?? null;
+
+/** What two readings of one picture have in common. A single one could be a slip. */
+export const surely = (one: Share[], two: Share[]): Share[] => one.filter((a) => two.some((b) => a.value === b.value && Math.abs(a.x - b.x) < 0.03));
+
+/** Somebody else's number stands there. */
+export const STRANGER = "stranger";
+/** Whose account the lowest line of the window names, out of the numbers that are known. Nothing if it can't be told: small letters over a moving picture are often read wrong. */
+export function uidIn(foot: Word[], known: string[]): string | undefined {
+  const seen = bitsOf(foot).flatMap((b) => b.text.replace(/\s+/g, "").replace(/^.*?UID\W*/i, "").replace(/[oOQ]/g, "0").replace(/[Il|]/g, "1").match(/\d{8,11}/g) ?? []);
+  const all = known.flatMap((uid) => seen.map((s) => ({ uid, wrong: off(s, uid) }))).sort((a, b) => a.wrong - b.wrong);
+  if (all[0] && all[0].wrong < 3) return all[0].uid;
+  return all.length && all[0]!.wrong > 4 ? STRANGER : undefined;
 }

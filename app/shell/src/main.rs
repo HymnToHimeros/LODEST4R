@@ -870,7 +870,7 @@ fn main() {
         .manage(say::Mouth::default())
         .invoke_handler(tauri::generate_handler![
             load_state, save_state, set_titles, set_hotkeys, games_seen, overlay_mode_now, overlay_done, overlay_hold, kept, picture, own_picture, own_picture_drop, save_image, save_backup, zoom, starts_along, start_along, wallpaper, copy_text, open_page, find_history,
-            look::look_map, look::look_follow, look::look_collect, look::glance::look_piece, look::story::look_story, look::story::look_words,
+            look::look_map, look::look_follow, look::look_collect, look::glance::look_piece, look::story::look_story, look::story::look_words, look::top::look_top,
             guide::guide_open, guide::guide_place, guide::guide_do, guide::guide_close, guide::guide_forget, guide::overlay_type, say::say, say::hush, say::voices, say::story_keep, say::story_read, say::story_drop,
             login_open, login_look, login_close, login_ask, login_typed, login_forget, browser_forget,
             remind::remind, open_ask, helper_start, helper_look, helper_stop, helper_ready, helper_last, helper_permitted, helper_permit, games_open, link_set, phone_set, phone_renew, phone_look, phone_tell, phone_done,

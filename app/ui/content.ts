@@ -594,7 +594,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     leaksOn: state.settings.showLeaks,
     leaks: [...versions.values()],
     gallery: state.gallery,
-    ...(pics?.everyone && { anyone: everyone([pics], () => pics.everyone!.map((name) => { const l = pics.person(name); return { name, art: l?.art, card: l?.card, face: l?.face, tone: l?.element && col?.tones[l.element] }; }).sort((a, b) => a.name.localeCompare(b.name))) }),
+    ...(pics?.everyone && { anyone: everyone([pics], () => pics.everyone!.map((name) => { const l = pics.person(name); return { name, art: l?.art, card: l?.card, face: l?.face, rarity: l?.rarity, tone: l?.element && col?.tones[l.element] }; }).sort((a, b) => a.name.localeCompare(b.name))) }),
   }, state.art[pack.id]);
 }
 

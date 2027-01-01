@@ -130,7 +130,7 @@ export type Action =
   | { do: "typePiece"; accountId: string; piece: BagPiece & { id: string } }
   | { do: "dropPiece"; accountId: string; id: string }
   | { do: "setWallet"; accountId: string; currency: string; amount: number }
-  | { do: "connect"; accountId: string; connectionId: string; warningAccepted: boolean }
+  | { do: "connect"; accountId: string; connectionId: string; warningAccepted: boolean; /** The account whose sign-in it uses. */ via?: string }
   | { do: "disconnect"; accountId: string; connectionId: string }
   | { do: "map"; accountId: string; change: MapChange }
   | { do: "redeemed"; accountId: string; code: string; what: Omit<Redeemed, "at"> }
@@ -753,7 +753,7 @@ export function act(old: AppState, a: Action, now: number): AppState {
       const known = packOf(a.accountId)?.connections.some((c) => c.id === a.connectionId);
       // Off by default, and only ever on after its own warning was accepted.
       if (!known || !a.warningAccepted) return old;
-      s.connections[`${a.accountId}/${a.connectionId}`] = { on: true, warningAcceptedAt: now };
+      s.connections[`${a.accountId}/${a.connectionId}`] = { on: true, warningAcceptedAt: now, ...(a.via && a.via !== a.accountId && { via: a.via }) };
       break;
     }
     case "disconnect":

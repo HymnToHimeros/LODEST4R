@@ -70,7 +70,7 @@ The rail on the left holds the opening page, one icon per game, and Settings. In
 | World | Tall gates, one per page behind it, each with its one number | Map and Areas, Guide, Factory, City, Trials, Gear, Echoes | the game has more than one of them |
 | Bag (the game's own word) | Folders: weapons by kind, gear by set, materials by what they are for. A folder opens as a tray with the picked thing beside it | | the game file has `collection` |
 | Account manager | Who helps, until when, and one list of what they do, each task with a word on what checks it | The report, and "Counted by itself" | the game file has `rewards` |
-| Connections | A list of sources, one open beside it | | the game file has `connections` |
+| Connections | Everything at once: a ring with a star for each connection of every game, the one press beside it, and below it what still needs the person | One leaf for each place this game's numbers come from, each with its switches | the game file has `connections` |
 | Settings | A list of subjects, each saying in a few words how it stands, one open beside it | Look, Starting up, Over the game, Shortcuts, Reminders, Games, Accounts, Other apps, Your data, About | always |
 
 ## Rules for a page
@@ -130,7 +130,7 @@ Every one of these is optional, and a game without it looks as before.
 - **Account manager** is a page of its own beside Connections, switched on by `rewards` in the game file. "Counted by itself" stands there and under Saving.
 - **When somebody played** in the same place: the last signs of somebody playing, exact where the game says so and estimated everywhere else.
 - **All games** has two lists of its own. "Before a break" says what to spend so nothing is lost in 4 to 24 hours. "Gone within a week" gathers events, banners and challenges that aren't done.
-- **The first visit:** on Today one line offers everything that needs no login and carries low risk in one go, after a list of what each one is and where it asks. Anything with a login, a file or more risk keeps its own switch and warning.
+- **The first visit:** on Today, and on the start page while nothing is connected at all, one line offers the one press for everything in every game. "Not now" puts it away for good. The press itself and its warning are on the Connections page, which has the same switches one by one.
 - **Explore:** without percentages from a website, the marks on the map say how far a region is. A typed number wins. The three areas with the most left in chests are named.
 - **Pull counter:** `also` for a second count beside the first, `gifts` for presents after so many pulls, `title` where the game's word for the page isn't a word for one pull.
 - **A person's page:** `kit` for gear that is made or fixed instead of rolled.

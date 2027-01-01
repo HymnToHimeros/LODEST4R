@@ -18,12 +18,15 @@ export const keep = (key: string, value: unknown) => void kept.set(key, value);
 
 export interface PageProps { game: Game; go: (page: string) => void; map?: () => ComponentChildren; offer?: ComponentChildren }
 
+/** The few views a page has, side by side. */
+export const Tabs = ({ label, of, at, go }: { label: string; of: [id: string, name: string][]; at?: string; go: (id: string) => void }) => <div class="tabs" role="group" aria-label={label}>{of.map(([id, name]) => <button key={id} type="button" aria-pressed={id === at} onClick={() => go(id)}>{name}</button>)}</div>;
+
 /** The top of a page: its name, the few views it has, and what helps to find things. */
 export function Head({ title, side, tabs, at, go, children }: { title: string; side?: string; tabs?: [id: string, name: string][]; at?: string; go?: (id: string) => void; children?: ComponentChildren }) {
   return (
     <header class="page-head">
       <h1>{title}{side && <small>{side}</small>}</h1>
-      {tabs && <div class="tabs" role="group" aria-label={title}>{tabs.map(([id, name]) => <button key={id} type="button" aria-pressed={id === at} onClick={() => go!(id)}>{name}</button>)}</div>}
+      {tabs && <Tabs label={title} of={tabs} at={at} go={go!} />}
       {children}
     </header>
   );
@@ -36,7 +39,7 @@ export const Crumbs = ({ of, here }: { of: [name: string, go: () => void][]; her
 
 export interface Door { id: string; name: string; note?: string; /** `open` leads on to another room of the same page. */ room: (open: (id: string) => void) => ComponentChildren }
 
-/** Opens one of a page's doors from elsewhere on that page. */
+/** Opens one of a page's doors, or a leaf of its book, from elsewhere on that page. */
 const doorways = new Map<string, (to: string) => void>();
 export const enter = (id: string, door: string) => doorways.get(id)?.(door);
 
@@ -68,6 +71,7 @@ export function Book({ id, label, pages }: { id: string; label: string; pages: {
   const [at, open] = useKept(id, "");
   const here = pages.find((p) => p.id === at) ?? pages[0];
   const leaf = useRef<HTMLDivElement>(null);
+  useEffect(() => { doorways.set(id, (to) => move(() => open(to))); return () => void doorways.delete(id); });
   // A new leaf begins at its first line, however far down the one before was read.
   useLayoutEffect(() => { const l = leaf.current; if (l && l.getBoundingClientRect().top < 0) l.closest("main")?.scrollTo(0, 0); }, [here?.id]);
   if (!here) return null;
