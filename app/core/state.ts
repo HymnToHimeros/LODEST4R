@@ -52,6 +52,7 @@ export function newState(): AppState {
       reminders: { on: false, stamina: true, hours: 1, daily: true, ending: true, away: false, left: true },
       pictures: true,
       versions: true,
+      server: true,
       hotkeys: { deck: "Alt+1", overlay: "Alt+2", move: "Alt+3", map: "Alt+4", desk: "Alt+5", look: "Alt+6", find: "Alt+7", play: "Alt+8", back: "Alt+9", voice: "Alt+0" },
       guide: { x: 0.6, y: 0.1, width: 0.38, height: 0.5, solid: 100, on: "videos" },
       voice: { speed: 100, loud: 80, keep: true, who: {} },
@@ -972,7 +973,11 @@ export const isOn = (s: AppState, accountId: string, connectionId: string) =>
 /** Leaks that may be shown. Empty when the switch is off, everywhere in the app. */
 export function visibleLeaks(s: AppState): Leak[] {
   if (!s.settings.showLeaks) return [];
-  return s.leaks.filter((l) => s.packs[l.packId]?.enabled);
+  const told = Object.entries(s.live ?? {}).flatMap(([packId, l]) => [
+    ...(l.newcomers ?? []).map(({ id, name, kind, version, about, face, art, since, sources }): Leak => ({ id, packId, kind: kind === "character" ? "Character" : "Weapon", name, note: "", source: sources?.[0]?.name ?? "", url: sources?.[0]?.url, fetched: since ?? "", version, about, face, art })),
+    ...(l.leaks ?? []).map(({ at, by, version, since: _, ...x }): Leak => ({ ...x, packId, source: by ?? x.id.split("/")[0]!.replaceAll("_", " "), fetched: at, version: version ?? "" })),
+  ]);
+  return [...s.leaks, ...told].filter((l) => s.packs[l.packId]?.enabled);
 }
 
 export function activeAccount(s: AppState, packId: string): Account | undefined {
@@ -1037,5 +1042,5 @@ export function readState(text: string): AppState | null {
   }
 }
 
-/** A backup never carries connection switches, so restoring one can't turn anything on. */
-export const backupText = (s: AppState) => JSON.stringify({ ...s, data: Object.fromEntries(Object.entries(s.data).map(([id, d]) => [id, withoutAuto(d)])), connections: {}, grants: [] }, null, 2);
+/** A backup never carries connection switches, so restoring one can't turn anything on. What the server said isn't in it either, because it comes again by itself. */
+export const backupText = (s: AppState) => JSON.stringify({ ...s, live: undefined, data: Object.fromEntries(Object.entries(s.data).map(([id, d]) => [id, withoutAuto(d)])), connections: {}, grants: [] }, null, 2);
