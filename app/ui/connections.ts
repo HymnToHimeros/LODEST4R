@@ -294,7 +294,7 @@ export class Connector {
         // Nobody was signed in when the window opened, so whoever signs in now brings everything along.
         if (now === "waiting" && looks > 2) fresh = true;
         // Signed in from before, but the website no longer holds everything this needs.
-        if (now === "waiting" && ++looks === 20) this.store.say(`Still waiting for the ${login.name} sign-in. If you are already signed in there, log out in that window and sign in again.`);
+        if (now === "waiting" && ++looks === 20) this.store.say(`Still waiting for the ${login.name} sign-in. If Google turns you away in that window, use your email and password. If you are already signed in there, log out and sign in again.`);
         if (now === "waiting" || (now === "same" && tried)) continue;
         let good: boolean;
         try {

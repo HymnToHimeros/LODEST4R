@@ -162,7 +162,7 @@ export function AllAtOnce({ store, state, connector, everything, games, turnOn, 
         <div role="status">
           {asks?.way === "site" ? <>
             <h2>Sign in to {asks.site} {step}</h2>
-            <p class="say">A window of theirs has opened. Sign in there once, for {gamesOf(asks.parts)}. It closes by itself as soon as you are in.</p>
+            <p class="say">A window of theirs has opened. Sign in there once, for {gamesOf(asks.parts)}, and it closes by itself. If Google turns you away, use your email and password.</p>
             <div class="buttons"><button type="button" class="quiet" onClick={skip.go}>{skip.name}</button></div>
           </> : asks?.way === "typed" ? <>
             <h2>Sign in to {asks.site} {step}</h2>
