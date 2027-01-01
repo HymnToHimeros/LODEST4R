@@ -49,18 +49,29 @@ interface Said {
 
 /** Something that goes on in a game for a while. */
 export interface Happening extends Said {
-  /** "web" is outside the game, "login" only takes signing in, "challenge" is a season of a mode that comes back. */
-  kind: "event" | "web" | "login" | "challenge" | "banner" | "shop";
+  /**
+   * "web" is outside the game, "login" only takes signing in, and "gift" waits in the game's mail.
+   * "challenge" is a season of a mode that comes back and "pass" one of a battle pass. What those two give stands among what pays every time it comes round.
+   */
+  kind: "event" | "web" | "login" | "gift" | "challenge" | "pass" | "banner" | "shop";
   from?: Moment;
   until?: Moment;
+  /** Where its maker names a version instead of a day: it ends together with "5.0", with all of "7.x", or with "this" one, the version that ran when it was written. */
+  ends?: string;
+  /** It stays in the game. Only its beginning is news. */
+  stays?: true;
   /** Until when its rewards can still be picked up, if that is later. */
   claim?: Moment;
   /** Banners: who or what is featured. */
   up?: string[];
+  /** Banners: what else comes more often, such as the 4-stars. */
+  also?: string[];
   /** The address of its picture at the game's maker or another open place. The app fetches it when somebody looks at it. */
   picture?: string;
   /** The game's own version it belongs to. */
   version?: string;
+  /** Its id in the long list "events", which knows every single task of it. */
+  tasks?: string;
 }
 
 /** What something pays every time it comes round: dailies, weeklies, shops, passes, quests, achievements. */

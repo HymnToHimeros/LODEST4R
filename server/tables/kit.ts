@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Gift, Pays as Said } from "../../app/core/live.ts";
+import { slug } from "../words.ts";
 
 // The makers' own number tables say exactly what everything gives. These files read the tables, add up and check the result.
 // The tables are fetched for each new version of a game and thrown away again. Nothing of them is kept in LODEST4R.
@@ -50,7 +51,7 @@ export function sum(...all: (Gift[] | undefined)[]): Gift[] {
 export const times = (gifts: Gift[], n: number): Gift[] => gifts.map((g) => ({ ...g, amount: g.amount * n, ...(g.most !== undefined && { most: g.most * n }) }));
 export const amountOf = (gifts: Gift[] | undefined, currency: string) => gifts?.find((g) => g.currency === currency)?.amount ?? 0;
 
-export const slug = (text: string) => text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/['’]/g, "").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
+export { slug };
 export const groupBy = <T, K>(list: T[], key: (x: T) => K) => list.reduce((m, x) => m.set(key(x), [...(m.get(key(x)) ?? []), x]), new Map<K, T[]>());
 
 /** Takes out the signs that colour words, and blanks that are only there for the layout. */
