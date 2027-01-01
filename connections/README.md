@@ -18,7 +18,7 @@ One folder for each place numbers can come from by themselves. Every connection 
 - **wuthering:** Wuthering Waves. `kuro.ts` and `waveplates.ts` read live Waveplates with a typed-in login, off by default. The rest needs no login: the pull history from the game's own log or a pasted link, Echoes, what goals need, banners, events and pictures, and files from wavescan or WuWa Inventory Kamera (`file.ts`).
 - **silver-palace:** Silver Palace's pull history, from a file two other tools write. `lab.ts` reads its calendar, codes and safes from Silver Palace Lab.
 - **enka-endfield:** the operators on display in Endfield, by UID, without a login.
-- **codes:** gift codes for all six games, from public lists. It never uses one up by itself.
+- **codes:** gift codes for all six games. The LODEST4R server gathers them (`server/`). If it hasn't answered for a day, the public lists are read from here. It never uses one up by itself.
 - **Notice boards:** `wuthering/notices.ts` and `skport/notices.ts` read the board the game itself shows when it starts. No login. Where an event ends "with the version", the day is worked out and marked as a guess.
 - **practice:** pretend. It contacts nothing and makes up its numbers.
 
