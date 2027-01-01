@@ -147,6 +147,19 @@ describe("while nobody looked", () => {
     expect(away({ ...fresh(last), visit: { last: T, from: last } })).toBeUndefined();
     expect(away(s)).toBeUndefined();
   });
+  it("names gift codes and leaks that turned up meanwhile, but no code that was used and no leak for who wants none", () => {
+    const at = (h: number) => new Date(last + h * HOUR).toISOString(), code = (name: string, since: string, more = {}) => ({ id: name, name, gives: [], since, ...more });
+    const live = { [pack.id]: {
+      at: T, stamps: {}, codes: [code("OLD", at(-1)), code("USED", at(1)), code("OVER", at(1), { until: at(3) }), code("NEW1", at(2)), code("NEW2", at(5))],
+      newcomers: [{ id: "c-1", name: "Pingmo", kind: "character" as const, version: "7.4", about: [], since: at(4) }],
+      leaks: [{ id: "x/1", name: "A map", kind: "World", note: "", at: at(1), url: "", since: at(1) }],
+    } };
+    const s = { ...run(fresh(last), last, { do: "own", accountId: id, key: "codes/USED", value: 1 }), visit: { last: T, from: last }, live };
+    const shown = (showLeaks: boolean) => away({ ...s, settings: { ...s.settings, showLeaks } })!;
+    expect(shown(false).line).toBe("2 new gift codes");
+    expect(shown(false).games[0]!.news).toEqual([expect.objectContaining({ text: "2 new gift codes", note: "NEW1, NEW2" })]);
+    expect(shown(true).games[0]!.news.map((x) => x.text)).toEqual(["2 new gift codes", "Pingmo turned up in the test version", "A new leak"]);
+  });
 });
 
 describe("Resin that is lost", () => {

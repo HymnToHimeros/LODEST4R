@@ -1,4 +1,5 @@
-import type { GameContent } from "../screens/types";
+import type { GameContent, TeamsView } from "../screens/types";
+import teams from "./teams.json";
 
 // Sample numbers for looking at the design. None of them are real, and nothing here is game logic.
 export const content: GameContent = {
@@ -19,12 +20,7 @@ export const content: GameContent = {
       { id: "standard", name: "Standard", prize: "5-star", since: 63, soft: 74, hard: 90, saved: 71, tries: 71, chance: "100%", chanceSure: "Estimated", most: 27, mostCost: "4,320 Primogems", pays: [{ id: "main", name: "Primogems", have: 11360 }, { id: "ticket", name: "Intertwined Fates", have: 0 }], last: [{ name: "Standard weapon", pulls: 81 }, { name: "Standard character", pulls: 74 }] },
     ],
   },
-  team: {
-    score: 92, name: "Vaporize burst",
-    good: ["Strong reactions", "Energy comes back fast"], weak: ["Weak healing"],
-    slots: [{ role: "Main damage", kind: "Pyro, polearm", tone: "#e0714f", level: "Level 90" }, { role: "Off-field damage", kind: "Hydro, sword", tone: "#4aa6dc", level: "Level 90" }, { role: "Support", kind: "Anemo, catalyst", tone: "#5fc9ab", level: "Level 80" }, { role: "Shield", kind: "Geo, polearm", tone: "#d9ae4f", level: "Level 70" }],
-    others: [{ name: "Freeze control", score: 88 }, { name: "Bloom with double Dendro", score: 81 }, { name: "Geo core", score: 64 }],
-  },
+  team: teams["genshin"] as unknown as TeamsView,
   backlog: {
     pulls: 86, parts: [{ name: "Exploration", pulls: 47 }, { name: "Story and quests", pulls: 28 }, { name: "Events running now", pulls: 11 }],
     areas: [{ name: "Natlan", share: 0.42, pulls: 21 }, { name: "Fontaine", share: 0.71, pulls: 14 }, { name: "Sumeru", share: 0.86, pulls: 9 }, { name: "Inazuma", share: 0.95, pulls: 3 }],

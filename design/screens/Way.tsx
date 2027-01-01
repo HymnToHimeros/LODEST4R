@@ -42,7 +42,7 @@ function Going({ game, w, change }: { game: Game; w: WayView; change: () => void
   return (
     <section class={`way-to panel wide is-${w.state}`} style={w.tone && { "--tone": w.tone }}>
       <header>
-        <Picture of={w.face} width={124} class="round" />
+        {(!w.art || content.choices?.pulls || content.choices?.all) && <Picture of={w.face} width={124} class="round" />}
         <div><p class="way-for">Saving for <strong>{w.name}</strong>{w.day && <>, {w.runs ? "here until" : "by"} {w.day}</>}</p><h2>{w.verdict}</h2><p>{w.more}</p></div>
         <button type="button" class="quiet small" onClick={change}>Somebody else</button>
       </header>

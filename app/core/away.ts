@@ -1,5 +1,6 @@
 import { affordable, prizes, staminaOf, withCaps } from "./calc";
 import { flowOf, helpEnds, offsetOf } from "./flow";
+import { momentAt, type Live } from "./live";
 import { comingUp } from "./versions";
 import type { Account, AccountData, Certainty, GamePack } from "./types";
 
@@ -11,7 +12,7 @@ const DAY = 24 * HOUR;
 
 export interface News {
   id: string;
-  kind: "code" | "help" | "came" | "pulls" | "full" | "played" | "left" | "new" | "over";
+  kind: "code" | "help" | "came" | "pulls" | "full" | "played" | "left" | "new" | "over" | "codes" | "coming" | "leaks";
   /** The thing it is about, such as a prize, a code or a stamina. */
   name: string;
   n?: number;
@@ -31,7 +32,8 @@ export interface Away {
 
 const plus = (a: Record<string, number> = {}, b: Record<string, number>) => { const out = { ...a }; for (const [c, n] of Object.entries(b)) out[c] = (out[c] ?? 0) + n; return out; };
 
-export function awayOf(pack: GamePack, account: Account, d: AccountData, from: number, now: number): Away {
+/** `told` is what the LODEST4R server says about the game, without the leaks if those are switched off. */
+export function awayOf(pack: GamePack, account: Account, d: AccountData, from: number, now: number, told: Pick<Live, "codes" | "leaks" | "newcomers"> = {}): Away {
   const offset = offsetOf(pack, account), news: News[] = [];
   const inside = (t: number) => t > from && t <= now;
   const flow = flowOf(pack, offset, d, now);
@@ -40,6 +42,11 @@ export function awayOf(pack: GamePack, account: Account, d: AccountData, from: n
     const line = flow.lines.find((l) => l.by === "code" && l.name === code);
     news.push({ id: `code ${code}`, kind: "code", name: code, at: r.at, sure: "exact", ...(line && { gives: line.gives }) });
   }
+  const fresh = <T extends { since?: string }>(all: T[] = []) => all.filter((x) => x.since && inside(Date.parse(x.since)));
+  const list = (kind: News["kind"], all: { name: string; since?: string }[]) => { if (all.length) news.push({ id: kind, kind, name: all.slice(0, 4).map((x) => x.name).join(", ") + (all.length > 4 ? " and more" : ""), n: all.length, at: Math.max(...all.map((x) => Date.parse(x.since!))), sure: "exact" }); };
+  list("codes", fresh(told.codes).filter((c) => !d.own[`codes/${c.name}`] && !d.redeemed?.[c.name] && !(c.until && momentAt(c.until, offset) <= now)));
+  list("coming", fresh(told.newcomers));
+  list("leaks", fresh(told.leaks));
   // One line for each thing somebody else saw to, however many days it was.
   const groups = new Map<string, News>();
   for (const l of flow.lines) {
@@ -52,9 +59,9 @@ export function awayOf(pack: GamePack, account: Account, d: AccountData, from: n
   news.push(...groups.values());
 
   for (const b of pack.banners) {
-    const all = d.pulls[b.id] ?? [], fresh = all.filter((r) => inside(r[1]));
-    if (!fresh.length) continue;
-    news.push({ id: `pulls ${b.id}`, kind: "pulls", name: b.name, n: fresh.length, at: fresh.at(-1)![1], sure: "exact" });
+    const all = d.pulls[b.id] ?? [], drawn = all.filter((r) => inside(r[1]));
+    if (!drawn.length) continue;
+    news.push({ id: `pulls ${b.id}`, kind: "pulls", name: b.name, n: drawn.length, at: drawn.at(-1)![1], sure: "exact" });
     for (const c of b.counters.slice(0, 1)) for (const p of prizes(c, all)) if (inside(p.at)) news.push({ id: `prize ${b.id} ${p.at} ${p.name}`, kind: "new", name: p.name, ...(p.pulls > 0 && { n: p.pulls }), at: p.at, sure: "exact" });
   }
 

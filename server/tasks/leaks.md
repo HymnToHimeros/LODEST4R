@@ -17,7 +17,7 @@ Do this, and nothing else:
 An entry is one of these four:
 {"n": 3, "game": "genshin", "version": "7.4", "kind": "Story", "name": "A night scene from a world quest", "note": "A short video shows ...", "spoiler": true}
 {"n": 8, "other": true}   about another game than the six, such as Honkai Impact 3rd, Nexus Anima, Petit Planet or Varsapura
-{"n": 1, "hide": true}   no leak: greetings, birthdays, shop news, adverts, jokes, talk, and official posts that everybody sees anyway
+{"n": 1, "hide": true}   no leak: greetings, birthdays, shop news, adverts, jokes and talk. Official posts that everybody sees anyway go too, except what they say about a coming version: its days, banners, gifts and new characters are worth keeping
 {"n": 4, "with": 5}   goes on with an earlier leak (the higher number), because one thing was posted in parts
 
 game: genshin, star-rail, zenless, wuthering-waves, endfield or silver-palace. If neither the words, the pictures nor the leak right before it say which game it is, hide it.

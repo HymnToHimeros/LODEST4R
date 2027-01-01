@@ -13,7 +13,7 @@ Agreed 27 December 2026. PLAN.md is the plain summary. Items are marked **Decide
 ## 2. Fixed rules (from the project instructions)
 - No memory reading, injection, hooks, simulated input, opening the game process, or changing its files.
 - No stealing focus, no drawing while hidden, no meaningful performance cost.
-- No telemetry, analytics, remote crash reports or own server. Logs stay local.
+- No telemetry, analytics or remote crash reports. Logs stay local. There is a server since 1 January 2027 (**Decided**, 14b). It hands things out and hears nothing about a person, unless they make an account or leave a login there themselves.
 - Imports never silently overwrite typed values.
 - Every number is labelled exact, estimated or rule of thumb.
 - No game or publisher name in the product, repository or domain name.
@@ -198,15 +198,15 @@ Tried on Windows over a stand-in game: real screenshots of dialogue in Genshin a
 
 Himeros asked for one thing to press in the Connections page for all games that turns everything on by itself after signing in once, and for live stamina "on our own" wherever that is possible.
 
-- **Everything at once** is the first thing on the Connections page (`app/window/Everything.tsx`, `app/ui/everything.ts`): a ring with one star for each connection in all games (`design/screens/Ring.tsx`). The press shows one warning first (section 6). Then what needs nobody comes on, the websites' sign-in windows open one after the other, what has no page of its own is typed in right there, and Windows asks once whether it may listen. What is left out, closed or refused stays off and says why. Nothing is ever called on that isn't. What only the person can do afterwards stands in one list with the button for it, and what is tried again by itself in another.
+- **Everything at once** is the first thing on the Connections page (`app/window/Everything.tsx`, `app/ui/everything.ts`): a ring with one star for each connection in all games (`design/screens/Ring.tsx`). The press shows one warning first (section 6). Then what needs nobody comes on, the websites' sign-in windows open one after the other, what has no page of its own is typed in right there, and Windows asks once whether it may listen. What is left out, closed or refused stays off and says why. Nothing is ever called on that isn't. What only the person can do afterwards stands in one list with the button for it, and what is tried again by itself in another. Where somebody typed a number before and the account says another one, the list asks once for all games, and one button takes the real ones over. Until then the typed ones stay. A stamina that stands one point further than a typed one has filled to is still the same number, because nobody types in how far the next point was.
 - **One sign-in for several games.** The website is asked which game accounts belong to a sign-in (`whose` in the connection's login), and every game whose account is in there lives from it. So one HoYoLAB sign-in serves Genshin, Star Rail and Zenless. Each game keeps an encrypted login of its own; only the browser it came from is shared (`via` in the saved connection). A game or a second account that isn't in there stays off and says so. If somebody has several accounts in one game, the one with the UID written here is read, else the one on the server picked here, else the one with the highest level; the server is put right and the app says so.
-- **A new sign-in is tried before it counts.** It is saved under a name of its own (`-new`), and only takes the place of the old one once the website accepts it and it belongs to the right account. Signing in as somebody else breaks nothing.
+- **A new sign-in is tried before it counts.** It is saved under a name of its own (`-new`), and only takes the place of the old one once the website accepts it and it belongs to the right account. Signing in as somebody else breaks nothing. If whoever is signed in there from before is no longer accepted, that is erased and the page opens empty, so nobody has to log out first.
 - **When a part runs out.** HoYoverse ends the part for gift codes and the monthly record every few days. One new sign-in brings it back in every game, also for people who signed in once per game before.
 - **The stamina off the game's screen** (`connections/screen`, `app/shell/src/look/top.rs`, `app/core/panel.ts`). Each game has a switch for it, off by default like all others. While the game is in front, Windows' own text reader looks at the top right corner of its picture, where all six games write a number like 143/240: every two seconds while the mouse pointer is there, because then a menu is open, otherwise every twelve, and only when something changed. A number counts only with the right maximum and if two readings at different sizes agree. No picture is kept and nothing leaves the computer. If the game's own UID at the bottom belongs to somebody else, nothing is taken over. A typed number is never replaced without asking. Where the number stands was seen in players' pictures of Silver Palace, Endfield, Wuthering Waves and Zenless, and is known from guides for Genshin ([wiki](https://genshin-impact.fandom.com/wiki/Map)) and Star Rail ([HoYoLAB](https://www.hoyolab.com/article/5045402)). For Silver Palace this is the only way, and it reads both of its staminas. Endfield's maximum grows with the account, so it has to be known first, from SKPORT or typed in once.
 - **Not part of the press:** starting Endfield and Silver Palace without their launcher (its own switch and its own ban risk), leaks, and everything in Settings.
 - **Who checks in:** the app while it is open. The server (14b) only takes over if it is still undone later the same day.
 
-Tried: made-up accounts for every way it can go wrong, and on Windows the real sign-in pages without an account, and real players' pictures over a stand-in game. Not tried: a real account, a real game.
+Tried: made-up accounts for every way it can go wrong. On Windows, 1 January 2027: HoYoLAB's and SKPORT's real sign-in pages open one after the other, without an account, and the number was read right from real players' pictures of Silver Palace, Wuthering Waves, Zenless and Endfield over a stand-in game, and from drawn ones for Genshin and Star Rail. Not tried: a real account, a real game, and whether Google lets somebody sign in inside that window.
 
 ### 3.6 Feature declarations
 - A pack lists each feature as supported, manual only, or absent. The app shows only supported and manual ones.
@@ -235,8 +235,11 @@ Tried: made-up accounts for every way it can go wrong, and on Windows the real s
 - On release, the official record takes over and the person's goals and notes move to it.
 - Team scores that use leaked kits are tagged "based on leaked data".
 - Only already public sources. Sources are replaceable, because these sites close: Hakush.in reportedly shut in February 2026.
-- **Where they come from (decided):** the server (14b) gathers leaks and the app reads them from it. No leak is stored in the repository or shipped with the program. First source: the public Telegram channel https://t.me/Seele_Leaks, forwards included, with the original channel kept as the source name. Its public page (`t.me/s/Seele_Leaks`) was readable without an account on 27 December 2026 and marks forwarded posts.
-- **Possible second source, for numbers:** nanoka.cc. It lists sections for Genshin, Star Rail, Zenless, Wuthering Waves and Neverness to Everness. Checked 27 December 2026: readable data files, one folder per version, and a list that marks the live and test versions. A record counts as leaked when it is in the test version and not in the live one. No terms or licence found, so fetch rarely and keep a copy.
+- **Where they come from (decided, built 1 January 2027):** the server (14b) gathers leaks and the app reads them from it. No leak is stored in the repository or shipped with the program. First source: the public Telegram channel https://t.me/Seele_Leaks, read every half hour, forwards included, with the original channel kept as the source name.
+- **Sorted twice.** At once by simple rules: which game, which version, what kind. Twice a day Claude looks at the pictures and writes a name and a plain description, and hides what is no leak. Until then the app says that nobody has looked at it yet.
+- **Pictures** stay on Telegram's own servers, and the app fetches them from there when somebody looks. Their addresses change, so the server renews them once a day.
+- **A leak goes** when its version is out. What gives away the story is covered until it is pressed.
+- **Second source, for new characters and weapons (built):** nanoka.cc, for Genshin, Star Rail, Zenless and Wuthering Waves. Something counts as leaked when it is in the test version and not in the live one. No terms or licence found, so the server asks every three hours, once for everybody, and only takes names, pictures' addresses and a few facts.
 - Himeros can also type in a leak by hand.
 
 ## 5. Team logic
@@ -284,7 +287,7 @@ Tried: made-up accounts for every way it can go wrong, and on Windows the real s
 - nanoka.cc data files, in the separate data research.
 
 ## 11. Open questions
-1. Where the server runs, and what it costs. To be decided together.
+1. Settled 1 January 2027: the server runs at Supabase and costs nothing (14b).
 2. Approval of the added sentence in section 2.
 3. Whether the second look (Midnight, Porcelain, Emerald) is right.
 
@@ -336,13 +339,18 @@ Tried: made-up accounts for every way it can go wrong, and on Windows the real s
 - The phone follows the game: when one comes to the front, its page opens, unless the phone was touched in the last 20 seconds.
 - Pictures and map pins come through the PC. What only the phone has fetched is kept under names of its own, so it never replaces what the app relies on.
 
-## 14b. Optional server (wanted **later**, to be set up with the person, nothing built)
-- Purpose one: gather leaks and other live content (section 4) and hand them to the app. Read-only for the app, no login needed.
-- Purpose two: work that must happen while the PC is off, first the daily check-in. Reset times stay computed in the app from each region's fixed offset (`servers[].utcOffset`), so they need no server.
-- Its own top folder and its own releases. `app` must build, run and pass its tests without it. It would sit behind the same `Connection` boundary as every other source.
-- Anything that needs a login: off by default, separate consent, and a warning that says a login leaves the computer.
-- Secrets live only in the hosting service's secret store or in the Windows-encrypted store. Never in the repository, logs, backups or chat.
-- This changes the fixed rule "no server of my own". The rule's wording is waiting for the person's yes.
+## 14b. The server (**Decided**, built 1 January 2027)
+How it works and how to change it: `server/README.md`. Here is what was decided and why.
+
+- **Where:** a project of its own at Supabase in Zurich, on the plan that costs nothing. It may not be paid for without the person's yes. Its limits are far off for a handful of people: 500 MB for what is kept, 5 GB a month for what is handed out. If it is ever full, it stops taking on new things, and nobody is charged.
+- **What it does:** it gathers leaks, gift codes, new characters, running versions, and the lists of events and rewards, keeps them, and hands them out. It does the daily check-in while the PC is off. It keeps the accounts (their own section).
+- **What it doesn't do:** think. Everything that needs judgement is done by Claude in scheduled tasks of this project, so there is no paid key anywhere. They count towards the person's Claude plan, so they run rarely: the leaks twice a day, the upkeep once a week.
+- **The app works without it.** `app` builds, runs and passes its tests alone. It asks once an hour and keeps a copy on the PC, beside the saved state and never in it, in a backup or in an account. If the server doesn't answer, everything stays as it was and the wait gets longer each time. One switch in Settings, Your data, turns all of it off. It is on by default, because the question says nothing about the person: it names the game and how new the app's lists are.
+- **Newer facts without an installer:** the server can hand out a newer piece of a game, with the dates of versions, banners, rewards and the checklist. The app checks it like any other piece and takes it only within the line that came with the program, so a piece never needs something the program doesn't have. Only the facts are taken. Connections, warnings, window titles and addresses stay as they came with the program, so nothing on the server can send the app or a login elsewhere. What the person saved or typed stays untouched.
+- **The time:** the server says what time it is with every answer. If the PC's clock is more than two minutes off, the app says so once. Reset times are still worked out in the app from each region's fixed offset.
+- **Logins (off by default):** a login only gets there if somebody makes an account, switches the check-in with the PC off on, and reads the sentence that a copy of the login is then kept on the server. It lies in the server's vault, goes to its own website and nowhere else, and is deleted with the switch or the account. HoYoLAB's check-in from a server ran 118 times in LODEST4R's previous version. SKPORT's is **Unchecked** with a real account.
+- **Secrets** live only in the server's own vault or in the Windows-encrypted store. Never in the repository, logs, backups or chat.
+- **Strangers' words:** posts of leak channels are only material to describe. Neither the server nor Claude follows a link or does what a post says.
 
 ## 14c. Team logic core (**to be designed together with the person**)
 Not started on purpose. Game data sources are being researched separately. No scoring code before the person has worked through it.
@@ -370,6 +378,7 @@ games/           one folder per game pack
   genshin/
 connections/     hoyolab, skport, kuro-login, pull-history, traffic-import, leaks
 link/            app link, its guide and a small example
+server/          what gathers leaks, codes and news for everybody, and its database
 docs/            PLAN.md, SPEC.md, guides
 art/             icons and artwork
 tests/           checks across the whole app

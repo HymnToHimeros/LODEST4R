@@ -43,14 +43,15 @@ export interface Door { id: string; name: string; note?: string; /** `open` lead
 const doorways = new Map<string, (to: string) => void>();
 export const enter = (id: string, door: string) => doorways.get(id)?.(door);
 
-/** A few large doors side by side, and only one room open behind them. So a page never shows everything at once. */
-export function Doors({ id, label, doors }: { id: string; label: string; doors: Door[] }) {
+/** A few large doors side by side, and only one room open behind them. So a page never shows everything at once. `seen` hears which one it is. */
+export function Doors({ id, label, doors, seen }: { id: string; label: string; doors: Door[]; seen?: (id: string) => void }) {
   const [at, open] = useKept(id, "");
   const line = useRef<HTMLDivElement>(null);
   const here = doors.find((d) => d.id === at) ?? doors[0];
   // The new room and the way to it are one movement: the page is already in its place when it comes up.
   const enter = (to: string) => move(() => { open(to); setTimeout(() => line.current?.scrollIntoView({ block: "start" }), 0); });
   useEffect(() => { doorways.set(id, enter); return () => void doorways.delete(id); });
+  useLayoutEffect(() => { if (here) seen?.(here.id); }, [here?.id]);
   if (!here) return null;
   return (
     <>
@@ -99,6 +100,21 @@ export function Glyph({ game, of, size = 24, label }: { game: Game; of?: string;
       <span class="spare">{of && Sign && <Sign of={of} />}<i class="pin"><Mark /></i></span>
     </span>
   );
+}
+
+/** A few things that are seldom done, tucked away behind one round button. */
+export const Tucked = ({ label, icon, children }: { label: string; icon: string; children: ComponentChildren }) => (
+  <details class="tucked" onFocusOut={(e) => { const d = e.currentTarget; if (!d.contains(e.relatedTarget as Node | null) && !d.querySelector("dialog[open]")) d.open = false; }} onKeyDown={(e) => { if (e.key === "Escape" && !e.currentTarget.querySelector("dialog[open]")) { e.currentTarget.open = false; e.currentTarget.querySelector("summary")!.focus(); } }}>
+    <summary title={label} aria-label={label}><Icon of={icon} /></summary>
+    <div>{children}</div>
+  </details>
+);
+
+/** A small tile with the game's own picture of something, or the game's sign where there is none. */
+export function Token({ game, of, size = 64 }: { game: Game; of?: string; size?: number }) {
+  const { Mark } = game.skin;
+  const [lost, lose] = useState("");
+  return <span class="token">{of && of !== lost ? <Picture key={of} of={of} width={size} failed={() => lose(of)} /> : <span class="pin"><Mark /></span>}</span>;
 }
 
 /** How rare something is, as the game shows it. */

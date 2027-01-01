@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "preact/hooks";
+import { Ground, Vault } from "../Ground";
 import { Launch, LaunchNote } from "../Launch";
 import { move } from "../move";
-import { Dial, Star } from "../Orbit";
+import { Dial } from "../Orbit";
 import { Crumbs, Glyph, Sure, useKept } from "../parts";
 import type { Game } from "../types";
 import type { RouteView, StepView } from "./types";
@@ -17,40 +18,39 @@ function useClock() {
   return now;
 }
 
-/** One page for "I have twenty minutes": pick the time, see the way, then one step at a time. */
+/** One page for "I have twenty minutes": pick the time, see the way, then one step at a time. Somebody of the game that comes next stands beside it. */
 export function Route({ games, route, back }: { games: Game[]; route: RouteView; back: () => void }) {
   const now = route.now;
   return (
-    <div class="route-page">
+    <div class="game-page route-page">
       <Crumbs of={[["All games", back]]} />
       {now ? (now.ended ? <Finished games={games} now={now} route={route} back={back} /> : <Going games={games} now={now} route={route} />) : <Choose games={games} route={route} />}
     </div>
   );
 }
 
+const Wall = ({ games, of }: { games: Game[]; of?: string }) => { const g = games.find((x) => x.content.id === of); return g ? <Ground key={of} game={g} lit now={g.content.covers?.planner ?? g.content.covers?.today} /> : <Vault />; };
+
 function Choose({ games, route }: { games: Game[]; route: RouteView }) {
   const [minutes, set] = useKept("route/minutes", 20);
   const [without, leave] = useState<string[]>([]);
   const { steps, minutes: takes, more } = route.plan(minutes, without);
   return (
-    <div class="hall way">
-      <div class="time-given">
+    <>
+      <Wall games={games} of={steps[0]?.game} />
+      <header class="hall of-page">
         <Dial share={Math.min(1, takes / minutes)}><b class={minutes > 99 ? "long" : ""}>{minutes}</b><span>minutes</span></Dial>
-        <div class="chips hours" role="group" aria-label="How much time you have">{TIMES.map((t) => <button key={t} type="button" aria-pressed={t === minutes} onClick={() => { leave([]); set(t); }}>{t}</button>)}</div>
-        <label class="more-time"><span>Another time</span><input type="range" min="5" max="180" step="5" value={minutes} aria-valuetext={`${minutes} minutes`} onInput={(e) => set(Number(e.currentTarget.value))} /></label>
-      </div>
-      <div class="way-text">
-        <h1>{steps.length ? "The best use of it" : "Nothing fits into that"}</h1>
-        {steps.length > 0 ? (
-          <>
-            <p class="lede">{count(steps.length, "thing", "things")} in about {about(takes)}. What would be lost soonest comes first. <Sure>Rule of thumb</Sure></p>
-            <ol class="steps-ahead">{steps.map((s) => <Step key={s.id} s={s} games={games} leave={() => leave([...without, s.id])} />)}</ol>
-            <div class="buttons"><button type="button" class="enter" onClick={() => move(() => route.begin(minutes, without))}>Begin</button>{without.length > 0 && <button type="button" class="quiet" onClick={() => leave([])}>Bring back what I left out</button>}</div>
-            {more > 0 && <p class="note">{count(more, "other thing has", "other things have")} to wait. More time brings them in.</p>}
-          </>
-        ) : <p class="lede">{more ? "Even the shortest thing takes longer. Give it a little more time." : "Everything LODEST4R knows of is done. Type your stamina in, or turn on a connection, and it can tell you more."}</p>}
-      </div>
-    </div>
+        <div class="hall-text">
+          <h1>{steps.length ? "The best use of it" : "Nothing fits into that"}</h1>
+          <p>{steps.length ? <>{count(steps.length, "thing", "things")} in about {about(takes)}. What would be lost soonest comes first. <Sure>Rule of thumb</Sure></> : more ? "Even the shortest thing takes longer. Give it a little more time." : "Everything LODEST4R knows of is done. Type your stamina in, or turn on a connection, and it can tell you more."}</p>
+          <div class="chips" role="group" aria-label="How much time you have">{TIMES.map((t) => <button key={t} type="button" aria-pressed={t === minutes} onClick={() => { leave([]); set(t); }}>{t}</button>)}</div>
+          <input type="range" min="5" max="180" step="5" value={minutes} aria-label="Another time" aria-valuetext={`${minutes} minutes`} onInput={(e) => set(Number(e.currentTarget.value))} />
+          {steps.length > 0 && <div class="buttons"><button type="button" class="enter" onClick={() => move(() => route.begin(minutes, without))}>Begin</button>{without.length > 0 && <button type="button" class="quiet" onClick={() => leave([])}>Bring back what I left out</button>}</div>}
+        </div>
+      </header>
+      <ol class="steps-ahead">{steps.map((s) => <Step key={s.id} s={s} games={games} leave={() => leave([...without, s.id])} />)}</ol>
+      {steps.length > 0 && more > 0 && <p class="hint">{count(more, "other thing has", "other things have")} to wait. More time brings them in.</p>}
+    </>
   );
 }
 
@@ -68,7 +68,7 @@ function Step({ s, games, leave }: { s: StepView; games: Game[]; leave?: () => v
 }
 
 function Going({ games, now, route }: { games: Game[]; now: NonNullable<RouteView["now"]>; route: RouteView }) {
-  const top = useRef<HTMLDivElement>(null);
+  const top = useRef<HTMLElement>(null);
   useEffect(() => { top.current?.closest("main")?.scrollTo(0, 0); }, [now.at]);
   const t = useClock();
   const s = now.steps[now.at]!;
@@ -81,25 +81,25 @@ function Going({ games, now, route }: { games: Game[]; now: NonNullable<RouteVie
   const ahead = now.steps.slice(now.at + 1);
   const mm = `${Math.floor(spent)}:${String(Math.floor((spent * 60) % 60)).padStart(2, "0")}`;
   return (
-    <div class={`hall way going skin-${game.skin.id}`} ref={top}>
-      <div class="time-given">
-        <Own share={Math.min(1, spent / planned)}><Glyph game={game} of={s.icon ?? "game"} size={44} /><b class="long">{mm}</b><span>{planned < 0.75 ? "" : "of about "}{about(planned)}</span></Own>
-      </div>
-      <div class="way-text" key={now.at}>
-        <p class="where">{game.content.name}<span>{now.at + 1} of {now.steps.length}</span></p>
-        <h1>{s.name}</h1>
-        <p class="lede">{s.opens && !game.start ? `Start ${game.content.short}. ` : ""}{s.why}</p>
-        <div class="buttons">
-          {starts && <Launch game={game} as="full" />}
-          <button type="button" class={starts ? "quiet" : "enter"} onClick={() => move(() => route.step("yes"))}>Done</button>
-          <button type="button" class="quiet" onClick={() => move(() => route.step("left"))}>Leave it out</button>
+    <>
+      <Wall games={games} of={game.content.id} />
+      <header class={`hall of-page going skin-${game.skin.id}`} ref={top}>
+        <Own share={Math.min(1, spent / planned)}><b class="long">{mm}</b><span>{planned < 0.75 ? "" : "of about "}{about(planned)}</span></Own>
+        <div class="hall-text" key={now.at}>
+          <p class="of-whom">{game.content.name}, {now.at + 1} of {now.steps.length}</p>
+          <h1>{s.name}</h1>
+          <p>{s.opens && !game.start ? `Start ${game.content.short}. ` : ""}{s.why}</p>
+          <div class="buttons">
+            {starts && <Launch game={game} as="full" />}
+            <button type="button" class={starts ? "quiet" : "enter"} title={s.counts ? "Also ticks it off, so you never do it twice" : undefined} onClick={() => move(() => route.step("yes"))}>Done</button>
+            <button type="button" class="quiet" onClick={() => move(() => route.step("left"))}>Leave it out</button>
+          </div>
+          {starts && <LaunchNote game={game} />}
         </div>
-        {starts && <LaunchNote game={game} />}
-        {s.counts && <p class="note">Done also ticks it off, so you never do it twice.</p>}
-        {ahead.length > 0 && <><h2>Then</h2><ol class="steps-ahead">{ahead.map((x) => <Step key={x.id} s={x} games={games} />)}</ol></>}
-        <p class="note">{about(all)} of your {about(now.minutes)} are gone. <button type="button" class="link" onClick={() => move(route.stop)}>Stop here</button></p>
-      </div>
-    </div>
+      </header>
+      {ahead.length > 0 && <><h2 class="then">Then</h2><ol class="steps-ahead">{ahead.map((x) => <Step key={x.id} s={x} games={games} />)}</ol></>}
+      <p class="hint">{about(all)} of your {about(now.minutes)} are gone. <button type="button" class="link" onClick={() => move(route.stop)}>Stop here</button></p>
+    </>
   );
 }
 
@@ -107,15 +107,17 @@ function Finished({ games, now, route, back }: { games: Game[]; now: NonNullable
   const did = now.steps.filter((s) => s.done === "yes");
   const took = (now.ended! - now.began) / 60_000;
   return (
-    <div class="hall way">
-      <div class="time-given"><Dial share={Math.min(1, took / now.minutes)}><b class={took > 99 ? "long" : ""}>{Math.max(1, Math.round(took))}</b><span>{Math.round(took) > 1 ? "minutes" : "minute"}</span></Dial></div>
-      <div class="way-text">
-        <p class="where"><Star />That was it</p>
-        <h1>{did.length === now.steps.length ? "Everything done" : `${did.length} of ${now.steps.length} done`}</h1>
-        <p class="lede">{took <= now.minutes ? `${about(now.minutes - took)} left over.` : `${about(took - now.minutes)} longer than planned.`} LODEST4R remembers how long each thing took you and plans with that from now on.</p>
-        <ol class="steps-ahead">{now.steps.map((s) => <Step key={s.id} s={s} games={games} />)}</ol>
-        <div class="buttons"><button type="button" class="enter" onClick={() => move(() => { route.stop(); back(); })}>Close</button><button type="button" class="quiet" onClick={() => move(route.stop)}>I have more time</button></div>
-      </div>
-    </div>
+    <>
+      <Wall games={games} of={now.steps.at(-1)?.game} />
+      <header class="hall of-page">
+        <Dial share={Math.min(1, took / now.minutes)}><b class={took > 99 ? "long" : ""}>{Math.max(1, Math.round(took))}</b><span>{Math.round(took) > 1 ? "minutes" : "minute"}</span></Dial>
+        <div class="hall-text">
+          <h1>{did.length === now.steps.length ? "Everything done" : `${did.length} of ${now.steps.length} done`}</h1>
+          <p>{took <= now.minutes ? `${about(now.minutes - took)} left over.` : `${about(took - now.minutes)} longer than planned.`} LODEST4R remembers how long each thing took you and plans with that from now on.</p>
+          <div class="buttons"><button type="button" class="enter" onClick={() => move(() => { route.stop(); back(); })}>Close</button><button type="button" class="quiet" onClick={() => move(route.stop)}>I have more time</button></div>
+        </div>
+      </header>
+      <ol class="steps-ahead">{now.steps.map((s) => <Step key={s.id} s={s} games={games} />)}</ol>
+    </>
   );
 }

@@ -9,7 +9,7 @@ import { actionsFor } from "../app/ui/content";
 import { openGames } from "../app/ui/games";
 import { Playing } from "../app/ui/playing";
 import { wholeOf } from "../app/ui/whole";
-import { rowsOf } from "../design/screens/whole/Calendar";
+import { marksOf, rowsOf } from "../design/screens/whole/Calendar";
 import { everything, search } from "../design/screens/whole/index-of";
 import { place } from "../design/screens/whole/night";
 
@@ -46,7 +46,7 @@ describe("the pages of all games", () => {
   });
   it("never lays two names of the calendar over each other", () => {
     const items = Array.from({ length: 30 }, (_, i) => ({ id: `${i}`, kind: "event" as const, name: "x", note: "", at: T + (i % 14) * 3 * DAY, runs: true, sure: "Exact" }));
-    const rows = rowsOf(items, T, 42);
+    const rows = rowsOf(marksOf(items), T, 42).all;
     for (const a of rows) for (const b of rows) if (a !== b && a.row === b.row && !a.flip && !b.flip) expect(Math.abs(a.at - b.at)).toBeGreaterThanOrEqual(9);
   });
   it("draws the same sky for the same pulls", async () => {
