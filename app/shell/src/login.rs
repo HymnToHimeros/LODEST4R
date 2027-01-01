@@ -247,6 +247,16 @@ pub async fn sign_in(dir: &Path, key: &str, (hosts, open): (Vec<String>, Vec<Str
     Ok(answer)
 }
 
+/// Whether this is a login at all, before one from the account takes the place of another.
+pub fn check(text: &str) -> Result<(), String> {
+    serde_json::from_str::<Login>(text).map(|_| ()).map_err(|_| "That login can't be read.".into())
+}
+/// The parts of a login by name. Only for the account, and only for a login the person leaves on the server on purpose.
+pub fn parts(text: &str) -> Result<BTreeMap<String, String>, String> {
+    let login: Login = serde_json::from_str(text).map_err(|_| "The saved login is damaged. Sign in again.".to_string())?;
+    Ok(login.cookie.split("; ").filter_map(|p| p.split_once('=')).map(|(n, v)| (n.into(), v.into())).collect())
+}
+
 /// A login with some of its parts replaced or added.
 fn with(login: &str, new: &HashMap<String, String>) -> String {
     let mut parts: BTreeMap<String, String> = login.split("; ").filter_map(|p| p.split_once('=')).map(|(n, v)| (n.into(), v.into())).collect();
