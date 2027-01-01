@@ -107,9 +107,10 @@ describe("the copy on this PC", () => {
 
   it("takes a newer piece of the game by itself, but only from the line that came with the program", async () => {
     const x = await setup(), has = () => x.store.state.packs.genshin!.pack, line = has().version.split(".").slice(0, 2).join("."), newer = `${line}.9`;
-    let piece: object = { ...has(), version: newer, notice: "From the server" };
+    // Whatever else it says, only facts are taken from it.
+    let piece: object = { ...has(), version: newer, notice: "From the server", windowTitles: ["Something else"], connections: has().connections.slice(0, 1), codes: { how: "Press here.", page: "https://example.com/{code}" } };
     x.say(() => (x.asked.at(-1)!.includes("/storage/") ? JSON.stringify(piece) : said({ pieces: { stamp: "1", items: [{ id: "99.9", name: "99.9.9" }, { id: line, name: newer }] } })));
-    const good = piece;
+    const good = piece, { windowTitles, connections, codes } = has();
     for (const bad of [{ ...good, version: `${line}.8` }, { ...good, id: "zenless" }, { ...good, stamina: "none" }]) {
       piece = bad;
       await x.make().tick(NOW);
@@ -119,6 +120,7 @@ describe("the copy on this PC", () => {
     await x.store.do({ do: "typeStamina", accountId: "genshin-main", staminaId: "resin", value: 50 });
     await x.make().tick(NOW);
     expect([has().version, has().notice, x.store.state.data["genshin-main"]!.stamina.resin!.value]).toEqual([newer, "From the server", 50]);
+    expect(has()).toMatchObject({ windowTitles, connections, codes });
     expect(x.asked.at(-1)).toContain(`/open/games/genshin-${line.replace(".", "-")}.json`);
     const before = x.asked.length;
     await x.make().tick(NOW);
