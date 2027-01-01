@@ -87,7 +87,7 @@ always: +atk 9.6 self; +dmg 24 self on=ex
 always: +atk 0.8*9.6 self; +atk 0.8*9.6 self if is.any
 # housekeeper engine for=attack atk=624 p.atkp=25
 always: +er 0.72*(front==0) self; +dmg 0.3*72 self on=physical
-# starlight-engine-replica engine for=attack atk=624 p.atkp=25 only=billy-kid
+# starlight-engine-replica engine for=attack atk=624 p.atkp=25 only=billy-kid stars=4
 always: +dmg 0.9*57.6 self on=physical
 # drill-rig-red-axis engine for=attack atk=624 p.erp=50
 always: +dmg 0.6*80 self on=basic,dash if self.electric

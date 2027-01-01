@@ -23,6 +23,11 @@ describe("reading abilities", () => {
     expect(expr("min(80,2*max(0,ehr-40))")(env({ ehr: 60 }))).toBe(40);
     expect(expr("a>=1&b==2")(env({ a: 1, b: 2 }))).toBe(1);
   });
+  it("tells a minus from the dash in a name", () => {
+    const at = (x: string, o: Record<string, number>) => expr(x)(env(o));
+    expect(at("er0-1.8", { er0: 5 })).toBeCloseTo(3.2); expect(at("again-1.5", { again: 4 })).toBe(2.5); expect(at("had-foe.flare", { had: 7, "foe.flare": 2 })).toBe(5); expect(at("foe.bane-3", { "foe.bane": 4 })).toBe(1); expect(at("time-4", { time: 9 })).toBe(5); expect(at("team.chrysos-1", { "team.chrysos": 4 })).toBe(3);
+    expect(at("who.silver-wolf-lv-999", { "who.silver-wolf-lv-999": 1 })).toBe(1); expect(at("has.march-7th+1", { "has.march-7th": 1 })).toBe(2);
+  });
   it("refuses anything that isn't one", () => {
     for (const x of ["process.exit()", "a;b", "a=>b", "alert(1)"]) expect(() => expr(x)).toThrow();
     expect(() => kits("# x 1 lead atk crit e=100\nbasic: explode 5")).toThrow();

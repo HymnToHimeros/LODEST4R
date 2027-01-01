@@ -342,7 +342,7 @@ on ult: adv 24 all; +cd 40 all 4t
 // Light Cones anybody can get, five copies
 # secret-vow cone=21012 for=destruction
 always: +dmg 40 self; +dmg 0.5*40 self
-# fall-of-an-aeon cone=24000 for=destruction
+# fall-of-an-aeon cone=24000 for=destruction stars=5
 on attack: +atk 16 self 99t x4
 on broke: +dmg 24 self 2t
 # bygone-blood cone=21058 for=destruction
@@ -353,7 +353,7 @@ always: +hp 24 self; +cd 0.9*36 self
 always: +cr 0.6*30 self; +be 56 self
 # swordplay cone=21010 for=hunt
 always: +dmg 0.8*5*16 self
-# cruising cone=24001 for=hunt
+# cruising cone=24001 for=hunt stars=5
 always: +cr 16+0.5*16 self; +atk 0.3*40 self
 # at-the-end cone=21062 for=hunt
 always: +cd 40 self; +dmg 40 self on=skill,fua
@@ -361,7 +361,7 @@ always: +cd 40 self; +dmg 40 self on=skill,fua
 always: +be 56 self; +spd 0.7*12 self
 # peaceful-day cone=21034 for=erudition
 always: +dmg 0.4*min(160,emax) self
-# calculus cone=24004 for=erudition
+# calculus cone=24004 for=erudition stars=5
 always: +atk 12+8*min(5,foes) self; +spd 16 self if foes>=3
 # clamor cone=21013 for=erudition
 start: energy 32
@@ -383,7 +383,7 @@ on attack: energy 8 if shredded
 always: +cr 16 self; +cd 48 self if shredded
 # eyes-of-the-prey cone=21008 for=nihility,dot
 always: +ehr 40 self; +dmg 48 self on=dot
-# solitary-healing cone=24003 for=nihility,helpbreak
+# solitary-healing cone=24003 for=nihility,helpbreak stars=5
 always: +be 40 self
 on ult: +dmg 48 self 2t on=dot
 # thermae cone=21061 for=nihility
@@ -432,7 +432,7 @@ always: +spd 12 self
 on attack: energy 5 if broken
 # sweat-now cone=21052 for=remembrance
 always: +cr 20 self; +dmg 36 self if summoned>0
-# curtain cone=24005 for=remembrance
+# curtain cone=24005 for=remembrance stars=5
 always: +spd 12 self
 on skill: +dmg 16 all 3t
 # victory-in-a-blink cone=21050 for=remembrance
@@ -459,6 +459,6 @@ always: +cd 24 self
 on ult: +el 12 all 1t
 # worlds-end cone=22009 for=elation
 always: +cd 10*team.elation+20*(aha.faces>0) self
-# brimming cone=24006 for=elation
+# brimming cone=24006 for=elation stars=5
 always: +atk 40 self
 on aid: +el 24 partner 2t

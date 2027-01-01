@@ -64,12 +64,21 @@ Star Rail needs a few words of its own (`fight.ts`):
 
 ## Taking turns
 
-Wuthering Waves uses a few more words:
+Wuthering Waves uses a few more words (`live.ts`, "relay"):
 
-- `intro`, `outro`, and `next 14s` for the one who comes in: it ends when they leave. `con 20` gives Concerto Energy.
-- `wait 25` is a cooldown. `hold` says when somebody won't leave yet.
-- `mark frazzle 3` puts a lasting status on the enemy, `mark frazzle 0-1` takes one away, `pop erosion 1` sets it off at once. `foe.frazzle` counts them, `on frazzle` answers when somebody puts one there.
-- Kinds: `amp` damage amplified, `tbb` Tune Break Boost, `bu` off-tune build-up. `tuned` is 1 while the enemy is off balance, `on tune` when it happens.
+- `intro` and `outro`. With 100 Concerto Energy somebody leaves, unless `hold` says they aren't done yet. They wait up to 1.5 seconds for an ability with a long cooldown that is nearly back. So filling up with basic attacks needs a condition (`basic if dec<99`), or they never leave. `dec` is how much Concerto Energy there is, `con 20` gives some, `con 0-80` costs some.
+- `next 14s` is a boost for whoever comes in, until they leave. `partner 14s` reaches the same one but lasts its full time. `front` is whoever is on the field at that moment ("active character"). `each.hack` is everybody with that flag, `allies.hack` everybody else with it.
+- `wait 25` is a cooldown, `sooner ult 4` takes 4 seconds off it. `t3.6` is how long the whole ability takes, otherwise it is added up from `seconds.json`. A string of attacks with its own time is broken off when an ability with a long cooldown comes back. Ultimates that stop the clock take `t0.05`. Every kit needs an ability called `basic`.
+- `energy 10 self` is a gift and stays as it is. `energy 12 hit` is an attack's energy: it grows with Energy Regeneration, and the others get half.
+- `mark frazzle 3` puts a lasting status on the enemy, `mark frazzle 0-1` takes one away and tells everybody `used`, `pop erosion 1` sets it off at once, `flick frazzle 0.5` hits like the status would without using it up. `foe.frazzle` counts them, `on frazzle` answers when somebody puts one there, `+early 3 all on=frazzle` makes room for three more.
+- `on cast-skill` hears who uses a Skill, `on deals-skill` who deals damage with one. `tell cast-echo` says that something else counts as using an Echo. `on any-echo` hears everybody: `mine` if it was their own, `real` if it was an Echo itself.
+- `passes: uni>0` lets somebody leave without Concerto Energy ("Unison"), `passed` is 1 for whoever came in that way, `stayed` how many seconds somebody has been in front.
+- Every attack wears down the enemy's guard by the game's own value, `z480` for one that isn't on the list. `+wear 242 self now` is for an enhanced version that does more, `press 50` fills half the gauge, `+bu` makes it fill faster. A moment after it is full the guard breaks: `on tune`, and `tuned` is 1 for a while.
+- Flags for who answers a break: `cnc` (Concord), `rup` (Rupture), `str` (Strain), `burst`, `hack`. Somebody who can answer in two ways picks one in `start`, depending on the partners. What answers does ignores defence.
+- Flag `both`: usually a helper, but can be the main fighter too. They have gear for both.
+- Kinds: `amp` damage amplified, `tbb` Tune Break Boost, `mult` the attack's own multiplier, `final` total damage, `vuln` what the enemy takes more. Two boosts of one kind add up, different kinds multiply. Statuses and breaks only take the amplification made for them.
+
+Gear (`gear.txt`) uses the same words. The first line of the file explains what stands in front of each piece. `who.set-moonlit` asks what somebody else wears.
 
 ## Everybody on the field
 

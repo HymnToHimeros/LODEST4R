@@ -126,9 +126,9 @@ function base(d: Data, lead: string): Base {
 const kept = (d: Data, people: Map<string, Person>, team: string[]) => (d.rules.alive ?? ALIVE)[Math.min(2, team.reduce((a, id) => a + (people.get(id)?.stays ?? 0), 0))]!;
 /** From here on a gain over the guides is more likely a mistake of ours than a discovery. Such a team is held back until somebody has explained it. */
 export const BIG = 0.15;
-/** How far a team of ours comes out above the best known team in which the same fighter does the most. */
+/** How far a team of ours comes out above the best known team in which the same fighter does the most, or nearly. */
 export function gain(d: Data, s: Strength): number {
-  const people = new Map(d.people.map((p) => [p.id, p])), all = base(d, s.lead).teams, main = all.filter((k) => k.lead === s.lead), best = Math.max(0, ...(main.length ? main : all).map((k) => k.dps * kept(d, people, k.team)));
+  const people = new Map(d.people.map((p) => [p.id, p])), all = base(d, s.lead).teams, main = all.filter((k) => k.lead === s.lead || (k.share.length > 0 && k.share[k.team.indexOf(s.lead)]! >= Math.max(...k.share) * 0.8)), best = Math.max(0, ...(main.length ? main : all).map((k) => k.dps * kept(d, people, k.team)));
   return best ? s.dps * kept(d, people, s.team) / best - 1 : 0;
 }
 /** What was found out about a gain that big. */

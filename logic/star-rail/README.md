@@ -1,6 +1,6 @@
 # Star Rail
 
-**State:** working, on our own calculator (turn based): 96 characters, 1,110 known teams and 13 of its own. Nine characters are only announced and missing: Berta III, Firefly Afterflare, Hearthlorn, Kafka SP, Obsidian, Terminus, Tifa, Trailblazer Finality, Xuan Quan.
+**State:** working, on our own calculator (turn based): 96 characters, 1,110 known teams and 14 of its own. Nine characters are only announced and missing: Berta III, Firefly Afterflare, Hearthlorn, Kafka SP, Obsidian, Terminus, Tifa, Trailblazer Finality, Xuan Quan.
 
 - **The fight:** every turn until action value 550, once against a boss alone and once with two more enemies beside it. Skill Points, energy, speed, follow-ups, Weakness Break, memosprites, Elation and damage over time are all played (`../core/fight.ts`).
 - **Everybody has:** level 80, their own Light Cone once, or a free one five times, and 24 good rolls. Limited 5-star characters have no Eidolons. The standard ones (Bronya, Welt, Himeko, Bailu, Clara, Gepard, Yanqing) have two, which is our assumption. 4-star ones and the Trailblazer have all six.
@@ -36,15 +36,15 @@ Checked against how real teams did in the four endgame modes. A third of the mai
 
 | | before (31 December) | now |
 | --- | --- | --- |
-| the better of two real teams named right, main fighters used for tuning | 67% of 396 | 85% |
+| the better of two real teams named right, main fighters used for tuning | 67% of 396 | 87% |
 | the same, main fighters set aside | 87% of 39 | 100% |
-| good real teams that come out good, used for tuning | 34 of 54 | 33 of 54 |
-| the same, set aside | 13 of 19 | 11 of 19 |
-| all teams in order, in the four modes (used for tuning) | 42, 70, 70, 63% | 55, 83, 79, 74% |
-| all teams in order, in the four modes (set aside) | 22, 79, 72, 64% | 67, 89, 83, 66% |
+| good real teams that come out good, used for tuning | 34 of 54 | 36 of 54 |
+| the same, set aside | 13 of 19 | 13 of 19 |
+| all teams in order, in the four modes (used for tuning) | 42, 70, 70, 63% | 54, 83, 78, 74% |
+| all teams in order, in the four modes (set aside) | 22, 79, 72, 64% | 22, 85, 80, 70% |
 
-- "Good" means: within 7% of the best result that main fighter reaches in real runs. The count of good teams didn't grow because the old version saw hardly any difference between teams, so nearly everything looked good to it. The new one puts them in the right order and sees the real gaps, and some of them still too large.
-- **When to stop:** the results of one game mode predict those of another as well as ours do (85% against 84 to 85%). More tuning would only learn chance.
+- "Good" means: within 7% of the best result that main fighter reaches in real runs. The count of good teams hardly grew because the old version saw hardly any difference between teams, so nearly everything looked good to it. The new one puts them in the right order and sees the real gaps, and some of them still too large.
+- **When to stop:** the results of one game mode predict those of another as well as ours do (85% against 84 to 87%). More tuning would only learn chance.
 - **Damage isn't a result.** Real results grow much more slowly than damage, roughly with its power of 0.4 (estimated from the modes). Half the damage is about a quarter less result.
 - The test isn't perfectly blind: the estimates were first chosen with all real results.
 

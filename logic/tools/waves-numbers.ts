@@ -19,7 +19,7 @@ export function convert(d: Raw) {
   const moves: Record<string, Attack> = {}, loose: string[] = [];
   for (const node of Object.values(d.skill_trees as Record<string, Raw>)) {
     const k = node.skill as Raw | undefined; if (!k) continue;
-    if (node.node_type === 4) { const n = String(k.name).replace("+", ""); plus[n] = round((plus[n] ?? 0) + parseFloat(k.param?.[0] ?? "0")); continue; }
+    if (node.node_type === 4) { const n = String(k.name).replace(/(\+| Up)$/, ""); plus[n] = round((plus[n] ?? 0) + parseFloat(k.param?.[0] ?? "0")); continue; }
     const g = GROUP[k.type as string]!, hits = Object.values((k.damage ?? {}) as Record<string, Raw>), used = new Set<Raw>(), at = 9, mine: string[] = [], pick = (l: unknown[]) => l[Math.min(at, l.length - 1)];
     const rows = Object.values((k.level ?? {}) as Record<string, Raw>);
     for (const r of rows) {
