@@ -6,18 +6,19 @@ import type { Cover, Game, Place } from "./types";
 /**
  * What lies behind a page: the game's own clock, engraved as large as the wall, and somebody standing before it.
  * It stays where it is while the page moves over it. `who` is whoever the page is about, as long as nobody was chosen for it. `now` was picked a moment ago and stands there in any case.
- * `quiet` leaves the wall to a page that shows a thing instead.
+ * `quiet` leaves the wall to a page that shows a thing instead. On somebody's own page `one` is how far they have come, 0 to 1, and the whole clock stands around them.
  */
-export function Ground({ game, place, who, now, quiet }: { game: Game; place: Exclude<Place, "start">; who?: Cover; now?: Cover; quiet?: boolean }) {
+export function Ground({ game, place, who, now, quiet, one, reading, children }: { game: Game; place?: Exclude<Place, "start">; who?: Cover; now?: Cover; quiet?: boolean; one?: number; /** They make room for what is written beside them. */ reading?: boolean; /** What else hangs on the wall. */ children?: ComponentChildren }) {
   const { covers, choices } = game.content, { Dial } = game.skin;
-  const c = quiet ? undefined : now?.art ? now : who?.art && !choices?.[place] && !choices?.all ? who : covers?.[place];
+  const c = quiet ? undefined : now || !place ? now : who?.art && !choices?.[place] && !choices?.all ? who : covers?.[place];
   return (
-    <div class={`ground ${c?.art ? "" : "nobody"}`} style={{ "--tone": c?.tone }}>
+    <div class={`ground ${c?.art ? "" : "nobody"} ${one === undefined ? "" : "of-one"} ${reading ? "reading" : ""}`} style={{ "--tone": c?.tone }}>
       <div class="behind" aria-hidden="true">
-        <div class="great"><Dial share={1} /></div>
+        <div class="great"><Dial share={one ?? 1} /></div>
         {c?.art && <Art key={c.art} of={c.art} face={c.face} at={c.at} />}
       </div>
-      {!quiet && <ChangeArt game={game} spot={{ place }} />}
+      {children}
+      {!quiet && place && <ChangeArt game={game} spot={{ place }} />}
     </div>
   );
 }

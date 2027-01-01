@@ -102,6 +102,14 @@ export function Glyph({ game, of, size = 24, label }: { game: Game; of?: string;
   );
 }
 
+/** A few things that are seldom done, tucked away behind one round button. */
+export const Tucked = ({ label, icon, children }: { label: string; icon: string; children: ComponentChildren }) => (
+  <details class="tucked" onFocusOut={(e) => { const d = e.currentTarget; if (!d.contains(e.relatedTarget as Node | null) && !d.querySelector("dialog[open]")) d.open = false; }} onKeyDown={(e) => { if (e.key === "Escape" && !e.currentTarget.querySelector("dialog[open]")) { e.currentTarget.open = false; e.currentTarget.querySelector("summary")!.focus(); } }}>
+    <summary title={label} aria-label={label}><Icon of={icon} /></summary>
+    <div>{children}</div>
+  </details>
+);
+
 /** A small tile with the game's own picture of something, or the game's sign where there is none. */
 export function Token({ game, of, size = 64 }: { game: Game; of?: string; size?: number }) {
   const { Mark } = game.skin;

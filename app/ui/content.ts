@@ -309,7 +309,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
       stats: choices(o.id), score: scores.length ? whole(scores.reduce((a, b) => a + b, 0) / scores.length) : undefined, 
       // Some have an extra skill in between, but the first two and the last are always in this order.
       skills: (o.skills ?? []).map((s, i, all) => ({ ...s, pic: look?.named ? look.named[s.name] : look?.skills[i < 2 ? i : i === all.length - 1 ? 2 : 9] })),
-      ...(o.gear && { gear: { name: o.gear.name, stars: o.gear.rarity, pic: pics?.gear(o.gear.name), note: `Level ${o.gear.level}, ${col!.gearRank}${o.gear.rank}${o.gear.rarity ? `, ${rarity(o.gear.rarity)}` : ""}` } }),
+      ...(o.gear && { gear: { name: o.gear.name, stars: o.gear.rarity, short: `${col!.gearRank}${o.gear.rank}`, at: Math.min(1, o.gear.level / col!.maxLevel), pic: pics?.gear(o.gear.name), note: `Level ${o.gear.level}, ${col!.gearRank}${o.gear.rank}${o.gear.rarity ? `, ${rarity(o.gear.rarity)}` : ""}` } }),
       sets: [...sets].filter(([, n]) => n > 1).map(([name, n]) => `${n} of ${name}`),
       ...(col!.fixed ? { pieces: [], kit: kit(o) } : { pieces: (o.pieces ?? []).map((p) => piece(p, o.id)) }),
     };

@@ -251,7 +251,7 @@ export interface Person {
   artAt?: ArtAt;
   gameArt?: string;
   gameFace?: string;
-  gear?: { name: string; note: string; stars?: number; pic?: string };
+  gear?: { name: string; note: string; stars?: number; pic?: string; /** Such as "R1". */ short?: string; /** How far it has been levelled, 0 to 1. */ at?: number };
   skills: { name: string; level: number; pic?: string }[];
   /** One for each extra copy there can be. */
   ranks: { pic?: string; on: boolean }[];
