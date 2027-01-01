@@ -1,7 +1,8 @@
 import { calm } from "../move";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { Icon } from "../Icons";
-import { Star } from "../Orbit";
+import { Vault } from "../Ground";
+import { STAR, Star } from "../Orbit";
 import { Glyph, Sure, useKept } from "../parts";
 import { Picture } from "../Picture";
 import { backdrop, constellations, place, type Hues, type Placed } from "./night";
@@ -9,6 +10,17 @@ import type { SkyPart, Whole } from "./types";
 
 const n = (x: number) => x.toLocaleString("en-GB");
 const SIZES: [string, string, number, number][] = [["PC", "2560 × 1440", 2560, 1440], ["Large PC", "3840 × 2160", 3840, 2160], ["Phone", "1290 × 2796", 1290, 2796]];
+
+/** Where the stars of an empty sky wait, and which of them belong together. */
+const WAITING: [number, number, number][] = [[52, 96, 7], [118, 60, 11], [196, 84, 8], [246, 148, 13], [204, 214, 8], [128, 196, 9], [300, 66, 6], [366, 112, 10], [342, 196, 7], [392, 262, 12], [300, 300, 8], [214, 322, 10], [132, 290, 6], [84, 356, 9]];
+const LINES = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 1], [6, 7], [7, 8], [8, 9], [9, 10], [3, 6], [11, 10], [11, 12], [12, 13]];
+/** Nothing shines yet: only the places of the stars, drawn as thinly as on a chart. */
+const Unlit = () => (
+  <svg class="unlit" viewBox="0 0 440 410" aria-hidden="true">
+    {LINES.map(([a, b]) => <path key={`${a}${b}`} d={`M${WAITING[a!]![0]} ${WAITING[a!]![1]}L${WAITING[b!]![0]} ${WAITING[b!]![1]}`} />)}
+    {WAITING.map(([x, y, r]) => <path key={`${x}${y}`} class="place" transform={`translate(${x} ${y}) scale(${r / 10})`} d={STAR} />)}
+  </svg>
+);
 
 /** Every top prize ever pulled as a star, one constellation for each game. */
 export function Sky({ parts: all, savePicture, wallpaper }: { parts: SkyPart[] } & Pick<Whole, "savePicture" | "wallpaper">) {
@@ -32,9 +44,10 @@ export function Sky({ parts: all, savePicture, wallpaper }: { parts: SkyPart[] }
       measure([Math.round(e!.contentRect.width), Math.round(e!.contentRect.height)]);
       if (head.current && foot.current) clear([Math.round(head.current.offsetTop + head.current.offsetHeight) + 24, foot.current.offsetHeight - 40]);
     });
-    look.observe(box.current!);
+    if (box.current) look.observe(box.current);
     return () => look.disconnect();
-  }, []);
+    // The first star makes this page out of an empty one.
+  }, [parts.length > 0]);
   /** The colours each game brings, whichever look is chosen. */
   const colours = (): [Hues[], string] => {
     const read = (el: Element, v: string) => getComputedStyle(el).getPropertyValue(v).trim();
@@ -72,7 +85,13 @@ export function Sky({ parts: all, savePicture, wallpaper }: { parts: SkyPart[] }
 
   const count = parts.reduce((a, p) => a + p.stars.length, 0), dust = parts.reduce((a, p) => a + p.dust, 0);
   const guess = parts.some((p) => p.guess);
-  if (!parts.length) return <div class="sky-page nothing"><Star /><h1>Your sky is still dark</h1><p>Every rare character and weapon you ever pulled becomes a star in it. Bring in a pull history on a game's pull page, and it lights up.</p></div>;
+  if (!parts.length) return (
+    <div class="game-page dark-sky">
+      <Vault />
+      <Unlit />
+      <section class="nothing"><Star /><h1>Your sky is still dark</h1><p>Every rare character and weapon you ever pulled becomes a star in it. Turn on a game's pull history under its Connections, or type a pull in on its pull page, and it lights up.</p></section>
+    </div>
+  );
   return (
     <div class="sky-page" ref={box} onPointerMove={(e) => {
       const r = box.current!.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;

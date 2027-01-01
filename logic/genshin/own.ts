@@ -14,7 +14,7 @@ export const facts = (): Facts => ({
   },
   // An average roll of a five-star piece. A fixed amount counts by what it is worth on somebody with an ordinary weapon.
   stats: { "CRIT Rate%": ["cr", 3.31], "CRIT DMG%": ["cd", 6.62], "ATK%": ["atk%", 4.96], "HP%": ["hp%", 4.96], "DEF%": ["def%", 6.2], "Elemental Mastery": ["em", 19.82], "Energy Recharge%": ["er", 5.51], ATK: ["atk%", 44.6], HP: ["hp%", 651], DEF: ["def%", 47] },
-  full: () => 4,
+  worn: 5, full: () => 4,
   skill: (level) => TALENT[Math.min(TALENT.length, Math.max(1, level)) - 1]! / TALENT[8]!,
   alias: { traveler: hero, aether: hero, lumine: hero },
   along: (id) => (id.startsWith("traveler-") ? ELEMENTS.map((e) => `traveler-${e}`) : []),

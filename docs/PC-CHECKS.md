@@ -146,7 +146,7 @@ B. **While you were away.** Leave LODEST4R for more than three hours, then open 
 C. **The way to somebody.** In a game's pulls choose Saving and pick a character. Good: it says whether you make it, and switching something off in the list changes the sum.
 D. **The report.** With an account manager on and a login or listening running for a few days, press "Account manager" at the top right of the game. Good: days they did are ticked, days nobody looked have a question mark. Open "The list to send them", press "Copy it" and paste it into a chat.
 
-E. **Listening from the start.** Genshin, Connections, "From the running game": switch it on. Windows asks once, press Yes. Close the game, leave LODEST4R open, start the game and log in. Good: Windows asks nothing, and after the login your name, UID and level stand under Settings, Accounts. Make one wish: within a minute the counter goes up by one.
+E. **Listening from the start.** Genshin, Connections, "Running game": switch it on. Windows asks once, press Yes. Close the game, leave LODEST4R open, start the game and log in. Good: Windows asks nothing, and after the login your name, UID and level stand under Settings, Accounts. Make one wish: within a minute the counter goes up by one.
 F. **The login.** Star Rail, Connections: switch on "Monthly savings record". Good: it asks for the sign-in once, and the message that the login has stopped working doesn't come back.
 G. **Opacity.** Settings, Over the game, "Opacity". Good: with the game open, bar and cards get clearer and the words stay readable.
 H. **Pictures.** Go through the characters of a game. Good: the face is in view for everyone. Note any name where it isn't.

@@ -10,7 +10,7 @@ export const open = (e: Everything & { own: Record<string, Own> }): { data: Data
   const d = data(e); return { data: d, table: table(e.own, facts(e), e.names, d.people.filter((p) => p.how === "heals").map((p) => p.id)) };
 };
 export const SAYS: Says = {
-  mode: "boss fights", real: false, copies: false,
+  mode: "boss fights", real: false, off: [3, 9], copies: false,
   trust: [
     "Every team was played out second by second with our own calculator: about two minutes against one boss, with all four fighting at once. The best ideas for you are played while you wait.",
     "The boss has no resistance to any element. In a real fight, the right element matters.",

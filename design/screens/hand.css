@@ -51,6 +51,8 @@
   .app .locket:has(.needed, .hopes, .notches) .dial, .app .locket:has(.rolled) .dial { width: 104px; } .app .locket .engraved { justify-items: start; gap: 4px; width: 100%; } .app .engraved h2 { font-size: 23px; line-height: 1.12; } .app .locket .dial-text > b.code { font-size: 27px !important; letter-spacing: .04em; margin: 0; } .engraved .buttons { justify-content: flex-start; margin-top: 8px; } .app .engraved > p { max-width: none; } .app .locket .dial-text > .pin { width: 34px; height: 34px; }
   .app .shelves .tools { flex-wrap: wrap; } .app .shelves .tools .find { flex: 1 1 100%; max-width: none; } .gems { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 9px; }
 
+  .app .game-page > .nothing, .app .room-of .nothing { justify-items: center; margin-inline: auto; text-align: center; } .app .dark-sky > .nothing { align-content: start; padding-top: 78cqw; } .unlit { right: 50%; top: 0; translate: 50% 0; width: 78cqw; }
+
   /* The drawers of the bag: the words keep to the left, whatever lies in them to the right. */
   .app button.drawer:not(.large) { min-height: 118px; padding: 16px 78px 16px 18px; } .app .drawer:not(.large) .drawer-text strong { font-size: 17.5px; line-height: 1.14; hyphens: manual; } .app .drawer:not(.large) .drawer-text small { font-size: 14px; } .drawer:not(.large) .inside { width: 82px; } .drawer:not(.large) .inside .picture { width: 64px; }
   .app .drawer.large { padding-right: 52%; } .drawer.large .inside { width: 50%; } .drawer.large .inside .picture { width: 116px; }

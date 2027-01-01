@@ -3,8 +3,8 @@
 
 /** One character in one role. 1 is the standard build, 0.9 means that the whole team deals a tenth less. */
 export interface Own {
-  /** By weapon: with one copy, and with all five. */
-  weapons: Record<string, [one: number, all: number]>;
+  /** By weapon: with one copy, and with all five. A third number says that it comes with all five in the standard build, because it is easy to get. */
+  weapons: Record<string, [one: number, all: number, easy?: 1]>;
   /** A weapon without any effect, for those nobody has described. */
   plain: number;
   /** By set, all pieces worn. */
@@ -34,7 +34,7 @@ export function middle(all: Own[]): Own {
   const list = (of: (o: Own) => Record<string, number>) => Object.fromEntries(Object.keys(of(first)).map((k) => [k, mid(all.map((o) => of(o)[k]!).filter((x) => x !== undefined))])), line = (of: (o: Own) => [number, number][]) => of(first).map(([x], i) => [x, mid(all.map((o) => of(o)[i]![1]))] as [number, number]), plain = (x: number[]) => Math.round(x.reduce((a, v) => a + v, 0) / x.length * 1e5) / 1e5;
   const stats = [...new Set(all.flatMap((o) => Object.keys(o.rolls)))];
   return {
-    weapons: Object.fromEntries(Object.keys(first.weapons).map((k) => [k, [0, 1].map((i) => mid(all.map((o) => o.weapons[k]![i]!))) as [number, number]])), plain: mid(all.map((o) => o.plain)), sets: list((o) => o.sets), none: mid(all.map((o) => o.none)),
+    weapons: Object.fromEntries(Object.entries(first.weapons).map(([k, [, , easy]]) => [k, [...[0, 1].map((i) => mid(all.map((o) => o.weapons[k]![i]!))), ...(easy ? [1] : [])] as [number, number, 1?]])), plain: mid(all.map((o) => o.plain)), sets: list((o) => o.sets), none: mid(all.map((o) => o.none)),
     ...(first.extra ? { extra: list((o) => o.extra!), bare: mid(all.map((o) => o.bare!)) } : {}), mains: Object.fromEntries(Object.keys(first.mains).map((s) => [s, list((o) => o.mains[s]!)])),
     rolls: Object.fromEntries(stats.map((k) => [k, plain(all.map((o) => o.rolls[k] ?? 0))])), good: Math.round(plain(all.map((o) => o.good)) * 10) / 10, curve: line((o) => o.curve), level: line((o) => o.level), arm: line((o) => o.arm),
     skills: Array.isArray(first.skills) ? first.skills.map((_, i) => plain(all.map((o) => (o.skills as number[])[i]!))) : plain(all.map((o) => o.skills as number)),
@@ -54,12 +54,12 @@ export interface Facts {
   /** Places where the main stat can be chosen, as the app calls them. */ places: Record<string, string>; /** Where a place is empty, the second piece of another place stands there. */ second?: Record<string, string>;
   /** Main stats, and what each gives at its highest, by place where that differs. "* DMG Bonus%" stands for one with any element before it. */ mains: Record<string, [main: string, most: number | Record<string, number>]>;
   /** What a stat is called here, and how much of it makes one good roll. */ stats: Record<string, [stat: string, roll: number]>;
-  /** How many pieces make a full set. */ full: (set: string) => number;
+  /** How many pieces make a full set, and how many somebody can wear that count for sets. */ full: (set: string) => number; worn: number;
   /** How hard an ability hits at a level, compared with the standard build. Nothing for one that doesn't count. */ skill: (level: number, name: string) => number | undefined;
   /** The name the game gives somebody, where ours is another, and who that is here. One name can be several people, by element. */ alias?: Record<string, string | ((c: Mine) => string | undefined)>;
   /** Who else comes with somebody: the game's main character can change element or path. */ along?: (id: string) => string[];
   /** Elements that count as another one on gear. */ like?: Record<string, string>;
-  /** Names of gear whose place isn't a place but a kind of its own. */ extra?: (place: string) => boolean;
+  /** Names of gear whose place isn't a place but a kind of its own. */ extra?: (place: string) => boolean; /** How many pieces of that kind make a set. */ few?: number;
   /** Fixed stats of a piece of gear, where every piece has its own. */ gives?: (id: string) => [string, number][]; /** The pieces somebody wears in the standard build. */ wears?: (id: string, lead: boolean) => string[];
   /** Words for the page. "#" in `set` is the number of pieces. */ words: { set: string; extra?: string; skills: string; copies: string; stats: Record<string, string>; places: Record<string, string> };
 }
@@ -90,26 +90,31 @@ export function along(points: [number, number][], x: number): number {
   for (let i = 1; i < p.length; i++) if (x <= p[i]![0]) { const [a, u] = p[i - 1]!, [b, v] = p[i]!; return u + (v - u) * (x - a) / (b - a); }
   const [a, u] = p.at(-2)!, [b, v] = p.at(-1)!; return v + Math.max(0, (v - u) / (b - a)) * (x - b) / 2;
 }
-/** More of something never does harm: what was measured that way is chance. */
-const rising = (points: [number, number][]): [number, number][] => { let top = 0; return points.map(([x, y]) => [x, (top = Math.max(top, y))]); };
+/** More of something never does harm, and somebody at the highest level is the standard build: what was measured otherwise is chance. */
+const rising = (points: [number, number][], most = Infinity): [number, number][] => { let top = 0; return points.map(([x, y]) => [x, (top = Math.max(top, Math.min(y, most)))]); };
 const number = (x: string) => parseFloat(x.replace(/,/g, "")), key = (n: string, v: string) => n + (v.endsWith("%") ? "%" : "");
 
 /** Rule of thumb: whoever is far below the highest level falls in hard fights, whatever they do there. */
-const stands = (level: number, top: number) => (level >= top * 0.78 ? 1 : 1 - 0.35 * (1 - level / (top * 0.78)));
-/** Rule of thumb: what two pieces of a set that isn't complete are worth, in good rolls. */
+export const stands = (level: number, top: number) => (level >= top * 0.78 ? 1 : 1 - 0.35 * (1 - level / (top * 0.78)));
+/** Rule of thumb: what two pieces of a second set are worth, in good rolls. */
 const PAIR = 2.5;
 
 /** Everything about one game that is needed to judge a character. */
 export interface Table { own: Record<string, Own>; facts: Facts; /** Our names of weapons and sets, by id. */ names: Record<string, string>; ids: Map<string, string>; /** Those who heal. For them a main stat that makes them heal more is right, even if nobody hits harder for it. */ heal: Set<string> }
 export const table = (own: Record<string, Own>, facts: Facts, names: Record<string, string>, heal: Iterable<string> = []): Table => ({ own, facts, names, ids: new Map([...Object.keys(names).map((id): [string, string] => [plain(id), id]), ...Object.entries(names).map(([id, n]): [string, string] => [plain(n), id])]), heal: new Set(heal) });
 
-/** What somebody does for a team with what they have now. `known`: whether the account tells what its characters wear at all. */
-export function fit(t: Table, id: string, c: Mine, lead: boolean, known: boolean, spare: Spare[] = []): Fit {
+/** What a team was worked out with, by name: weapon, set, main stats in the order of their places. */
+export type Gear = [weapon: string, set: string, main: string[]];
+/** What somebody does for a team with what they have now. `known`: whether the account tells what its characters wear at all. `gear`: what this very team was worked out with. */
+export function fit(t: Table, id: string, c: Mine, lead: boolean, known: boolean, spare: Spare[] = [], gear?: Gear): Fit {
   const f = t.facts, o = t.own[`${id}/${lead ? "lead" : "help"}`] ?? t.own[id], unknown: Fit["unknown"] = [], strange: string[] = [], todo: Todo[] = [], parts = { level: 1, weapon: 1, set: 1, mains: 1, rolls: 1, skills: 1 };
   const [top, highest, full] = f.top, stood = c.level ? stands(c.level, top) : 1;
   if (!o) { if (c.level) parts.level = stood * Math.min(1, 0.4 + 0.6 * c.level / top); return { left: parts.level, built: 1, parts, unknown: ["numbers"], strange, todo }; }
+  // The tables hold for somebody's strongest teams. Where this team was worked out with something else, that counts as well built here, and what is better elsewhere isn't better here.
+  const beside = (now: number, its = 1) => (now <= its ? now / its : Math.max(1, now / Math.max(1, its))), element = plain(c.element ?? ""), mine = f.like?.[element] ?? element;
+  const theirs = gear && { weapon: o.weapons[t.ids.get(plain(gear[0])) ?? ""], set: t.ids.get(plain(gear[1])) ?? "", main: gear[2].map((m) => (m === mine || m === element ? "own" : m)) };
   const add = (what: Todo["what"], text: string, now: number, then: number) => { const more = then / now - 1; if (more >= 0.01) todo.push({ who: id, what, text, more }); };
-  const whole = (set: string) => { const n = f.full(set); return n === 1 ? f.words.set.replace("# pieces", "1 piece") : f.words.set.replace("#", String(n)); }, line = (l: [number, number][], most: number, x: number) => along(rising([...[...l].sort((a, b) => a[0] - b[0]), [most, 1]]), Math.min(x, most));
+  const whole = (set: string) => { const n = f.full(set); return n === 1 ? f.words.set.replace("# pieces", "1 piece") : f.words.set.replace("#", String(n)); }, line = (l: [number, number][], most: number, x: number) => along(rising([...[...l].sort((a, b) => a[0] - b[0]), [most, 1]], 1), Math.min(x, most));
 
   if (c.level) { parts.level = line(o.level, top, c.level) * stood; if (c.level < top) add("level", `Level ${c.level} to ${top}`, parts.level, 1); } else unknown.push("level");
 
@@ -120,12 +125,13 @@ export function fit(t: Table, id: string, c: Mine, lead: boolean, known: boolean
   else { const r = each.reduce((n, s) => n + s.r, 0) / each.length, low = each.filter((s) => s.r < 1).sort((x, y) => x.r - y.r); parts.skills = 1 - clamp(o.skills) * (1 - r); if (low.length) add("abilities", low.length > 2 ? `All ${f.words.skills} to level ${goal(f, low[0]!.name)}` : low.map((s) => `${s.name} from level ${s.level} to ${goal(f, s.name)}`).join(", "), parts.skills, 1); }
 
   // The weapon: which one, how many copies of it, and its level.
-  const armed = (name: string, copies: number, level: number): [number, string | undefined] => { const w = t.ids.get(plain(name)), at = w === undefined ? undefined : o.weapons[w]; return [(at ? at[0] + (at[1] - at[0]) * (Math.min(5, Math.max(1, copies)) - 1) / 4 : o.plain) * (level ? line(o.arm, highest, level) : 1), at ? w : undefined]; };
+  const its = theirs?.weapon?.[theirs.weapon[2] ? 1 : 0];
+  const armed = (name: string, copies: number, level: number): [number, string | undefined] => { const w = t.ids.get(plain(name)), at = w === undefined ? undefined : o.weapons[w]; return [beside(at ? at[0] + (at[1] - at[0]) * (Math.min(5, Math.max(1, copies)) - 1) / 4 : o.plain, its) * (level ? line(o.arm, highest, level) : 1), at ? w : undefined]; };
   let weapon: string | undefined, built = 1;
   if (c.gear?.name) {
     [parts.weapon, weapon] = armed(c.gear.name, c.gear.rank, c.gear.level); if (!weapon) strange.push(c.gear.name);
     if (c.gear.level && c.gear.level < highest) add("weapon level", `${c.gear.name} from level ${c.gear.level} to ${highest}`, line(o.arm, highest, c.gear.level), 1);
-  } else if (c.typed || !known) unknown.push("weapon"); else parts.weapon = o.plain * line(o.arm, highest, 1);
+  } else if (c.typed || !known) unknown.push("weapon"); else parts.weapon = beside(o.plain, its) * line(o.arm, highest, 1);
   // Another one that lies around unused counts as raised too, or an old one would always win.
   const free = spare.filter((s) => !s.who && plain(s.name) !== plain(c.gear?.name ?? "")).map((s) => ({ s, v: armed(s.name, s.rank, highest) })).filter((x) => x.v[1]).sort((x, y) => y.v[0] - x.v[0])[0];
   const mineAt = c.gear?.name ? armed(c.gear.name, c.gear.rank, highest)[0] : undefined; if (mineAt ?? free?.v[0]) built = Math.max(mineAt ?? 0, free?.v[0] ?? 0);
@@ -137,17 +143,19 @@ export function fit(t: Table, id: string, c: Mine, lead: boolean, known: boolean
   else {
     const extra = (p: { slot: string }) => !!f.extra?.(p.slot), count = new Map<string, number>(), other = new Map<string, number>(), word = (s: string) => t.names[s]!;
     for (const p of worn) { if (!p.set) continue; const s = t.ids.get(plain(p.set)); if (!s || o.sets[s] === undefined && o.extra?.[s] === undefined) { if (!strange.includes(p.set)) strange.push(p.set); continue; } const m = extra(p) || o.sets[s] === undefined ? other : count; m.set(s, (m.get(s) ?? 0) + 1); }
-    const complete = [...count].filter(([s, n]) => n >= f.full(s)).map(([s]) => s).sort((x, y) => o.sets[y]! - o.sets[x]!), pairs = [...count].filter(([s, n]) => !complete.includes(s) && n >= 2).length, best = Object.entries(o.sets).reduce((a, x) => (x[1] > a[1] ? x : a), ["", 0]);
-    set = complete[0]; parts.set = set ? o.sets[set]! : o.none; if (parts.set < best[1] * 0.97) add("set", `${whole(best[0])} ${word(best[0])}`, parts.set, best[1]);
-    if (o.extra) { const on = [...other].filter(([s, n]) => n >= (f.words.extra ? 2 : 1) && o.extra![s] !== undefined).map(([s]) => o.extra![s]!)[0] ?? o.bare!, top = Object.entries(o.extra).reduce((a, x) => (x[1] > a[1] ? x : a), ["", 0]); parts.set *= on; if (on < top[1] * 0.97) add("set", `${word(top[0])}`, on, top[1]); }
+    const complete = [...count].filter(([s, n]) => n >= f.full(s)).map(([s]) => s).sort((x, y) => o.sets[y]! - o.sets[x]!), // The standard build fills the places a set leaves free with a pair, so only what differs from that counts.
+      pairs = [...count].filter(([s, n]) => !complete.includes(s) && n >= 2).length - Math.floor((f.worn - (complete[0] ? f.full(complete[0]) : Math.min(...Object.keys(o.sets).map(f.full)))) / 2), best = Object.entries(o.sets).reduce((a, x) => (x[1] > a[1] ? x : a), ["", 0]);
+    const goes = theirs && o.sets[theirs.set], aim: [string, number] = goes && best[1] <= Math.max(1, goes) * 1.03 ? [theirs.set, goes] : best;
+    set = complete[0]; parts.set = beside(set ? o.sets[set]! : o.none, goes); if (parts.set < beside(aim[1], goes) * 0.97) add("set", `${whole(aim[0])} ${word(aim[0])}`, parts.set, beside(aim[1], goes));
+    if (o.extra) { const on = [...other].filter(([s, n]) => n >= (f.few ?? 2) && o.extra![s] !== undefined).map(([s]) => o.extra![s]!)[0] ?? o.bare!, top = Object.entries(o.extra).reduce((a, x) => (x[1] > a[1] ? x : a), ["", 0]); parts.set *= on; if (on < top[1] * 0.97) add("set", `${word(top[0])}`, on, top[1]); }
     // Main stats, where they can be chosen. A piece that isn't raised yet gives less.
-    const element = plain(c.element ?? ""), mine = f.like?.[element] ?? element, share = (p: NonNullable<Mine["pieces"]>[number], of: number | Record<string, number>) => { const v = number(p.main[1]), most = typeof of === "number" ? of : of[f.places[p.slot] ?? ""] ?? Infinity; return Math.min(1, v ? v / most : p.level ? 0.15 + 0.85 * Math.min(1, p.level / full) : 1); };
-    const mainOf = (p: NonNullable<Mine["pieces"]>[number]): [string, number] => { const k = key(...p.main), at = f.mains[k]; if (at) return [at[0], share(p, at[1])]; const any = Object.entries(f.mains).find(([x]) => x.startsWith("* ") && k.endsWith(x.slice(2))); return !any ? ["none", 0] : [!mine || plain(k).startsWith(mine) ? any[1][0] : "none", share(p, any[1][1])]; };
-    for (const [slot, list] of Object.entries(o.mains)) {
-      const at = (s: string) => worn.filter((p) => f.places[p.slot] === s), there = at(slot), here = (there.length || !f.second?.[slot] ? there.slice(0, 2) : at(f.second[slot]).slice(1, 2)).map(mainOf), low = Math.min(...Object.values(list)), most = Object.entries(list).reduce((a, x) => (x[1] > a[1] ? x : a), ["", 0]);
+    const share = (p: NonNullable<Mine["pieces"]>[number], of: number | Record<string, number>) => { const v = number(p.main[1]), most = typeof of === "number" ? of : of[f.places[p.slot] ?? ""] ?? Infinity; return Math.min(1, v ? v / most : p.level ? 0.15 + 0.85 * Math.min(1, p.level / full) : 1); };
+    const mainOf = (p: NonNullable<Mine["pieces"]>[number]): [string, number] => { const k = key(...p.main), at = f.mains[k]; if (at) return [at[0], share(p, at[1])]; const any = Object.entries(f.mains).find(([x]) => x.startsWith("* ") && k.endsWith(x.slice(2))); if (!any) return ["none", 0]; const which = plain(k).slice(0, -plain(any[0]).length); return [!mine || which === mine ? any[1][0] : which, share(p, any[1][1])]; };
+    for (const [i, [slot, list]] of Object.entries(o.mains).entries()) {
+      const at = (s: string) => worn.filter((p) => f.places[p.slot] === s), there = at(slot), here = (there.length || !f.second?.[slot] ? there.slice(0, 2) : at(f.second[slot]).slice(1, 2)).map(mainOf), low = Math.min(...Object.values(list)), top = Object.entries(list).reduce((a, x) => (x[1] > a[1] ? x : a), ["", 0]), goes = list[theirs?.main[i] ?? ""], most: [string, number] = goes && top[1] <= Math.max(1, goes) * 1.03 ? [theirs!.main[i]!, goes] : top;
       const one = ([m, x]: [string, number]) => low + ((m === "heal" && t.heal.has(id) ? most[1] : list[m] ?? low) - low) * x, both = here.length === 2 ? list[here.map((x) => x[0]).sort((a, b) => order(a) - order(b)).join("+")] ?? list[here[0]![0] === here[1]![0] ? here[0]![0] : ""] : undefined;
       const now = !here.length ? low : both !== undefined ? low + (both - low) * (here[0]![1] + here[1]![1]) / 2 : here.reduce((a, x) => a * one(x), 1) ** (1 / here.length);
-      parts.mains *= now; if (now < most[1] * 0.97) add("main stat", `${f.words.places[slot] ?? slot} with ${most[0].split("+").map((m) => (m === "own" ? `${title(mine || "their own")} DMG` : f.words.stats[m] ?? m)).join(" and ")}`, now, most[1]);
+      parts.mains *= beside(now, goes); if (beside(now, goes) < beside(most[1], goes) * 0.97) add("main stat", `${f.words.places[slot] ?? slot} with ${most[0].split("+").map((m) => (m === "own" ? `${title(mine || "their own")} DMG` : f.words.stats[m] ?? `${title(m)} DMG`)).join(" and ")}`, beside(now, goes), beside(most[1], goes));
     }
     if (f.gives) {
       // Every piece has its own fixed stats: what somebody wears next to what the standard build wears.
@@ -158,7 +166,7 @@ export function fit(t: Table, id: string, c: Mine, lead: boolean, known: boolean
       if (parts.rolls < 0.97) add("good rolls", "Gear whose stats suit them", parts.rolls, 1);
     } else if (!Object.keys(f.stats).length) { if (worn.length) unknown.push("gear stats"); }
     else if (o.good) {
-      const have = worn.reduce((n, p) => n + p.subs.reduce((m, [k, v, r]) => { const at = f.stats[key(k, v)]; return at ? m + (o.rolls[at[0]] ?? 0) * (number(v) ? number(v) / at[1] : (r || 0) + 1) : m; }, 0), 0) + pairs * PAIR;
+      const have = worn.reduce((n, p) => n + p.subs.reduce((m, [k, v, r]) => { const at = f.stats[key(k, v)]; return at ? m + (o.rolls[at[0]] ?? 0) * (number(v) ? number(v) / at[1] : (r || 0) + 1) : m; }, 0), 0) + (worn.length ? pairs * PAIR : 0);
       // A file can tell which pieces somebody wears and not what is on them.
       if (worn.length && !worn.some((p) => p.subs.length)) unknown.push("gear stats");
       else { parts.rolls = along(rising([...o.curve.slice(0, 2), [1, 1], ...o.curve.slice(2)]), have / o.good); good = [Math.round(have), Math.round(o.good)]; if (parts.rolls < 0.97) add("good rolls", `Better extra stats: ${good[0]} good rolls of ${good[1]}`, parts.rolls, 1); }

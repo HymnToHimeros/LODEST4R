@@ -70,7 +70,7 @@ The rail on the left holds the opening page, one icon per game, and Settings. In
 | World | Tall gates, one per page behind it, each with its one number | Map and Areas, Guide, Factory, City, Trials, Gear, Echoes | the game has more than one of them |
 | Bag (the game's own word) | Folders: weapons by kind, gear by set, materials by what they are for. A folder opens as a tray with the picked thing beside it | | the game file has `collection` |
 | Account manager | Who helps, until when, and one list of what they do, each task with a word on what checks it | The report, and "Counted by itself" | the game file has `rewards` |
-| Connections | Everything at once: a ring with a star for each connection of every game, the one press beside it, and below it what still needs the person | One leaf for each place this game's numbers come from, each with its switches | the game file has `connections` |
+| Connections | Everything: a ring with a star for each connection of every game, the one press beside it, and below it what still needs the person | One leaf for each place this game's numbers come from, each with its switches | the game file has `connections` |
 | Settings | A list of subjects, each saying in a few words how it stands, one open beside it | Look, Starting up, Over the game, Shortcuts, Reminders, Games, Accounts, Other apps, Your data, About | always |
 
 ## Rules for a page

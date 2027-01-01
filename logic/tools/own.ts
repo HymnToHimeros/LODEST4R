@@ -5,65 +5,13 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 import { spread } from "../core/dress.ts";
-import type { Do, Hit, Kit } from "../core/notation.ts";
 import type { Own } from "../core/own.ts";
+import { GAMES, wearing, type Build } from "./wear.ts";
 
-const GAMES = ["star-rail", "zenless", "wuthering-waves", "endfield", "silver-palace"] as const, game = GAMES.find((g) => g === process.argv[2]); if (!game) throw new Error(`Which game? ${GAMES.join(" or ")}`);
-const { files, load } = await import(`../${game}/data.ts`) as typeof import("../star-rail/data.ts"), { ALIVE, wears } = await import(`../${game}/index.ts`) as typeof import("../star-rail/index.ts"), team = await import(`../${game}/team.ts`) as typeof import("../star-rail/team.ts") & { suited?: unknown; refine?: (x: unknown, id: string, w: Build, value: (w: Build) => number, quick: (w: Build) => number) => Build };
-type Build = import("../star-rail/team.ts").Build & { wear?: string; more?: Record<string, number> };
+const game = GAMES.find((g) => g === process.argv[2]); if (!game) throw new Error(`Which game? ${GAMES.join(" or ")}`);
+const { all, d, b, team, index, F, less, arm, weapons, stars, sets } = await wearing(game), people = new Map(d.people.map((p) => [p.id, p])), out = new URL(`../${game}/own.json`, import.meta.url);
 type Book = typeof b;
-const all = files(), d = load(), b = d.book, people = new Map(d.people.map((p) => [p.id, p])), out = new URL(`../${game}/own.json`, import.meta.url);
-const dressed = wears as (...x: Parameters<typeof wears>) => (id: string, main?: boolean) => Build, options = team.tries as (...x: [...Parameters<typeof team.tries>, main?: boolean]) => Record<string, unknown[]>;
-const head = (g: Kit) => g.text.split("\n")[0]!, val = (g: Kit, k: string) => new RegExp(` ${k}=(\\S+)`).exec(head(g))?.[1];
-
-/** What is different from game to game. `level`: level, share of the base stats that leaves, share of the damage that comes through the enemy's defence with it. `arm`: level of the weapon, share of its attack, share of its second stat. */
-const FACTS: Record<typeof game & string, { level: [number, number, number][]; arm: [number, number, number][]; /** What a weapon's effect is worth with one copy, as a share of all copies. */ once: number; slots: Record<string, string[]>; rolls: string[]; more?: string[] }> = {
-  // Base stats grow by 5% of the first level's with every level and by 40% with every ascension. Attack gets through (level + 20) against an enemy of level 95.
-  "star-rail": { level: [[70, 0.878, 0.944], [50, 0.633, 0.813], [20, 0.32, 0.555]], arm: [[70, 0.86, 1], [50, 0.58, 1], [20, 0.26, 1]], once: 0.55, slots: { body: ["cr", "cd", "atk", "hp", "def", "ehr"], feet: ["spdf", "atk", "hp", "def"], sphere: ["own", "atk", "hp", "def"], rope: ["err", "be", "atk", "hp", "def"] }, rolls: ["cr", "cd", "atk", "hp", "def", "spdf", "ehr", "be"] },
-  zenless: { level: [[50, 0.84, 0.843], [40, 0.67, 0.674], [20, 0.35, 0.336]], arm: [[50, 0.84, 0.85], [40, 0.67, 0.7], [20, 0.35, 0.5]], once: 0.625, slots: { four: ["cr", "cd", "atk", "hp", "def", "ap"], five: ["own", "pen", "atk", "hp", "def"], six: ["atk", "hp", "def", "am", "imp", "er"] }, rolls: ["cr", "cd", "atkp", "hpp", "defp", "ap"] },
-  "wuthering-waves": { level: [[80, 0.9, 0.973], [60, 0.69, 0.913], [30, 0.37, 0.81]], arm: [[80, 0.9, 0.9], [60, 0.69, 0.72], [30, 0.37, 0.45]], once: 0.5, slots: { four: ["cr", "cd", "atk", "hp", "def"], five: ["own", "own+er", "er", "atk", "own+atk", "er+atk", "hp", "own+hp", "er+hp", "def", "own+def", "er+def", "cr", "cd"], six: ["atk", "hp", "def"] }, rolls: ["cr", "cd", "atkp", "hpp", "defp", "er", "basic", "heavy", "skill", "lib"] },
-  // Every enemy has the same defence, whoever hits it.
-  endfield: { level: [[80, 0.9, 1], [60, 0.7, 1], [30, 0.39, 1]], arm: [[80, 0.9, 0.95], [60, 0.7, 0.8], [30, 0.39, 0.6]], once: 0.6, slots: {}, rolls: [], more: ["cr", "er", "ap", "skills", "skill", "combo", "ult", "basic", "mainp", "subp", "down"] },
-  "silver-palace": { level: [[70, 0.89, 1], [50, 0.66, 1], [20, 0.32, 1]], arm: [[70, 0.89, 1], [50, 0.66, 1], [20, 0.32, 1]], once: 0.6, slots: {}, rolls: ["cr", "cd", "rcr", "rcd", "atkp", "hpp", "defp", "be", "er", "level", "level-basic", "level-skill", "level-ult"] },
-};
-const F = FACTS[game]!;
-
-/** A kit that hits `hits` times as hard and strengthens others `gives` times as much. */
-function dim(k: Kit, hits: number, gives: number): Kit {
-  const by = <T extends ((e: never) => number) | undefined>(f: T, x: number): T => (f && x !== 1 ? Object.assign((e: never) => f(e) * x, f) : f) as T;
-  const hit = (h: Hit): Hit => (h.of === "move" ? h : { ...h, main: by(h.main, hits), ...(h.near ? { near: by(h.near, hits) } : {}), ...(h.far ? { far: by(h.far, hits) } : {}) });
-  const go = (l: Do[]): Do[] => l.map((x) => (x.do === "hit" ? { ...x, hit: hit(x.hit) } : x.do === "boost" ? { ...x, by: by(x.by, gives) } : x));
-  return { ...k, moves: new Map([...k.moves].map(([n, m]) => [n, { ...m, does: go(m.does) }])), on: new Map([...k.on].map(([n, l]) => [n, go(l)])), always: go(k.always) as Kit["always"] };
-}
-/** The same book with one person who isn't at their best: base stats, damage, what they give to others. */
-function less(id: string, stats: number, hits: number, gives: number): Book {
-  const base = { ...b.base[id]! } as Record<string, unknown>; for (const k of ["atk", "hp", "def", ...(game === "endfield" ? ["str", "agi", "int", "wil"] : [])]) base[k] = Number(base[k]) * stats;
-  const moves = (b as unknown as { moves?: Record<string, Record<string, { hits: number[][] }>> }).moves;
-  return { ...b, base: { ...b.base, [id]: base as never }, kits: new Map(b.kits).set(id, dim(b.kits.get(id)!, hits, gives)), ...(moves?.[id] ? { moves: { ...moves, [id]: Object.fromEntries(Object.entries(moves[id]!).map(([k, a]) => [k, { ...a, hits: a.hits.map(([x, ...rest]) => [x! * hits, ...rest]) }])) } } : {}) } as Book;
-}
-/** The same book with a weapon of a lower level, or whose effect is stronger or weaker. */
-function arm(x: string, atk: number, second: number, effect: number): Book {
-  const g = b.gear.get(x); if (!g) return b;
-  const [first, ...rest] = g.text.split("\n") as [string, ...string[]], k = { ...dim(g, effect, effect), text: [first.replace(/ atk=([\d.]+)/, (_, n) => ` atk=${Number(n) * atk}`).replace(/ p\.(\w+)=([\d.]+)/g, (_, s, n) => ` p.${s}=${Number(n) * second}`), ...rest].join("\n") };
-  const cones = (b as unknown as { cones?: Record<string, number[]> }).cones, c = val(g, "cone");
-  return { ...b, gear: new Map(b.gear).set(x, k), ...(cones && c && cones[c] ? { cones: { ...cones, [c]: cones[c]!.map((n) => n * atk) } } : {}) } as Book;
-}
-
-/** Every weapon somebody can hold, whether it suits them or not. Somebody else's own weapon counts too, where the game allows it. */
-function weapons(id: string): string[] {
-  const base = b.base[id]! as unknown as { path?: string; role: string; weapon?: string; identity?: string };
-  return [...b.gear.values()].filter((g) => {
-    if (game === "star-rail") return !!val(g, "cone") && cone(val(g, "only") ?? "", (val(g, "for") ?? "").split(",")[0]!) === base.path;
-    if (g.base !== "engine") return false;
-    const type = val(g, "type"), only = val(g, "only");
-    if (game === "zenless") return (only ? b.base[only.split(",")[0]!] as unknown as { role: string } | undefined : undefined)?.role === base.role || (val(g, "for") ?? "").split(",").includes(base.role);
-    return game === "silver-palace" ? type === base.identity : type === base.weapon;
-  }).map((g) => g.id);
-}
-/** The path of a Light Cone is the one of whoever it was made for. */
-const cone = (only: string, first: string) => (only ? (b.base[only.split(",")[0]!] as unknown as { path: string } | undefined)?.path : first);
-const stars = (x: string) => { const g = b.gear.get(x)!, f = [...head(g).split(/\s+/)]; return Number(f.find((k) => k.startsWith("stars="))?.slice(6) ?? (f.some((k) => k.startsWith("only=")) ? 5 : 4)); };
-const sets = (kind: "set" | "ring" | "epi") => [...b.gear.values()].filter((g) => (game === "star-rail" ? !val(g, "cone") && head(g).includes(` ${kind} `) : g.base === kind)).map((g) => g.id);
+const dressed = index.wears as (...x: Parameters<typeof index.wears>) => (id: string, main?: boolean) => Build, options = team.tries as (...x: [...Parameters<typeof team.tries>, main?: boolean]) => Record<string, unknown[]>;
 
 interface Job { id: string; role?: "lead" | "help"; team: string[]; lead: string }
 const round = (x: number) => Math.round(x * 1000) / 1000;
@@ -80,7 +28,9 @@ function measure({ id, team: t, lead }: Job): Own {
   const best = (w: Build, or: number, over = 0.85): [number, Build] => { let now: [number, Build] = [share(w, b, or), w]; if (now[0] > over && now[0] !== or) for (const x of ways(w).slice(0, 6)) { const v = share(x); if (v > now[0]) now = [v, x]; } return now; };
   const plain = share({ ...ref, cone: "" }), none = share({ ...ref, set: "" });
   const own: Own = { weapons: {}, plain: round(plain), sets: {}, none: round(none), mains: {}, rolls: {}, good: 0, curve: [], level: [], arm: [], skills: 0 };
-  for (const x of weapons(id)) { const [v, w] = best({ ...ref, cone: x }, plain), many = stars(x) === 5, other = share(w, arm(x, 1, 1, many ? 1 / F.once : F.once), plain); own.weapons[x] = many ? [round(v), round(Math.max(v, other))] : [round(Math.min(v, other)), round(v)]; }
+  // Spread in another way, the rolls may do more for the standard build as well. That must not count as something the weapon or the set does.
+  const lift = Math.max(1, best(ref, plain)[0]), by = (x: number) => round(x / lift);
+  for (const x of weapons(id)) { const [v, w] = best({ ...ref, cone: x }, plain), many = stars(x) === 5, other = share(w, arm(x, 1, 1, many ? 1 / F.once : F.once), plain); own.weapons[x] = many ? [by(v), by(Math.max(v, other))] : [by(Math.min(v, other)), by(v), 1]; }
   if (team.refine) {
     for (const x of sets("set")) own.sets[x] = x === ref.set ? 1 : round(share(team.refine(b, id, { ...ref, set: x, wear: "" }, go, go)));
     // What one more of everything is worth, in parts of a thousand: every piece of gear has its own stats here.
@@ -88,21 +38,21 @@ function measure({ id, team: t, lead }: Job): Own {
     for (const k of new Set([...F.more!, info.element === "physical" ? "phys" : info.element, info.main, info.sub, ...Object.keys(info.also ?? {})])) own.rolls[k] = Math.round(Math.log(share({ ...ref, more: { [k]: 30 } })) / 30 * 1e5) / 1e5;
     own.curve = [[0, round(share({ ...ref, set: "", wear: "" }))]];
   } else {
-    for (const x of sets("set")) own.sets[x] = round(best({ ...ref, set: x }, none, none + 0.01)[0]);
+    for (const x of sets("set")) own.sets[x] = by(best({ ...ref, set: x }, none, none + 0.01)[0]);
   }
   const extra = game === "star-rail" ? "ring" : game === "silver-palace" ? "epi" : "";
-  if (extra) { const slot = extra === "ring" ? "ring" : "two", list: Record<string, number> = {}, bare = share({ ...ref, [slot]: "" }); for (const x of sets(extra)) list[x] = round(best({ ...ref, [slot]: x }, bare, bare + 0.01)[0]); own.extra = list; own.bare = round(bare); }
+  if (extra) { const slot = extra === "ring" ? "ring" : "two", list: Record<string, number> = {}, bare = share({ ...ref, [slot]: "" }); for (const x of sets(extra)) list[x] = by(best({ ...ref, [slot]: x }, bare, bare + 0.01)[0]); own.extra = list; own.bare = round(bare); }
   for (const [slot, which] of Object.entries(F.slots)) {
     const l: Record<string, number> = {}; for (const x of which) l[x] = round(share({ ...ref, [slot]: x }));
     // Crit Rate or CRIT DMG on the big piece: whoever has one of them gets the other from good rolls.
     if (l.cr && l.cd) l.cr = l.cd = Math.max(l.cr, l.cd);
     own.mains[slot] = l;
   }
-  const sum = Object.values(ref.rolls ?? {}).reduce((x, y) => x + y, 0);
   if (F.rolls.length) {
     const gain = Object.fromEntries(F.rolls.map((k) => [k, Math.max(0, Math.log(share({ ...ref, rolls: { ...ref.rolls, [k]: (ref.rolls[k] ?? 0) + 5 } })))])), top = Math.max(1e-4, ...Object.values(gain));
-    own.rolls = Object.fromEntries(Object.entries(gain).map(([k, x]) => [k, Math.round(x / top * 100) / 100]).filter(([, x]) => (x as number) >= 0.05)) as Record<string, number>;
-    own.good = Math.round(Object.entries(ref.rolls).reduce((n, [k, x]) => n + x * Math.max(own.rolls[k] ?? 0, sum ? 0.5 : 0), 0) * 10) / 10;
+    // Whatever the standard build has is right for something, even if the damage doesn't show it: energy, or a limit that has been reached.
+    own.rolls = Object.fromEntries(Object.entries(gain).map(([k, x]) => [k, Math.max(ref.rolls[k] ? 0.5 : 0, Math.round(x / top * 100) / 100)]).filter(([, x]) => (x as number) >= 0.05)) as Record<string, number>;
+    own.good = Math.round(Object.entries(ref.rolls).reduce((n, [k, x]) => n + x * (own.rolls[k] ?? 0), 0) * 10) / 10;
     // More speed than planned only upsets who acts when, so that part doesn't grow any further.
     own.curve = [0, 0.5, 1.4].map((x) => [x, round(share({ ...ref, rolls: Object.fromEntries(Object.entries(ref.rolls).map(([k, n]) => [k, x > 1 && k === "spdf" ? n : n * x])) }))] as [number, number]);
   }
@@ -114,8 +64,9 @@ function measure({ id, team: t, lead }: Job): Own {
 
 if (!isMainThread) parentPort!.on("message", (j: Job) => parentPort!.postMessage(measure(j)));
 else if (workerData !== "work") {
-  const some = process.argv[3]?.split(","), started = Date.now(), alive = (t: string[]) => (d.rules.alive ?? ALIVE)[Math.min(2, t.reduce((a, id) => a + b.kits.get(id)!.stays, 0))]!;
+  const some = process.argv[3]?.split(","), started = Date.now(), alive = (t: string[]) => (d.rules.alive ?? index.ALIVE)[Math.min(2, t.reduce((a, id) => a + b.kits.get(id)!.stays, 0))]!;
   const strong = d.strengths.map((s) => ({ ...s, dps: s.dps * alive(s.team) })).sort((x, y) => y.dps - x.dps), jobs: Job[] = [];
+  const played = ({ team: t, lead }: { team: string[]; lead: string }) => { const wear = dressed(b, all.builds); try { return team.worth(team.play(b, t, t.indexOf(lead), spread(b.gear, t, (q) => wear(q, q === lead), lead, !!team.suited))) * alive(t); } catch { return 0; } };
   for (const p of d.people) {
     if (some && !some.includes(p.id)) continue;
     // Who can be the main fighter as well as a helper is measured in both roles, if there is a strong team for it.
@@ -126,7 +77,12 @@ else if (workerData !== "work") {
       const one = list[0]!, other = list.slice(1, 12).sort((x, y) => x.team.filter((q) => one.team.includes(q)).length - y.team.filter((q) => one.team.includes(q)).length || y.dps - x.dps)[0];
       for (const s of [one, ...(other ? [other] : [])]) jobs.push({ id: p.id, role: main ? "lead" : "help", team: s.team, lead: s.lead });
     }
-    if (!teams.some(([, l]) => l.length)) console.log("no team for", p.id);
+    if (teams.some(([, l]) => l.length)) continue;
+    // Somebody who isn't in any of the teams that were played takes somebody else's place in strong ones, and is measured where that goes best.
+    const places = strong.slice(0, 40).flatMap((s) => s.team.filter((q) => (q === s.lead) === flag("lead") || flag("both")).map((q) => ({ team: s.team.map((x) => (x === q ? p.id : x)), lead: q === s.lead ? p.id : s.lead })))
+      // A main fighter needs a team in which nobody else does the work.
+      .filter((s) => s.lead !== p.id || s.team.every((q) => q === p.id || !["lead", "both"].some((x) => b.kits.get(q)!.flags.has(x)))).map((s) => ({ ...s, value: played(s) })).sort((x, y) => y.value - x.value);
+    for (const s of places.filter((x) => x.value > 0).slice(0, 1)) { console.log(p.id, "is measured in", s.team.join("+")); jobs.push({ id: p.id, role: s.lead === p.id ? "lead" : "help", team: s.team, lead: s.lead }); }
   }
   // The slowest teams first would be best, but nobody knows them, so simply one after the other.
   const got: Own[] = Array(jobs.length); let next = 0, done = 0;
