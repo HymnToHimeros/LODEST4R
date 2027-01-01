@@ -15,6 +15,8 @@ import { OtherApps } from "./settings/OtherApps";
 import { OverGame } from "./settings/OverGame";
 import { Reminders } from "./settings/Reminders";
 import { Starting } from "./settings/Starting";
+import { Stories } from "./settings/Stories";
+import { YourPhone } from "./settings/YourPhone";
 import { YourData } from "./settings/YourData";
 
 /** Every subject says in its own line how it stands, so most questions are answered without opening one. */
@@ -30,6 +32,7 @@ export function SettingsPage({ host, store, state, connector, icons, games, mana
         { id: "start", name: "Starting up", note: `Opens on ${games.find((g) => g.content.id === s.start)?.content.short ?? "the start page"}`, leaf: () => <Starting host={host} store={store} state={state} games={games} /> },
         { id: "over", name: "Over the game", note: [s.bar && "The bar", cards && n(cards, "card", "cards")].filter(Boolean).join(" and ") || "Nothing", leaf: () => <OverGame store={store} state={state} games={games} /> },
         { id: "keys", name: "Shortcuts", note: `${s.hotkeys.deck} for the full view`, leaf: () => <Keys host={host} store={store} state={state} /> },
+        { id: "stories", name: "Story and guides", note: `${s.hotkeys.voice} reads aloud, ${s.hotkeys.find} looks things up`, leaf: () => <Stories host={host} store={store} state={state} games={games} /> },
         { id: "remind", name: "Reminders", note: !r.on ? "Off" : `For ${n(kinds, "thing", "things")}${r.quiet ? `, quiet from ${r.quiet.from}:00 to ${r.quiet.to}:00` : ""}`, leaf: () => <Reminders host={host} store={store} state={state} games={games} /> },
         { id: "games", name: "Games", note: `${n(games.length, "game", "games")} on`, leaf: () => <>
           <h2>Games</h2>
@@ -37,6 +40,7 @@ export function SettingsPage({ host, store, state, connector, icons, games, mana
           {host.newestGame && <section><h2>Updates of your games</h2><ul class="rows"><li><span>Tell me before I start a game that needs an update<small>Asks the makers a few times a day which version is the newest, without a login. Not every game can be asked</small></span><Switch id="versions-on" on={s.versions} label="Tell me before I start a game that needs an update" onChange={(versions) => store.do({ do: "settings", change: { versions } })} /></li></ul></section>}
         </> },
         { id: "accounts", name: "Accounts", note: n(state.accounts.filter((a) => state.packs[a.packId]?.enabled).length, "account", "accounts"), leaf: () => <AccountList store={store} state={state} connector={connector} games={games} manage={manage} /> },
+        { id: "phone", name: "Your phone", note: s.phone ? "On" : "Off", leaf: () => <YourPhone host={host} store={store} state={state} /> },
         { id: "apps", name: "Other apps", note: !s.link ? "Shut out" : state.grants.length ? n(state.grants.length, "may read along", "may read along") : "None yet", leaf: () => <OtherApps store={store} state={state} /> },
         { id: "backup", name: "Your data", note: "On this computer only", leaf: () => <YourData host={host} store={store} state={state} games={games} wires={wires} /> },
         { id: "about", name: "About", note: `Version ${version}`, leaf: () => <About host={host} store={store} /> },

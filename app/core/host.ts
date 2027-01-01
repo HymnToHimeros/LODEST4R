@@ -1,5 +1,7 @@
 import { act, newState, readState, type Action } from "./state";
 import { withoutAuto } from "./map";
+import type { Voice } from "./dialogue";
+import type { Word } from "./panel";
 import type { Ask, LoginPlan } from "./connection";
 import type { AppState, Settings } from "./types";
 
@@ -12,6 +14,49 @@ export interface OverlayMode {
   map: boolean;
   /** The blueprints and the guide are open beside the game. */
   desk: boolean;
+  /** The worth of the piece of gear on the screen is being shown. */
+  look: boolean;
+  /** Something is being looked up. */
+  find: boolean;
+  /** The story is read aloud. */
+  voice: boolean;
+  /** The bar and the cards are hidden, and only the voice keeps the overlay there. */
+  bare: boolean;
+}
+
+/** What was read on the screen, in dots of the game's window. */
+export interface Glanced { words: Word[]; /** All of the window, and not only where the piece was. */ all: boolean; width: number; height: number }
+export interface Spot { x: number; y: number; width: number; height: number }
+/** Whatever reads the screen while a piece is looked at. */
+export interface Reader { /** Until the returned function is called. */ watch(cb: (g: Glanced) => void, failed: (why: string) => void): () => void; /** Where to look from now on. */ at(s: Spot | null): void; /** How many dots make one of the page's. */ dots: number }
+
+/** What the page in the small window says about itself. */
+export interface GuideNow { title: string; url: string; at: number | null; long: number | null; plays: boolean }
+type Place = { x: number; y: number; width: number; height: number };
+/** The small window over the game with a website in it, and reading the screen once for it. */
+export interface GuideWindow {
+  words(): Promise<Glanced>;
+  open(url: string, from: number | undefined, at: Place, solid: number): Promise<void>;
+  place(at: Place, solid: number): void;
+  tell(what: "play" | "back" | "on" | "before"): void;
+  close(): void;
+  /** Lets the person type into the overlay, or gives the keyboard back to the game. */
+  type(on: boolean): void;
+  watch(cb: (now: GuideNow | null) => void): () => void;
+}
+export interface HowToSay { voice?: string; pitch: number; speed: number; volume: number }
+export interface StoryLine { at: number; who: string; text: string }
+export interface StoryDay { day: string; lines: StoryLine[] }
+/** The voices of Windows, and what they read. */
+export interface Speaker {
+  voices(): Promise<Voice[]>;
+  say(text: string, how: HowToSay): Promise<number>;
+  hush(): void;
+  /** Reads that part of the screen until the returned function is called. */
+  watch(part: { left: number; top: number; right: number; bottom: number }, cb: (g: Glanced) => void, failed: (why: string) => void): () => void;
+  keep(game: string, day: string, line: StoryLine): Promise<void>;
+  story(game: string): Promise<StoryDay[]>;
+  drop(game: string, day: string): Promise<void>;
 }
 
 /** How well a listener understands its game. Says nothing about who is playing. */
@@ -19,9 +64,12 @@ export interface HeardNotes { signedIn: boolean; bag: number; characters: number
 export interface HelperLook { state: string; text: string; /** The whole account. */ file?: unknown; files: number; /** The small numbers that change while playing. */ live?: unknown; /** How the listening itself goes. */ path?: { way: string; packets: number; understood: number; holes: number | null; biggest: number; /** Missing if this listener doesn't say. */ notes?: HeardNotes | null } | null }
 
 /** Where a game is on this PC. `by` says what starts it: the file the person chose, a shop, the game itself or its makers' launcher. */
-export interface FoundGame { by: "chosen" | "steam" | "epic" | "game" | "maker" | null; path: string; /** The launcher's name, if it is there. */ maker: string | null; version: string | null; photos: boolean; /** It wants administrator rights: "given" if Windows was told yes for good, "once" if it still has to ask. */ rights?: "given" | "once" | null }
+export interface FoundGame { by: "chosen" | "steam" | "epic" | "game" | "maker" | null; path: string; /** The launcher's name, if it is there. */ maker: string | null; version: string | null; photos: boolean; /** It wants administrator rights: "given" if Windows was told yes for good, "once" if it still has to ask. */ rights?: "given" | "once" | null; /** This game can be started without its launcher: true when that is switched on, false when off. Missing when it can't. */ direct?: boolean | null }
 /** The newest version, and the next one while it can be downloaded ahead. */
 export interface Versions { now: string; soon: string | null }
+
+/** The door for the person's phone: what the phone has to open, and how many seconds ago one last asked. */
+export interface PhoneHere { on: boolean; links: string[]; seen: number | null }
 
 /** What the screens need from whatever they run in: the Windows shell or a plain web page. */
 export interface Host {
@@ -95,6 +143,8 @@ export interface Host {
   unchooseGame?(id: string): Promise<void>;
   /** From then on Windows asks again at every start. */
   askAgain?(): Promise<void>;
+  /** Turns on or off starting this game without its launcher. Only some games can; off by default. */
+  setDirect?(id: string, on: boolean): Promise<void>;
   /** Nothing if nobody can tell for this game. */
   newestGame?(id: string): Promise<Versions | null>;
   /** The pictures taken in a game since then, by name, oldest first. */
@@ -105,8 +155,23 @@ export interface Host {
   onTray?(cb: (id: string) => void): void;
   /** Shows a message in the corner of the screen, the way Windows does for every program. */
   remind(title: string, text: string): Promise<void>;
-  /** What approved apps may read, by the fingerprint of their key. */
-  setLink(on: boolean, views: Record<string, string>): Promise<void>;
+  /** What approved apps may read, and which games each may start, by the fingerprint of their key. */
+  setLink(on: boolean, views: Record<string, string>, starts: Record<string, string[]>): Promise<void>;
+  /** The voices of Windows, and the story they read. */
+  speaker?: Speaker;
+  /** Erases what the websites in the small window remember. */
+  forgetGuide?(): Promise<void>;
+  /** The page on the person's own phone. */
+  phone?: {
+    set(on: boolean): Promise<PhoneHere>;
+    /** A new code. The old one stops working. */
+    renew(): Promise<PhoneHere>;
+    look(): Promise<PhoneHere>;
+    tell(text: string): Promise<void>;
+    /** A phone asks for something to be done. `done` answers it, with why not if it wasn't. */
+    onAsk(cb: (id: number, text: string) => void): () => void;
+    done(id: number, error: string): Promise<void>;
+  };
 }
 
 /** Holds the current state, saves every change, and copes with two windows changing it at once. */
@@ -153,7 +218,7 @@ export class Store {
   restore(text: string): boolean {
     const next = readState(text);
     if (!next) return false;
-    void this.change((s) => ({ ...next, data: Object.fromEntries(Object.entries(next.data).map(([id, d]) => [id, withoutAuto(d)])), connections: {}, grants: [], rev: s.rev + 1 }));
+    void this.change((s) => ({ ...next, data: Object.fromEntries(Object.entries(next.data).map(([id, d]) => [id, withoutAuto(d)])), connections: {}, grants: [], settings: { ...next.settings, phone: false }, rev: s.rev + 1 }));
     return true;
   }
 
@@ -189,7 +254,7 @@ export class Store {
     this.tell();
   }
 
-  private tell() {
+  protected tell() {
     for (const l of this.listeners) l();
   }
 }

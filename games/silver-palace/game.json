@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "silver-palace",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "name": "Silver Palace",
   "badge": "SP",
   "windowTitles": [
@@ -575,5 +575,18 @@
     "how": "On the maker's own website.",
     "page": "https://silverpalace.elementagames.com/special/gift/"
   },
-  "time": {"start": 2, "runs": {"vitality": 2, "free-time": 1.5}, "items": {"roaming": 8, "property": 1, "records": 2, "reviews": 4, "hotel": 15, "weekly-records": 0}}
+  "time": {"start": 2, "runs": {"vitality": 2, "free-time": 1.5}, "items": {"roaming": 8, "property": 1, "records": 2, "reviews": 4, "hotel": 15, "weekly-records": 0}},
+  "lookup": {
+    "videos": "https://www.youtube.com/results?search_query=Silver+Palace+{words}",
+    "wiki": "https://silverpalace.fandom.com/wiki/Special:Search?search={words}&go=Go"
+  },
+  "dialogue": {
+    "part": {
+      "left": 0.13,
+      "top": 0.72,
+      "right": 0.87,
+      "bottom": 0.96
+    },
+    "inline": true
+  }
 }

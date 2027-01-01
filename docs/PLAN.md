@@ -128,7 +128,26 @@ Leaks are tagged "leaked, unconfirmed" with their source and date. When somethin
 - How much you want to do in each game: everything, the essentials, or a rest until the next version
 - The pictures you take in a game, in your journal
 
+**Step 10: bigger new features**
+
+- Gear at a glance: open a piece of gear in the game, press Alt+6, and beside it stands what it is worth and for whom
+- LODEST4R on your phone, over your own Wi-Fi: lay it beside the keyboard as a second screen that opens whatever you are playing
+- Look something up without leaving the game: press Alt+7, then any words on the screen, and a guide video or the wiki stands in a small window over the game while you play on
+- Silent quests read aloud: press Alt+0, and Windows' voices read what the characters say, everybody in a voice of their own. Every line is kept, so a story can be searched later
+
 Connecting other apps opens once Genshin's everyday things work, so there is something to share.
+
+## What it already does
+
+Hold every new idea against this list first. If it is only a quicker way to something here, it isn't a new feature.
+
+- **Every day:** stamina, resets, checklist, events, codes, reminders, account manager, "I have 20 minutes", what was left open
+- **Pulls:** history, real odds, savings by a date, the way to a character
+- **Characters and gear:** who you have, builds typed in or imported, how good each piece is (also at a glance in the game), the farming planner
+- **The world:** exploration, the map over the game, blueprints, the guide for some games
+- **Endgame** rounds and records
+- **Around it:** start buttons, versions, journal with pictures, calendar, public profile card, sky, leaks, own artwork, backup, other apps, the phone
+- **Over the game:** bar, cards, full view, looking things up, the story read aloud
 
 ## Where the game data comes from (proposed)
 

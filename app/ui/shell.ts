@@ -1,13 +1,50 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { FoundGame, HelperLook, Host, OverlayMode, Versions } from "../core/host";
+import type { Voice } from "../core/dialogue";
+import type { FoundGame, Glanced, GuideNow, GuideWindow, HelperLook, Host, OverlayMode, PhoneHere, Reader, Speaker, StoryDay, Versions } from "../core/host";
 import { OWN } from "./pictures";
 
 const fail = (e: unknown) => {
   throw e instanceof Error ? e : new Error(String(e));
 };
 
+/** Hears one kind of event until the returned function is called. */
+const hear = <T>(name: string, cb: (v: T) => void) => { const off = listen<T>(name, (e) => cb(e.payload)); return () => void off.then((f) => f()); };
+
+export const speaker: Speaker = {
+  voices: () => invoke<Voice[]>("voices").catch(fail),
+  say: (text, how) => invoke<number>("say", { text, how: { ...how, voice: how.voice ?? null } }).catch(fail),
+  hush: () => void invoke("hush"),
+  watch: (part, cb, failed) => {
+    const off = [hear("story-words", cb), hear("story-trouble", failed)];
+    void invoke("look_story", { part });
+    return () => { void invoke("look_story", { part: null }); for (const o of off) o(); };
+  },
+  keep: (game, day, line) => invoke<void>("story_keep", { game, day, line }).catch(fail),
+  story: (game) => invoke<StoryDay[]>("story_read", { game }).catch(fail),
+  drop: (game, day) => invoke<void>("story_drop", { game, day }).catch(fail),
+};
+
+/** The page may stay open while the overlay draws nothing, so what it said last is kept. */
+let newest: GuideNow | null = null, listens = false;
+
+export const guideWindow: GuideWindow = {
+  words: () => invoke<Glanced>("look_words").catch(fail),
+  open: (url, from, at, solid) => invoke<void>("guide_open", { url, from: from ?? null, at, solid }).catch(fail),
+  place: (at, solid) => void invoke("guide_place", { at, solid }),
+  tell: (what) => void invoke("guide_do", { what }),
+  close: () => void invoke("guide_close"),
+  type: (on) => void invoke("overlay_type", { on }),
+  watch: (cb) => {
+    if (!listens) { listens = true; hear<GuideNow | null>("guide-now", (n) => { newest = n; }); }
+    cb(newest);
+    return hear<GuideNow | null>("guide-now", cb);
+  },
+};
+
 export const shellHost: Host = {
+  speaker,
+  forgetGuide: () => invoke<void>("guide_forget").catch(fail),
   load: () => invoke("load_state"),
   save: (text, baseRev) => invoke<boolean>("save_state", { text, baseRev }).catch(fail),
   onOtherSave: (cb) => void listen("state-changed", cb),
@@ -45,6 +82,7 @@ export const shellHost: Host = {
   chooseGame: (game) => invoke<boolean>("game_choose", { game }).catch(fail),
   unchooseGame: (game) => invoke<void>("game_unchoose", { game }).catch(fail),
   askAgain: () => invoke<void>("games_disallow").catch(fail),
+  setDirect: (game, on) => invoke<void>("game_direct", { game, on }).catch(fail),
   newestGame: (game) => invoke<Versions | null>("game_newest", { game }).catch(fail),
   photosOf: (game, since) => invoke<{ name: string; at: number }[]>("game_photos", { game, since: Math.max(0, Math.round(since)) }).catch(fail),
   photoWallpaper: (game, name) => invoke<void>("photo_wallpaper", { game, name }).catch(fail),
@@ -56,7 +94,15 @@ export const shellHost: Host = {
   startAlong: (on) => invoke<void>("start_along", { on }).catch(fail),
   saveBackup: (text, name) => invoke<string>("save_backup", { text, name }).catch(fail),
   remind: (title, text) => invoke<void>("remind", { title, text }).catch(fail),
-  setLink: (on, views) => invoke<void>("link_set", { on, views }).catch(fail),
+  setLink: (on, views, starts) => invoke<void>("link_set", { on, views, starts }).catch(fail),
+  phone: {
+    set: (on) => invoke<PhoneHere>("phone_set", { on }).catch(fail),
+    renew: () => invoke<PhoneHere>("phone_renew").catch(fail),
+    look: () => invoke<PhoneHere>("phone_look").catch(fail),
+    tell: (text) => invoke<void>("phone_tell", { text }).catch(fail),
+    onAsk: (cb) => { const off = listen<{ id: number; text: string }>("phone-asks", (e) => cb(e.payload.id, e.payload.text)); return () => void off.then((f) => f()); },
+    done: (id, error) => invoke<void>("phone_done", { id, error }).catch(fail),
+  },
   forgetBrowser: (browser) => invoke<void>("browser_forget", { browser }).catch(fail),
 };
 
@@ -64,4 +110,14 @@ export const overlayMode = {
   now: () => invoke<OverlayMode>("overlay_mode_now"),
   onChange: (cb: (m: OverlayMode) => void) => void listen<OverlayMode>("overlay-mode", (e) => cb(e.payload)),
   done: () => invoke<void>("overlay_done"),
+};
+
+/** Reads the piece that lies open in the game. */
+export const reader: Reader = {
+  get dots() { return devicePixelRatio; },
+  watch: (cb, failed) => {
+    const off = [listen<Glanced>("glance", (e) => cb(e.payload)), listen<string>("glance-trouble", (e) => failed(e.payload))];
+    return () => { for (const o of off) void o.then((f) => f()); };
+  },
+  at: (s) => void invoke("look_piece", { at: s && { x: Math.round(s.x), y: Math.round(s.y), width: Math.round(s.width), height: Math.round(s.height) } }),
 };

@@ -55,9 +55,48 @@
 .print-card { display: grid; gap: 9px; } .print-card .plan-sheet { opacity: var(--solid); } .print-card .plan-sheet .picture.whole img { max-height: 46vh; }
 .overlay .print-card h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } .print-card .left { color: var(--metal); } .print-card .left b { color: inherit; } .overlay .print-card .todo { margin: 0 !important; gap: 5px; }
 
+/* The worth of a piece, beside the piece itself. What counts for somebody shines, the rest steps back. */
+.overlay > .glance-at { position: absolute; width: 330px; zoom: var(--over-size, 1); }
+.glance { --behind: color-mix(in srgb, var(--bg) calc(var(--solid-over, .84) * 50% + 50%), transparent); display: grid; gap: 14px; padding: 20px 24px 16px; font-size: 16px; color: var(--soft); background: var(--behind); border: 1px solid var(--hair-2); border-radius: 14px; animation: glance-in .28s cubic-bezier(.2, .7, .2, 1); }
+.glance.is-good { border-color: var(--metal); } .glance.is-poor .dial { opacity: .55; }
+@keyframes glance-in { from { opacity: 0; translate: 10px 0; } }
+.glance header { display: flex; align-items: center; gap: 18px; } .glance header > div:last-child { min-width: 0; }
+.glance .dial { flex: none; width: 88px; } .glance .dial .ticks { display: none; } .glance .dial .arc { stroke-width: 6; } .glance .dial .track { stroke-width: 3; } .glance .dial .mark { transform: rotate(calc(var(--at) * 360deg)) translateY(-88px) rotate(calc(var(--at) * -360deg)) scale(1.7); }
+.overlay .glance .dial-text > b { font: 400 34px/1 var(--display) !important; color: var(--ink); }
+.overlay .glance h2 { font: 400 22px/1.15 var(--display); color: var(--ink); text-wrap: balance; } .glance header p { text-wrap: balance; margin-top: 6px; line-height: 1.35; }
+.glance .reach { position: relative; height: 6px; background: var(--hair-2); border-radius: 3px; } .glance .reach i { position: absolute; inset-block: 0; left: 0; border-radius: 3px; }
+.glance .reach .is { width: calc(var(--now) * 100%); background: linear-gradient(90deg, var(--metal-b), var(--metal-a)); } .glance .reach .may { width: calc(var(--likely) * 100%); background: color-mix(in srgb, var(--metal) 42%, transparent); }
+.glance .reach .worn { left: calc(var(--worn) * 100%); inset-block: -5px; width: 2px; translate: -1px 0; background: var(--ink); }
+.glance dl { display: flex; justify-content: space-between; gap: 14px; margin: -4px 0 0 !important; } .glance dt { font-size: 14px; } .glance dl > .worn { min-width: 0; text-align: end; } .glance .worn dt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .glance dd { margin: 2px 0 0; font: 400 20px/1.1 var(--display); color: var(--ink); }
+.glance .counts { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 15px; } .glance .counts span { opacity: .62; } .glance .counts .good { opacity: 1; color: var(--metal); }
+.glance :is(.warn, .also) { font-size: 15px; line-height: 1.4; } .glance .warn { color: var(--ink); } .glance .certain { justify-self: end; }
+.overlay > .glance-hint { width: max-content; text-align: center; text-wrap: balance; position: absolute; left: 50%; bottom: 9%; translate: -50% 0; max-width: min(560px, 90%); padding: 11px 22px; font-size: 16px; color: var(--ink); background: color-mix(in srgb, var(--bg) 92%, transparent); border: 1px solid var(--hair-2); border-radius: 11px; }
+.overlay > .glance-hint.high { bottom: auto; top: 88px; }
+.glance-hint kbd { margin-inline-start: 12px; font: 450 15px/1 var(--text); color: var(--soft); white-space: nowrap; }
+[data-motion="calm"] .glance { animation: none; }
+
 @container overlay (max-width: 600px) {
   .strip { gap: 0 14px; } .strip .more { display: none; }
   .overlay .card.float { padding: 10px 12px; font-size: 14px; } .overlay .small-clock { gap: 10px; } .overlay .float .dial { width: 56px; } .overlay .float .dial-text > b { font-size: 21px !important; } .overlay .float .small-clock h2 { font-size: 15px; } .small-clock p { font-size: 13px; }
   :is(.next span, .todo li) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .overlay .todo li { display: block; } .todo b { margin-inline-start: 6px; }
 }
 @container app (max-width: 760px) { .over-stage .strip { gap: 0 14px; } .over-stage .strip .more { display: none; } .over > .cards { right: 10px; top: 66px; width: 236px; } }
+
+/* Looking something up: the words of the game can be pressed, and what opens stands above the game */
+.finding { pointer-events: auto; position: absolute; inset: 0; background: color-mix(in srgb, var(--bg) 34%, transparent); animation: finding-in .18s ease-out; } @keyframes finding-in { from { opacity: 0; } }
+.overlay .finding .word { position: absolute; min-height: 0; padding: 0; margin: -4px 0 0 -7px; box-sizing: content-box; border: 4px solid transparent; border-inline-width: 7px; background: color-mix(in srgb, var(--metal) 13%, transparent); background-clip: border-box; box-shadow: inset 0 0 0 0 transparent, 0 0 0 1px color-mix(in srgb, var(--metal) 60%, transparent); border-radius: 7px; cursor: pointer; transition: background .15s; }
+.overlay .finding .word:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--metal) 42%, transparent); box-shadow: 0 0 0 2px var(--metal-a); }
+.find-bar { position: absolute; left: 1.6%; top: 2%; zoom: var(--over-size, 1); width: min(880px, 56%); display: grid; gap: 14px; padding: 14px 20px 13px; color: var(--soft); background: color-mix(in srgb, var(--bg) 94%, transparent); border: 1px solid var(--hair-2); border-radius: 16px; }
+.find-bar form { display: flex; align-items: center; gap: 12px; } .find-bar form > .icon { flex: none; width: 24px; height: 24px; fill: none; stroke: var(--metal); stroke-width: 1.6; }
+.find-bar input { flex: 1; min-width: 0; min-height: 44px; padding: 8px 4px; font: 400 21px/1.2 var(--text); color: var(--ink); background: none; border: 0; border-bottom: 1px solid var(--hair-2); outline: none; } .find-bar input:focus { border-color: var(--metal); } .find-bar input::placeholder { color: var(--soft); opacity: .8; }
+.overlay .find-bar .one-of-few button { min-height: 38px; padding: 6px 16px; border: 0; background: none; color: var(--soft); font-size: 16px; } .overlay .find-bar .one-of-few button[aria-checked="true"] { color: var(--ink); }
+.overlay .find-bar form > button { min-height: 44px; white-space: nowrap; }
+.find-bar p { margin: 0; font-size: 15px; line-height: 1.4; } .find-bar kbd { font: 550 14px/1 var(--text); color: var(--ink); white-space: nowrap; }
+.finds { display: flex; gap: 8px; list-style: none; margin: 0; padding: 0; } .finds li { flex: 0 1 auto; min-width: 0; }
+.overlay .finds button { display: flex; align-items: baseline; gap: 10px; width: 100%; min-height: 36px; padding: 6px 14px; font-size: 15px; color: var(--ink); background: none; border: 1px solid var(--hair-2); } .finds span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .finds small { color: var(--metal); }
+.guide-frame { position: absolute; border-radius: 4px; box-shadow: 0 0 0 1px var(--metal), 0 24px 60px rgb(0 0 0 / .5); background: var(--bg); }
+.guide-frame header { position: absolute; inset: auto -1px 100% -1px; display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 8px; color: var(--ink); background: var(--bg); border: 1px solid var(--metal); border-bottom: 0; border-radius: 14px 14px 0 0; cursor: grab; touch-action: none; user-select: none; } .guide-frame header:active { cursor: grabbing; }
+.guide-frame strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 16px/1.3 var(--text); }
+.overlay .guide-frame header button { min-height: 34px; padding: 4px 12px; background: none; border: 0; color: var(--soft); } .guide-frame header .icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.guide-frame .size { position: absolute; right: -14px; bottom: -14px; width: 28px; height: 28px; cursor: nwse-resize; touch-action: none; border: solid var(--metal-a); border-width: 0 3px 3px 0; border-radius: 0 0 10px 0; }
+[data-motion="calm"] .finding, [data-motion="still"] .finding { animation: none; }

@@ -60,7 +60,7 @@ The rail on the left holds the opening page, one icon per game, and Settings. In
 | I have 20 minutes | The clock with the time you have, and the way through it. Then one step at a time | | a button on the start page |
 | Calendar | Six weeks of every game below each other | | always, beside the start page |
 | Savings | One line per game. One opens with its months | Every month | always |
-| Journal | Two weeks at a glance, then one session at a time, with the pictures taken in it | | always |
+| Journal | Two weeks at a glance, then one session at a time, with the pictures taken in it. Its second leaf, Story, has every line that was read aloud | | always |
 | Sky | The night sky, edge to edge | | always |
 | Today | The character and the clock | To do (everything open in one list, with the resets, what to farm, and what is done folded away), gift codes, other accounts | always |
 | Characters | A gallery of upright pictures. One opens as a full page with weapon, gear, talents and goal as its parts | | the game file has `collection` |
@@ -91,6 +91,10 @@ The rail on the left holds the opening page, one icon per game, and Settings. In
 - Every setting stands under the subject somebody would look for it, and each subject has a file in `app/window/settings/`. A new one also gets a line in `FINDS` (`app/window/App.tsx`), so the search finds it.
 - Show what it does instead of describing it. The overlay is the real one, in small and ready to be arranged; the reminders are the ones that are really coming; the look shows in the pictures of the looks.
 - One of a few is `Pick`, more or less of something is `Slide`, on or off is `Switch` (`app/ui/parts.tsx`).
+
+## On the phone
+
+The phone shows the very same pages (`app/phone/Phone.tsx`), so every page has to stand up at 390 dots wide with nothing running off the side. What needs Windows, such as signing in, starting a game or putting a picture on the desktop, isn't offered there: leave the function out of what the page is given, and its button disappears.
 
 ## What a game has to bring
 

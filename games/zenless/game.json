@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "zenless",
-  "version": "1.9.0",
+  "version": "1.11.0",
   "name": "Zenless Zone Zero",
   "shortName": "Zenless",
   "badge": "ZZ",
@@ -461,6 +461,14 @@
       "HP": 112,
       "DEF": 15
     },
+    "panel": {
+      "mains": {"HP": 2200, "ATK": 316, "DEF": 184, "HP%": 30, "ATK%": 30, "DEF%": 48, "CRIT Rate%": 24, "CRIT DMG%": 48, "Anomaly Proficiency": 92, "PEN Ratio%": 24, "Anomaly Mastery%": 30, "Impact%": 18, "Energy Regen%": 60, "* DMG Bonus%": 30},
+      "from": 0.25,
+      "places": {"[1]": "Slot 1", "[2]": "Slot 2", "[3]": "Slot 3", "[4]": "Slot 4", "[5]": "Slot 5", "[6]": "Slot 6"},
+      "odds": {"CRIT Rate%": 1, "CRIT DMG%": 1, "ATK%": 1, "HP%": 1, "DEF%": 1, "Anomaly Proficiency": 1, "PEN": 1, "ATK": 1, "HP": 1, "DEF": 1},
+      "sizes": [[1, 1]],
+      "early": 0.2
+    },
     "firstStats": [
       "CRIT Rate%",
       "CRIT DMG%"
@@ -764,5 +772,17 @@
     "page": "https://zenless.hoyoverse.com/redemption?code={code}",
     "auto": "zenless-redeem"
   },
-  "time": {"start": 2, "runs": {"battery": 1.5}, "items": {"engagement": 6, "scratch-card": 0.5, "video-store": 1, "coffee": 0.5, "check-in": 0.5, "notorious-hunt": 3, "bounty": 10, "ridu-weekly": 0, "city-fund": 0, "shiyu": 20, "deadly-assault": 15, "tapes": 1}, "outside": ["check-in"]}
+  "time": {"start": 2, "runs": {"battery": 1.5}, "items": {"engagement": 6, "scratch-card": 0.5, "video-store": 1, "coffee": 0.5, "check-in": 0.5, "notorious-hunt": 3, "bounty": 10, "ridu-weekly": 0, "city-fund": 0, "shiyu": 20, "deadly-assault": 15, "tapes": 1}, "outside": ["check-in"]},
+  "lookup": {
+    "videos": "https://www.youtube.com/results?search_query=Zenless+Zone+Zero+{words}",
+    "wiki": "https://zenless-zone-zero.fandom.com/wiki/Special:Search?search={words}&go=Go"
+  },
+  "dialogue": {
+    "part": {
+      "left": 0.07,
+      "top": 0.69,
+      "right": 0.93,
+      "bottom": 0.98
+    }
+  }
 }

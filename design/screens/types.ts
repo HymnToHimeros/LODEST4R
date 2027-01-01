@@ -643,3 +643,21 @@ export interface StartView {
 export interface TempoView { how: "all" | "essentials" | "rest"; until?: string; missed: string; set(how: "all" | "essentials" | "rest"): void }
 
 export interface Game { skin: Skin; content: GameContent; act: Actions; /** There is a map to explore. */ map?: boolean; /** Missing where games can't be started. */ start?: StartView; tempo?: TempoView }
+
+/** The worth of a piece that lies open on the screen. All shares in whole percent. */
+export interface GlanceView {
+  tone: "good" | "fair" | "poor";
+  title: string;
+  note: string;
+  /** How many of a hundred finished pieces with the same main stat fall short of it. */
+  beats: number;
+  now: number;
+  likely: number;
+  /** "At +20", if it isn't there yet. */
+  end?: string;
+  /** What somebody wears in its place now. */
+  worn?: { name: string; at: number };
+  stats: { name: string; /** Somebody it suits wants this. */ good: boolean }[];
+  warn?: string;
+  also?: string;
+}

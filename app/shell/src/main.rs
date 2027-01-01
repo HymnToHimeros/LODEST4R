@@ -1,7 +1,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod along;
+mod direct;
 mod front;
+mod guide;
 mod hand;
 mod helper;
 mod kept;
@@ -11,9 +13,11 @@ mod look;
 mod overlay;
 mod own;
 mod permit;
+mod phone;
 mod picture;
 mod play;
 mod remind;
+mod say;
 mod secrets;
 mod start;
 mod store;
@@ -39,6 +43,12 @@ struct Shell {
     map_open: bool,
     /// The blueprints and the guide are open beside the game.
     desk_open: bool,
+    /// The worth of the piece of gear on the screen is being shown.
+    look_on: bool,
+    /// Something is being looked up. The mouse is ours meanwhile.
+    find_open: bool,
+    /// The story is read aloud.
+    voice_on: bool,
     /// The mouse is on a pin or a button of the map layer, or on the open desk. Everywhere else it belongs to the game.
     map_holds: bool,
     /// Show the overlay on the empty desktop too, when no game is in front.
@@ -67,6 +77,11 @@ struct OverlayMode {
     moving: bool,
     map: bool,
     desk: bool,
+    look: bool,
+    find: bool,
+    voice: bool,
+    /// The person hid the bar and the cards, and only something else keeps the overlay there.
+    bare: bool,
 }
 
 #[derive(Clone, Deserialize)]
@@ -77,6 +92,11 @@ struct Hotkeys {
     move_cards: String,
     map: String,
     desk: String,
+    look: String,
+    find: String,
+    play: String,
+    back: String,
+    voice: String,
 }
 
 type Shared<'a> = State<'a, Mutex<Shell>>;
@@ -86,8 +106,13 @@ fn from_main(w: &WebviewWindow) -> Result<(), String> {
 }
 
 fn overlay_mode(s: &Shell) -> OverlayMode {
-    let game = if s.hidden_by_person && !s.deck_open && !s.map_open && !s.desk_open { None } else { s.front.as_ref().map(|(t, _)| t.clone()) };
-    OverlayMode { deck: s.deck_open && game.is_some(), moving: s.moving && game.is_some(), map: s.map_open && game.is_some(), desk: s.desk_open && game.is_some(), game }
+    let views = s.deck_open || s.map_open || s.desk_open || s.look_on || s.find_open;
+    let game = if s.hidden_by_person && !views && !s.voice_on { None } else { s.front.as_ref().map(|(t, _)| t.clone()) };
+    let (there, over_game) = (game.is_some(), game.as_ref().is_some_and(|t| !t.is_empty()));
+    OverlayMode {
+        deck: s.deck_open && there, moving: s.moving && there, map: s.map_open && there, desk: s.desk_open && there, look: s.look_on && over_game,
+        find: s.find_open && there, voice: s.voice_on && over_game, bare: s.hidden_by_person && !views, game,
+    }
 }
 
 /// Shows or hides the overlay and decides whether clicks pass through to the game.
@@ -97,8 +122,21 @@ fn refresh_overlay(app: &AppHandle) {
         let s = shell.lock().unwrap();
         (overlay_mode(&s), s.front.as_ref().map(|(_, r)| *r), s.map_holds)
     };
-    overlay::place(app, at.filter(|_| mode.game.is_some()), mode.deck || mode.moving || ((mode.map || mode.desk) && map_holds));
+    overlay::place(app, at.filter(|_| mode.game.is_some()), mode.deck || mode.moving || mode.find || ((mode.map || mode.desk) && map_holds));
+    // After the overlay, so that it stands above it. The big views need the room for themselves.
+    guide::place(app, at.filter(|_| mode.game.is_some() && !mode.bare && !mode.deck && !mode.map), mode.find);
+    if !mode.find {
+        overlay::typing(app, false);
+    }
+    if !mode.voice {
+        app.state::<say::Mouth>().hush();
+    }
+    let look = mode.look;
     let _ = app.emit_to(overlay::LABEL, "overlay-mode", mode);
+    look::glance::set(app, look, |app| {
+        app.state::<Mutex<Shell>>().lock().unwrap().look_on = false;
+        refresh_overlay(app);
+    });
 }
 
 #[tauri::command]
@@ -114,6 +152,8 @@ fn overlay_done(app: AppHandle, shell: Shared) {
         s.moving = false;
         s.map_open = false;
         s.desk_open = false;
+        s.look_on = false;
+        s.find_open = false;
         s.map_holds = false;
     }
     refresh_overlay(&app);
@@ -122,14 +162,17 @@ fn overlay_done(app: AppHandle, shell: Shared) {
 /// A picture from the web, cut to the size it is shown at.
 #[tauri::command]
 async fn picture(app: AppHandle, url: String, width: u32, height: u32) -> Result<tauri::ipc::Response, String> {
-    let dir = store::dir(&app)?;
+    picture_of(store::dir(&app)?, url, width, height).await.map(tauri::ipc::Response::new)
+}
+
+async fn picture_of(dir: std::path::PathBuf, url: String, width: u32, height: u32) -> Result<Vec<u8>, String> {
     if let Some((game, name)) = url.strip_prefix("photo:").and_then(|p| p.split_once('/')) {
         let (game, name) = (game.to_string(), name.to_string());
-        return picture::shrink(move || start::photo(&game, &name), width, height).await.map(tauri::ipc::Response::new);
+        return picture::shrink(move || start::photo(&game, &name), width, height).await;
     }
     match url.strip_prefix("own:") {
-        Some(name) => own::read(&dir, name).map(tauri::ipc::Response::new),
-        None => picture::get(&dir, &url, width, height).await.map(tauri::ipc::Response::new),
+        Some(name) => own::read(&dir, name),
+        None => picture::get(&dir, &url, width, height).await,
     }
 }
 
@@ -216,7 +259,7 @@ fn overlay_hold(app: AppHandle, shell: Shared, on: bool) {
         s.map_holds = on;
         overlay_mode(&s)
     };
-    overlay::hold(&app, mode.deck || mode.moving || ((mode.map || mode.desk) && on));
+    overlay::hold(&app, mode.deck || mode.moving || mode.find || ((mode.map || mode.desk) && on));
 }
 
 /// While the map layer or the desk is open, tells it where the mouse is, because it doesn't notice by itself while the game has the mouse.
@@ -286,7 +329,7 @@ fn games_seen(window: WebviewWindow, shell: Shared) -> Result<Seen, String> {
     Ok(shell.lock().unwrap().seen.clone())
 }
 
-/// Keeps all five shortcuts and tries them once, to say which one another program already uses. With nothing they are let go, so that Settings can hear those keys.
+/// Keeps all shortcuts and tries them once, to say which one another program already uses. With nothing they are let go, so that Settings can hear those keys.
 #[tauri::command]
 fn set_hotkeys(app: AppHandle, window: WebviewWindow, keys: Option<Hotkeys>) -> Result<(), String> {
     from_main(&window)?;
@@ -311,7 +354,7 @@ fn hold_keys(app: &AppHandle, on: bool) -> Vec<String> {
     let keys = app.state::<Mutex<Shell>>().lock().unwrap().keys.clone();
     let Some(keys) = keys.filter(|_| on) else { return Vec::new() };
     let mut failed = Vec::new();
-    for (text, what) in [(keys.deck, 0u8), (keys.overlay, 1), (keys.move_cards, 2), (keys.map, 3), (keys.desk, 4)] {
+    for (text, what) in [(keys.deck, 0u8), (keys.overlay, 1), (keys.move_cards, 2), (keys.map, 3), (keys.desk, 4), (keys.look, 5), (keys.find, 6), (keys.play, 7), (keys.back, 8), (keys.voice, 9)] {
         let set = Shortcut::from_str(&text).map_err(|e| e.to_string()).and_then(|k| {
             g.on_shortcut(k, move |app, _, e| {
                 if e.state != ShortcutState::Pressed {
@@ -322,6 +365,16 @@ fn hold_keys(app: &AppHandle, on: bool) -> Vec<String> {
                     let mut s = shell.lock().unwrap();
                     if s.front.is_none() {
                         return;
+                    }
+                    if what == 7 || what == 8 {
+                        drop(s);
+                        return guide::tell(app, if what == 7 { "play" } else { "back" });
+                    }
+                    if !matches!(what, 1 | 5 | 9) {
+                        s.look_on = false;
+                    }
+                    if !matches!(what, 1 | 6 | 9) {
+                        s.find_open = false;
                     }
                     match what {
                         0 => {
@@ -345,6 +398,20 @@ fn hold_keys(app: &AppHandle, on: bool) -> Vec<String> {
                             s.deck_open = false;
                             s.map_open = false;
                         }
+                        5 => {
+                            s.look_on = !s.look_on;
+                            s.moving = false;
+                            s.map_open = false;
+                            s.deck_open = false;
+                        }
+                        6 => {
+                            s.find_open = !s.find_open;
+                            s.moving = false;
+                            s.map_open = false;
+                            s.desk_open = false;
+                            s.deck_open = false;
+                        }
+                        9 => s.voice_on = !s.voice_on,
                         _ => {
                             s.moving = !s.moving;
                             s.map_open = false;
@@ -500,6 +567,14 @@ async fn games_disallow(window: WebviewWindow) -> Result<(), String> {
     aside(play::take_back).await
 }
 
+/// Turns on or off starting a game without its launcher. Off by default; only works for a game that checks its own launcher.
+#[tauri::command]
+async fn game_direct(app: AppHandle, window: WebviewWindow, game: String, on: bool) -> Result<(), String> {
+    from_main(&window)?;
+    let dir = store::dir(&app)?;
+    aside(move || start::set_direct(&dir, &game, on)).await
+}
+
 /// The person picks the file in a window of Windows. The app itself can never name one.
 #[tauri::command]
 async fn game_choose(app: AppHandle, window: WebviewWindow, game: String) -> Result<bool, String> {
@@ -571,9 +646,46 @@ fn helper_stop(window: WebviewWindow, helper: State<helper::Shared>) -> Result<(
 }
 
 #[tauri::command]
-fn link_set(window: WebviewWindow, link: State<Mutex<link::Link>>, on: bool, views: HashMap<String, String>) -> Result<(), String> {
+fn link_set(app: AppHandle, window: WebviewWindow, link: State<Mutex<link::Link>>, on: bool, views: HashMap<String, String>, starts: HashMap<String, Vec<String>>) -> Result<(), String> {
     from_main(&window)?;
-    link.lock().unwrap().set(on, views)
+    let dir = store::dir(&app)?;
+    link.lock().unwrap().set(on, dir, views, starts)
+}
+
+/// Opens or shuts the door for the person's phone, and says what the phone has to open.
+#[tauri::command]
+async fn phone_set(app: AppHandle, window: WebviewWindow, phone: State<'_, phone::Phone>, on: bool) -> Result<phone::Here, String> {
+    from_main(&window)?;
+    phone.set(&app, store::dir(&app)?, on)
+}
+
+/// A new code. Phones with the old one are shut out.
+#[tauri::command]
+async fn phone_renew(app: AppHandle, window: WebviewWindow, phone: State<'_, phone::Phone>) -> Result<phone::Here, String> {
+    from_main(&window)?;
+    phone.renew(&store::dir(&app)?)
+}
+
+#[tauri::command]
+async fn phone_look(app: AppHandle, window: WebviewWindow, phone: State<'_, phone::Phone>) -> Result<phone::Here, String> {
+    from_main(&window)?;
+    phone.look(&store::dir(&app)?)
+}
+
+/// How things stand, for the phone.
+#[tauri::command]
+fn phone_tell(window: WebviewWindow, phone: State<phone::Phone>, text: String) -> Result<(), String> {
+    from_main(&window)?;
+    phone.tell(text);
+    Ok(())
+}
+
+/// What a phone asked for was done, or `error` says why not.
+#[tauri::command]
+fn phone_done(window: WebviewWindow, phone: State<phone::Phone>, id: u64, error: String) -> Result<(), String> {
+    from_main(&window)?;
+    phone.done(id, error);
+    Ok(())
 }
 
 fn show_main(app: &AppHandle) {
@@ -604,10 +716,20 @@ fn watch_front(app: AppHandle) {
                 std::mem::replace(&mut s.open, open.clone()) != open
             };
             if changed {
+                // The last game was closed, so whatever was open beside it goes too.
+                if open.is_empty() && !on_desktop {
+                    app.state::<Mutex<Shell>>().lock().unwrap().voice_on = false;
+                    guide::guide_close(app.clone(), app.state());
+                }
                 let _ = app.emit_to("main", "games-open", open);
             }
         }
-        let now = front::in_front().filter(|(t, _)| titles.contains(t)).or_else(|| if on_desktop { desktop(&app) } else { None });
+        let ahead = front::in_front();
+        // While the person types into our own window over the game, the game still counts as the one in front.
+        if last.is_some() && ahead.as_ref().is_some_and(|(t, _)| t == "LODEST4R overlay" || t == "LODEST4R guide") {
+            continue;
+        }
+        let now = ahead.filter(|(t, _)| titles.contains(t)).or_else(|| if on_desktop { desktop(&app) } else { None });
         {
             let shell = app.state::<Mutex<Shell>>();
             let mut s = shell.lock().unwrap();
@@ -629,6 +751,7 @@ fn watch_front(app: AppHandle) {
             if s.front.is_none() {
                 s.deck_open = false;
                 s.moving = false;
+                s.find_open = false;
                 // The map and the desk stay open, so they are still there after a look at another window.
                 s.map_holds = false;
             }
@@ -642,6 +765,7 @@ fn watch_front(app: AppHandle) {
             });
         }
         refresh_overlay(&app);
+        app.state::<phone::Phone>().front(now.as_ref().map(|(t, _)| t.clone()));
         let _ = app.emit_to("main", "game-in-front", now.as_ref().map(|(t, _)| t.clone()));
         last = now;
     }
@@ -663,6 +787,15 @@ fn main() {
     if args.first().is_some_and(|a| a == "play") {
         std::process::exit(play::run(&args[1..]));
     }
+    // Started again with Windows' yes, only to start one game that needs those rights, without its launcher.
+    // The settings folder rode along as hex, since this elevated copy starts before it would otherwise be known.
+    if let ["direct", id, where_] = args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
+        let dir = start::from_hex(where_).map(|b| std::path::PathBuf::from(String::from_utf8_lossy(&b).into_owned()));
+        std::process::exit(match dir {
+            Some(dir) if start::direct(&dir, id, false).is_ok() => 0,
+            _ => 1,
+        });
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show_main(app)))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
@@ -671,12 +804,16 @@ fn main() {
         .manage(look::Looking::default())
         .manage(helper::Shared::default())
         .manage(Mutex::new(link::Link::default()))
+        .manage(phone::Phone::default())
+        .manage(guide::Guide::default())
+        .manage(say::Mouth::default())
         .invoke_handler(tauri::generate_handler![
             load_state, save_state, set_titles, set_hotkeys, games_seen, overlay_mode_now, overlay_done, overlay_hold, kept, picture, own_picture, own_picture_drop, save_image, save_backup, zoom, starts_along, start_along, wallpaper, copy_text, open_page, find_history,
-            look::look_map, look::look_follow, look::look_collect,
+            look::look_map, look::look_follow, look::look_collect, look::glance::look_piece, look::story::look_story, look::story::look_words,
+            guide::guide_open, guide::guide_place, guide::guide_do, guide::guide_close, guide::guide_forget, guide::overlay_type, say::say, say::hush, say::voices, say::story_keep, say::story_read, say::story_drop,
             login_open, login_look, login_close, login_ask, login_typed, login_forget, browser_forget,
-            remind::remind, open_ask, helper_start, helper_look, helper_stop, helper_ready, helper_last, helper_permitted, helper_permit, games_open, link_set,
-            game_look, game_start, games_disallow, game_choose, game_unchoose, game_newest, game_photos, photo_wallpaper, set_tray
+            remind::remind, open_ask, helper_start, helper_look, helper_stop, helper_ready, helper_last, helper_permitted, helper_permit, games_open, link_set, phone_set, phone_renew, phone_look, phone_tell, phone_done,
+            game_look, game_start, games_disallow, game_direct, game_choose, game_unchoose, game_newest, game_photos, photo_wallpaper, set_tray
         ])
         .on_window_event(|w, e| {
             // Closing the app window keeps the overlay and timers going from the tray.

@@ -1,14 +1,15 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useCallback, useEffect, useReducer } from "preact/hooks";
 import type { Pictures, PictureSource } from "../core/pictures";
+import { far } from "./far";
 import { PHOTO } from "./photos";
 
 // Finds and fetches the pictures a game's names belong to. The program itself carries none.
 
 const sources = Object.values(import.meta.glob<PictureSource>("../../connections/*/pictures.ts", { eager: true, import: "default" }));
-const inside = "__TAURI_INTERNALS__" in globalThis;
+const inside = "__TAURI_INTERNALS__" in globalThis || Boolean(far);
 
-const text = async (name: string, url: string, days: number) => (inside ? new TextDecoder().decode(await invoke<ArrayBuffer>("kept", { name, url, days })) : (await fetch(url)).text());
+const text = async (name: string, url: string, days: number) => (inside ? new TextDecoder().decode(await (far ? far.kept(name, url, days) : invoke<ArrayBuffer>("kept", { name, url, days }))) : (await fetch(url)).text());
 
 const found = new Map<string, Pictures>();
 /** When to ask again, and how long the wait after that one is. */
@@ -66,7 +67,7 @@ export function loadPicture(url: string, width: number, height: number): Promise
     kept.set(key, have);
     return have;
   }
-  const ask = () => invoke<ArrayBuffer>("picture", { url, width, height });
+  const ask = () => (far ? far.picture(url, width, height) : invoke<ArrayBuffer>("picture", { url, width, height }));
   const job = ask().catch(() => new Promise((go) => setTimeout(go, 4000)).then(ask)).then((b) => URL.createObjectURL(new Blob([b], { type: "image/png" })));
   kept.set(key, job);
   job.catch(() => kept.delete(key));

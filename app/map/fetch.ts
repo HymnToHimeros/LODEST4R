@@ -1,8 +1,10 @@
 import { invoke } from "@tauri-apps/api/core";
+import { far } from "../ui/far";
 import { nameOf } from "./look";
 import type { Get } from "./source";
 
 const kept = async (name: string, url: string, days: number, form = false) => {
+  if (far) return far.kept(name, url, days, form);
   if (!("__TAURI_INTERNALS__" in globalThis)) throw new Error("The map needs the Windows program. It can't load in this preview.");
   return invoke<ArrayBuffer>("kept", { name, url, days, form }).catch((e: unknown) => { throw new Error(String(e)); });
 };

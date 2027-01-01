@@ -50,6 +50,7 @@ switch ($Do) {
   "wheel" { [void][Desk]::SetCursorPos([int]$One, [int]$Two); Start-Sleep -Milliseconds 200; for ($i = 0; $i -lt [int]$Three; $i++) { [Desk]::mouse_event(0x800, 0, 0, [uint32]4294967176, [UIntPtr]::Zero); Start-Sleep -Milliseconds 40 } }
   "right" { [void][Desk]::SetCursorPos([int]$One, [int]$Two); Start-Sleep -Milliseconds 200; [Desk]::mouse_event(8, 0, 0, 0, [UIntPtr]::Zero); [Desk]::mouse_event(16, 0, 0, 0, [UIntPtr]::Zero) }
   "alt" { $k = [byte][char]$One; [Desk]::keybd_event(18, 0, 0, [UIntPtr]::Zero); [Desk]::keybd_event($k, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60; [Desk]::keybd_event($k, 0, 2, [UIntPtr]::Zero); [Desk]::keybd_event(18, 0, 2, [UIntPtr]::Zero) }
+  "type" { [Windows.Forms.SendKeys]::SendWait($One) }
   "game" {
     # A stand-in for a running game: one flat colour, or the picture named third, over the whole screen. It writes down every click it gets.
     $f = New-Object Windows.Forms.Form

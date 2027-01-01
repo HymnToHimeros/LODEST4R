@@ -5,10 +5,13 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, wri
 import { request } from "node:http";
 import { dirname, join, resolve } from "node:path";
 import { chromium } from "playwright-core";
+import { checkGlance } from "./glance.mjs";
 import { checkMap } from "./map.mjs";
 import { checkMaps } from "./maps.mjs";
+import { checkPhone } from "./phone.mjs";
 import { checkPrints } from "./prints.mjs";
 import { checkQuietStart, checkSettings, startLine } from "./settings.mjs";
+import { checkGuide, checkStory } from "./stories.mjs";
 import { checkWhole } from "./whole.mjs";
 
 const exe = resolve(process.argv[2]);
@@ -269,6 +272,13 @@ try {
 
   await checkPrints({ main, over: pages().find((p) => p.url().includes("overlay")), home, out, desk, args, shot, check, wait, windows });
   await checkMaps({ main, over: pages().find((p) => p.url().includes("overlay")), out, desk, args, shot, check, wait, windows });
+  // One that breaks shall not hide how the other went.
+  for (const [what, job] of [
+    ["gear at a glance", () => checkGlance({ main, over: pages().find((p) => p.url().includes("overlay")), home, out, desk, args, check, wait, log, windows })],
+    ["reading aloud", () => checkStory({ main, over: pages().find((p) => p.url().includes("overlay")), home, out, desk, args, shot, check, wait, log, windows })],
+    ["looking things up", () => checkGuide({ main, over: pages().find((p) => p.url().includes("overlay")), home, out, desk, args, shot, check, wait, log, windows, connect })],
+    ["the phone", () => checkPhone({ main, out, args, shot, check, wait, log })],
+  ]) await job().catch((e) => { log(e); problems.push(`the check of ${what} broke`); try { shot("broken"); } catch { /* the error above says more */ } });
   await checkWhole({ main, check, shot, wait });
   await checkSettings({ main, desk, windows, check, shot, wait });
 } catch (e) {

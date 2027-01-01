@@ -78,7 +78,7 @@
 @container app (max-width: 980px) {
   .app .hall.way, .weeks, .evenings { grid-template-columns: minmax(0, 1fr); } .time-given { position: static; } .weeks .dial { justify-self: center; }
   .app .saved-all button { grid-template-columns: 52px minmax(0, 1fr) auto; } .saved-change, .trend { display: none; } .in-out { grid-template-columns: repeat(2, minmax(0, 1fr)); } .came-from { grid-column: 1 / -1; } .saved-head .pairs { margin: 0; }
-  .sky-page > footer { grid-template-columns: minmax(0, 1fr); } .sky-key { display: none; } .sky-games { overflow-x: auto; } .lanes { overflow-x: auto; min-width: 0; } .lane, .lane-days { min-width: 900px; } .day-of { grid-template-columns: auto minmax(0, 1fr); }
+  .sky-page > footer { grid-template-columns: minmax(0, 1fr); } .sky-key { display: none; } .sky-games { overflow-x: auto; } .calendar-page { display: grid; grid-template-columns: minmax(0, 1fr); } .lanes { overflow-x: auto; min-width: 0; } .lane, .lane-days { min-width: 900px; } .day-of { grid-template-columns: auto minmax(0, 1fr); gap: 14px 18px; } .day-of > .round { width: 72px; } .day-of > .huge { grid-column: 1 / -1; }
 }
 @container app (max-width: 560px) { .steps-ahead > li { grid-template-columns: 44px minmax(0, 1fr) auto; } .steps-ahead .link { grid-column: 2; justify-self: start; } .in-out { grid-template-columns: minmax(0, 1fr); } .saved-head .pairs { grid-auto-flow: row; } .played th:nth-child(-n+8):not(:first-child), .played td:nth-child(-n+8) { display: none; } }
 
@@ -109,3 +109,11 @@
 .app .saved-all button:has(.saved-share) { grid-template-columns: 64px minmax(200px, 1fr) 110px minmax(240px, 1.5fr); } .app .saved-all button:has(.saved-share) .saved-change { display: none; }
 .saved-share { display: grid; gap: 10px; } .saved-share > i { display: block; height: 4px; border-radius: 4px; background: var(--hair-2); overflow: hidden; } .saved-share > i > i { display: block; height: 100%; border-radius: 4px; background: var(--metal); }
 @container app (max-width: 900px) { .app .saved-all button:has(.saved-share) { grid-template-columns: 52px minmax(0, 1fr) auto; } .saved-share { display: none; } }
+
+/* What the characters said */
+.journal-page > .tabs { margin: -8px 0 30px; }
+.story-head { display: flex; align-items: center; flex-wrap: wrap; gap: 16px 28px; margin-bottom: 36px; } .story-find { flex: 1 1 320px; } .app .story-find input { width: 100%; }
+.story article { max-width: 860px; margin-bottom: 52px; } .story article > header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 18px; } .story article h2 { font: 400 27px/1.2 var(--display); }
+.story dl { margin: 0; } .story dl > div { display: grid; grid-template-columns: minmax(120px, 190px) minmax(0, 1fr); gap: 4px 26px; padding: 15px 0 0; } .story dl > .same { padding-top: 7px; } .story .same dt { visibility: hidden; }
+.story dt { color: var(--metal); text-align: end; line-height: 1.55; overflow-wrap: anywhere; } .story dd { margin: 0; font-size: 18px; line-height: 1.5; color: var(--ink); max-width: 62ch; }
+@container app (max-width: 760px) { .story dl > div { grid-template-columns: 1fr; } .story dt { text-align: start; } .story .same dt { display: none; } }

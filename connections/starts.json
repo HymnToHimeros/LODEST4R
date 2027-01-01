@@ -3,64 +3,230 @@
     "name": "Genshin Impact",
     "notes": "Software\\Cognosphere\\HYP",
     "product": "hk4e_global",
-    "game": ["GenshinImpact.exe"],
+    "game": [
+      "GenshinImpact.exe"
+    ],
     "rights": true,
-    "folders": ["Program Files/HoYoPlay/games/Genshin Impact game", "Program Files/Genshin Impact/Genshin Impact game", "HoYoPlay/games/Genshin Impact game", "Games/Genshin Impact game", "Genshin Impact game", "Genshin Impact/Genshin Impact game"],
+    "folders": [
+      "Program Files/HoYoPlay/games/Genshin Impact game",
+      "Program Files/Genshin Impact/Genshin Impact game",
+      "HoYoPlay/games/Genshin Impact game",
+      "Games/Genshin Impact game",
+      "Genshin Impact game",
+      "Genshin Impact/Genshin Impact game"
+    ],
     "epic": "genshin impact",
-    "maker": { "name": "HoYoPlay", "installed": "hoyoplay", "file": "launcher.exe", "with": "--game=hk4e_global", "folders": ["Program Files/HoYoPlay", "HoYoPlay"] },
-    "photos": ["ScreenShot"],
-    "have": { "file": "config.ini", "at": "game_version=" },
-    "newest": { "url": "https://sg-hyp-api.hoyoverse.com/hyp/hyp-connect/api/getGameBranches?launcher_id=VYTpXlbWo8&game_ids[]=gopR6Cufr3", "now": "/data/game_branches/0/main/tag", "soon": "/data/game_branches/0/pre_download/tag" }
+    "maker": {
+      "name": "HoYoPlay",
+      "installed": "hoyoplay",
+      "file": "launcher.exe",
+      "with": "--game=hk4e_global",
+      "folders": [
+        "Program Files/HoYoPlay",
+        "HoYoPlay"
+      ]
+    },
+    "photos": [
+      "ScreenShot"
+    ],
+    "have": {
+      "file": "config.ini",
+      "at": "game_version="
+    },
+    "newest": {
+      "url": "https://sg-hyp-api.hoyoverse.com/hyp/hyp-connect/api/getGameBranches?launcher_id=VYTpXlbWo8&game_ids[]=gopR6Cufr3",
+      "now": "/data/game_branches/0/main/tag",
+      "soon": "/data/game_branches/0/pre_download/tag"
+    }
   },
   "star-rail": {
     "name": "Honkai: Star Rail",
     "notes": "Software\\Cognosphere\\HYP",
     "product": "hkrpg_global",
-    "game": ["StarRail.exe"],
+    "game": [
+      "StarRail.exe"
+    ],
     "rights": true,
-    "folders": ["Program Files/HoYoPlay/games/Star Rail Games", "Program Files/Star Rail/Games", "HoYoPlay/games/Star Rail Games", "Games/Star Rail Games", "Star Rail Games", "Star Rail/Games"],
+    "folders": [
+      "Program Files/HoYoPlay/games/Star Rail Games",
+      "Program Files/Star Rail/Games",
+      "HoYoPlay/games/Star Rail Games",
+      "Games/Star Rail Games",
+      "Star Rail Games",
+      "Star Rail/Games"
+    ],
     "epic": "star rail",
-    "maker": { "name": "HoYoPlay", "installed": "hoyoplay", "file": "launcher.exe", "with": "--game=hkrpg_global", "folders": ["Program Files/HoYoPlay", "HoYoPlay"] },
-    "photos": ["StarRail_Data/ScreenShots"],
-    "have": { "file": "config.ini", "at": "game_version=" },
-    "newest": { "url": "https://sg-hyp-api.hoyoverse.com/hyp/hyp-connect/api/getGameBranches?launcher_id=VYTpXlbWo8&game_ids[]=4ziysqXOQ8", "now": "/data/game_branches/0/main/tag", "soon": "/data/game_branches/0/pre_download/tag" }
+    "maker": {
+      "name": "HoYoPlay",
+      "installed": "hoyoplay",
+      "file": "launcher.exe",
+      "with": "--game=hkrpg_global",
+      "folders": [
+        "Program Files/HoYoPlay",
+        "HoYoPlay"
+      ]
+    },
+    "photos": [
+      "StarRail_Data/ScreenShots"
+    ],
+    "have": {
+      "file": "config.ini",
+      "at": "game_version="
+    },
+    "newest": {
+      "url": "https://sg-hyp-api.hoyoverse.com/hyp/hyp-connect/api/getGameBranches?launcher_id=VYTpXlbWo8&game_ids[]=4ziysqXOQ8",
+      "now": "/data/game_branches/0/main/tag",
+      "soon": "/data/game_branches/0/pre_download/tag"
+    }
   },
   "zenless": {
     "name": "Zenless Zone Zero",
     "notes": "Software\\Cognosphere\\HYP",
     "product": "nap_global",
-    "game": ["ZenlessZoneZero.exe"],
+    "game": [
+      "ZenlessZoneZero.exe"
+    ],
     "rights": true,
-    "folders": ["Program Files/HoYoPlay/games/ZenlessZoneZero Game", "HoYoPlay/games/ZenlessZoneZero Game", "Games/ZenlessZoneZero Game", "ZenlessZoneZero Game"],
+    "folders": [
+      "Program Files/HoYoPlay/games/ZenlessZoneZero Game",
+      "HoYoPlay/games/ZenlessZoneZero Game",
+      "Games/ZenlessZoneZero Game",
+      "ZenlessZoneZero Game"
+    ],
     "epic": "zenless zone zero",
-    "maker": { "name": "HoYoPlay", "installed": "hoyoplay", "file": "launcher.exe", "with": "--game=nap_global", "folders": ["Program Files/HoYoPlay", "HoYoPlay"] },
-    "photos": ["ScreenShot"],
-    "have": { "file": "config.ini", "at": "game_version=" },
-    "newest": { "url": "https://sg-hyp-api.hoyoverse.com/hyp/hyp-connect/api/getGameBranches?launcher_id=VYTpXlbWo8&game_ids[]=U5hbdsT9W7", "now": "/data/game_branches/0/main/tag", "soon": "/data/game_branches/0/pre_download/tag" }
+    "maker": {
+      "name": "HoYoPlay",
+      "installed": "hoyoplay",
+      "file": "launcher.exe",
+      "with": "--game=nap_global",
+      "folders": [
+        "Program Files/HoYoPlay",
+        "HoYoPlay"
+      ]
+    },
+    "photos": [
+      "ScreenShot"
+    ],
+    "have": {
+      "file": "config.ini",
+      "at": "game_version="
+    },
+    "newest": {
+      "url": "https://sg-hyp-api.hoyoverse.com/hyp/hyp-connect/api/getGameBranches?launcher_id=VYTpXlbWo8&game_ids[]=U5hbdsT9W7",
+      "now": "/data/game_branches/0/main/tag",
+      "soon": "/data/game_branches/0/pre_download/tag"
+    }
   },
   "wuthering-waves": {
     "name": "Wuthering Waves",
     "installed": "wuthering waves",
-    "game": ["Wuthering Waves Game/Wuthering Waves.exe", "Wuthering Waves.exe", "Wuthering Waves Game/Client/Binaries/Win64/Client-Win64-Shipping.exe"],
+    "game": [
+      "Wuthering Waves Game/Wuthering Waves.exe",
+      "Wuthering Waves.exe",
+      "Wuthering Waves Game/Client/Binaries/Win64/Client-Win64-Shipping.exe"
+    ],
     "rights": true,
     "quality": true,
-    "folders": ["Wuthering Waves", "Games/Wuthering Waves", "Program Files/Wuthering Waves", "Program Files (x86)/Wuthering Waves"],
+    "folders": [
+      "Wuthering Waves",
+      "Games/Wuthering Waves",
+      "Program Files/Wuthering Waves",
+      "Program Files (x86)/Wuthering Waves"
+    ],
     "steam": 3513350,
     "epic": "wuthering waves",
-    "maker": { "name": "the Wuthering Waves launcher", "installed": "wuthering waves", "file": "launcher.exe", "folders": ["Wuthering Waves", "Games/Wuthering Waves", "Program Files/Wuthering Waves", "Program Files (x86)/Wuthering Waves"] },
-    "photos": ["Client/Saved/ScreenShot"],
-    "have": { "file": "launcherDownloadConfig.json", "at": "/version" },
-    "newest": { "url": "https://prod-alicdn-gamestarter.kurogame.com/launcher/game/G153/50004_obOHXFrFanqsaIEOmuKroCcbZkQRBC7c/index.json", "now": "/default/config/version", "soon": "/predownload/config/version" }
+    "maker": {
+      "name": "the Wuthering Waves launcher",
+      "installed": "wuthering waves",
+      "file": "launcher.exe",
+      "folders": [
+        "Wuthering Waves",
+        "Games/Wuthering Waves",
+        "Program Files/Wuthering Waves",
+        "Program Files (x86)/Wuthering Waves"
+      ]
+    },
+    "photos": [
+      "Client/Saved/ScreenShot"
+    ],
+    "have": {
+      "file": "launcherDownloadConfig.json",
+      "at": "/version"
+    },
+    "newest": {
+      "url": "https://prod-alicdn-gamestarter.kurogame.com/launcher/game/G153/50004_obOHXFrFanqsaIEOmuKroCcbZkQRBC7c/index.json",
+      "now": "/default/config/version",
+      "soon": "/predownload/config/version"
+    }
   },
   "endfield": {
     "name": "Arknights: Endfield",
     "steam": 4732690,
     "epic": "endfield",
-    "maker": { "name": "GRYPHLINK", "installed": "gryphlink", "key": "d9f71f86325c5b9733268efda40413c8", "file": "Launcher.exe", "folders": ["Program Files/GRYPHLINK", "GRYPHLINK"] }
+    "direct": {
+      "game": [
+        "games/EndField Game/Endfield.exe",
+        "games/Endfield Game/Endfield.exe"
+      ],
+      "bridge": "Games.exe",
+      "args": "",
+      "makers": [
+        "Hypergryph",
+        "Gryphline"
+      ],
+      "window": [
+        "Endfield",
+        "Arknights: Endfield",
+        "明日方舟：终末地"
+      ]
+    },
+    "maker": {
+      "name": "GRYPHLINK",
+      "installed": "gryphlink",
+      "key": "d9f71f86325c5b9733268efda40413c8",
+      "file": "Launcher.exe",
+      "folders": [
+        "Program Files/GRYPHLINK",
+        "GRYPHLINK",
+        "Program Files/Hypergryph Launcher",
+        "Hypergryph Launcher"
+      ]
+    }
   },
   "silver-palace": {
     "name": "Silver Palace",
     "epic": "silver palace",
-    "maker": { "name": "the Silver Palace launcher", "installed": "silver palace", "key": "SilverPalaceLauncherGlobal", "file": "Launcher.exe", "folders": ["Program Files/SilverPalaceLauncherGlobal", "SilverPalaceLauncherGlobal"] }
+    "maker": {
+      "name": "the Silver Palace launcher",
+      "installed": "silver palace",
+      "key": "SilverPalaceLauncherGlobal",
+      "file": "Launcher.exe",
+      "folders": [
+        "Program Files/SilverPalaceLauncherGlobal",
+        "SilverPalaceLauncherGlobal"
+      ]
+    },
+    "direct": {
+      "game": [
+        "games/Silver Palace/SilverPalace/Binaries/Win64/SilverPalaceClient-Win64-Shipping.exe",
+        "Silver Palace/SilverPalace/Binaries/Win64/SilverPalaceClient-Win64-Shipping.exe",
+        "SilverPalaceGames/Silver Palace/SilverPalace/Binaries/Win64/SilverPalaceClient-Win64-Shipping.exe"
+      ],
+      "args": "SilverPalace",
+      "window": [
+        "Silver Palace",
+        "SilverPalaceClient",
+        "白银之城"
+      ],
+      "token": {
+        "key": "dnMwVTlKbzFJejNUcEVmblRPUkhtN0Vo",
+        "iv": "MWFPUkZnNXRDMkFUNU1CTQ==",
+        "tail": "dnMwVTlKbzFJejNUcEVmblRPUkhtN0Vo",
+        "section": "SilverPalace_",
+        "env": "official_cn_release",
+        "sub": "windows_release",
+        "up": 4
+      }
+    }
   }
 }

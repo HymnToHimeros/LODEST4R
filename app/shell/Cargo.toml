@@ -3,7 +3,7 @@ members = ["../../connections/ears", "../../connections/traffic/shared", "../../
 
 [package]
 name = "lodest4r"
-version = "2.0.3"
+version = "2.0.4"
 edition = "2021"
 description = "LODEST4R desktop shell"
 
@@ -45,8 +45,13 @@ windows = { version = "0.62", features = [
   "Foundation",
   "Globalization",
   "Graphics_Imaging",
+  "Foundation_Collections",
+  "Media_Core",
   "Media_Ocr",
+  "Media_Playback",
+  "Media_SpeechSynthesis",
   "Security_Cryptography",
+  "Security_Cryptography_Core",
   "Storage_Streams",
   "Win32_Foundation",
   "Win32_Graphics_Gdi",

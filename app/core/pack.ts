@@ -7,6 +7,12 @@ const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFin
 const sure = (v: unknown) => ["exact", "estimated", "rule of thumb"].includes(v as string);
 const isId = (v: unknown): v is string => typeof v === "string" && /^[a-z0-9][a-z0-9-]{0,40}$/.test(v);
 
+const isSizes = (l: unknown) => Array.isArray(l) && l.length > 0 && l.every((s) => Array.isArray(s) && s.length === 2 && isNum(s[0]) && s[0] > 0 && s[0] <= 1 && isNum(s[1]) && s[1] > 0);
+/** How a piece looks on the screen. Every extra stat needs its odds, or no piece could be compared with others. */
+const isPanel = (p: unknown, stats: Bag) => isBag(p) && isNum(p.from) && p.from > 0 && p.from < 1 && (p.second === undefined || p.second === true) && (p.early === undefined || (isNum(p.early) && p.early >= 0 && p.early <= 1)) &&
+  [p.mains, p.odds].every((l) => isBag(l) && Object.values(l).length > 0 && Object.values(l).every((n) => isNum(n) && n > 0)) && Object.keys(stats).every((s) => s in (p.odds as Bag)) && Object.keys(p.odds as Bag).every((s) => s in stats) &&
+  isBag(p.places) && Object.values(p.places).length > 0 && Object.values(p.places).every(isText) && isSizes(p.sizes) && (p.sizesOf === undefined || (isBag(p.sizesOf) && Object.entries(p.sizesOf).every(([s, l]) => s in stats && isSizes(l))));
+
 /**
  * Checks a game piece before it is slotted in. Returns plain-language problems,
  * so a broken piece is refused with a reason and nothing else is affected.
@@ -77,8 +83,9 @@ export function checkPack(raw: unknown): { pack: GamePack } | { problems: string
     isBag(col.stats) && Object.values(col.stats).every((n) => isNum(n) && n > 0) && Array.isArray(col.firstStats) && col.firstStats.every((n) => isText(n) && n in (col.stats as Bag)) &&
     Array.isArray(col.openDays) && col.openDays.every((g) => Array.isArray(g) && g.every((n) => isNum(n) && n >= 0 && n <= 6)) &&
     (col.bag === undefined || isText(col.bag)) && [col.fixed, col.slots].every((l) => l === undefined || (Array.isArray(l) && l.length > 0 && l.every(isText))) &&
-    (col.rolls === undefined || (isBag(col.rolls) && isNum(col.rolls.open) && col.rolls.open > 0 && isNum(col.rolls.more))) &&
+    (col.rolls === undefined || (isBag(col.rolls) && isNum(col.rolls.open) && col.rolls.open > 0 && isNum(col.rolls.more) && (col.rolls.again === undefined || typeof col.rolls.again === "boolean"))) &&
     (col.leads === undefined || (Array.isArray(col.leads) && col.leads.every((l) => isBag(l) && isText(l.has) && Array.isArray(l.wants) && l.wants.every((n) => isText(n) && n in (col.stats as Bag))))) &&
+    (col.panel === undefined || isPanel(col.panel, col.stats as Bag)) &&
     (col.finds === undefined || (isBag(col.finds) && Object.values(col.finds).every((n) => isNum(n) && n >= 0))) &&
     (col.findsIn === undefined || (isBag(col.finds) && isBag(col.findsIn) && Object.values(col.findsIn).every((f) => isBag(f) && Object.values(f).every((n) => isNum(n) && n >= 0)))) &&
     (col.regions === undefined || (Array.isArray(col.regions) && col.regions.every((r) => isBag(r) && isText(r.name) && (r.alone === undefined || (Array.isArray(r.alone) && r.alone.every((p) => isBag(p) && isText(p.name) && (p.also === undefined || (Array.isArray(p.also) && p.also.every(isText))))))))) &&
@@ -93,6 +100,9 @@ export function checkPack(raw: unknown): { pack: GamePack } | { problems: string
   if (codes !== undefined && !(isBag(codes) && isText(codes.how) && (codes.auto === undefined || (Array.isArray(raw.connections) && raw.connections.some((c) => isBag(c) && c.id === codes.auto))) && (codes.page === undefined || (isText(codes.page) && /^https:\/\//.test(codes.page))))) bad.push("The part about gift codes is incomplete.");
   // Each of these pages is drawn as it is, so a broken one would break the screen.
   const pages = raw.pages;
+  const look = raw.lookup, talk = raw.dialogue;
+  if (look !== undefined && !(isBag(look) && [look.videos, look.wiki].every((u) => isText(u) && /^https:\/\/[^{]+\{words\}/.test(u)))) bad.push("The part about looking things up is incomplete.");
+  if (talk !== undefined && !(isBag(talk) && isBag(talk.part) && ["left", "top", "right", "bottom"].every((k) => { const n = (talk.part as Bag)[k]; return isNum(n) && n >= 0 && n <= 1; }) && (talk.part.left as number) < (talk.part.right as number) && (talk.part.top as number) < (talk.part.bottom as number) && (talk.inline === undefined || talk.inline === true))) bad.push("The part about where dialogue stands is incomplete.");
   const texts = (o: Bag, ...keys: string[]) => keys.every((k) => isText(o[k]));
   const allBags = (l: unknown, ok: (x: Bag) => boolean) => Array.isArray(l) && l.every((x) => isBag(x) && ok(x));
   const checks: Record<string, (p: Bag) => boolean> = {

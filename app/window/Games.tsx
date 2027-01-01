@@ -105,11 +105,19 @@ const BY = { chosen: "Starts with the file you chose", steam: "Starts through St
 function Place({ pack, starts }: { pack: GamePack; starts: Starts }) {
   const f = starts.found.get(pack.id)!;
   return (
-    <p class="place">
-      <span>{f.by ? BY[f.by] : "Not found on this PC"}{f.by && f.version ? `, version ${f.version}` : ""}{f.path && <small title={f.path}>{f.path}</small>}</span>
-      <button type="button" class="link" onClick={() => void starts.choose(pack.id)}>{f.by ? "Choose another file" : "Choose the file"}</button>
-      {f.rights === "given" && <button type="button" class="link" title="It starts without Windows asking. This takes that back for all games." onClick={() => void starts.askAgain()}>Let Windows ask again</button>}
-      {f.by === "chosen" && <button type="button" class="link" onClick={() => void starts.forget(pack.id)}>Find it by itself</button>}
-    </p>
+    <>
+      <p class="place">
+        <span>{f.by ? BY[f.by] : "Not found on this PC"}{f.by && f.version ? `, version ${f.version}` : ""}{f.path && <small title={f.path}>{f.path}</small>}</span>
+        <button type="button" class="link" onClick={() => void starts.choose(pack.id)}>{f.by ? "Choose another file" : "Choose the file"}</button>
+        {f.rights === "given" && <button type="button" class="link" title="It starts without Windows asking. This takes that back for all games." onClick={() => void starts.askAgain()}>Let Windows ask again</button>}
+        {f.by === "chosen" && <button type="button" class="link" onClick={() => void starts.forget(pack.id)}>Find it by itself</button>}
+      </p>
+      {f.direct != null && (
+        <div class="direct">
+          <Switch id={`direct-${pack.id}`} on={f.direct} label={`Start ${pack.name} without its launcher`} onChange={(on) => void starts.direct(pack.id, on)} />
+          <label for={`direct-${pack.id}`}>Start it without its launcher<small>One press runs the game straight away. The game's maker can ban an account for starting it this way. Off starts it the normal way.</small></label>
+        </div>
+      )}
+    </>
   );
 }

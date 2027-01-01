@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import { useContext, useEffect, useRef, useState } from "preact/hooks";
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Icon } from "./Icons";
 import { move } from "./move";
 import { framed, framingOf, loaded, type Framing } from "./face";
@@ -67,11 +67,14 @@ export function Doors({ id, label, doors }: { id: string; label: string; doors: 
 export function Book({ id, label, pages }: { id: string; label: string; pages: { id: string; name: string; /** How it stands, in a few words. */ note?: string; leaf: () => ComponentChildren }[] }) {
   const [at, open] = useKept(id, "");
   const here = pages.find((p) => p.id === at) ?? pages[0];
+  const leaf = useRef<HTMLDivElement>(null);
+  // A new leaf begins at its first line, however far down the one before was read.
+  useLayoutEffect(() => { const l = leaf.current; if (l && l.getBoundingClientRect().top < 0) l.closest("main")?.scrollTo(0, 0); }, [here?.id]);
   if (!here) return null;
   return (
     <div class="book">
       <nav class="parts" aria-label={label}>{pages.map((p) => <button key={p.id} type="button" aria-current={p === here ? "true" : undefined} onClick={() => p !== here && move(() => open(p.id))}><span>{p.name}{p.note && <small>{p.note}</small>}</span></button>)}</nav>
-      <div class="leaf" key={here.id}>{here.leaf()}</div>
+      <div class="leaf" ref={leaf} key={here.id}>{here.leaf()}</div>
     </div>
   );
 }

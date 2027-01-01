@@ -37,13 +37,13 @@ export function outlook(p: Piece, wants: string[], col: CollectionDef): Outlook 
   if (now === null) return null;
   const { max, step } = col.pieceLevels ?? { max: 20, step: 4 };
   const togo = Math.max(0, Math.ceil((max - p.level) / step));
-  const { open: places, more } = col.rolls ?? { open: 4, more: 5 };
-  const open = Math.min(places, wants.filter((w) => w !== statKey(...p.main)).length);
+  const { open: places, more, again } = col.rolls ?? { open: 4, more: 5, again: false };
+  const open = Math.min(places, wants.filter((w) => again || w !== statKey(...p.main)).length);
   const good = p.subs.filter(([n, v]) => wants.includes(statKey(n, v))).length;
   const room = open + more;
   // While a piece has places left, the next upgrade adds a new stat, which is one of those not on the piece yet.
   const fresh = Math.min(togo, Math.max(0, places - p.subs.length));
-  const pool = Object.keys(col.stats).length - 1 - p.subs.length;
+  const pool = Object.keys(col.stats).length - (again ? 0 : 1) - p.subs.length;
   const added = Math.min(open - good, (fresh * Math.max(0, open - good)) / Math.max(1, pool));
   const likely = now + ((added + (more ? ((togo - fresh) * (good + added)) / places : 0)) * ROLL) / room;
   const most = now + (good || open ? togo : 0) / room;

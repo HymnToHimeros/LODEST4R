@@ -7,12 +7,15 @@ import { PictureLoader } from "../../design/screens/Picture";
 import { FLOATS, Strip } from "../../design/screens/Over";
 import { ToolsHere, type Tools } from "../../design/screens/Prints";
 import type { Game } from "../../design/screens/types";
-import type { OverlayMode, Store } from "../core/host";
+import type { GuideWindow, OverlayMode, Reader, Speaker, Store } from "../core/host";
 import { CARDS, type AppState, type CardId } from "../core/types";
 import { Collect } from "../map/Collect";
 import { MapOver } from "../map/MapOver";
 import { hold, mouse } from "../map/look";
 import { useApart } from "./apart";
+import { Glance } from "./Glance";
+import { LookUp } from "./LookUp";
+import { Voice } from "./Voice";
 import { mapFor } from "../map/source";
 import { dress, openGames, solid, wear } from "../ui/games";
 import { stepNow } from "../ui/whole";
@@ -20,7 +23,7 @@ import { useNow, useStore } from "../ui/hooks";
 import { loadOwn, loadPicture, usePictures } from "../ui/pictures";
 
 /** Draws nothing at all unless a slotted-in game is in front, or the person wants it on the desktop too. */
-export function Overlay({ store, mode, done, copy, inGame }: { store: Store; mode: OverlayMode; done: () => void; copy?: Tools["copy"]; /** On Windows. The preview page can't reach a map. */ inGame?: boolean }) {
+export function Overlay({ store, mode, done, copy, reader, guide: pages, speaker, inGame }: { store: Store; mode: OverlayMode; done: () => void; copy?: Tools["copy"]; /** Reads the screen. Missing where nothing can. */ reader?: Reader; /** The small window with a website. */ guide?: GuideWindow; speaker?: Speaker; /** On Windows. The preview page can't reach a map. */ inGame?: boolean }) {
   const state = useStore(store);
   const now = useNow(mode.game !== null);
   const [page, go] = useState("today");
@@ -39,6 +42,8 @@ export function Overlay({ store, mode, done, copy, inGame }: { store: Store; mod
   // Never on the desktop: only while the game itself is in front.
   const collects = source && mode.game && <Collect store={store} accountId={game.account.id} source={source} />;
 
+  const voice = mode.voice && speaker && <Voice key={game.pack.id} pack={game.pack} speaker={speaker} settings={state.settings} />;
+
   if (mode.deck) {
     return (
       <div class="overlay deck">
@@ -55,7 +60,7 @@ export function Overlay({ store, mode, done, copy, inGame }: { store: Store; mod
             <GamePage key={game.account.id} game={game} page={page} go={go} />
           </Frame>
         </ToolsHere.Provider></PictureLoader.Provider>
-        {collects}
+        {collects}{voice}
       </div>
     );
   }
@@ -63,7 +68,7 @@ export function Overlay({ store, mode, done, copy, inGame }: { store: Store; mod
     return (
       <div class={`overlay map ${look.class}`} data-style={look["data-style"]}>
         <MapOver key={game.account.id} store={store} state={state} accountId={game.account.id} source={source} regions={game.pack.collection?.regions} close={done} />
-        {collects}
+        {collects}{voice}
       </div>
     );
   }
@@ -71,15 +76,19 @@ export function Overlay({ store, mode, done, copy, inGame }: { store: Store; mod
   const desk = mode.desk && (works?.sharing || guide);
   const has = (c: CardId) => (c === "print" ? works?.pinned !== undefined : game.pack.features[c] !== "absent");
   // Beside the open panel only the blueprint stays, so nothing lies on top of anything.
-  const shown = CARDS.filter((c) => state.settings.cards[c].on && has(c) && (!desk || c === "print"));
+  // While gear is looked at, the cards make room for it.
+  const shown = CARDS.filter((c) => !mode.look && !mode.find && !mode.bare && state.settings.cards[c].on && has(c) && (!desk || c === "print"));
   return (
     <div ref={cards} class={`overlay ${mode.moving ? "moving" : ""} ${look.class}`} data-style={look["data-style"]}>
       {collects}
       <PictureLoader.Provider value={load}><ToolsHere.Provider value={tools}>
-        {state.settings.bar && !desk && <Strip game={game} step={step && (step.packId === game.pack.id ? step.name : `Next: ${step.game}`)} />}
+        {mode.look && reader && <Glance key={game.account.id} game={game} store={store} state={state} reader={reader} keys={state.settings.hotkeys.look} />}
+        {state.settings.bar && !desk && !mode.find && !mode.bare && <Strip game={game} step={step && (step.packId === game.pack.id ? step.name : `Next: ${step.game}`)} />}
         {shown.map((c) => <Card key={c} id={c} game={game} store={store} state={state} moving={mode.moving} />)}
         {desk && <Desk key={game.account.id} game={game} close={done} shortcut={state.settings.hotkeys.desk} {...(inGame && { mouse, hold })} />}
       </ToolsHere.Provider></PictureLoader.Provider>
+      {pages && game.pack.lookup && <LookUp key={`find ${game.pack.id}`} store={store} state={state} pack={game.pack} guide={pages} on={mode.find} close={done} />}
+      {voice}
       {mode.moving && <button type="button" class="close" onClick={done}>Done moving</button>}
     </div>
   );
