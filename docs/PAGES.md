@@ -65,7 +65,7 @@ The rail on the left holds the opening page, one icon per game, and Settings. In
 | Today | The character and the clock | To do (everything open in one list, with the resets, what to farm, and what is done folded away), gift codes, other accounts | always |
 | Events | The makers' own banners as posters, and the picked one with its days left on the clock. One opens as a full page: what it gives, how it goes, what it takes, step by step | Now, Coming, Banners and rounds, Earlier | always |
 | Characters | A gallery of upright pictures. One opens as a full page with weapon, gear, talents and goal as its parts | | the game file has `collection` |
-| Team | The team builder | | it has something to show |
+| Team | The best team side by side, as tall as the window, and how close it is to the best there is | This team, All teams, Two at once, Who to get, Your characters, Add somebody you have | the game has team data |
 | Wishes (the game's own word) | The pull clock and the counter | Running now, Saving, History, On this banner, Rehearse, Coming up | the game has a pull counter |
 | Rewards | What one version gives, as a ring of arcs round the clock, one arc for each source. Typing in "What gives …" finds everything that gives a thing | Again and again, Only once (folders), Shops, For the game's stamina, Paid | always |
 | Planner | Goals as large cards with the character | Certain days, what is still needed, your own list | the game file has `collection` |
