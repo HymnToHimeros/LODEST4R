@@ -109,7 +109,7 @@ function Earlier({ game, now, at, pick, seen }: { game: Game; /** The names of t
   useEffect(() => seen(all.map((a) => a.x)), [long.parts]);
   return (
     <>
-      <Coming of={long} />
+      <Coming game={game} of={long} />
       {all.length > 0 && <div class="tools with-count"><input class="find" type="search" aria-label="Search earlier events" placeholder="A name, or what it gave" value={find} onInput={(e) => { look(e.currentTarget.value); more(40); }} /><small>{some.length === 1 ? "One event" : `${some.length} events`}</small></div>}
       <ul class="lines-of">{some.slice(0, many).map(({ x, part }) => <Line key={x.id} game={game} id={x.id} name={x.name} note={[part, doubt(x)].filter(Boolean).join(", ")} gives={x.gives} here={x.id === at} pick={pick} />)}</ul>
       {word && !some.length && <p class="note">No earlier event has that in its name or gives it.</p>}
@@ -128,9 +128,9 @@ export function Events({ game, offer }: PageProps) {
   if (!e) return null;
   const every = [...e.rooms.flatMap((r) => r.shelves.flatMap((s) => s.items)), ...e.done], one = every.find((x) => x.id === open);
   const to = (id: string) => move(() => show(id)), close = () => move(() => show(""));
-  if (one) return <><Ground game={game} quiet /><Whole game={game} e={one} back={close} /></>;
+  if (one) return <><Ground game={game} place="today" quiet={Boolean(one.pic)} /><Whole game={game} e={one} back={close} /></>;
   const gone = open && past.find((x) => x.id === open);
-  if (gone) return <><Ground game={game} quiet /><Former game={game} x={gone} back={close} /></>;
+  if (gone) return <><Ground game={game} place="today" /><Former game={game} x={gone} back={close} /></>;
 
   const typing = act.keep && (
     <details class="by-hand"><summary>Type in an event yourself</summary>

@@ -1,5 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { useContext, useState } from "preact/hooks";
+import { Nothing } from "./Ground";
 import { Crumbs, Glyph, Sure, Token } from "./parts";
 import { Picture } from "./Picture";
 import { ToolsHere } from "./Prints";
@@ -74,7 +75,7 @@ export function Origin({ of }: { of: KnownFrom }) {
 }
 
 /** A list that comes from the server is on its way, or why it can't be had. */
-export const Coming = ({ of }: { of: Pick<LongList, "state" | "why"> }) => (of.state === "asking" ? <p class="note fetching" role="status">It is being fetched.</p> : of.state === "none" ? <p class="note">{of.why}</p> : null);
+export const Coming = ({ game, of }: { game: Game; of: Pick<LongList, "state" | "why"> }) => (of.state === "asking" ? <p class="note fetching" role="status">It is being fetched.</p> : of.state === "none" ? <Nothing game={game} title="Not here yet"><p>{of.why}</p></Nothing> : null);
 
 /**
  * Everything about one thing, on a page of its own: its picture or the clock at the top, what it gives, what has to be done for it, and who says so.
@@ -104,7 +105,7 @@ export function About({ game, back, here, title, face, share, picture, say, fact
           {costs && costs.length > 0 && <section><h2>What it costs</h2><Tiles game={game} of={costs} most={12} named /></section>}
           {(how || needs) && <section class="in-words">{how && <><h2>How it goes</h2><p>{how}</p></>}{needs && <><h2>What it takes to begin</h2><p>{needs}</p></>}</section>}
           {who}
-          {(steps?.length || asking?.state === "asking") ? <section class="all-steps"><h2>Step by step</h2>{steps?.length ? <Steps game={game} of={steps} /> : <Coming of={asking!} />}</section> : null}
+          {(steps?.length || asking?.state === "asking") ? <section class="all-steps"><h2>Step by step</h2>{steps?.length ? <Steps game={game} of={steps} /> : <Coming game={game} of={asking!} />}</section> : null}
         </div>
         <Origin of={known} />
       </article>

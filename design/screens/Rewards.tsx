@@ -50,15 +50,15 @@ function Got({ game, what, name, word }: { game: Game; what: Gotten; name: strin
 
 type From = { list: LongListName; part: string };
 /** Lines of things that pay, with a tick for what is there only once. */
-function Pays({ game, of, at, pick, from, thing }: { game: Game; of: PayView[]; at?: string; pick: (id: string) => void; from?: From; thing?: boolean }) {
+function Pays({ game, of, at, pick, from, thing, under }: { /** What the heading above them says already. */ under?: string; game: Game; of: PayView[]; at?: string; pick: (id: string) => void; from?: From; thing?: boolean }) {
   return <ul class="lines-of">{of.map((p) => { const what = gottenOf(p, from); return (
-    <Line key={p.id} game={game} id={p.id} name={p.name} note={from ? [p.how, p.sure !== "Exact" && p.sure.toLowerCase()].filter(Boolean).join(". ") : often(p)} gives={thing ? p.costs ?? [] : p.gives} thing={thing} pic={p.gives[0]?.pic} here={p.id === at} pick={pick} mark={p.once && game.act.hasGot?.(what)}>
+    <Line key={p.id} game={game} id={p.id} name={p.name} note={from ? [p.how, p.sure !== "Exact" && p.sure.toLowerCase()].filter(Boolean).join(". ") : often(p, p.often === under ? "" : undefined)} gives={thing ? p.costs ?? [] : p.gives} thing={thing} pic={p.gives[0]?.pic} here={p.id === at} pick={pick} mark={p.once && game.act.hasGot?.(what)}>
       {p.once && <Got game={game} what={what} name={p.name} />}
     </Line>
   ); })}</ul>;
 }
 
-const Shelves = ({ of, ...rest }: { of: { name: string; items: PayView[] }[]; game: Game; at?: string; pick: (id: string) => void }) => <>{of.map((s) => <section class="event-shelf" key={s.name}>{s.name && <h2>{s.name}</h2>}<Pays of={s.items} {...rest} /></section>)}</>;
+const Shelves = ({ of, ...rest }: { of: { name: string; items: PayView[] }[]; game: Game; at?: string; pick: (id: string) => void }) => <>{of.map((s) => <section class="event-shelf" key={s.name}>{s.name && <h2>{s.name}</h2>}<Pays of={s.items} under={s.items.every((p) => p.often === "Once") ? "Once" : s.name} {...rest} /></section>)}</>;
 
 /** What is said about one of them under the clock. */
 function Told({ game, p, source, from, open, each }: { game: Game; p: PayView; source?: PaySource; from?: From; open: () => void; each?: () => void }) {
@@ -76,7 +76,7 @@ function Told({ game, p, source, from, open, each }: { game: Game; p: PayView; s
 
 const Given = ({ game, p, back }: { game: Game; p: PayView; back: [string, () => void][] }) => {
   const long = p.steps && !p.parts ? game.act.steps?.(p.id, "steps") : undefined;
-  return <><Ground game={game} quiet /><div class="locket-free"><About game={game} back={back} title={p.name} face={<Shown game={game} p={p} />} share={1} say={p.money || p.other} facts={p.often && `${p.often}.`} gives={p.gives} costs={p.costs} how={p.how} needs={p.needs} steps={p.parts ?? long?.parts} asking={long} known={p} /></div></>;
+  return <><Ground game={game} place="pulls" /><div class="locket-free"><About game={game} back={back} title={p.name} face={<Shown game={game} p={p} />} share={1} say={p.money || p.other} facts={p.often && `${p.often}.`} gives={p.gives} costs={p.costs} how={p.how} needs={p.needs} steps={p.parts ?? long?.parts} asking={long} known={p} /></div></>;
 };
 
 /** One of the long lists: first its parts, then everything in one of them. */
@@ -99,10 +99,10 @@ function Long({ game, name, part, go, back, show }: { game: Game; name: LongList
             {here?.money && <p class="say"><strong>{here.money}</strong> in all. <Sure>Estimated</Sure></p>}
           </>
         }>
-        <Coming of={list} />
+        <Coming game={game} of={list} />
         {all && <div class="whole-part"><Got game={game} what={all} name={title} /><p>All of these are done</p></div>}
         {!here && !word
-          ? <ul class="lines-of">{list.parts.map((p) => <li key={p.name}><button type="button" class="line-of" onClick={() => move(() => go(p.name))}><span class="what"><strong>{p.name || "Everything else"}</strong><small>{num(p.items.length)}{game.act.hasGot?.({ list: name, part: p.name, pulls: 0 }) ? ", all done" : ""}</small></span>{p.money && <span class="sum">{p.money}</span>}</button></li>)}</ul>
+          ? <ul class="lines-of">{list.parts.map((p) => <li key={p.name}><button type="button" class="line-of" onClick={() => move(() => go(p.name))}><span class="what"><strong>{p.name || "Everything else"}</strong><small>{num(p.items.length)} {shop ? (p.items.length === 1 ? "offer" : "offers") : p.items.length === 1 ? "entry" : "entries"}{game.act.hasGot?.({ list: name, part: p.name, pulls: 0 }) ? ", all done" : ""}</small></span>{p.money && <span class="sum">{p.money}</span>}</button></li>)}</ul>
           : <ul class="lines-of">{items.slice(0, many).map(({ x, from }) => { const what = gottenOf(x, from); return <Line key={`${from.part}/${x.id}`} game={game} id={x.id} name={x.name} note={[word && !here ? from.part : "", !shop && x.how, x.sure !== "Exact" && x.sure].filter(Boolean).join(". ")} gives={shop ? x.costs ?? [] : x.gives} thing={shop} pic={x.gives[0]?.pic} here={one?.x.id === x.id} pick={pick} mark={x.once && game.act.hasGot?.(what)}>{x.once && <Got game={game} what={what} name={x.name} />}</Line>; })}</ul>}
         {word && !items.length && list.state === "here" && <p class="note">Nothing in here has that in its name or gives it.</p>}
         {items.length > many && <div class="buttons"><button type="button" class="quiet" onClick={() => more(many + 60)}>Show more</button></div>}
