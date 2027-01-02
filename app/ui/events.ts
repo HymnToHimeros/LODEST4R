@@ -1,4 +1,5 @@
 import type { EventsView, EventView } from "../../design/screens/types";
+import MAKERS from "../../connections/makers.json";
 import { begun, goingOf, isOver, isToDo, eventKey, addMoney, type Going } from "../core/events";
 import type { Happening } from "../core/live";
 import type { Pictures } from "../core/pictures";
@@ -14,8 +15,7 @@ const KIND: Record<Happening["kind"], string> = { event: "Event", web: "On the w
 const WEEK = 7 * DAY;
 
 /** A page of the game's maker. Anything else isn't opened from here. */
-const MAKERS = /(^|\.)(hoyolab\.com|hoyoverse\.com|kurogames\.com|kurogames-global\.com|kurobbs\.com|gryphline\.com|skport\.com|elementagames\.com|silverpalace\.com)$/;
-const makers = (url?: string) => { try { const u = new URL(url ?? ""); return u.protocol === "https:" && MAKERS.test(u.hostname) ? u.href : undefined; } catch { return undefined; } };
+const makers = (url?: string) => { try { const u = new URL(url ?? ""); return u.protocol === "https:" && MAKERS.some((m) => u.hostname === m || u.hostname.endsWith(`.${m}`)) ? u.href : undefined; } catch { return undefined; } };
 
 function viewOf(g: Going, give: Giver, d: AccountData, now: number, pictures: boolean): EventView {
   const { pics } = give, on = begun(g, now), end = g.until, gives = give.all(g.gives);
