@@ -1,3 +1,5 @@
 # The server loads these files as they are, and a test compares them letter by
 # letter with what they are made from. Windows must not change their line endings.
 server/built/** text eol=lf
+# The app compares the team data it came with against the server's by a number made from these files.
+logic/**/*.txt text eol=lf

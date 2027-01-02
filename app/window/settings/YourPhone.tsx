@@ -48,9 +48,9 @@ export function YourPhone({ host, store, state, keeper }: { host: Host; store: S
       <section>
         <h2>Good to know</h2>
         <ul class="plain-list">
-          <li>On an iPhone, press Share and then "Add to Home Screen". It then opens like an app of its own.</li>
+          <li>On an iPhone, press Share, which newer ones keep behind three dots, and then "Add to Home Screen". It then opens like an app of its own.</li>
           <li>The phone goes dark by itself after a while. Its own settings for the display say when.</li>
-          <li>Logins, connections and settings stay on this computer. The phone can't see or change them.</li>
+          <li>Logins and connections are a matter for this computer. No phone can see or change them.</li>
         </ul>
       </section>
       {inviting && keeper && <PhoneIn keeper={keeper} host={host} store={store} close={() => invite(false)} />}

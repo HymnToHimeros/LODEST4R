@@ -2,7 +2,7 @@
 import { invent, judge, shares, type Judge, type Learned } from "./learned.ts";
 import { rank, type Rated } from "./rank.ts";
 
-export interface Person { id: string; name: string; element?: string; weapon?: string; rarity?: number; /** Keeps the team alive: 2 fully, 1 partly, 0 not. */ stays?: number; how?: "heals" | "protects"; unreleased?: boolean; /** The day somebody unreleased comes out, as announced: 2027-01-04. From then on they count as out. */ out?: string }
+export interface Person { id: string; name: string; element?: string; weapon?: string; rarity?: number; /** Keeps the team alive: 2 fully, 1 partly, 0 not. */ stays?: number; how?: "heals" | "protects"; unreleased?: boolean; /** The day somebody comes out, as announced: 2027-01-04. From then on they count as out, and as new for as long as no guide has a team with them. */ out?: string; /** The version the abilities of somebody unreleased were read from, because they can still change. */ seen?: string; /** Can't be in a team yet, because they need a kind of ability the calculator doesn't know. Says which, and when the person was told. */ waits?: string; /** The running version their abilities here are from, while the next one is going to change them. */ until?: string }
 export interface Known { team: string[]; /** Guide pages that list this team. */ from: string[] }
 export interface Strength {
   team: string[]; dps: number; lead: string; share: number[];
@@ -179,8 +179,8 @@ export function fits(d: Data, s: Strength, account?: Account, soon = false): boo
   const j = judgeOf(d), can = (id: string) => d.learned?.weights[`l:${id}`] !== undefined, others = s.team.filter((x) => x !== s.lead);
   if (!j) return true;
   const people = new Map(d.people.map((p) => [p.id, p])), b = base(d, s.lead), by = backed(d, s.lead, s.team);
-  // Without a single known team there is nothing to measure against. Only a leaked character may do without.
-  if (!by || !b.teams.length && !people.get(s.lead)?.unreleased) return false;
+  // Without a single known team there is nothing to measure against. Only somebody leaked or new may do without, because guides haven't had the time to write about them.
+  const who = people.get(s.lead); if (!by || !b.teams.length && !who?.unreleased && !who?.out) return false;
   const deals = (id: string) => (s.share.length ? s.share[s.team.indexOf(id)]! : dealt(d, id)), mine = deals(s.lead);
   for (const x of others) {
     const its = deals(x), known = b.partners.has(x);

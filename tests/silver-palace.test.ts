@@ -8,7 +8,7 @@ const d = load(), book = d.book, e = files(), wear = (q: string) => plain(book, 
 
 describe("Silver Palace", () => {
   it("knows everybody's numbers, and can play everybody the same way twice", () => {
-    expect(book.kits.size).toBe(20);
+    expect(book.kits.size).toBeGreaterThanOrEqual(20);
     for (const id of book.kits.keys()) {
       expect(book.base[id], id).toBeDefined();
       const team = [id, ...["ashley", "cynthia-ii", "tinsley", "gratia"].filter((x) => x !== id).slice(0, 3)], r = strongest(book, team, wear);
@@ -34,11 +34,11 @@ describe("Silver Palace", () => {
     for (const [i, id] of team.entries()) { expect(r.by[i], id).toBeGreaterThan(0); expect(r.ults[i], id).toBeGreaterThan(0); }
   });
   it("gives everybody gear that exists and has a full name", () => {
-    expect(Object.keys(e.builds).length).toBe(20);
+    expect(Object.keys(e.builds).length).toBe(book.kits.size);
     for (const [id, b] of Object.entries(e.builds)) for (const x of [b.cone, b.set, b.two]) { expect(book.gear.get(x), `${id} ${x}`).toBeDefined(); expect(e.names[x], x).toBeDefined(); }
   });
   it("has teams of four with results that still hold", () => {
-    expect(d.known.length).toBe(21); expect(d.strengths.length).toBeGreaterThan(d.known.length);
+    expect(d.known.length).toBeGreaterThanOrEqual(21); expect(d.strengths.length).toBeGreaterThan(d.known.length);
     for (const s of d.strengths) expect(new Set(s.team).size).toBe(4);
     for (const s of d.strengths.filter((_, i) => i % 13 === 0)) expect(played(book, e.builds, e.names, s.team, true).dps, s.team.join()).toBe(s.dps);
   }, 60000);

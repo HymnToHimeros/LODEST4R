@@ -1,6 +1,8 @@
 // Turns the game's own numbers for Zenless Zone Zero (one file per agent, as nanoka.cc offers them) into base.json and moves.json.
-// Usage: node logic/tools/zenless-numbers.ts <folder with the raw files> [write]. Only numbers and names of attacks are kept, no descriptions.
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+// Usage: node logic/tools/zenless-numbers.ts <folder with the raw files, or the file of somebody new> [write]. Only numbers and names of attacks are kept, no descriptions.
+// Somebody new has to be in numbers.json first: the game's number for them, and our name.
+import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { basename, dirname } from "node:path";
 import type { Attack } from "../core/live.ts";
 import type { Base } from "../zenless/team.ts";
 
@@ -48,10 +50,12 @@ export function convert(d: Raw): { base: Base; moves: Record<string, Attack> } {
   }
   return { base, moves };
 }
-const bases: Record<string, Base> = {}, all: Record<string, Record<string, Attack>> = {}, names = JSON.parse(readFileSync(new URL("../zenless/numbers.json", import.meta.url), "utf8")) as Record<string, string>;
-for (const f of readdirSync(folder!).filter((f) => /^\d+\.json$/.test(f)).sort()) {
-  const d = JSON.parse(readFileSync(`${folder}/${f}`, "utf8")) as Raw, id = names[f.slice(0, -5)]; if (!d.stats || !id) { console.log("left out:", f, d.name); continue; }
-  const { base, moves } = convert(d); bases[id] = base; all[id] = moves;
+// One file alone is somebody new, who joins the others.
+const one = statSync(folder!).isFile(), ours = <T>(f: string) => JSON.parse(readFileSync(new URL(`../zenless/${f}`, import.meta.url), "utf8")) as T, from = one ? dirname(folder!) : folder!;
+const bases = one ? ours<Record<string, Base>>("base.json") : {}, all = one ? ours<Record<string, Record<string, Attack>>>("moves.json") : {}, names = ours<Record<string, string>>("numbers.json");
+for (const f of one ? [basename(folder!)] : readdirSync(folder!).filter((f) => /^\d+\.json$/.test(f)).sort()) {
+  const d = JSON.parse(readFileSync(`${from}/${f}`, "utf8")) as Raw, id = names[/(\d+)\.json$/.exec(f)?.[1] ?? ""]; if (!d.stats || !id) { console.log("left out:", f, d.name); continue; }
+  const { base, moves } = convert(d); if (/^\W*$/.test(base.camp)) base.camp = bases[id]?.camp ?? base.camp; /* Some versions leave the faction's name out. */ bases[id] = base; all[id] = moves;
 }
 if (mode === "write") {
   const out = (f: string, o: object) => writeFileSync(new URL(`../zenless/${f}`, import.meta.url), `{\n${Object.entries(o).map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`).join(",\n")}\n}\n`);

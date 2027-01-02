@@ -53,9 +53,9 @@
 .overlay .desk .chips button[aria-pressed="true"]::after { content: ""; position: absolute; inset: auto 0 -1px; height: 1.5px; background: var(--metal); } @media (hover: hover) { .overlay .desk :is(.tabs, .chips) button:hover { color: var(--ink); filter: none; } }
 .desk .note { color: var(--soft); } .desk .notes { border: 0; background: none; margin: 0 !important; padding: 0 !important; } .desk .notes summary { padding: 15px 0; font-size: 21px; } .desk .notes details > p { font-size: 16.5px; line-height: 1.55; } .desk .notes details > small { margin: 8px 0 16px; }
 /* While building, the list to tick off comes first. The picture already lies over the game. */
-.desk .print { display: flex; flex-direction: column; align-items: stretch; gap: 14px; } .desk .print > .back { align-self: flex-start; } .desk :is(.print-look, .print-facts) { display: contents; }
-.desk .print-facts > * { order: 4; } .desk .print-facts > :is(h2, h2 + .note, .draws) { order: 1; } .desk .print-facts > .placing { order: 2; margin: 0; } .desk .over-game { order: 3; } .desk .is-over .plan-sheet { display: none; }
-.overlay .desk .print-tray { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 16px; margin-top: 4px; } .desk .print-tray .plan-sheet, .desk .print-tray .plan-sheet .ground { height: 112px; }
+.desk .print { display: flex; flex-direction: column; align-items: stretch; gap: 14px; } .desk :is(.print-look, .print-facts) { display: contents; }
+.desk .print-facts > * { order: 4; } .desk .print-facts > h1 { order: 1; font: 400 27px/1.15 var(--display); color: var(--ink); overflow-wrap: anywhere; } .desk .print-facts > .placing { order: 2; margin: 0; } .desk .over-game { order: 3; } .desk .is-over .plan-sheet { display: none; }
+.overlay .desk .print-tray { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 16px; margin-top: 4px; } .overlay .desk .print-tray strong { font-size: 18px; } .desk .print-tray .plan-sheet { --tall: 112px; }
 
 /* The one that floats over the game: every tap goes through it, and the game shows through as much as the person likes. */
 .overlay .card.float.is-print { max-width: 60%; padding: 14px 16px 16px; background: color-mix(in srgb, var(--bg) calc(var(--solid) * .9), transparent); }
