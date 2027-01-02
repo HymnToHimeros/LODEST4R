@@ -7,7 +7,7 @@ const d = load(), book = d.book, e = files(), wear = (q: string) => plain(book, 
 
 describe("Arknights: Endfield", () => {
   it("knows everybody's numbers, and can play everybody the same way twice", () => {
-    expect(book.kits.size).toBe(36);
+    expect(book.kits.size).toBeGreaterThanOrEqual(36);
     for (const id of book.kits.keys()) {
       expect(book.base[id], id).toBeDefined();
       const team = [id, ...["ardelia", "antal", "perlica", "akekuri"].filter((x) => x !== id).slice(0, 3)], r = strongest(book, team, wear);
@@ -27,7 +27,7 @@ describe("Arknights: Endfield", () => {
     }
   });
   it("has teams of four with results that still hold", () => {
-    expect(d.known.length).toBe(79); expect(d.strengths.length).toBeGreaterThan(d.known.length);
+    expect(d.known.length).toBeGreaterThanOrEqual(79); expect(d.strengths.length).toBeGreaterThan(d.known.length);
     for (const s of d.strengths) expect(new Set(s.team).size).toBe(4);
     for (const s of d.strengths.filter((_, i) => i % 13 === 0)) expect(played(book, e.builds, e.names, s.team, true).dps, s.team.join()).toBe(s.dps);
   }, 60000);

@@ -2,7 +2,7 @@
 
 Checks that games slot in and out cleanly, the numbers are right, and the rules hold: connections start off, typed numbers are safe, leaks stay hidden, and connected apps see only what they were allowed.
 
-`node tests/screens.mjs` opens the real screens in a browser, with today's pictures from the web and an account full of awkward things: banners without a name, banners with only a weapon, somebody no list knows, characters chosen by hand. It tells of missing pictures, stray commas, empty words, round pictures on square tiles, artwork too small on its poster and names that don't line up. Run it before every installer. It isn't part of `npm test`, because it needs the web and a browser; how to start it stands at its top.
+`node tests/screens.mjs` opens the real screens in a browser, with today's pictures from the web and an account full of awkward things: banners without a name, banners with only a weapon, somebody no list knows, characters chosen by hand. The events and rewards are made up (`made-up.ts`), with one that has an awfully long name and one nobody knows the amount of. It tells of missing pictures, stray commas, empty words, round pictures on square tiles, artwork too small on its poster and names that don't line up. Run it before every installer. It isn't part of `npm test`, because it needs the web and a browser; how to start it stands at its top.
 
 `node tests/web.mjs` opens the page a phone gets from the internet in a browser the size of a phone, with a made-up PC and a made-up server on the other side: coming in with a code, typing, being offline, a second tab, two answers, teams, signing out. `node tests/web.mjs maps` opens all six maps there with the real websites.
 

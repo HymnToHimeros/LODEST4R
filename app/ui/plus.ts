@@ -29,7 +29,7 @@ export function firstViews(pack: GamePack, account: Account, d: AccountData, now
     const stamina = x.what === "stamina" ? x.id.slice("stamina-".length) : undefined;
     const spend = stamina && (x.spends ?? 0) * x.count;
     return {
-      id: x.id, kind: x.what, when: x.when, worth: x.worth, until: x.ends, minutes: x.minutes, why: x.why, ...doneOf(d, pack, x), ...(x.aside && { aside: true }),
+      id: x.id, kind: x.what, when: x.when, worth: x.worth, until: x.ends, minutes: x.minutes, why: x.why, ...doneOf(d, pack, x), ...(x.aside && { aside: true }), ...(x.events && { events: x.events }),
       name: spend ? `Spend ${amount(spend)} ${x.name}` : x.name, ...(stamina && { icon: stamina, spend: Number(spend) }),
     };
   });

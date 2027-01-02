@@ -1,8 +1,10 @@
 import type { GameContent, TeamsView } from "../screens/types";
 import teams from "./teams.json";
+import { paying } from "./paying";
 
 // Sample numbers for looking at the design. None of them are real, and nothing here is game logic.
 export const content: GameContent = {
+  ...paying("Primogems", "wish", "wishes", "Original Resin"),
   id: "genshin", name: "Genshin Impact", short: "Genshin", account: "Main account", server: "Europe",
   energies: [{ id: "energy", sure: "Estimated", name: "Original Resin", short: "Resin", now: 124, cap: 200, full: "10h 8m", at: "tomorrow at 05:51", spends: [20, 40, 60] }],
   headline: "Theater resets in 4 days",

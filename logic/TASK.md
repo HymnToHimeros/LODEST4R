@@ -13,6 +13,9 @@ The app works out teams from files that say what every character does. Your job 
    - "read from … now in …": run the command it names. If numbers have changed, correct them in step 3, otherwise only write down the new version as "seen".
    - "in the running version": only needs the day, or the mark taken away.
    - "without abilities here yet": only if all their abilities with numbers can be read by now.
+   - "abilities change with the next version": only write down what it says, for next time.
+   - "abilities have changed with …": older characters who were changed. Correct their abilities in step 3 and treat them as new in step 4, after taking the lines with their id out of F.
+   - "no guide's team is known yet": search the web once for a guide that names teams for them, step 3d.
    - For endfield and silver-palace, which have no lists, search the web once each for who has come out or was shown with all abilities and numbers in the last weeks.
    Leave out whoever it says there is nothing to do for. If nothing is left, resolve this thread, without a message and without a checklist, and stop here. If more than three are new, take those who are out first and leave the others for next week.
 
@@ -20,7 +23,7 @@ The app works out teams from files that say what every character does. Your job 
    a. Their abilities, with the numbers at the right level: node logic/tools/kit.ts <game> "<name>", and the same with their number and the word weapon behind it for their own weapon. For endfield and silver-palace take the texts from the web, from two places that don't copy each other. Also read how one or two guides play them.
    b. Look at three characters in logic/<game>/kits.txt who do something similar, and write the new one the same way. Every number has to be in the ability text. What you have to estimate gets a factor in front, and a reason in the line above it.
    c. The lines around it, each like its neighbours: characters.json (with "unreleased", and "out" and "seen" when they aren't out yet), gear.txt and gear-names.json for their own weapon and any new set, base.json, and for star-rail also cones.json. For zenless write their number into numbers.json, and then run the command kit.ts names for base.json and moves.json. For wuthering-waves run the command kit.ts names. For silver-palace also moves.json.
-   d. known.json: teams that guides name for them, only who is in the team and the address of the page. They are the floor: no team of ours with them may be worse.
+   d. Teams that guides name for them, only who is in the team and the address of the page: node logic/tools/known.ts <game> <address> <id+id+id> <id+id+id> … They are the floor: no team of ours with them may be worse. Take them from guide sites (Icy Veins, Prydwen, Game8, allthings.how …), not from shops that sell a game's currency. If nobody has written any yet, go on without.
    If something can't be written with the words in KITS.md, it is a new kind of ability. Then don't bend it into something similar. Take out everything you wrote for them except the line in characters.json, and add "waits" to it: in a few words what is new, and "told on" with today's day. Go on with the others, and see step 7.
 
 4. Let them fight. G is the game, W are the new ones' ids with commas in between, F is /tmp/fights.jsonl.

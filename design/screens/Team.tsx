@@ -134,7 +134,7 @@ export function Team({ game, offer }: PageProps) {
     { id: "this", name: "This team", note: at.kind, room: () => <This x={at} once={once} /> },
     { id: "all", name: "All teams", note: `${teams.length} worth a look`, room: () => <All game={game} t={t} teams={teams} once={once} at={at} open={open} /> },
     ...(pair ? [{ id: "two", name: "Two at once", note: pair.map((x) => `${percent(x)}%`).join(" and "), room: () => <><p class="say">The two strongest teams that share nobody, for fights with two sides.</p><ul class="squads two">{pair.map((x) => <Squad key={x.id} of={x} percent={percent(x)} open={() => open(x.id)} />)}</ul></> }] : []),
-    ...(t.wished.length ? [{ id: "get", name: "Who to get", note: `${t.wished[0]!.who.name} helps most`, room: () => <Get game={game} t={t} /> }] : []),
+    ...(t.wished.length ? [{ id: "get", name: "Who to get", note: `${t.wished[0]!.who.name.split(" • ").at(-1)} helps most`, room: () => <Get game={game} t={t} /> }] : []),
     { id: "own", name: "Your characters", note: `${t.fighters.length} here`, room: () => <Own game={game} t={t} open={open} /> },
   ] : [];
   return (

@@ -714,10 +714,10 @@ use: glow if star>=120, basic
 
 # cecilia 1671 help crit add=attack,same e=120
 start: notes=4; energy 80 self if extra
-ex: @ex; notes=min(6,notes+2); +cd 35 all 40s; +stun 20 all 50s if extra; do song if notes>=4; cost 80
-song: @ex2; chorus=8; notes-4; veil; +stun 20 all 50s if extra; t0.5
+ex: @ex; notes=min(6,notes+2); +cd 35 all 50s; +stun 20 all 50s if extra; do song if notes>=4; cost 80
+song: @ex2; chorus=8; notes-4; veil; +atkf 50 all 50s; +stun 20 all 50s if extra; t0.5
 on tick: chorus-1 if chorus>0
-on ally-act/10: @special2 as=after; notes=min(6,notes+1)
+on ally-act/10: @ex3 as=after; notes=min(6,notes+1)
 on ally-act/1: @basic2 as=after if chorus>0 & who.attack
 ult: @ult; dec 500 each.attack; quick
 always: +atkf 200+20*min(50,max(0,cr0-50)) all; +early 10+10*(team.wind==1) all on=wind if extra; +am 1.8*min(50,max(0,cr0-50)) self if extra & team.wind==1; +vuln 0.2*min(50,max(0,cr0-50)) all if extra & team.wind>=2 & is.wind
@@ -726,10 +726,10 @@ use: ex, basic
 # hugie 1691 lead crit sheer hp add=support,stun,camp e=120
 start: energy 60 self
 basic: @ex3; combo=min(6,combo+3)
-ex: @ex2/1; heal; combo=min(6,combo+3); cost 60
+ex: @ex2/1; heal; combo=min(6,combo+1); cost 60
 finish: @ex4 if big<1; @ex5 if big>0; @ex6; combo=1; big=max(0,big-1)
 ult: @ult; big=1; combo=6
 on ally-act/20: dec 200 self if extra
 counter: @counter/1
-always: +cr min(40,2*max(0,(hp0-11500)/400)) self; +dmg 20 self on=ice if extra
+always: +cr min(40,2*max(0,(hp0-10500)/400)) self; +dmg 20 self on=ice if extra; +dmg 0.9*15 self on=ex3,ex6 if extra
 use: finish if combo>=6, ex, basic

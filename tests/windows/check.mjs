@@ -54,7 +54,7 @@ async function typedAndPictured(main) {
   for (let i = 0; i < 60 && !copies().length; i++) await wait(500);
   check("the large artwork is kept on this computer", copies().some((f) => statSync(join(home, "kept", f)).size > 100_000), copies().join(" "));
   await main.click(".person");
-  await main.waitForSelector(".cover .picture.ready", { timeout: 60000 }).catch(() => {});
+  await main.waitForSelector(".of-one .picture.ready", { timeout: 60000 }).catch(() => {});
   await wait(1200);
   shot("1-character");
   for (const page of ["Wishes", "Planner", "World", "Bag"]) {
@@ -75,7 +75,7 @@ try {
   await main.click(".pick:has-text('Genshin')");
   shot("1-first-start");
   await main.click(".first footer button");
-  await main.waitForSelector(".stage .dial");
+  await main.waitForSelector(".halls .dial");
   await wait(1500);
   shot("1-app");
   await typedAndPictured(main);

@@ -89,7 +89,11 @@ export interface Pays extends Said {
   insteadOf?: string;
   /** How many steps it has. They are in the long list "steps", under the same id. */
   steps?: number;
+  /** Where it stands among the others, because the server hands them out by their ids. */
+  order?: number;
 }
+/** One of the long lists there are for a game, and how much is in it. The app fetches it once somebody opens it. */
+export interface Longer { id: "achievements" | "quests" | "shops" | "events"; name: string; count: number; parts: number }
 export const GROUPS = ["day", "week", "rounds", "version", "story", "exploring", "achievements", "firsts", "shops", "passes", "stamina"] as const;
 export type Group = (typeof GROUPS)[number];
 export type Every = "day" | "week" | "month" | "version" | "once" | number;
@@ -133,6 +137,7 @@ export interface Live {
   stamps: Record<string, string>;
   happenings?: Happening[];
   gives?: Pays[];
+  longer?: Longer[];
   codes?: Code[];
   newcomers?: Newcomer[];
   leaks?: Leaked[];

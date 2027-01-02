@@ -208,6 +208,12 @@ AM. **Check-in with the PC off.** On the same page, "Check in every day, also wh
 AN. **A second PC,** if you have one. On the first, "Keep my game logins in my account". On the second, install LODEST4R, sign in to your account and turn a connection on. Good: no sign-in window opens, and the numbers come.
 AO. **Two at once.** With the phone offline, type one Resin number there and another one on the PC. Let the phone online again. Good: one of them counts, and "Two answers" on the account page shows the other. Press the one you want.
 
+## Events and rewards, new for 1.0
+
+AP. **Events.** Any game, Events. Good: the events that run in the game right now stand there with their pictures, and the clock shows the days left. Press "Everything about it": the amounts are those in the game. Note any event that is missing, or any amount that is wrong.
+AQ. **Done with one.** Press "Done with it?". Good: it is folded away at the foot, is gone from Today and the Calendar, and only after "Add to savings" do your savings change.
+AR. **Rewards.** Any game, Rewards. Press an arc of the ring: it says what that source gives. Open "Only once", Story, and tick something. Good: the clock on that page goes up. Type a material into "What gives …": the list says where it comes from, the most first.
+
 ## Exploration map
 
 Have Genshin open in borderless window mode. The build on GitHub tries the shortcut, the mouse, following and marking over a picture that stands in for the game. The real game is up to you.

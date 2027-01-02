@@ -18,11 +18,12 @@ What needs judgement is done by Claude in scheduled tasks of the project, not by
 | When, in Zurich | What | Its words |
 |---|---|---|
 | 7:41 and 19:41 | Looks at the new leaks and says in plain words what they show | `tasks/leaks.md` |
-| Once a week | Looks up the dates of the coming versions, what has changed in each game, and events and rewards no open place publishes | `tasks/upkeep.md` |
+| Fridays at 5:14 | Looks up the dates of the coming versions, what has changed in each game, and events and rewards no open place publishes | `tasks/upkeep.md` |
+| Saturdays at 5:23, not switched on yet | Adds new characters to the team builder, lets them fight and checks the result | `logic/TASK.md`, which comes with the team builder |
 
 ## How it is built
 
-- **One question.** The app asks `live` which of its lists have changed for one game, and gets those. The server hears the name of the game and nothing about the person. Long lists and newer pieces of a game lie as files in a folder called `open`, and are fetched when they are needed. Nothing else can be reached from outside.
+- **One question.** The app asks `live` which of its lists have changed for one game, and gets those. The server hears the name of the game and nothing about the person. Long lists and newer pieces of a game lie as files in a folder called `open`, and are fetched when they are needed. A short list called `longer` says which long ones there are and how much is in them, so the app can offer them before it has any. Nothing else can be reached from outside.
 - **Every place speaks for itself.** The server keeps what each place said last. If one fails, only its own part stays as it was. If two speak about the same thing, the one with the higher rank wins, and Claude's word has the highest.
 - **Claude hands things in** with a ticket that is good for one hour (`select public.ticket('claude')`, which only the owner's own connection to the project can run). `tools/leaks.mjs` is for the leaks, `tools/hand-in.mjs` for everything else.
 - **Newer pieces of a game.** A game's file in `games/` can be renewed without a new installer: raise the last number of its version and run `hand-in.mjs piece`. Apps check it like any other piece and take it only if the first two numbers are the same. They take the facts out of it, such as versions, resets, odds and rewards, and nothing that says whom the app asks or what it opens. Whoever changes a file in `games/` takes over the server's newest piece first.
@@ -46,7 +47,7 @@ What an account is and how it is locked stands in `docs/SPEC.md`, 14e. Its part 
 2. The function `jobs` at Supabase consists of `function.js` alone, with the commit in the place of COMMIT. So nothing changes on the server until somebody puts a new commit there.
 3. The database only ever gets a new step, a new file in `database/`. Steps that ran are never changed. The accounts have theirs from 100 on. A step names the functions it opens or closes, never all of them, because the accounts' are there too.
 4. What each job did stands in the table `runs`, which place didn't answer in `sources`.
-5. The files in `tasks/` are copies of the scheduled tasks' words, with COMMIT for the commit their programs are loaded from. A change there changes nothing by itself: the task has to be given the new words, and the owner has to allow it.
+5. The files in `tasks/` are exact copies of the scheduled tasks' words, with the commit their programs are loaded from. A change there changes nothing by itself: the task has to be given the new words, and the owner has to allow it.
 6. After every new installer, hand in the six files of `games/` it came with (`hand-in.mjs piece`), so that the weekly upkeep goes on from there. The weekly task works in an older state of the program, the one named in its words. Run its tests there once with the new files. If one fails, the task needs the new commit.
 7. Supabase's own security check always names three things, and none of them is a fault:
    - Tables without a rule about who may read them. Nobody may, only the functions do.

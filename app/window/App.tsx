@@ -34,6 +34,7 @@ import { awayView } from "../ui/plus";
 import { Photos } from "../ui/photos";
 import { Playing } from "../ui/playing";
 import { Starts } from "../ui/starts";
+import { Lists } from "../ui/lists";
 import { Teams } from "../ui/teams";
 import type { Advisor } from "../ui/advisor";
 import { toolsFor } from "../ui/tools";
@@ -183,8 +184,8 @@ export function App({ store, host, advisor }: { store: Store; host: Host; /** Wo
   const pictures = usePictures(shown.length && spot?.page !== "settings" ? shown : available.map((p) => p.id), state.settings.pictures);
   // Going from page to page changes none of this, and working it out for every game takes longer than a picture on the screen may.
   const { turn } = store;
-  const teams = useMemo(() => new Teams(store, host, advisor), [store, host, advisor]);
-  const games = useMemo(() => openGames(store, state, now, pictures, starts, teams).map((g) => ({ ...g, map: Boolean(mapFor(g.pack.id)) })), [store, state, now, pictures, starts, teams, turn]);
+  const teams = useMemo(() => new Teams(store, host, advisor), [store, host, advisor]), lists = useMemo(() => new Lists(store, host), [store, host]);
+  const games = useMemo(() => openGames(store, state, now, pictures, starts, teams, lists).map((g) => ({ ...g, map: Boolean(mapFor(g.pack.id)) })), [store, state, now, pictures, starts, teams, lists, turn]);
   const icons = (id: string) => games.find((g) => g.pack.id === id)?.content.signs?.game ?? pictures(id)?.signs?.game;
   // With one game there is nothing to choose, so the app opens right on it.
   const first = games.length === 1 ? games[0] : games.find((g) => g.pack.id === state.settings.start);

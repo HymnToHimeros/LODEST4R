@@ -35,7 +35,7 @@ Honkai: Star Rail belongs to HoYoverse. This is free, non-commercial and unoffic
 
 ## What things pay
 
-For savings that keep count (`rewards`). Daily Training 60, Supply Pass 90, weekly points 225, each endgame mode 800. From [Gamer Guide Books](https://gamerguidebooks.com/blog/honkai-star-rail-how-to-get-stellar-jade/) and [GachaCalculator](https://gachacalculator.com/games/honkai-star-rail/guides/stellar-jade-per-version). One [other guide](https://allthings.how/honkai-star-rail-4-8-pull-count/) says 900 for an endgame mode, which includes 100 for a mode few can clear, looked up on 28 December 2026. For the endgame it is what a full clear pays, a rule of thumb.
+For savings that keep count (`rewards`). Daily Training 60, Supply Pass 90, weekly points 225, each endgame mode 800. From [Gamer Guide Books](https://gamerguidebooks.com/blog/honkai-star-rail-how-to-get-stellar-jade/) and [GachaCalculator](https://gachacalculator.com/games/honkai-star-rail/guides/stellar-jade-per-version). One [other guide](https://allthings.how/honkai-star-rail-4-8-pull-count/) says 900 for an endgame mode, which includes 100 for a mode few can clear: the game's tables have them for the extra stage with a third team. The page of rewards shows all 900. Looked up on 28 December 2026. For the endgame it is what a full clear pays, a rule of thumb.
 
 ## What a piece of gear is worth
 

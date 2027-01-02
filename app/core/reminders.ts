@@ -1,4 +1,5 @@
 import { comesBack, duration, nextReset, staminaOf, withCaps } from "./calc";
+import { openEvents, withEvents } from "./events";
 import { helps } from "./flow";
 import { activeAccount, emptyData } from "./state";
 import { leftOpen } from "./left";
@@ -17,8 +18,8 @@ export function worthSaying(s: AppState, now: number): Reminder[] {
   return [...(r.left ? leftOpen(s, now).filter((x) => !r.muted?.includes(x.packId)) : []), ...Object.values(s.packs).filter((p) => p.enabled && !r.muted?.includes(p.pack.id)).flatMap(({ pack }) => {
     const account = activeAccount(s, pack.id);
     if (!account) return [];
-    const d = s.data[account.id] ?? emptyData();
     const offset = (pack.servers.find((x) => x.id === account.server) ?? pack.servers[0]!).utcOffset;
+    const d = withEvents(pack, offset, s.data[account.id] ?? emptyData(), s.live?.[pack.id], now);
     const out: Reminder[] = [];
     const say = (key: string, text: string) => out.push({ key: `${account.id}/${key}`, game: pack.name, text });
     const left = (t: number) => duration(t - now);
@@ -47,7 +48,7 @@ export function worthSaying(s: AppState, now: number): Reminder[] {
     }
     const last = (t: number) => t > now && t - now <= 24 * HOUR;
     if (r.ending) {
-      for (const e of d.about.events ?? []) if (!e.done && !helps(pack, offset, d, "events", now) && last(e.ends)) say(`event/${e.name}`, `${e.name} ends in ${left(e.ends)}.`);
+      if (!helps(pack, offset, d, "events", now)) for (const e of openEvents(d, now)) if (e.kind !== "login" && last(e.ends)) say(`event/${e.name}`, e.kind === "gift" ? `${e.name}: the ${e.ids.length > 1 ? "first one" : "gift"} goes in ${left(e.ends)}, collect it from the mail.` : `${e.name} ends in ${left(e.ends)}.`);
       for (const t of d.about.trials ?? []) if (t.done < t.of && last(t.ends)) say(`trial/${t.name}`, `${t.name} ends in ${left(t.ends)}, ${t.done} of ${t.of} ${t.unit}.`);
     }
     return out;

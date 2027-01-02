@@ -23,6 +23,7 @@ import { useNow, useStore } from "../ui/hooks";
 import { loadOwn, loadPicture, usePictures } from "../ui/pictures";
 import { Photos } from "../ui/photos";
 import { awayView } from "../ui/plus";
+import { Lists } from "../ui/lists";
 import { Teams } from "../ui/teams";
 import { wholeOf } from "../ui/whole";
 
@@ -64,8 +65,8 @@ export function Pages({ store, host, advisor, title = null, lost, settings, hint
   const shown = Object.keys(state.packs).filter((id) => state.packs[id]!.enabled);
   const pictures = usePictures(shown, state.settings.pictures);
   const { turn } = store;
-  const teams = useMemo(() => advisor && new Teams(store, host, advisor), [store, host, advisor]);
-  const games = useMemo(() => openGames(store, state, now, pictures, undefined, teams).map((g) => ({ ...g, map: Boolean(mapFor(g.pack.id)) })), [store, state, now, pictures, teams, turn]);
+  const teams = useMemo(() => advisor && new Teams(store, host, advisor), [store, host, advisor]), lists = useMemo(() => new Lists(store, host), [store, host]);
+  const games = useMemo(() => openGames(store, state, now, pictures, undefined, teams, lists).map((g) => ({ ...g, map: Boolean(mapFor(g.pack.id)) })), [store, state, now, pictures, teams, lists, turn]);
   const playing = title ? games.find((g) => g.pack.windowTitles.includes(title))?.pack.id : undefined;
   useEffect(() => {
     if (playing && Date.now() - touched.current > READING && !document.querySelector("dialog[open]")) move(() => setSpot((s) => (s?.game === playing ? s : { game: playing, page: "today" })));

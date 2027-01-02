@@ -1,5 +1,6 @@
 import { openCodes } from "./codes";
 import { comesBack, gameDay, nextReset, notOpen, staminaOf, withCaps } from "./calc";
+import { openEvents } from "./events";
 import { helps } from "./flow";
 import { plainName } from "./names";
 import type { Account, AccountData, Chore, GamePack, Route } from "./types";
@@ -82,12 +83,15 @@ export function choresOf(pack: GamePack, account: Account, d: AccountData, pace:
     add({ id: `trial-${plainName(t.name)}`, what: "trial", name: t.name, minutes: 20, worth: 16 * urgent(t.ends - now) * (1 - t.done / t.of), ends: t.ends, why: `${left(t.ends - now)} left, ${t.done} of ${t.of} ${t.unit} so far.` });
   }
 
-  const price = pack.banners[0]?.pays[0];
-  for (const e of d.about.events ?? []) {
-    if (e.done || e.ends <= now || helps(pack, offset, d, "events", now)) continue;
-    const pulls = e.pays && price && e.pays.currency === price.currency ? e.pays.amount / price.perPull : 0;
-    const coin = e.pays && pack.currencies.find((c) => c.id === e.pays!.currency)?.name;
-    add({ id: `event-${plainName(e.name)}`, what: "event", name: e.name, minutes: 10, worth: (8 + pulls * 3) * urgent(e.ends - now), ends: e.ends, why: `${left(e.ends - now)} left${coin ? `, ${e.pays!.amount.toLocaleString("en-GB")} ${coin} to earn` : ""}.` });
+  // Signing in is all a login event takes, and that happens by itself.
+  for (const e of helps(pack, offset, d, "events", now) ? [] : openEvents(d, now).filter((x) => x.kind !== "login")) {
+    const pulls = (pack.banners[0]?.pays ?? []).reduce((n, p) => n + (e.gives[p.currency] ?? 0) / p.perPull, 0), mail = e.kind === "gift";
+    const coins = Object.entries(e.gives).flatMap(([id, n]) => { const c = pack.currencies.find((x) => x.id === id)?.name; return c ? [`${n.toLocaleString("en-GB")} ${c}`] : []; }).join(" and ");
+    add({
+      id: e.id === "mail" ? "event-mail" : `event-${plainName(e.name)}`, what: "event", name: e.name, minutes: mail ? 0.5 : e.kind === "web" ? 3 : 10, worth: (8 + pulls * 3) * urgent(e.ends - now), ends: e.ends,
+      why: mail ? `${coins ? `${coins} to collect. ` : ""}${e.ids.length > 1 ? "The first one goes" : "It goes"} in ${left(e.ends - now)}.` : `${e.kind === "web" ? "On the web, " : ""}${left(e.ends - now)} left${coins ? `, ${coins} to earn` : ""}.`,
+      ...(e.kind === "web" && { outside: true as const }), ...(e.ids.length && { events: e.ids }),
+    });
   }
 
   const codes = openCodes(d);

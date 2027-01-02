@@ -36,3 +36,5 @@
   .sign-back > div:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; column-gap: 88px; position: relative; } .sign-back > div::before { content: ""; position: absolute; inset-block: 6px; left: calc((100% - 88px) * .5283 + 44px); width: 1px; background: linear-gradient(transparent, var(--hair-2) 12% 88%, transparent); }
   .sign-back > div > * { grid-column: 1; } .app .sign-back > div > form { grid-column: 2; grid-row: 1 / 4; align-self: start; margin: 0; } .app .sign-back > div > .note { grid-column: 2; grid-row: 4; } .sign-back > div > dl { grid-row: 3 / 5; }
 }
+/* Only the code is asked for: a small card with one large box. */
+dialog.sign-back:has([hidden]) { width: min(500px, calc(100vw - 48px)); max-width: none; } dialog.sign-back:has([hidden]) :is(form, .boxes, form > div) { max-width: none; width: 100%; } dialog.sign-back input[name="code"] { width: 100%; min-height: 62px; font: 400 30px/1 var(--display); letter-spacing: .16em; text-align: center; font-variant-numeric: lining-nums tabular-nums; }

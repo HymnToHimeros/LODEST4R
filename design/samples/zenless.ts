@@ -1,8 +1,10 @@
 import type { GameContent, TeamsView } from "../screens/types";
 import teams from "./teams.json";
+import { paying } from "./paying";
 
 // Sample numbers for looking at the design. None of them are real, and nothing here is game logic.
 export const content: GameContent = {
+  ...paying("Polychromes", "search", "searches", "Battery Charge"),
   id: "zenless", name: "Zenless Zone Zero", short: "Zenless", account: "Main account", server: "Europe",
   energies: [{ id: "energy", sure: "Estimated", name: "Battery Charge", short: "Battery", now: 231, cap: 240, full: "54m", at: "today at 20:37", spends: [20, 40, 60], extra: { name: "Engagement", now: 300, cap: 400, note: "One more errand to go" } }],
   headline: "Battery is nearly full",
