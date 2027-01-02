@@ -507,7 +507,7 @@ export interface EventView extends KnownFrom {
   page?: string;
   /** Who says that it is done. */
   done?: "account" | "ticked";
-  /** Nobody can be done with a banner. */
+  /** Nobody can be done with a banner, or with something that hasn't begun. */
   ticks?: boolean;
   typed?: boolean;
   /** Its reward can be put into the savings, or is in them already. */
@@ -559,6 +559,8 @@ export interface RewardsView {
   /** What comes round, heading by heading. */
   again: { name: string; items: PayView[] }[];
   once: PayFolder[];
+  /** All folders together: how much there is, how much of it was ticked off, 0 to 1, and in words. */
+  whole: { pulls: string; got: number; has: string };
   passes: { name: string; items: PayView[] }[];
   /** What a stamina can be spent on. */
   stamina: { name: string; items: PayView[] }[];

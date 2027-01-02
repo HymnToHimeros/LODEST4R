@@ -32,7 +32,7 @@ function viewOf(g: Going, give: Giver, d: AccountData, now: number, pictures: bo
     days: [!on && `Begins ${when(g.from!, now)}.`, end !== undefined && !g.stays && (g.guess ? `Ends with the version, around ${dayText(end)}.` : `${on && end <= now ? "Ended" : "Until"} ${when(end, now)}.`), g.claim !== undefined && (end === undefined || g.claim > end) && `Its rewards can be collected until ${when(g.claim, now)}.`, g.guess && "Nobody names the day, so it follows from how long a version lasts."].filter(Boolean).join(" "),
     money: money || (some.length ? `${some[0]}, nobody says how many` : ""), gives,
     ...(g.up?.length && { who: g.up.map(person) }), ...(g.also?.length && { also: g.also.join(", ") }), ...(g.how && { how: g.how }), ...(g.needs && { needs: g.needs }),
-    ...(g.parts?.length && { parts: g.parts.map(give.part) }), ...(g.tasks && { tasks: g.tasks }), ...(page && { page }), ...(g.done && { done: g.done }), ...(isToDo(g) && { ticks: true }), ...(g.by === "typed" && { typed: true }),
+    ...(g.parts?.length && { parts: g.parts.map(give.part) }), ...(g.tasks && { tasks: g.tasks }), ...(page && { page }), ...(g.done && { done: g.done }), ...(isToDo(g) && on && { ticks: true }), ...(g.by === "typed" && { typed: true }),
     // Where a connection reads the savings they are right by themselves.
     ...(added ? { adds: "is" as const } : g.done === "ticked" && coins.length > 0 && coins.every((c) => !d.walletRead[c]) && { adds: "can" as const }),
   };

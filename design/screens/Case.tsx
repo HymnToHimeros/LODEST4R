@@ -37,8 +37,8 @@ export const usePicked = (id: string, shelves: Shelf[]): [Gem | undefined, (id: 
  * Things are shown as things: pictures on shelves, and the one that was picked lies large in the game's own clock beside them.
  * `locket` says what there is to know and do about it, `share` is how far the clock has come.
  */
-export function Case({ game, label, shelves, at, pick, share, head, face, locket, children }: {
-  game: Game; label: string; /** The top of the page, over the shelves. */ head?: ComponentChildren; shelves: Shelf[]; at?: Gem; pick: (id: string) => void; share: number; /** Stands in the clock instead of a picture. */ face?: ComponentChildren; locket?: ComponentChildren; /** What belongs under the shelves. */ children?: ComponentChildren;
+export function Case({ game, label, shelves, at, pick, share, head, face, round, locket, children }: {
+  game: Game; label: string; /** The top of the page, over the shelves. */ head?: ComponentChildren; shelves: Shelf[]; at?: Gem; pick: (id: string) => void; share: number; /** Stands in the clock instead of a picture. */ face?: ComponentChildren; /** Lies round the clock. */ round?: ComponentChildren; locket?: ComponentChildren; /** What belongs under the shelves. */ children?: ComponentChildren;
 }) {
   const { Dial, Mark } = game.skin;
   // Things nobody has pictures of are told apart by their names.
@@ -46,7 +46,7 @@ export function Case({ game, label, shelves, at, pick, share, head, face, locket
   const box = useRef<HTMLDivElement>(null);
   // Arrow keys go from picture to picture, as in a game's own inventory.
   const step = (e: KeyboardEvent) => {
-    const all = [...box.current!.querySelectorAll<HTMLElement>("button.gem")].filter((b) => b.offsetParent), i = all.indexOf(document.activeElement as HTMLElement);
+    const all = [...box.current!.querySelectorAll<HTMLElement>("button[data-id]")].filter((b) => b.offsetParent), i = all.indexOf(document.activeElement as HTMLElement);
     if (i < 0) return;
     const row = all.filter((b) => Math.abs(b.getBoundingClientRect().top - all[0]!.getBoundingClientRect().top) < 4).length || 1;
     const to = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: row, ArrowUp: -row }[e.key];
@@ -56,7 +56,7 @@ export function Case({ game, label, shelves, at, pick, share, head, face, locket
     pick(all[i + to]!.dataset.id!);
   };
   // Coming back to the page, the one that is open is in sight.
-  useLayoutEffect(() => { const open = box.current?.querySelector<HTMLElement>(".gem[aria-current]"), m = box.current?.closest("main"); if (open && m && open.getBoundingClientRect().top > m.clientHeight) open.scrollIntoView({ block: "center" }); }, []);
+  useLayoutEffect(() => { const open = box.current?.querySelector<HTMLElement>("[data-id][aria-current]"), m = box.current?.closest("main"); if (open && m && open.getBoundingClientRect().top > m.clientHeight) open.scrollIntoView({ block: "center" }); }, []);
   return (
     <div class="case">
       <div class="shelves" role="group" aria-label={label} ref={box} onKeyDown={step}>
@@ -85,6 +85,7 @@ export function Case({ game, label, shelves, at, pick, share, head, face, locket
         <aside class={`locket ${at.dark ? "dark" : ""} ${at.rarity ? `r${at.rarity}` : ""}`} aria-live="polite">
           <div class="set-in">
             <Dial share={Math.max(0, Math.min(1, share))}>{face ?? (at.pic ? <Picture key={at.pic} of={at.pic} width={220} /> : <i class="pin"><Mark /></i>)}</Dial>
+            {round}
           </div>
           <div class="engraved">{locket}</div>
         </aside>

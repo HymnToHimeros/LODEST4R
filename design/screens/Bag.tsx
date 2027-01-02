@@ -53,13 +53,13 @@ const ThingText = ({ t, need }: { t: Stuff; need?: NeedView }) => (
 );
 
 /** A drawer shows a few of the things inside it before it is opened. */
-function Drawer({ game, name, count, pics, large, note, open }: { game: Game; name: string; count: number; pics: (string | undefined)[]; large?: boolean; note?: string; open: () => void }) {
+export function Drawer({ game, name, count, pics, large, note, open }: { game: Game; name: string; /** How many, or a few words. */ count: number | string; pics: (string | undefined)[]; large?: boolean; note?: string; open: () => void }) {
   // One that can't be had makes room for the next.
   const [gone, lose] = useState<string[]>([]);
   const shown = [...new Set(pics.filter((p) => p !== undefined && !gone.includes(p)))].slice(0, large ? 3 : 1);
   return (
     <button type="button" class={`drawer ${large ? "large" : ""}`} onClick={open}>
-      <span class="drawer-text"><strong>{name}</strong><small>{num(count)}{note && `, ${note}`}</small></span>
+      <span class="drawer-text"><strong>{name}</strong><small>{typeof count === "number" ? num(count) : count}{note && `, ${note}`}</small></span>
       <span class="inside" aria-hidden="true">{shown.length ? shown.map((p) => <Picture key={p} of={p} width={large ? 220 : 130} failed={() => lose((g) => [...g, p!])} />) : <Glyph game={game} size={54} />}</span>
     </button>
   );

@@ -183,7 +183,7 @@ export function TypeIn({ label, max, set, close }: { label: string; max: number;
 }
 
 /** A few boxes filled in together. */
-export function Form({ id, fields, button, send }: { id: string; fields: { name: string; label: string; max?: number; first?: number; of?: [string, string][]; /** May stay empty. */ free?: true; /** Names to pick from, though anything may be typed. */ hints?: string[] }[]; button: string; send: (v: Record<string, string>) => void }) {
+export function Form({ id, fields, button, send }: { id: string; fields: { name: string; label: string; max?: number; first?: number; of?: [string, string][]; /** May stay empty. */ free?: true; /** Names to pick from, though anything may be typed. */ hints?: string[]; /** A day. */ date?: true }[]; button: string; send: (v: Record<string, string>) => void }) {
   return (
     <form class="boxes" onSubmit={(e) => {
       e.preventDefault();
@@ -192,9 +192,9 @@ export function Form({ id, fields, button, send }: { id: string; fields: { name:
       form.reset();
     }}>
       {fields.map((f) => (
-        <div key={f.name} class={f.of ? "one-of" : f.max === undefined ? "long" : ""}>
+        <div key={f.name} class={f.of ? "one-of" : f.max === undefined && !f.date ? "long" : ""}>
           <label for={`${id}-${f.name}`}>{f.label}</label>
-          {f.of ? <select id={`${id}-${f.name}`} name={f.name}>{f.of.map(([v, name]) => <option key={v} value={v}>{name}</option>)}</select> : f.max === undefined
+          {f.of ? <select id={`${id}-${f.name}`} name={f.name}>{f.of.map(([v, name]) => <option key={v} value={v}>{name}</option>)}</select> : f.date ? <input id={`${id}-${f.name}`} name={f.name} type="date" required={!f.free} /> : f.max === undefined
             ? <><input id={`${id}-${f.name}`} name={f.name} required={!f.free} maxLength={60} list={f.hints?.length ? `${id}-${f.name}-hints` : undefined} autocomplete="off" />{f.hints && f.hints.length > 0 && <datalist id={`${id}-${f.name}-hints`}>{f.hints.map((h) => <option key={h} value={h} />)}</datalist>}</>
             : <input id={`${id}-${f.name}`} name={f.name} type="number" inputMode="numeric" required={!f.free} min="0" max={f.max} defaultValue={f.first} />}
         </div>
