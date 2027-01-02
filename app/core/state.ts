@@ -134,7 +134,7 @@ export type Action =
   | { do: "connect"; accountId: string; connectionId: string; warningAccepted: boolean; /** The account whose sign-in it uses. */ via?: string }
   | { do: "disconnect"; accountId: string; connectionId: string }
   /** What this PC notes about its logins. Nothing in the place of something takes it away. */
-  | { do: "noteLogin"; device?: string; again?: [browser: string, is: { at: number; over?: true } | null]; mark?: [slot: string, is: { safe?: string; given?: string } | null] }
+  | { do: "noteLogin"; device?: string; again?: [browser: string, is: { at: number; over?: true } | null]; mark?: [slot: string, is: { safe?: string; given?: string } | null]; keep?: true }
   /** Puts a locked login into the account, or takes it out. */
   | { do: "safeLogin"; slot: string; is: SafeLogin | null }
   | { do: "map"; accountId: string; change: MapChange }
@@ -774,9 +774,9 @@ export function act(old: AppState, a: Action, now: number): AppState {
       delete s.connections[`${a.accountId}/${a.connectionId}`];
       break;
     case "noteLogin": {
-      const { device, again = {}, marks = {} } = s.logins ?? {}, name = a.device ?? device;
+      const { device, again = {}, marks = {}, keep } = s.logins ?? {}, name = a.device ?? device;
       const put = <T,>(all: Record<string, T>, [k, is]: [string, T | null]) => { const next = { ...all }; if (is) next[k] = is; else delete next[k]; return next; };
-      s.logins = { ...(name && { device: name }), again: a.again ? put(again, a.again) : again, marks: a.mark ? put(marks, a.mark) : marks };
+      s.logins = { ...(name && { device: name }), again: a.again ? put(again, a.again) : again, marks: a.mark ? put(marks, a.mark) : marks, ...((a.keep || keep) && s.settings.keepLogins && { keep: true }) };
       break;
     }
     case "safeLogin": {
@@ -900,7 +900,7 @@ export function act(old: AppState, a: Action, now: number): AppState {
       break;
     case "settings":
       s.settings = { ...s.settings, ...a.change };
-      if (!s.settings.keepLogins) delete s.safe;
+      if (!s.settings.keepLogins) { delete s.safe; if (s.logins?.keep) { const { keep: _, ...rest } = s.logins; s.logins = rest; } }
       break;
     case "card":
       s.settings.cards[a.card] = { ...s.settings.cards[a.card], ...a.change };

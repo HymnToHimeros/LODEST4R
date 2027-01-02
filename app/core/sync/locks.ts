@@ -59,15 +59,19 @@ async function out(secret: Bytes) {
   };
 }
 
-export const whoOf = async (name: string) => toHex(await sum(`lodest4r/1/who/${nameOf(name)}`)).slice(0, 40);
-
-/** Slow on purpose, so that guessing passwords takes forever. About half a second on a PC. */
+/** Slow on purpose, so that guessing takes forever. About half a second on a PC. */
 const ROUNDS = 600_000;
+async function slowly(typed: string, salt: string): Promise<Bytes> {
+  const key = await crypto.subtle.importKey("raw", bytesOf(typed), "PBKDF2", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-512", salt: await sum(salt), iterations: ROUNDS }, key, 512));
+}
+/** What the server calls somebody. It never hears the name itself, and trying out names is slow as well. */
+export const whoOf = async (name: string) => toHex(await slowly(nameOf(name), "lodest4r/1/who")).slice(0, 40);
+
 export interface Opened { who: string; /** What the server lets this person in by. */ pass: string; lock: CryptoKey }
 export async function fromPassword(name: string, password: string): Promise<Opened> {
-  const typed = await crypto.subtle.importKey("raw", bytesOf(password.normalize("NFKC")), "PBKDF2", false, ["deriveBits"]);
-  const root = await out(new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-512", salt: await sum(`lodest4r/1/name/${nameOf(name)}`), iterations: ROUNDS }, typed, 512)));
-  return { who: await whoOf(name), pass: await root.word("sign-in"), lock: await root.lock("lock") };
+  const [who, slow] = await Promise.all([whoOf(name), slowly(password.normalize("NFKC"), `lodest4r/1/name/${nameOf(name)}`)]), root = await out(slow);
+  return { who, pass: await root.word("sign-in"), lock: await root.lock("lock") };
 }
 export async function fromRecovery(code: string): Promise<{ proof: string; lock: CryptoKey }> {
   const root = await out(bytesOf(code));

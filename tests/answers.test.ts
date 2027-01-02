@@ -33,6 +33,14 @@ describe("two answers, in words", () => {
     expect(read(s, now, "own/codes%2FABC", 0)).toEqual(["Gift code ABC", "Used", "Not used"]);
     expect(read(s, now, "own/town%2Frank", 9)[0]).toBe("A number you typed in");
   });
+  it("names an account, and what somebody ticked off", () => {
+    const s = run(start(), { do: "editAccount", accountId: acc, name: "My main", server: "europe", uid: "700000001" }, { do: "own", accountId: acc, key: "event/lantern-rite", value: 1 }, { do: "own", accountId: acc, key: "reward/chests/old-town/12", value: 1 });
+    expect(read(s, "self", `account/${acc}/name`, "Europe one")).toEqual(["The name of an account", "My main", "Europe one"]);
+    expect(read(s, "self", `account/${acc}/uid`, "700000002")).toEqual(["Its UID", "700000001", "700000002"]);
+    expect(read(s, now, "own/event%2Flantern-rite", 0)).toEqual(["Event: Lantern rite", "Done", "Not done"]);
+    expect(read(s, now, "own/reward%2Fchests%2Fold-town%2F12", -1)).toEqual(["A reward you ticked off", "Got it", "Not yet"]);
+    expect(answersOf(asked(s, "self", `account/${acc}/uid`, "7"))[0]!.where).toBe(pack.shortName);
+  });
   it("shows only what differs, as it was typed, and nothing only the program knows", () => {
     const s = run(start(), { do: "setGoal", accountId: acc, goal: { id: "g", name: "Hu Tao", level: 90, gear: 90, skills: 9 } }, { do: "writeJournal", session: { packId: "genshin", accountId: acc, from: T - 1e7, minutes: 30, note: "Met Hu Tao" } });
     expect(read(s, now, "goals/g", but(s, now, "goals/g", { level: 80 }))).toEqual(["Your goal: Hu Tao", "level 90", "level 80"]);

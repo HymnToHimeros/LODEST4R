@@ -175,20 +175,21 @@ function Inside({ keeper, host, store, state, showCode }: { keeper: Keeper; host
       {asking === "password" && <WithPassword title="Change your password" fields={[{ name: "old", label: "The password you have now", secret: "old" }, { name: "next", label: "The new one", secret: "new", note: PASSWORD }]} button="Change it" wait="Changing it…" close={close} go={async ({ old, next }) => {
         const no = wrongPassword(next!, name);
         if (no) throw new Error(no);
-        await keeper.renew((await newPassword(way, name, old!, next!)).session);
+        await keeper.hold(async () => (await newPassword(way, name, old!, next!)).session);
         store.say("Your new password counts from now on. Every other device was signed out.");
       }} />}
       {asking === "code" && <WithPassword title="Make a new recovery code" text="The old code stops working. The new one is shown once, so have something to write with." fields={[{ name: "password", label: "Your password", secret: "old" }]} button="Make a new code" wait="Making it…" close={close} go={async ({ password }) => showCode(await newCodeFor(way, name, password!))} />}
       {asking === "out" && (
         <Dialog title="Sign out on this computer?" onClose={close}>
           <p>Everything stays here, and everything stays in your account. They only stop telling each other what is new.</p>
+          {look && look.logins.length > 0 && <p>The server goes on checking in for you every day. If it shouldn't, turn that off first, under Game logins.</p>}
           <div class="buttons"><button type="button" class="quiet" autofocus onClick={close}>Stay signed in</button><button type="button" onClick={() => { close(); void keeper.out().catch((e: Error) => store.say(e.message)); }}>Sign out</button></div>
         </Dialog>
       )}
       {asking === "erase" && <WithPassword title="Erase the account?" text="Everything on the server is erased for good: your games, the earlier days, every signed-in device and every game login left there. What is on this computer stays. What is on your phone goes." fields={[{ name: "password", label: "Your password", secret: "old" }]} button="Erase everything" wait="Erasing…" danger close={close} go={async ({ password }) => {
         await erase(way, name, password!);
         await keeper.out(true);
-        store.say("Your account is erased. Nothing of it is left on the server.");
+        store.say("Your account is erased, and everything you had in it. What is on this computer is still here.");
       }} />}
       {typeof asking === "object" && asking && <Earlier day={asking.day} {...{ keeper, host, store, state, close }} />}
     </>

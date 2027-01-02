@@ -46,6 +46,8 @@ function Mine({ store, host, ground, clear }: Here & { store: Store }) {
   // Somebody signed this phone out from another device. What it shows is then no longer meant to be seen here.
   const { thrownOut } = keeper;
   useEffect(() => { if (thrownOut) { went({ unsent: keeper.unsent }); void erase(); } }, [thrownOut]);
+  // Whoever is in again and then signs out themselves reads nothing of that time.
+  useEffect(() => { if (keeper.name) went(null); }, [keeper.name]);
 
   // What the LODEST4R server knows about the games: codes, events and news. It hears nothing about the person.
   const content = useMemo(() => new Content(store, host, localStorage, (by, slow) => `This phone's clock is ${by} minutes ${slow ? "slow" : "fast"}, so every timer here is off by as much. Its settings can set the time by themselves.`), [store, host]);

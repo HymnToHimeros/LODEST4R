@@ -192,13 +192,15 @@ function safeIn(o: Obj, there: ReadonlySet<string>): AppState["safe"] {
 function withSelf(s: AppState, o: Obj, shelf: Shelf): AppState {
   const packs: AppState["packs"] = {};
   for (const [p, { on, pack }] of Object.entries((o.packs ?? {}) as Record<string, { on: boolean; pack?: GamePack }>)) {
+    // Taken off this device, and only its numbers were kept: that holds until the person adds the game again.
+    if (!s.packs[p] && s.accounts.some((a) => a.packId === p)) continue;
     const sent = pack && checkPack(pack), it = s.packs[p]?.pack ?? shelf(p) ?? (sent && "pack" in sent ? sent.pack : undefined);
     if (it) packs[p] = { pack: it, enabled: on !== false };
   }
   const all = (o.account ?? {}) as Record<string, Omit<Account, "id">>;
   const order = ((o.order ?? []) as string[]).filter((a) => all[a]);
   const accounts = [...new Set([...order, ...Object.keys(all)])].filter((a) => all[a]!.packId && all[a]!.name !== undefined).map((a) => ({ id: a, ...all[a]! }));
-  const there = new Set(accounts.map(id)), stays = (k: string) => there.has(k.slice(0, k.indexOf("/"))) && packs[accounts.find((a) => a.id === k.slice(0, k.indexOf("/")))!.packId];
+  const there = new Set(accounts.map(id)), stays = (k: string) => there.has(k.slice(0, k.indexOf("/")));
   const active = Object.fromEntries([...new Set(accounts.map((a) => a.packId))].map((p) => [p, accounts.some((a) => a.id === s.active[p] && a.packId === p) ? s.active[p]! : accounts.find((a) => a.packId === p)!.id]));
   const mine = Object.entries(s.art).flatMap(([p, x]) => Object.entries(x).filter(([, c]) => !travels(c.pic)).map(([k, c]) => [p, k, c] as const));
   const art: AppState["art"] = { ...Object.fromEntries(Object.entries(s.art).map(([p]) => [p, {}])), ...o.art };
@@ -210,12 +212,39 @@ function withSelf(s: AppState, o: Obj, shelf: Shelf): AppState {
     settings: { ...s.settings, ...o.settings, ...Object.fromEntries([...HERE].map((k) => [k, s.settings[k]])) },
     tempo: o.tempo, pace: o.pace, route: o.route, finds: o.finds, clashes: o.clashes, safe: safeIn(o, there),
     journal: s.journal?.filter((x) => there.has(x.accountId)),
+    // Switched off on any device, the person has to say it on this PC once more.
+    logins: s.logins?.keep && !(o.settings?.keepLogins) ? { ...s.logins, keep: undefined } : s.logins,
   };
 }
 
 /** What another answer is called in the paper "self", and what says that an account exists. */
 export const clashPiece = (c: { id: string }) => `clashes/${safe(c.id)}`;
 export const accountPiece = (accountId: string) => `account/${safe(accountId)}/packId`;
+
+/** Every first account of a game has the same id. If it is another one in the game than the one `theirs` knows, it gets an id of its own here. Says which did, by what they were called. */
+export function apart(s: AppState, theirs: Values): { s: AppState; moved: Map<string, string> } {
+  const known = (paste("self", theirs).account ?? {}) as Record<string, Omit<Account, "id">>, moved = new Map<string, string>(), uid = (a?: Omit<Account, "id">) => a?.uid?.trim() || a?.heardAs || "";
+  for (const a of s.accounts) {
+    if (!uid(a) || !uid(known[a.id]) || uid(a) === uid(known[a.id])) continue;
+    // Another account that the person's devices know already may be this very one.
+    const same = Object.entries(known).find(([, x]) => x.packId === a.packId && uid(x) === uid(a))?.[0];
+    let to = same ?? `${a.packId}-${uid(a)}`;
+    while (to !== same && (known[to] || s.accounts.some((x) => x.id === to))) to += "x";
+    if (!s.accounts.some((x) => x.id === to)) moved.set(a.id, to);
+  }
+  if (!moved.size) return { s, moved };
+  const now = (a: string) => moved.get(a) ?? a, names = new Set(Object.values(known).map((a) => a.name));
+  const free = (name: string) => { let n = name; for (let i = 2; names.has(n); i++) n = `${name} ${i}`; return n; };
+  return { moved, s: {
+    ...s,
+    accounts: s.accounts.map((a) => (moved.has(a.id) ? { ...a, id: now(a.id), name: free(a.name) } : a)),
+    active: Object.fromEntries(Object.entries(s.active).map(([p, a]) => [p, now(a)])),
+    data: Object.fromEntries(Object.entries(s.data).map(([a, d]) => [now(a), d])),
+    journal: s.journal?.map((x) => ({ ...x, accountId: now(x.accountId) })),
+    // Its logins are saved under the old name, and must never answer for the other account.
+    connections: Object.fromEntries(Object.entries(s.connections).filter(([k]) => !moved.has(k.slice(0, k.indexOf("/")))).map(([k, c]) => [k, c.via && moved.has(c.via) ? { ...c, via: undefined } : c])),
+  } };
+}
 
 /** An account nobody has touched yet, so that it isn't written down for nothing. */
 const UNTOUCHED: Record<string, () => Values> = { now: () => cut("now", nowOf(emptyData())), pulls: () => ({}), about: () => ({}), map: () => ({}) };
@@ -234,7 +263,7 @@ export function join(s: AppState, papers: Record<string, Values>, shelf: Shelf, 
     if (kind === "now") data[a] = pack ? once(pack, account, withNow(d, o)) : withNow(d, o);
     if (kind === "pulls") data[a] = { ...d, pulls: Object.fromEntries(Object.entries((o.pulls ?? {}) as AccountData["pulls"]).map(([b, l]) => [b, dropHeard(l, now)])) };
     if (kind === "about") data[a] = withAbout(d, o);
-    if (kind === "map" && Object.keys(v).length) data[a] = withMap(d, o);
+    if (kind === "map" && (Object.keys(v).length || data[a]?.map)) data[a] = withMap(d, o);
   }
   // Nothing that was there stands for nothing, so an empty field isn't a change.
   return Object.fromEntries(Object.entries({ ...out, data }).filter(([, v]) => v !== undefined)) as unknown as AppState;
