@@ -59,7 +59,7 @@ const GAME = 8;
 const notes: Connection = {
   id: "zenless-notes",
   login,
-  everyMinutes: 10,
+  everyMinutes: 60,
   async run({ uid, others, pack, server, ask }) {
     const { role, moved } = await mine(site, ask, server, uid, others);
     const read = () => look<Notes>(ask, RECORD, "note", asRole(role), [0, NOTES_OFF]);
