@@ -55,7 +55,7 @@ const one = statSync(folder!).isFile(), ours = <T>(f: string) => JSON.parse(read
 const bases = one ? ours<Record<string, Base>>("base.json") : {}, all = one ? ours<Record<string, Record<string, Attack>>>("moves.json") : {}, names = ours<Record<string, string>>("numbers.json");
 for (const f of one ? [basename(folder!)] : readdirSync(folder!).filter((f) => /^\d+\.json$/.test(f)).sort()) {
   const d = JSON.parse(readFileSync(`${from}/${f}`, "utf8")) as Raw, id = names[/(\d+)\.json$/.exec(f)?.[1] ?? ""]; if (!d.stats || !id) { console.log("left out:", f, d.name); continue; }
-  const { base, moves } = convert(d); bases[id] = base; all[id] = moves;
+  const { base, moves } = convert(d); if (/^\W*$/.test(base.camp)) base.camp = bases[id]?.camp ?? base.camp; /* Some versions leave the faction's name out. */ bases[id] = base; all[id] = moves;
 }
 if (mode === "write") {
   const out = (f: string, o: object) => writeFileSync(new URL(`../zenless/${f}`, import.meta.url), `{\n${Object.entries(o).map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`).join(",\n")}\n}\n`);

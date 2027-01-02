@@ -65,7 +65,7 @@
   "layla": {"weapons":[],"sets":[]},
   "linnea": {"weapons":[["Golden Frostbound Oath",0.096,5]],"sets":[]},
   "lisa": {"weapons":[],"sets":[["Scroll of the Hero of Cinder City",0.016]]},
-  "lohen": {"weapons":[["Fractured Halo",0.082,5],["Staff of Homa",0.071,5],["Symphonist of Scents",0.056,5],["Disaster and Remorse",0.054,5],["Calamity Queller",0.037,5]],"sets":[]},
+  "lohen": {"weapons":[["Fractured Halo",0.067,5],["Staff of Homa",0.064,5],["Disaster and Remorse",0.044,5],["Symphonist of Scents",0.043,5],["Calamity Queller",0.027,5]],"sets":[]},
   "lynette": {"weapons":[["Freedom-Sworn",0.015,5]],"sets":[]},
   "lyney": {"weapons":[["Astral Vulture's Crimson Plumage",0.1,5],["The First Great Magic",0.087,5],["Aqua Simulacra",0.063,5],["Thundering Pulse",0.031,5],["Amos' Bow",0.013,5]],"sets":[]},
   "mavuika": {"weapons":[["A Thousand Blazing Suns",0.134,5],["Verdict",0.061,5],["Gest of the Mighty Wolf",0.053,5],["Beacon of the Reed Sea",0.043,5]],"sets":[]},
