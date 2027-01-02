@@ -1,7 +1,7 @@
 import type { ComponentChildren } from "preact";
 import type { Skin } from "../../screens/types";
-import { Sign } from "./Sign";
 import scene from "./scene.svg?url&inline";
+import { Sign } from "./Sign";
 import "./skin.css";
 
 /** A slim compass star. */
@@ -9,7 +9,6 @@ const Mark = () => <svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0-1
 
 const MARKS = Array.from({ length: 72 }, (_, i) => i);
 const CONSTELLATION = [[-46, 6], [-28, -20], [-8, -12], [12, -30], [34, -14], [46, 10]] as const;
-
 /** An astrolabe: one fixed ring, and one that turns as it fills. */
 function Dial({ share, children }: { share: number; children?: ComponentChildren }) {
   return (

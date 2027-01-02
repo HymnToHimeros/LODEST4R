@@ -1,12 +1,6 @@
-/* Storm ink and sea glass. Quiet, open lettering, and everything that moves is a sound wave. */
-@font-face { font-family: "Tenor Sans"; font-weight: 400; src: url("@fontsource/tenor-sans/files/tenor-sans-latin-400-normal.woff2") format("woff2"); }
-.own.skin-wuthering-waves, .own .skin-wuthering-waves {
-  color-scheme: dark;
-  --bg: #080c12; --glow: #24394a; --raise: #111a25; --pop: #15202c; --glass: #0a1018e0; --field: #05080d;
-  --ink: #eff5f4; --soft: #a5b5be; --hair: #cfe9e629; --hair-2: #cfe9e65e;
-  --metal: #b3e0db; --metal-a: #f0fbf7; --metal-b: #78b3b8; --on-metal: #0a1b22; --hot: #f4a78f;
-}
-.skin-wuthering-waves { --display: "Tenor Sans", sans-serif; --display-weight: 400; --display-size: .84; --r: 20px; --r-small: 99px; }
+/* Storm ink and sea glass. The house mixes the rest of the colours from these. */
+.skin-wuthering-waves { --light: #2f7f9c;  }
+.own.skin-wuthering-waves, .own .skin-wuthering-waves { --metal: #b3e2de; --metal-a: #effbf8; --metal-b: #74b3ba; }
 .dial.wave .ripple { fill: none; stroke: var(--hair-2); stroke-width: .8; opacity: .7; }
 .dial.wave .ripple.far { stroke-dasharray: 1 5; opacity: .6; }
 .dial.wave .bars path { stroke: var(--hair-2); stroke-width: 1.5; stroke-linecap: round; opacity: .6; }
@@ -14,4 +8,3 @@
 .dial.wave .mark { transform: rotate(calc(var(--at) * 360deg)) translateY(-88px); }
 .dial.wave .mark path { stroke: var(--metal-a); stroke-width: 1.4; }
 .dial.wave .mark circle { fill: var(--metal-a); }
-.float .dial.wave .ripple { display: none; }

@@ -1,10 +1,11 @@
 {
   "schema": 1,
   "id": "endfield",
-  "version": "1.2.0",
+  "version": "1.9.2",
   "name": "Arknights: Endfield",
   "shortName": "Endfield",
   "badge": "EF",
+  "notice": "Arknights: Endfield belongs to Hypergryph and Gryphline.",
   "windowTitles": [
     "Arknights: Endfield",
     "Endfield",
@@ -134,7 +135,7 @@
       },
       {
         "name": "2.0",
-        "expected": "2027-01-07",
+        "from": "2027-01-07",
         "stream": "2026-12-29"
       }
     ]
@@ -144,6 +145,11 @@
     "pulls"
   ],
   "pullsTitle": "Headhunting",
+  "rewards": [
+    { "id": "activity", "name": "Daily activity, 100 points", "gives": {"oroberyl": 200}, "sure": "exact", "income": "activity" },
+    { "id": "monthly", "name": "Monthly Pass", "reset": "daily", "gives": {"oroberyl": 200}, "sure": "exact", "income": "monthly" },
+    { "id": "routine", "name": "Weekly routine", "gives": {"oroberyl": 500, "arsenal": 100}, "sure": "exact" }
+  ],
   "banners": [
     {
       "id": "chartered",
@@ -335,7 +341,7 @@
       }
     },
     {
-      "id": "basic",
+      "id": "basic", "apart": true,
       "name": "Basic",
       "pays": [
         {
@@ -373,7 +379,7 @@
       }
     },
     {
-      "id": "beginner",
+      "id": "beginner", "apart": true,
       "name": "New Horizons",
       "pays": [
         {
@@ -394,7 +400,7 @@
       ]
     },
     {
-      "id": "arsenal",
+      "id": "arsenal", "apart": true,
       "name": "Arsenal",
       "pays": [
         {
@@ -443,6 +449,8 @@
     "one": "Operator",
     "many": "Operators",
     "rank": "P",
+    "rankName": "Potential",
+    "face": "Laevatain",
     "maxRank": 5,
     "maxLevel": 90,
     "maxSkill": 12,
@@ -470,7 +478,14 @@
     },
     "openDays": [],
     "stats": {},
-    "firstStats": []
+    "firstStats": [],
+    "finds": {
+      "Storage Crate I": 15,
+      "Storage Crate II": 30,
+      "Storage Crate III": 60,
+      "Storage Crate IV": 150,
+      "Sealed Crate": 100
+    }
   },
   "pages": {
     "workshop": {
@@ -823,7 +838,8 @@
     {
       "id": "endfield-notes",
       "name": "Live Sanity",
-      "short": "Sanity that is right with the game closed, updated every 10 minutes. Ticks off your daily activity and weekly routine too.",
+      "ticks": ["activity", "routine"],
+      "short": "Sanity that is right with the game closed, updated every hour and right after you played. Ticks off your daily activity and weekly routine too.",
       "pages": [
         "today"
       ],
@@ -831,12 +847,24 @@
       "uses": "Your SKPORT sign-in, a saved proof that you're signed in. You sign in on SKPORT's own page inside LODEST4R, which picks it up by itself, and it never sees your password.",
       "sentTo": "Only Gryphline's own servers (skport.com and gryphline.com).",
       "couldGoWrong": "In March 2026 Gryphline told players not to sign in through unofficial tools, and this is one. It can break, and they could object to it. I know of no account that was punished for reading SKPORT, but that proves nothing. Anyone who stole the sign-in could use your Gryphline account.",
-      "gives": "Sanity and your own maximum, right even with the game closed, updated every 10 minutes while LODEST4R runs. It also ticks off the daily activity and the weekly routine.",
+      "gives": "Sanity and your own maximum, right even with the game closed, updated every hour while LODEST4R runs, and right after you played. It also ticks off the daily activity and the weekly routine. It also says when somebody last signed in to the game and when it was last saved, by SKPORT's own times.",
       "instead": "Type your Sanity and your maximum in. It counts up by itself from there. Gryphline's own launcher shows the number too."
+    },
+    {
+      "id": "endfield-screen",
+      "name": "Sanity from the screen",
+      "short": "Read off the game's own screen whenever it shows your Sanity. No login.",
+      "risk": "low",
+      "uses": "The top right corner of the game's picture, where it shows your Sanity, and its lowest line, where your UID stands. Windows reads both like a photo, only while the game is in front. Only the words are looked at, and no picture is kept. The game itself isn't touched.",
+      "sentTo": "Nowhere. It is read on this computer.",
+      "couldGoWrong": "A number can be misread, so each one is read twice and only counts if both say the same. LODEST4R knows what the game showed last and counts on from there, so after spending some, open a menu that shows it once more. Your maximum grows with your level, so it has to be known first: from Live Sanity, or typed in on the Today page.",
+      "gives": "Your Sanity as the game itself shows it, in every menu that has it at the top right. It is right at that moment, while SKPORT can be behind, and it works without SKPORT too.",
+      "instead": "Type your Sanity in. It counts up by itself from there."
     },
     {
       "id": "endfield-sign-in",
       "name": "Daily sign-in",
+      "ticks": ["sign-in"],
       "short": "Collects the daily SKPORT reward once a day.",
       "risk": "medium",
       "uses": "Your SKPORT sign-in, a saved proof that you're signed in. You sign in on SKPORT's own page inside LODEST4R, which picks it up by itself, and it never sees your password. If Live Sanity is on, the same sign-in is used.",
@@ -852,14 +880,29 @@
       "pages": [
         "people",
         "records",
-        "explore"
+        "explore",
+        "pulls"
       ],
       "risk": "medium",
       "uses": "Your SKPORT sign-in, a saved proof that you're signed in. You sign in on SKPORT's own page inside LODEST4R, which picks it up by itself, and it never sees your password. The same sign-in as Live Sanity.",
       "sentTo": "Only Gryphline's own servers (skport.com and gryphline.com).",
       "couldGoWrong": "In March 2026 Gryphline told players not to sign in through unofficial tools, and this is one. It can break, and they could object to it. I know of no account that was punished for reading SKPORT, but that proves nothing. Anyone who stole the sign-in could use your Gryphline account.",
-      "gives": "Your operators with their weapons, Essences, gear and skills, how far each area is explored, and your stages in Echoes of War, the Umbral Monument and the Contingency Contract. Updated every hour while LODEST4R runs.",
+      "gives": "Your operators with their weapons, Essences, gear and skills, how far each area is explored, and your stages in Echoes of War, the Umbral Monument and the Contingency Contract. It also shows the banners running now, with who is on them and when they end. Updated every hour while LODEST4R runs.",
       "instead": "Add your operators on the Operators page by hand and tick off the trials yourself."
+    },
+    {
+      "id": "endfield-profile",
+      "name": "Public profile",
+      "short": "The operators you put on display in the game. Needs your UID, no login.",
+      "pages": [
+        "people"
+      ],
+      "risk": "low",
+      "uses": "Your UID, the number the game shows in your profile. No login.",
+      "sentTo": "Enka.Network, a fan website that anyone can look players up on. The names come from its public list on GitHub.",
+      "couldGoWrong": "Enka.Network keeps the UIDs people look up. It is run by fans, so it can be down after a game update.",
+      "gives": "The operators you put on display in the game, with their weapon, skills and gear. Useful if you don't want to use SKPORT.",
+      "instead": "Add your operators on the Operators page by hand."
     },
     {
       "id": "endfield-map",
@@ -874,6 +917,20 @@
       "couldGoWrong": "In March 2026 Gryphline told players not to sign in through unofficial tools, and this is one. It can break, and they could object to it. I know of no account that was punished for reading SKPORT, but that proves nothing. Anyone who stole the sign-in could use your Gryphline account.",
       "gives": "Every pin SKPORT has down as collected gets a mark on your map, kept apart from your own marks. Whatever you marked yourself stays as you said it. Not tried with a real account yet.",
       "instead": "Mark pins on the map yourself. A press of the other mouse button on a pin is enough."
+    },
+    {
+      "id": "endfield-history",
+      "name": "Headhunting history, by the game's link",
+      "short": "Every pull Gryphline still shows. Open the headhunting history in the game once, and it is read by itself. No login.",
+      "pages": [
+        "pulls"
+      ],
+      "risk": "medium",
+      "uses": "A link to your headhunting history. The game writes it into a file on this PC when you open the history in it. LODEST4R reads that one link and changes nothing. It does this by itself: when LODEST4R opens, when you open the history in the game, about every ten minutes while you play, when you close the game, and once more an hour later.",
+      "sentTo": "Only Gryphline's own servers (gryphline.com).",
+      "couldGoWrong": "In March 2026 Gryphline told players not to sign in through unofficial tools. This needs no sign-in, but it isn't an official way in either. One tool reports that newer versions of the game no longer write the link down, while others still read it, so it may find nothing. The link shows your pulls to anyone who has it. LODEST4R doesn't keep it.",
+      "gives": "Every pull Gryphline still remembers. LODEST4R keeps them after that, so nothing gets lost. All your counters are then set from it, with the pulls from free ten-pulls left out.",
+      "instead": "Type in how many pulls it has been since your last 6-star, and how many you made on this banner."
     },
     {
       "id": "endfield-pulls",
@@ -905,6 +962,50 @@
       "couldGoWrong": "The website is run by fans, so it can be down or late after a game update. Gryphline doesn't allow taking the game's files apart, and this website is made that way, so it could be taken down.",
       "gives": "The cost of every piece of gear, the factory's recipes, what each weapon wants from an Essence and where to get it, the materials your goals still need, the power and size of every machine, and the 124 pages of the game's own factory handbook for the Guide. The first time it fetches about 25 MB, and after that it keeps a copy for a month.",
       "instead": "Type in the pieces, recipes and materials you need by hand."
+    },
+    {
+      "id": "endfield-calendar",
+      "name": "Events",
+      "short": "The events running now, from the game's own notice board. No login.",
+      "pages": [
+        "today"
+      ],
+      "risk": "low",
+      "uses": "Nothing of yours. No login.",
+      "sentTo": "Gryphline's own server for the game's notices. It only sees that they are fetched.",
+      "couldGoWrong": "It isn't meant for other programs, so it can change without notice. Many events only say they end with the version. Their end is then worked out from the next version's date and marked as about.",
+      "gives": "Every event running now and how long it still lasts.",
+      "instead": "Look at the game's own notices."
+    },
+    {
+      "id": "endfield-codes",
+      "name": "Gift codes",
+      "short": "The gift codes that still work and what they give. No login.",
+      "pages": [
+        "today"
+      ],
+      "risk": "low",
+      "uses": "Nothing of yours. No login.",
+      "sentTo": "Open Gacha Codes (api.ennead.cc), a fan project that gathers codes. It only sees that its list is fetched.",
+      "couldGoWrong": "It is run by fans, so a code can be over or come late. LODEST4R never uses a code for you.",
+      "gives": "Every code known to work right now. You copy it, use it, and tick it off.",
+      "instead": "Type in codes you find yourself, on the Today page."
     }
-  ]
+  ],
+  "codes": {
+    "how": "Only in the game: Settings, Platform & Account, Exchange Code. What it gives comes by mail."
+  },
+  "time": {"start": 2, "runs": {"sanity": 2}, "items": {"activity": 10, "stock": 3, "routine": 0, "sign-in": 0.5}, "outside": ["sign-in"]},
+  "lookup": {
+    "videos": "https://www.youtube.com/results?search_query=Arknights+Endfield+{words}",
+    "wiki": "https://endfield.wiki.gg/wiki/Special:Search?search={words}&go=Go"
+  },
+  "dialogue": {
+    "part": {
+      "left": 0.12,
+      "top": 0.7,
+      "right": 0.88,
+      "bottom": 0.99
+    }
+  }
 }

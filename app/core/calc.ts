@@ -63,6 +63,9 @@ function around(r: ResetDef, serverOffset: number, now: number): [number, number
 
 export const nextReset = (r: ResetDef, utcOffset: number, now: number) => around(r, utcOffset, now)[1];
 
+/** A round that has begun, but can't be played yet. */
+export const notOpen = (r: ResetDef, utcOffset: number, now: number) => r.opens !== undefined && now < around(r, utcOffset, now)[0] + r.opens * DAY;
+
 /** How far through the current day, week or month it is, 0 to 1. */
 export function resetShare(r: ResetDef, utcOffset: number, now: number): number {
   const [from, to] = around(r, utcOffset, now);
@@ -150,12 +153,45 @@ export function duration(ms: number): string {
   return `${m}m`;
 }
 
-/** Pull numbers are too long for ordinary numbers, but a longer one is always later. */
-const later = (a: PullRecord, b: PullRecord) => a[0].length - b[0].length || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+/** One that was heard while it was made. The game's own history gives it its real number later. */
+export const isHeard = (r: PullRecord) => r[0].startsWith("heard-");
+/** By time first, because numbers from two sources can't be compared. Pulls of one moment go by number: too long for ordinary numbers, but a longer one is always later. What was only heard is newer than any of them. */
+const later = (a: PullRecord, b: PullRecord) => (isHeard(a) || isHeard(b) ? Number(isHeard(a)) - Number(isHeard(b)) : 0) || a[1] - b[1] || a[0].length - b[0].length || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+
+/** The same pulls under numbers from another source: whatever stands in both is left out of the old ones, each as often as it was read. */
+function otherNumbers(old: PullRecord[], more: PullRecord[]): PullRecord[] {
+  const known = new Set(old.map((r) => r[0])), newest = Math.max(0, ...old.filter((r) => !isHeard(r)).map((r) => r[1]));
+  // One number in common, or nothing from the same days, and it is simply the next piece of the same list.
+  if (more.some((r) => known.has(r[0])) || !more.some((r) => r[1] <= newest)) return old;
+  const key = (r: PullRecord) => `${r[1]} ${r[2]}`, again = new Map<string, number>();
+  for (const r of more) again.set(key(r), (again.get(key(r)) ?? 0) + 1);
+  const left = old.filter((r) => {
+    const n = isHeard(r) ? 0 : again.get(key(r)) ?? 0;
+    if (n) again.set(key(r), n - 1);
+    return !n;
+  });
+  // Where only the newest moment is shared, it may also be the rest of the same ten. Read again, all of it would be there.
+  return more.some((r) => r[1] < newest) || !left.some((r) => !isHeard(r) && r[1] === newest) ? left : old;
+}
 
 /** Adds new pulls to the old ones without counting any twice, oldest first. */
-export function mergePulls(old: PullRecord[], more: PullRecord[]): PullRecord[] {
+export function mergePulls(before: PullRecord[], more: PullRecord[]): PullRecord[] {
+  const old = otherNumbers(before, more);
   return [...new Map([...old, ...more].map((r) => [r[0], r])).values()].sort(later);
+}
+
+/** Takes out what was only heard and has arrived in the game's own history since. */
+export function dropHeard(all: PullRecord[], now: number): PullRecord[] {
+  const real = all.filter((r) => !isHeard(r));
+  const newest = real.at(-1)?.[1] ?? 0;
+  const free = [...real];
+  return [...real, ...all.filter((r) => {
+    if (!isHeard(r)) return false;
+    const same = free.findIndex((x) => x[2] === r[2] && Math.abs(x[1] - r[1]) < 10 * 60_000);
+    if (same >= 0) { free.splice(same, 1); return false; }
+    // The history is up to an hour behind. What is older than its newest pull must be in it, under whatever name.
+    return r[1] > newest - 10 * 60_000 && !(newest >= r[1] - 10 * 60_000 && now - r[1] > 2 * HOUR);
+  })];
 }
 
 type Prize = { name: string; at: number; pulls: number; won?: boolean; /** It counts toward nothing: it came from a free pull, or it isn't the one this count is about. */ aside?: "free" | "other" };
@@ -213,10 +249,10 @@ export const statKey = (name: string, value: string) => name + (value.endsWith("
 
 /**
  * How close the extra stats of a piece come to the best a piece like it could have, 0 to 1. Counts only the wanted ones.
- * `rolls` says how many different ones a full piece has and how many more rolls land on them.
+ * `rolls` says how many different ones a full piece has, how many more rolls land on them, and whether the main stat can be among them.
  */
-export function pieceScore(p: Piece, wants: string[], best: Record<string, number>, rolls = { open: 4, more: 5 }): number | null {
-  const open = Math.min(rolls.open, wants.filter((w) => w !== statKey(...p.main)).length);
+export function pieceScore(p: Piece, wants: string[], best: Record<string, number>, rolls: { open: number; more: number; again?: boolean } = { open: 4, more: 5 }): number | null {
+  const open = Math.min(rolls.open, wants.filter((w) => rolls.again || w !== statKey(...p.main)).length);
   if (!open) return null;
   const got = p.subs.reduce((n, [name, value]) => {
     const k = statKey(name, value);

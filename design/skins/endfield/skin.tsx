@@ -1,14 +1,13 @@
 import type { ComponentChildren } from "preact";
 import type { Skin } from "../../screens/types";
-import { Sign } from "./Sign";
 import scene from "./scene.svg?url&inline";
+import { Sign } from "./Sign";
 import "./skin.css";
 
 /** A surveyor's mark. */
 const Mark = () => <svg viewBox="-12 -12 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M0-11.500 11.500 0 0 11.500-11.500 0ZM0-6.500-6.500 0 0 6.500 6.500 0ZM0-2.600 2.600 0 0 2.600-2.600 0Z" /></svg>;
 
 const EDGE = "M0-90H58L90-58V58L58 90H-58L-90 58V-58L-58-90Z";
-
 /** A cut plate with a line running round its edge, like a drawing of a machine part. */
 function Dial({ share, children }: { share: number; children?: ComponentChildren }) {
   return (

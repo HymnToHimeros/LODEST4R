@@ -79,7 +79,7 @@ export function sheetsOf(worlds: Node[]): Sheet[] {
       if (seen.has(`${name} ${floor}`)) name += `, ${world}`;
       for (let n = 2, base = name; seen.has(`${name} ${floor}`); n++) name = `${base} (${n})`;
       seen.add(`${name} ${floor}`);
-      return { id: String(f.id), name, group: hidden ? `${world}, hidden rooms` : world, ...(floor && { floor }) };
+      return { id: String(f.id), name, group: hidden ? `${world}, hidden rooms` : world, ...(hidden && { world }), ...(floor && { floor }) };
     }));
   // The train has next to nothing to find, so it comes after the worlds, and the hidden rooms after everything.
   }).sort((a, b) => Number(isRoom(a)) - Number(isRoom(b)) || Number(a.group === "Astral Express") - Number(b.group === "Astral Express"));
@@ -125,6 +125,7 @@ const nameOf = (s?: Sheet) => (s ? (s.floor ? `${s.name}, ${s.floor}` : s.name) 
 const source: MapSource = {
   packId: "star-rail",
   website: "HoYoLAB's official map",
+  closed: [`${API}/`],
   note: "Each storey and each hidden room is a map of its own. Press a door to see where it leads.",
   words: { find: "Precious", quick: ["Come back here", "Treasure", "Puzzle", "Something odd"], counts: "Treasures, puzzles, and the birds, nymphs and wispae", landmark: "Space Anchor", opens: "treasure" },
   sheets: async (get) => sheetsOf(await tree(get)),

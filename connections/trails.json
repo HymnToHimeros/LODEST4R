@@ -1,0 +1,85 @@
+{
+  "genshin": {
+    "name": "Genshin Impact",
+    "logs": [
+      "miHoYo/Genshin Impact/output_log.txt",
+      "miHoYo/Genshin Impact/Player.log",
+      "miHoYo/Genshin Impact/output_log.txt.last",
+      "miHoYo/Genshin Impact/Player-prev.log"
+    ],
+    "data": "GenshinImpact_Data",
+    "start": "https://",
+    "must": [
+      "authkey=",
+      "game_biz=hk4e_global"
+    ],
+    "launcher": "Software\\Cognosphere\\HYP",
+    "product": "hk4e_global"
+  },
+  "star-rail": {
+    "name": "Honkai: Star Rail",
+    "logs": [
+      "Cognosphere/Star Rail/Player.log",
+      "Cognosphere/Star Rail/Player-prev.log"
+    ],
+    "data": "StarRail_Data",
+    "start": "https://",
+    "must": [
+      "authkey=",
+      "game_biz=hkrpg_global"
+    ],
+    "launcher": "Software\\Cognosphere\\HYP",
+    "product": "hkrpg_global"
+  },
+  "zenless": {
+    "name": "Zenless Zone Zero",
+    "logs": [
+      "miHoYo/ZenlessZoneZero/Player.log",
+      "miHoYo/ZenlessZoneZero/Player-prev.log"
+    ],
+    "data": "ZenlessZoneZero_Data",
+    "start": "https://",
+    "must": [
+      "authkey=",
+      "game_biz=nap_global"
+    ],
+    "launcher": "Software\\Cognosphere\\HYP",
+    "product": "nap_global"
+  },
+  "wuthering-waves": {
+    "name": "Wuthering Waves",
+    "start": "https://aki-gm-resources-oversea.aki-game.net/aki/gacha/index.html",
+    "oldestFirst": true,
+    "installed": "wuthering",
+    "folders": [
+      "Wuthering Waves",
+      "Epic Games/WutheringWavesj3oFh",
+      "Steam/steamapps/common/Wuthering Waves",
+      "",
+      "Games/Wuthering Waves",
+      "Games/Epic Games/WutheringWavesj3oFh",
+      "Games/Steam/steamapps/common/Wuthering Waves",
+      "Games/",
+      "Program Files/Wuthering Waves",
+      "Program Files/Epic Games/WutheringWavesj3oFh",
+      "Program Files/Steam/steamapps/common/Wuthering Waves",
+      "Program Files/",
+      "Program Files (x86)/Wuthering Waves",
+      "Program Files (x86)/Epic Games/WutheringWavesj3oFh",
+      "Program Files (x86)/Steam/steamapps/common/Wuthering Waves",
+      "Program Files (x86)/",
+      "SteamLibrary/steamapps/common/Wuthering Waves"
+    ],
+    "files": [
+      "Wuthering Waves Game/Client/Saved/Logs/Client.log",
+      "Client/Saved/Logs/Client.log"
+    ]
+  },
+  "endfield": {
+    "name": "Arknights: Endfield",
+    "start": "https://ef-webview.gryphline.com",
+    "files": [
+      "Gryphline/Endfield/sdklogs/HGWebview.log"
+    ]
+  }
+}

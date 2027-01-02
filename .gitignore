@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-preview/
+dist-web/
 app/shell/target/
 app/shell/gen/
 dist-design
@@ -9,4 +10,6 @@ windows-pictures
 tests/windows/node_modules
 tests/windows/package*.json
 connections/*/listener/target/
+connections/traffic/shared/target/
 app/shell/binaries/
+screens-out/

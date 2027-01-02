@@ -49,7 +49,12 @@ export function follow(d: MapData, look: Look, was: Lay | null, tell: (f: Follow
   const by = (l: Lay | null, n: number) => l && { s: l.s * n, x: l.x * n, y: l.y * n };
   return whileOn(async (gone, onEnd) => {
     await fetchWhole(d, look);
-    onEnd(await listen<Follows>("map-follows", (e) => gone() || tell({ how: e.payload.how, lay: by(e.payload.lay, 1 / devicePixelRatio) })));
+    // They come faster than the screen can show them, so only the newest counts.
+    let newest: Follows | null = null;
+    onEnd(await listen<Follows>("map-follows", (e) => {
+      if (!newest) requestAnimationFrame(() => { const f = newest!; newest = null; if (!gone()) tell({ how: f.how, lay: by(f.lay, 1 / devicePixelRatio) }); });
+      newest = e.payload;
+    }));
     if (gone()) return;
     await invoke("look_follow", { on: true, was: by(was, devicePixelRatio), part: look.part, smallest: look.smallest, largest: look.largest });
     onEnd(() => void invoke("look_follow", { on: false, was: null, part: look.part, smallest: 0, largest: 0 }));

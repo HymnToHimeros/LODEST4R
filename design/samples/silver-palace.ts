@@ -1,4 +1,6 @@
-import type { GameContent, Person } from "../screens/types";
+import type { GameContent, Person, TeamsView } from "../screens/types";
+import teams from "./teams.json";
+import { paying } from "./paying";
 
 // Sample numbers for looking at the design. None of them are real, and nothing here is game logic.
 const stats = [{ id: "cr", name: "CRIT Rate", on: true }, { id: "cd", name: "CRIT DMG", on: true }, { id: "atk", name: "ATK %", on: true }, { id: "sk", name: "Skill DMG Bonus", on: false }, { id: "br", name: "Break DMG Bonus", on: false }, { id: "hp", name: "HP %", on: false }];
@@ -6,6 +8,7 @@ const person = (id: string, name: string, kind: string, tone: string, level: num
 const pays = [{ id: "main", name: "Reactor Crystals", have: 6240 }];
 
 export const content: GameContent = {
+  ...paying("Reactor Crystals", "Revelation", "Revelations", "Vitality"),
   id: "silver-palace", name: "Silver Palace", short: "Silver Palace", account: "Main", server: "Europe",
   energies: [
     { id: "vitality", name: "Vitality", short: "Vitality", now: 168, cap: 240, full: "7h 12m", at: "tomorrow at 00:53", sure: "Estimated", spends: [30, 60] },
@@ -68,5 +71,6 @@ export const content: GameContent = {
     standing: { name: "Popularity", level: 6, now: 140000, next: 250000, note: "Your Free Time alone would take you there." },
   },
   leaksOn: false, leaks: [],
-  next: [{ hours: 7.2, time: "00:53", what: "Vitality is full" }],
+  next: [{ hours: 7.2, time: "00:53", what: "Vitality full" }],
+  team: teams["silver-palace"] as unknown as TeamsView,
 };

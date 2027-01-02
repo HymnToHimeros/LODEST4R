@@ -28,7 +28,7 @@ describe("pictures", () => {
     expect(pics.gear("LongSpear")).toBe("https://enka.network/ui/UI_Spear.png");
     expect(pics.piece("OldSet", "Flower of Life")).toBe("https://enka.network/ui/UI_Relic.png");
     expect(pics.piece("OldSet", "Plume of Death")).toBeUndefined();
-    expect(pics.thing("Blue flower")).toBe("https://enka.network/ui/UI_Flower.png");
+    expect(pics.thing("Blue flower")).toBe("https://gi.yatta.moe/assets/UI/UI_Flower.png");
   });
 });
 
@@ -36,6 +36,6 @@ describe("the pages a connection says it can fill", () => {
   const games = readdirSync(join(__dirname, "../games"), { withFileTypes: true }).filter((d) => d.isDirectory() && !d.name.startsWith("_"));
   it.each(games.map((g) => g.name))("exist: %s", (name) => {
     const pack = JSON.parse(readFileSync(join(__dirname, "../games", name, "game.json"), "utf8")) as GamePack;
-    for (const c of pack.connections) for (const p of c.pages ?? []) expect(["today", "people", "team", "pulls", "planner", "explore", "bag", "album", "workshop", "works", "guide", "records", "town"]).toContain(p);
+    for (const c of pack.connections) for (const p of c.pages ?? []) expect(["today", "people", "team", "pulls", "planner", "explore", "bag", "album", "workshop", "works", "guide", "records", "town", "savings"]).toContain(p);
   });
 });

@@ -14,7 +14,9 @@ The numbers and names the app needs, as plain data. No code and no images. Looke
 | Free ten-pulls | Count toward nothing | Official |
 | Raising gear: certain on try 7, 13 and 21, or 13, 25 and 41 | Estimated | The limits 6, 12 and 20, or 12, 24 and 40, are in the game's files. The game says that reaching the limit makes the **next** try certain, so it is one more. **Sources disagree:** one guide says the 6th is already certain |
 | Daily activity 200 Oroberyl, Monthly Pass 200 a day | | Guides agree |
-| Coming versions | 1.7 from 25 November 2026, second half from 16 December. The programme about 2.0 on 29 December | Announced. 2.0 itself is only announced for "early 2027". The app expects it on 7 January, because 1.7 runs until then. After that every 42 days, a **rule of thumb** |
+| Coming versions | 1.7 from 25 November 2026, second half from 16 December. 2.0 on 7 January 2027 | [Announced](https://gematsu.com/2026/12/arknights-endfield-version-2-0-update-the-pallids-end-launches-january-7-2027) on 29 December 2026. When its second half begins isn't known yet. After that every 42 days, a rule of thumb |
+| Oroberyl in crates | Estimated | Storage Crate I 15, II 30, III 60, IV 150, Sealed Crate 100. The amounts are from GameWith and another map. Which crate is which was worked out from how many of each there are |
+| Last sign-in | Exact | SKPORT says when the account last signed in |
 
 ## What is asked, and of whom
 
@@ -46,4 +48,14 @@ The same connection also reads what each machine draws and how big it is (77 mac
 - **What goals need** leaves out the steps that let an operator wear better gear. Somebody standing right at a level limit is counted as not promoted yet.
 - **Where to get an Essence** is every place where all three wanted things can come up.
 
+`time` says how many minutes things usually take, for "I have 20 minutes". These are our own guesses, a rule of thumb, until the app has seen how long the person takes. No monthly record of the game's own was found, so the savings log is worked out or typed in.
+
 Arknights: Endfield belongs to Hypergryph and is published worldwide by Gryphline. This is free, non-commercial and unofficial.
+
+## What things pay
+
+For savings that keep count (`rewards`). Daily activity 200, Monthly Pass 200, Weekly Routine 500 and 100 Arsenal Tickets. From [endfieldtools.dev](https://endfieldtools.dev/free-pulls/) and [talos2codex](https://talos2codex.com/guides/resource-planner/), looked up on 28 December 2026. For the endgame it is what a full clear pays, a rule of thumb.
+
+## Redeeming codes
+
+Gryphline takes them only inside the game (Settings, Platform & Account), so they can't be redeemed for you.

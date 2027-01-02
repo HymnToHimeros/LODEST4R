@@ -39,7 +39,7 @@ Rules for both:
 - While one of them is on, Windows leaves our overlay out of pictures of the screen, so that the app never mistakes its own pins for the game. Side effect: the overlay is also missing from recordings and streams.
 - No overlay is approved by HoYoverse, so no one can promise it is free of risk.
 
-How following works: a picture of the screen, only while the map layer is open, is compared with the website's map picture. Once the map is found, only the middle of the screen is looked at. Looking everywhere is heavy, so it happens only when the picture stands still, not again until the picture changes, and always after the game's own work. The map says whether it is following, looking or waiting.
+How following works: a picture of the screen, only while the map layer is open, is compared with the website's map picture. Once the map is found, only the middle of the screen is looked at (45% of its width and height), and while nothing moves only a piece of 260 by 180 dots. While you drag with the mouse button down, the pins go with the mouse at once and the pictures only correct them. For that the app reads where the mouse is and whether its button is down, from Windows and never from the game. Looking everywhere is heavy, so it happens only when the picture stands still, not again until the picture changes, and always after the game's own work. The map says whether it is following, looking or waiting.
 - Why the first version did nothing: it only knew maps zoomed out to 0.0018 dots per map unit for each dot of screen height. **Checked** on a real picture of the game's map: 0.0022. It now goes up to 0.0034.
 - **Checked** on a piece of the real map zoomed in as far as on that picture: the pins sit less than 2 screen dots off.
 - **Checked** on real pictures: it finds the ones of the main map in 1 to 3 seconds, and never took any of 48 pictures of normal play for a map.
@@ -97,3 +97,12 @@ The map saves what is left per area and per kind, chests by type, beside the mar
 - `app/core/map.ts`: the rules for saved marks
 - `app/shell/src/kept.rs`: fetches from the web and keeps it on the PC; `app/shell/src/look`: the extras
 - `tests/windows/map.mjs`: tries all of it on a real Windows desktop with a stand-in game
+
+## What failed in the test of 1.0.0, and why
+
+Tested by Himeros over the real games on 28 December 2026. Three things failed; two of them had been reported before.
+
+- **Stutter.** Two causes. The app drew every pin on the whole screen again on each step; the check before had used a smaller screen and fewer pins. Now the drawn map lies in pieces that are only pushed around. **Measured** in a browser without a graphics card, 3840 by 2160, about 80,000 pins, work per step before and after: dragging in the app 101 and 6 ms, zooming 88 and 12 ms, lining up over the game 58 and 3 ms, following 22 and 7 ms. Second, following compared pictures 50 to 100 ms after the fact, so pins trailed behind. Now they move with the mouse (see above). Not measured: a real graphics card with a real game running.
+- **Mondstadt at 100% without Dornman Port.** HoYoLAB's number for a region leaves out some land that came later, and the pages repeated it. The rule now, for every game (`app/core/explored.ts`): a region is finished only when its own number is 100% **and** every part of it is. A part without a number stays open and is named as such, until a number comes, one is typed in, or every pin in it is marked. Which parts a region's number leaves out stands in the game's file (`collection.regions`), which also gives the order. **Not found:** under which name HoYoLAB reports Dornman Port, so both that name and Windrest Peak are understood.
+- **Marks from before.** The app never saved "found" for a pin because of a region's 100%. It worked that out each time, so it is gone by itself. Only counts were saved, and those are counted again. Marks set by hand are not touched.
+- **Star Rail's maps couldn't be changed.** The choice was a drop-down list inside "Pins". Such a list needs a window with the keyboard, and the layer over the game never has it. Nothing said which map was open either. Now the open map's name is on the map, and pressing it opens a list by world, with a search in the app window. It opens by itself until a map was chosen once.

@@ -1,87 +1,139 @@
 import { useState } from "preact/hooks";
-import { Head, Line, Panel, Sure, Toggle, TypeIn, useKept, type PageProps } from "./parts";
-import "./own.css";
+import { coverOf } from "./art";
+import { Ground } from "./Ground";
+import { Counted } from "./Helper";
+import { move } from "./move";
+import { Around, Doors, Glyph, Line, Panel, Sure, Toggle, TypeIn, enter, useKept, type Door, type PageProps } from "./parts";
 import { Leaks } from "./Leaks";
 import { Picture } from "./Picture";
-import type { Banner, Count, Game, Saving, Wishlist } from "./types";
+import { Poster } from "./Poster";
+import { Rehearse } from "./Rehearse";
+import { Way } from "./Way";
+import type { Banner, Count, Cover, Game, Saving, Wishlist } from "./types";
 
-export function Pity({ game, banner: b }: { game: Game; banner: Banner }) {
-  return <Line game={game} at={b.since / b.hard} soft={b.soft === undefined ? undefined : b.soft / b.hard} />;
-}
+const FEW = 18, NEXT = 3;
 
+/** One banner's count on the game's own clock. What else there is to know waits behind the doors, and whoever it is about stands beside it. */
 export function Pulls({ game, offer }: PageProps) {
   const { name, pulls: p } = game.content;
   const [id, choose] = useKept(`${name}/banner`, "");
-  const [view, show] = useKept(`${name}/pulls`, "now");
+  // Which door is open, and whose poster was pressed.
+  const [room, come] = useState("");
+  const [shown, show] = useState<Cover>();
   const b = p?.banners.find((x) => x.id === id) ?? p?.banners[0];
   if (!p || !b) return null;
+  const { Dial } = game.skin;
+  const open = (door: string) => enter(`${name}/pulls`, door);
+  const more = b.also || b.gifts || b.note || b.run;
+  // Once leaks are shown, the first who is new stands beside them.
+  const soon = game.content.leaks.flatMap((v) => v.people).find((x) => x.kind === "Character" && x.art);
+  const next = p.ahead?.find((a) => a.what === "begins") ?? p.ahead?.[0];
+  const doors: Door[] = [
+    ...(p.running?.length ? [{ id: "run", name: "Running now", note: `${p.running.length} ${p.running.length === 1 ? "banner" : "banners"}`, room: () => <><Running game={game} at={shown?.name} show={(c) => move(() => show(c))} /><Along game={game} b={b} /></> }] : []),
+    { id: "save", name: "Saving", note: `${b.saved} ${word(p, b.saved)} ready`, room: () => <Save game={game} b={p.banners[0]!} /> },
+    { id: "past", name: "History", note: b.luck ? `${b.luck.average} on average` : "Nothing yet", room: () => (b.last ? <History game={game} b={b} /> : <p class="note">No {b.prize} on record yet. Your history comes in through a connection.</p>) },
+    ...(more && !p.running?.length ? [{ id: "also", name: "On this banner", note: b.gifts ? "Presents along the way" : "Good to know", room: () => <Along game={game} b={b} /> }] : []),
+    ...(game.act.rehearse ? [{ id: "try", name: "Rehearse", note: "Pull for pretend", room: () => <Rehearse game={game} b={b} /> }] : []),
+    { id: "next", name: "Coming up", note: next ? `${next.name.replace(/^version /i, "")} ${next.left}` : "Leaks", room: (open) => <Coming game={game} go={() => open("save")} at={shown?.name ?? soon?.name} show={(c) => move(() => show(c))} /> },
+  ];
   return (
     <>
-      <Head title={p.title ?? p.many} tabs={[["now", "Counter"], ["past", "History"], ["save", "Saving"], ["next", "Coming up"]]} at={view} go={show} />
-      {view !== "next" && offer}
-      {(view === "now" || view === "past") && p.banners.length > 1 && (
-        <div class="chips" role="group" aria-label="Banner">
-          {p.banners.map((x) => <button key={x.id} type="button" aria-pressed={x === b} onClick={() => choose(x.id)}>{x.name}</button>)}
+      <Ground game={game} place="pulls" who={room === "save" ? p.way : room === "next" ? soon : undefined} now={room === "run" || room === "next" ? shown : undefined} />
+      <header class="counting">
+        <div class="counting-top">
+          <h1>{p.title ?? p.many}</h1>
+          {p.banners.length > 1 && <Kinds all={p.banners} b={b} pick={(x) => move(() => choose(x))} />}
         </div>
-      )}
-      {view === "now" && (
-        <div class="panels" key={b.id}>
-          <Counter game={game} b={b} />
-          {p.running && p.running.length > 0 && (
-            <Panel title="Running now" wide>
-              <ul class="running">{p.running.map((r) => (
-                <li key={r.name + r.prizes.map((x) => x.name).join()}>
-                  {r.prizes.some((x) => x.card) ? <span class="cards">{r.prizes.filter((x) => x.card).slice(0, 2).map((x) => <Picture key={x.name} of={x.card} width={250} height={340} />)}</span> : <Picture of={r.prizes.find((x) => x.art)?.art} {...(game.skin.standing ? { width: 300, height: 476, class: "art standing" } : { width: 420, height: 190, class: "art" })} />}
-                  {!r.prizes.some((x) => x.art) && <span class="pair">{r.prizes.map((x) => <Picture key={x.name} of={x.pic} width={84} />)}</span>}
-                  <p><strong>{r.prizes.map((x) => x.name).join(", ") || r.name}</strong><small>{r.name}, {r.ends}</small></p>
-                </li>
-              ))}</ul>
-            </Panel>
-          )}
+        <div class="hall of-count">
+          <Dial share={Math.min(1, b.since / b.hard)}><Glyph game={game} of={b.pays[0]?.id} size={44} /><b>{b.since}</b><span>of {b.hard}</span></Dial>
+          <Counter key={b.id} game={game} b={b} />
         </div>
-      )}
-      {view === "past" && (b.last ? <History game={game} b={b} /> : <p class="note">No {b.prize} on record yet. Your history comes in through a connection.</p>)}
-      {view === "save" && <Save game={game} b={p.banners[0]!} />}
-      {view === "next" && <Coming game={game} go={() => show("save")} />}
+        <div class="purse">
+          <button type="button" class="saved-up" onClick={() => open("save")}>
+            <b>{b.saved}</b><span>{word(p, b.saved)} saved<small>{b.pays.map((c) => <span key={c.id}><Glyph game={game} of={c.id} size={20} label={c.name} />{c.have.toLocaleString("en-GB")}</span>)}</small></span>
+          </button>
+          {b.last ? (
+            <button type="button" class="latest" aria-label={`Your last ${b.prize}s. Open the history`} onClick={() => open("past")}>
+              {b.last.slice(0, 6).map((x, i) => <span key={i} title={said(x)}><Picture of={x.face} width={52} class="round" /><b class={x.won === false ? "lost" : ""}>{x.pulls}{x.least && "+"}</b></span>)}
+            </button>
+          ) : <p class="note">No {b.prize} on record yet.</p>}
+        </div>
+      </header>
+      {offer}
+      <Doors id={`${name}/pulls`} label={p.title ?? p.many} doors={doors} seen={(id) => { come(id); show(undefined); }} />
     </>
   );
 }
 
+const said = (x: { name: string; pulls: number; won?: boolean; least?: boolean }) => `${x.name}, after ${x.pulls}${x.least ? " or more" : ""}${x.won === false ? ", not the featured one" : ""}`;
+
+/** One line of names. Where a game has more banners than fit, the last ones wait in a list. */
+function Kinds({ all, b, pick }: { all: Banner[]; b: Banner; pick: (id: string) => void }) {
+  let room = 58;
+  const fits = all.reduce((n, x) => n + x.name.length, 0) <= room ? all : all.filter((x) => (room -= x.name.length) >= 14);
+  const rest = all.filter((x) => !fits.includes(x));
+  return (
+    <div class="of-kinds" role="group" aria-label="Banner">
+      {fits.map((x) => <button key={x.id} type="button" aria-pressed={x === b} onClick={() => pick(x.id)}>{x.name}</button>)}
+      {rest.length > 0 && (
+        <select aria-label="More banners" class={rest.includes(b) ? "is-on" : ""} value={rest.includes(b) ? b.id : ""} onChange={(e) => pick(e.currentTarget.value)}>
+          <option value="" disabled hidden>{rest.length} more</option>
+          {rest.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+        </select>
+      )}
+    </div>
+  );
+}
+
+/** Every banner that runs is a poster. Whoever is pressed steps onto the page. */
+function Running({ game, at, show }: { game: Game; at?: string; show: (c: Cover) => void }) {
+  return (
+    <ul class="running posters">{game.content.pulls!.running!.map((r) => {
+      const lead = r.prizes.find((x) => x.art), ware = r.prizes.find((x) => x.pic), who: Cover | undefined = lead && (coverOf(game.content, lead.name) ?? lead), names = r.prizes.map((x) => x.name);
+      return (
+        <li key={r.name + names.join()}>
+          <Poster game={game} of={{ ...who, name: names.join(", ") || r.name }} ware={ware?.pic} on={!!who && at === who.name} press={who && (() => show(who))}>
+            {names.length > 0 && <small>{r.name}</small>}<small>{r.ends}</small>{names.length > 0 && !lead && !ware && <small class="certain">No picture of {names[0]} yet</small>}
+          </Poster>
+        </li>
+      );
+    })}</ul>
+  );
+}
+
+/** How lucky the account was, and everybody who ever came. */
 function History({ game, b }: { game: Game; b: Banner }) {
   const p = game.content.pulls!;
   const [all, open] = useState(false);
-  const { luck: l, months = [], last = [] } = b;
+  const { luck: l, months = [], last = [] } = b, { Mark } = game.skin;
   const top = Math.max(1, ...months.map((m) => m.pulls));
   return (
-    <div class="panels" key={b.id}>
+    <div class="record" key={b.id}>
       {l && (
-        <section class="panel wide luck">
-          <p class="huge">{l.better}%<span>of players needed more {p.many.toLowerCase()} for as many</span></p>
-          <dl class="pairs four">
-            <div><dt>{word(p, 2)} for each on average</dt><dd>{l.average}</dd><small>usual is {l.usual}</small></div>
-            {l.won && <div><dt>times it was the featured one</dt><dd>{l.won}</dd><small>usual is {l.usualWon}, guaranteed ones left out</small></div>}
-            <div><dt>quickest</dt><dd>{l.best}</dd></div>
-            <div><dt>longest wait</dt><dd>{l.worst}</dd></div>
+        <section class="fortune">
+          <p class="say"><strong>{l.better}%</strong> of players needed more {p.many.toLowerCase()} for as many. <Sure>Estimated</Sure></p>
+          <dl>
+            <div><dd>{l.average}</dd><dt>{word(p, 2)} each on average<small>usual is {l.usual}</small></dt></div>
+            {l.won && <div><dd>{l.won}</dd><dt>were the featured one<small>usual is {l.usualWon}</small></dt></div>}
+            <div><dd>{l.best}</dd><dt>the quickest</dt></div>
+            <div><dd>{l.worst}</dd><dt>the longest wait</dt></div>
           </dl>
-          <Sure>Estimated</Sure>
           {l.of < 5 && <p class="note">With only {l.of} on record this says little yet.</p>}
         </section>
       )}
-      <Panel title={`${p.many} by month`} side={b.kept !== undefined ? `${b.kept.toLocaleString("en-GB")} on record` : undefined} wide>
-        <ol class="months">{months.map((m, i) => <li key={i} title={`${m.name}: ${m.pulls}`} tabIndex={0} aria-label={`${m.name}, ${m.pulls}`}><b class={m.pulls === top ? "top" : ""}>{m.pulls || ""}</b><i style={{ height: `${(m.pulls / top) * 100}%` }} /><small>{m.name}</small></li>)}</ol>
-      </Panel>
-      <Panel title={`Every ${b.prize}`} wide>
-        <ul class="last two">
-          {last.slice(0, all ? last.length : 12).map((x, i) => (
-            <li key={i}>
-              <Picture of={x.face} width={52} class="round" />
-              <span>{x.name}{x.won === false && <small>not the featured one</small>}</span>
-              <span class="track" style={{ "--at": x.pulls / b.hard }} /><strong>{x.pulls}{x.least && "+"}</strong>
-            </li>
-          ))}
-        </ul>
-        {last.length > 12 && <button type="button" class="quiet drop" onClick={() => open(!all)}>{all ? "Show fewer" : `Show all ${last.length}`}</button>}
-      </Panel>
+      <section>
+        <header><h2>Every {b.prize}</h2>{last.length > 0 && <p>{last.length}</p>}</header>
+        <ol class="came">{last.slice(0, all ? last.length : FEW).map((x, i) => (
+          <li key={i} title={said(x)} class={x.won === false ? "lost" : ""} style={{ "--at": Math.min(1, x.pulls / b.hard) }}>
+            <Around><Picture of={x.face} width={76} class="round" /></Around><b>{x.pulls}{x.least && "+"}</b><span>{x.name}</span>{x.won === false && <small>not the featured one</small>}
+          </li>
+        ))}</ol>
+        {last.length > FEW && <button type="button" class="quiet drop" onClick={() => open(!all)}>{all ? "Show fewer" : `Show all ${last.length}`}</button>}
+      </section>
+      <section>
+        <header><h2>{p.many} by month</h2>{b.kept !== undefined && <p>{b.kept.toLocaleString("en-GB")} on record</p>}</header>
+        <ol class="by-month">{months.map((m, i) => <li key={i} class={m.pulls === top ? "peak" : ""} title={`${m.name}: ${m.pulls}`} tabIndex={0} aria-label={`${m.name}, ${m.pulls}`} style={{ "--at": m.pulls / top }}><b>{m.pulls || ""}</b><i />{m.pulls === top && <span class="pin"><Mark /></span>}<small>{m.name}</small></li>)}</ol>
+      </section>
     </div>
   );
 }
@@ -92,13 +144,15 @@ function Save({ game, b }: { game: Game; b: Banner }) {
   const w = p.wish;
   // Every kind of money the banners take, each once.
   const pays = [...new Map(p.banners.flatMap((x) => x.pays).map((x) => [x.id, x])).values()];
+  const way = p.aims && act.setAim;
   return (
     <div class="panels">
+      <Way game={game} />
       <Panel title="What you've saved">
         <div class="wallet">
           {pays.map((c) => (
             <div key={`${c.id} ${c.have}`}>
-              <label for={`save-${c.id}`}>{c.name}</label>
+              <label for={`save-${c.id}`}><Glyph game={game} of={c.id} size={30} />{c.name}</label>
               <input id={`save-${c.id}`} type="number" inputMode="numeric" min="0" max="9999999" placeholder="0" defaultValue={c.have || ""}
                 onChange={(e) => act.save(c.id, Number(e.currentTarget.value) || 0)} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
             </div>
@@ -112,8 +166,9 @@ function Save({ game, b }: { game: Game; b: Banner }) {
           </div>
         ))}
         <p class="huge small">{b.saved}<span>{word(p, b.saved)} you can pay for</span></p>
+        {p.moves?.typed && <Sure>Estimated</Sure>}
       </Panel>
-      {w ? (
+      {way ? null : w ? (
         <Panel title="What you want">
           <ul class="wants">
             {w.items.map((i) => (
@@ -127,7 +182,7 @@ function Save({ game, b }: { game: Game; b: Banner }) {
           </ul>
         </Panel>
       ) : <Panel title="Your odds"><dl class="pairs"><div><dt>Chance of {b.featured ?? "one"}</dt><dd>{b.chance}</dd><Sure>{b.chanceSure}</Sure></div><div><dt>{word(p, b.most)} at most</dt><dd>{b.most}</dd><small>{b.mostCost}</small></div></dl></Panel>}
-      {w && w.curve.length > 0 && (
+      {!way && w && w.curve.length > 0 && (
         <section class="panel wide odds">
           <div>
             <p class="huge">{w.now.chance}<span>chance of {w.items.reduce((n, i) => n + i.copies, 0) > 1 ? "all of it" : "getting it"} with the {w.now.pulls} {word(p, w.now.pulls)} you have</span></p>
@@ -138,7 +193,8 @@ function Save({ game, b }: { game: Game; b: Banner }) {
           <dl class="pairs three">{w.marks.map((m) => <div key={m.name}><dt>{m.name}</dt><dd>{m.pulls}</dd><small>{m.more}</small></div>)}</dl>
         </section>
       )}
-      {p.saving && <Later game={game} s={p.saving} />}
+      {p.moves && <Counted game={game} m={p.moves} />}
+      {!way && p.saving && <Later game={game} s={p.saving} />}
     </div>
   );
 }
@@ -172,7 +228,7 @@ function Curve({ game, w }: { game: Game; w: Wishlist }) {
 
 function Later({ game, s }: { game: Game; s: Saving }) {
   const { act, content } = game;
-  const days = (content.pulls!.ahead ?? []).filter((a) => a.what !== "is shown off").slice(0, 4);
+  const days = (content.pulls!.ahead ?? []).filter((a) => a.what !== "livestream").slice(0, 4);
   return (
     <Panel title="Saving until a day" side={s.days ? `${s.days} ${s.days === 1 ? "day" : "days"} to go` : undefined} wide>
       {days.length > 0 && <div class="chips many" role="group" aria-label="Pick a day">{days.map((a) => <button key={a.iso} type="button" aria-pressed={a.iso === s.until} onClick={() => act.setSaving({ until: a.iso })}>{a.name}{a.what === "second half" && ", second half"}</button>)}</div>}
@@ -187,16 +243,18 @@ function Later({ game, s }: { game: Game; s: Saving }) {
 }
 
 /** The next versions in order, with what will be saved up by then. Leaks come after, on their own. */
-function Coming({ game, go }: { game: Game; go: () => void }) {
+function Coming({ game, go, at, show }: { game: Game; go: () => void; at?: string; show: (c: Cover) => void }) {
   const { skin: { Mark }, content: { pulls } } = game;
   const p = pulls!;
+  const [all, every] = useState(false);
   return (
     <>
       {p.ahead && p.ahead.length > 0 && (
         <section class="part">
-          <h2>The next versions<small>{p.wish?.curve.length ? "The chance is for what you want under Saving" : ""}</small></h2>
+          <h2>The next versions</h2>
+          <p class="note">What you would have by then if you keep up everything that comes back, from dailies to endgame.{p.wish?.curve.length ? " The chance is for the one you save for." : ""} <Sure>Estimated</Sure></p>
           <ol class="ahead-list">
-            {p.ahead.map((a) => (
+            {(all ? p.ahead : p.ahead.slice(0, NEXT)).map((a) => (
               <li key={a.iso + a.what} class={a.what === "begins" ? "main" : ""}>
                 <span class="pin"><Mark /></span>
                 <time dateTime={a.iso}>{a.day}<small>{a.left}</small></time>
@@ -205,10 +263,10 @@ function Coming({ game, go }: { game: Game; go: () => void }) {
               </li>
             ))}
           </ol>
-          <button type="button" class="link" onClick={go}>Change what you save for</button>
+          <div class="buttons">{p.ahead.length > NEXT && <button type="button" class="quiet small" onClick={() => every(!all)}>{all ? "Only the next ones" : `All ${p.ahead.length}`}</button>}<button type="button" class="link" onClick={go}>Change what you save for</button></div>
         </section>
       )}
-      <section class="part"><h2>Leaks</h2><Leaks game={game} /></section>
+      <Leaks game={game} at={at} show={show} />
     </>
   );
 }
@@ -229,24 +287,15 @@ const Gifts = ({ items }: { items: (Count & { got?: boolean })[] }) => (
 
 function Counter({ game, b }: { game: Game; b: Banner }) {
   const { act, content } = game;
-  const [asking, ask] = useState<"" | "type" | "which" | "run">("");
+  const [asking, ask] = useState<"" | "type" | "which">("");
   const add = (n: number) => (act.pulled ? act.pulled(b.id, n) : act.setPity(b.id, b.since + n));
   const got = (featured: boolean) => { ask(""); act.gotOne(b.id, featured); };
   return (
-    <section class="panel wide pity">
-      <div class={b.also ? "counts" : undefined}>
-        <div>
-          <p class="huge">{b.since}<span>{word(content.pulls!, b.since)} since the last {b.prize}</span></p>
-          <Pity game={game} banner={b} />
-          <p class="scale">{b.soft !== undefined && `Better odds from about ${b.soft}, `}certain at {b.hard}</p>
-        </div>
-        {b.also?.map((c) => (
-          <div key={c.id}>
-            <p class="huge">{c.at}<span>{c.name}</span></p>
-            <Line game={game} at={c.at / c.of} />
-            <p class="scale">{c.note}</p>
-          </div>
-        ))}
+    <div class="count-text">
+      <div>
+        <h2>{b.since === 1 ? content.pulls!.one : content.pulls!.many} since the last {b.prize}</h2>
+        <p class="scale">{b.soft !== undefined && `Better odds from about ${b.soft}, `}certain at {b.hard}</p>
+        {b.source && <p class={b.source.warn ? "warn" : "source-line"}>{b.source.text}</p>}
       </div>
       {b.other && (
         <div class="ask">
@@ -256,24 +305,41 @@ function Counter({ game, b }: { game: Game; b: Banner }) {
         </div>
       )}
       {asking === "" && (
-        <div class="steps">
-          <button type="button" onClick={() => add(1)}>+1</button>
-          <button type="button" onClick={() => add(10)}>+10</button>
-          <button type="button" onClick={() => ask("type")}>Change</button>
+        <div class="buttons">
+          <button type="button" class="quiet" onClick={() => add(1)}>+1</button>
+          <button type="button" class="quiet" onClick={() => add(10)}>+10</button>
+          <button type="button" class="quiet" onClick={() => ask("type")}>Change</button>
           <button type="button" onClick={() => (b.featured && !b.sure ? ask("which") : got(true))}>Got one</button>
-          {b.run && <button type="button" class="quiet" onClick={() => ask("run")}>Change pulls on this banner</button>}
-          {b.run?.next && b.run.at > 0 && <button type="button" class="quiet" onClick={() => act.newBanner?.(b.id)}>A new banner began</button>}
         </div>
       )}
       {asking === "which" && (
-        <div class="steps">
+        <div class="buttons">
           <button type="button" onClick={() => got(true)}>It was {b.featured}</button>
-          <button type="button" onClick={() => got(false)}>It was another one</button>
-          <button type="button" onClick={() => ask("")}>Cancel</button>
+          <button type="button" class="quiet" onClick={() => got(false)}>It was another one</button>
+          <button type="button" class="quiet" onClick={() => ask("")}>Cancel</button>
         </div>
       )}
       {asking === "type" && <TypeIn label={`${content.pulls!.many} since the last one`} max={b.hard - 1} set={(n) => act.setPity(b.id, n)} close={() => ask("")} />}
-      {asking === "run" && <TypeIn label={`${content.pulls!.many} on this banner, free ones left out`} max={9999} set={(n) => act.setRun?.(b.id, n)} close={() => ask("")} />}
+      {b.sure !== undefined && <Toggle id={`sure-${b.id}`} label={`The next one is guaranteed to be ${b.featured}`} on={b.sure} change={(on) => act.setSure(b.id, on)} />}
+    </div>
+  );
+}
+
+/** What else is counted on this banner, and presents along the way. */
+function Along({ game, b }: { game: Game; b: Banner }) {
+  const { act, content } = game;
+  const [asking, ask] = useState(false);
+  if (!b.also && !b.gifts && !b.note && !b.run) return null;
+  return (
+    <section class="along">
+      {b.also && <div class="counts">{b.also.map((c) => (
+        <div key={c.id}>
+          <p class="huge small">{c.at}<span>{c.name}</span></p>
+          <Line game={game} at={c.at / c.of} />
+          <p class="scale">{c.note}</p>
+        </div>
+      ))}</div>}
+      {b.gifts && <Gifts items={b.gifts} />}
       {b.run?.other !== undefined && (
         <div class="ask">
           <p>Your history says <strong>{b.run.other}</strong> {word(content.pulls!, b.run.other)} on this banner. You typed something else, so nothing was replaced.</p>
@@ -281,9 +347,14 @@ function Counter({ game, b }: { game: Game; b: Banner }) {
           <button type="button" class="quiet" onClick={() => act.settleRun?.(b.id, "mine")}>Keep mine</button>
         </div>
       )}
+      {b.run && !asking && (
+        <div class="buttons">
+          <button type="button" class="quiet" onClick={() => ask(true)}>Change {content.pulls!.many.toLowerCase()} on this banner</button>
+          {b.run.next && b.run.at > 0 && <button type="button" class="quiet" onClick={() => act.newBanner?.(b.id)}>A new banner began</button>}
+        </div>
+      )}
+      {asking && <TypeIn label={`${content.pulls!.many} on this banner, free ones left out`} max={9999} set={(n) => act.setRun?.(b.id, n)} close={() => ask(false)} />}
       {b.run?.had && <p class="note">You already got {b.featured} on this banner, so its own guarantee is used up.</p>}
-      {b.sure !== undefined && <Toggle id={`sure-${b.id}`} label={`The next one is guaranteed to be ${b.featured}`} on={b.sure} change={(on) => act.setSure(b.id, on)} />}
-      {b.gifts && <Gifts items={b.gifts} />}
       {b.note && <p class="note">{b.note}</p>}
     </section>
   );

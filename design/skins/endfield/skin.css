@@ -1,17 +1,9 @@
-/* Pale fog over slate, and one signal yellow. Cut corners and light, narrow lettering, like a surveyor's drawing. */
-@font-face { font-family: "Saira"; font-weight: 100 900; font-stretch: 50% 125%; src: url("@fontsource-variable/saira/files/saira-latin-standard-normal.woff2") format("woff2"); }
-.own.skin-endfield, .own .skin-endfield {
-  color-scheme: dark;
-  --bg: #0d1110; --glow: #37423d; --raise: #161c1a; --pop: #1b2220; --glass: #0f1412e6; --field: #090c0b;
-  --ink: #f1f3ec; --soft: #aab4ac; --hair: #e6ebd92b; --hair-2: #e6ebd95e;
-  --metal: #ebe663; --metal-a: #f8f5a4; --metal-b: #cdc53c; --on-metal: #1a1b08; --hot: #ff9f7a;
-}
-.skin-endfield { --display: "Saira", sans-serif; --display-weight: 300; --stretch: 82%; --display-size: .94; --r: 4px; --r-small: 4px; }
-.skin-endfield :is(h1, h2, h3, .poster-name, .big, .huge, .dial-text b) { letter-spacing: -.015em; }
+/* Slate, and one signal yellow. The house mixes the rest of the colours from these. */
+.skin-endfield { --light: #76833a;  }
+.own.skin-endfield, .own .skin-endfield { --metal: #ebe47a; --metal-a: #f8f5b4; --metal-b: #c8bf44; }
 .dial.plate-dial .face { fill: color-mix(in srgb, var(--bg) 55%, transparent); stroke: var(--hair); stroke-width: 1; }
 .dial.plate-dial :is(.rest, .run) { fill: none; stroke-width: 7; stroke: var(--hair-2); opacity: .4; }
 .dial.plate-dial .run { stroke: var(--metal); opacity: 1; stroke-width: 2.4; stroke-dasharray: var(--at) 1; }
 .dial.plate-dial .rest { stroke-dasharray: .0022 .0061; }
 .dial.plate-dial .corners path { fill: none; stroke: var(--hair-2); stroke-width: 1; }
 .dial.plate-dial .mark { transform: none; offset-path: path("M0-90H58L90-58V58L58 90H-58L-90 58V-58L-58-90Z"); offset-distance: calc(var(--at) * 100%); offset-rotate: 0deg; }
-.float .dial.plate-dial :is(.rest, .corners) { display: none; }

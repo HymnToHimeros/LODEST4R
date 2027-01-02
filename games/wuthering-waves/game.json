@@ -1,10 +1,11 @@
 {
   "schema": 1,
   "id": "wuthering-waves",
-  "version": "1.1.0",
+  "version": "1.10.2",
   "name": "Wuthering Waves",
   "shortName": "Wuthering",
   "badge": "WW",
+  "notice": "Wuthering Waves belongs to Kuro Games.",
   "windowTitles": [
     "Wuthering Waves",
     "Wuthering Waves  ",
@@ -176,12 +177,23 @@
         "name": "4.0",
         "from": "2026-12-22",
         "half": "2027-01-14"
+      },
+      {
+        "name": "4.1",
+        "expected": "2027-02-02"
       }
     ]
   },
   "pullWords": [
     "Convene",
     "Convenes"
+  ],
+  "rewards": [
+    { "id": "activity", "name": "Daily activity, 100 points", "gives": {"astrite": 60}, "sure": "exact", "income": "activity" },
+    { "id": "lunite", "name": "Lunite Subscription", "reset": "daily", "gives": {"astrite": 90}, "sure": "exact", "income": "lunite" },
+    { "id": "gateways", "name": "Fantasies of the Thousand Gateways", "gives": {"astrite": 160}, "sure": "exact" },
+    { "id": "tower", "name": "Clear the Hazard Zone", "gives": {"astrite": 800}, "sure": "rule of thumb" },
+    { "id": "wastes", "name": "Clear the Whimpering Wastes", "gives": {"astrite": 800}, "sure": "rule of thumb" }
   ],
   "banners": [
     {
@@ -265,12 +277,13 @@
           "hard": 80,
           "certainty": "estimated",
           "name": "5-star weapon",
+          "onlyFeatured": true,
           "note": "A 5-star here is always the featured weapon, so there is nothing to lose. The game publishes 0.8% a pull and 1.8% on average. The better odds from pull 66 on are what players measured over millions of pulls."
         }
       ]
     },
     {
-      "id": "standard",
+      "id": "standard", "apart": true,
       "name": "Standard Resonator",
       "pays": [
         {
@@ -307,7 +320,7 @@
       ]
     },
     {
-      "id": "standard-weapon",
+      "id": "standard-weapon", "apart": true,
       "name": "Standard Weapon",
       "pays": [
         {
@@ -518,6 +531,8 @@
     "one": "Resonator",
     "many": "Resonators",
     "rank": "S",
+    "rankName": "Sequence",
+    "face": "Shorekeeper",
     "maxRank": 6,
     "maxLevel": 90,
     "maxSkill": 10,
@@ -537,7 +552,8 @@
     },
     "rolls": {
       "open": 5,
-      "more": 0
+      "more": 0,
+      "again": true
     },
     "tones": {
       "Glacio": "#7fd0f0",
@@ -548,7 +564,6 @@
       "Havoc": "#e0608f"
     },
     "openDays": [],
-    "areas": false,
     "stats": {
       "Crit. Rate%": 10.5,
       "Crit. DMG%": 21,
@@ -564,10 +579,25 @@
       "HP": 580,
       "DEF": 70
     },
+    "panel": {
+      "mains": {"HP%": 33, "ATK%": 33, "DEF%": 41.8, "Crit. Rate%": 22, "Crit. DMG%": 44, "Healing Bonus%": 26.4, "Energy Regen%": 32, "* DMG Bonus%": 30},
+      "from": 0.2,
+      "second": true,
+      "places": {"COST 4": "Cost 4", "COST 3": "Cost 3", "COST 1": "Cost 1"},
+      "odds": {"Crit. Rate%": 1, "Crit. DMG%": 1, "ATK%": 1, "HP%": 1, "DEF%": 1, "Energy Regen%": 1, "Basic Attack DMG Bonus%": 1, "Heavy Attack DMG Bonus%": 1, "Resonance Skill DMG Bonus%": 1, "Resonance Liberation DMG Bonus%": 1, "ATK": 1, "HP": 1, "DEF": 1},
+      "sizes": [[0.552, 7], [0.612, 8], [0.681, 21], [0.741, 25], [0.81, 18], [0.871, 15], [0.94, 6], [1, 3]],
+      "sizesOf": {"Crit. Rate%": [[0.6, 70], [0.657, 70], [0.714, 70], [0.771, 24], [0.829, 24], [0.886, 24], [0.943, 9], [1, 9]], "Crit. DMG%": [[0.6, 70], [0.657, 70], [0.714, 70], [0.771, 24], [0.829, 24], [0.886, 24], [0.943, 9], [1, 9]], "ATK": [[0.5, 7], [0.667, 54], [0.833, 39], [1, 3]], "DEF": [[0.571, 15], [0.714, 46], [0.857, 33], [1, 9]]}
+    },
     "firstStats": [
       "Crit. Rate%",
       "Crit. DMG%"
-    ]
+    ],
+    "finds": {
+      "Basic Supply Chest": 5,
+      "Standard Supply Chest": 10,
+      "Advanced Supply Chest": 20,
+      "Premium Supply Chest": 40
+    }
   },
   "pages": {
     "album": {
@@ -584,22 +614,145 @@
         "name": "boosted drops left this week",
         "note": "The big ones drop more often until these are used. They come back on Monday at 04:00."
       }
+    },
+    "guide": {
+      "name": "Guide",
+      "topics": [
+        {
+          "id": "pulls",
+          "name": "Convenes",
+          "notes": [
+            {
+              "title": "How sure a 5-star is",
+              "text": "0.8% each time, certain on pull 80, about 1.8% on average.",
+              "sure": "exact",
+              "from": "Published by the game"
+            },
+            {
+              "title": "When the odds rise",
+              "text": "From about pull 66, each pull is much likelier than the one before.",
+              "sure": "estimated",
+              "from": "Counted by players over millions of pulls"
+            },
+            {
+              "title": "Losing the 50/50",
+              "text": "The featured Resonator comes in 50% of cases. After somebody else came, the next 5-star is certainly the featured one. A featured weapon is always the featured one.",
+              "sure": "estimated",
+              "from": "From player guides and the game's rules"
+            },
+            {
+              "title": "Collab and Reverb banners",
+              "text": "Both count for themselves. A Reverb count goes with you to the next Reverb banner. A collab count only stays within the same collab.",
+              "sure": "exact",
+              "from": "From Kuro's announcements"
+            }
+          ]
+        },
+        {
+          "id": "plates",
+          "name": "Waveplates",
+          "notes": [
+            {
+              "title": "How long until they are full",
+              "text": "1 every 6 minutes, 240 at most. From empty to full takes 24 hours.\nAfter that, 1 Waveplate Crystal comes every 12 minutes, up to 480.",
+              "sure": "estimated",
+              "from": "From player guides"
+            }
+          ]
+        },
+        {
+          "id": "days",
+          "name": "Days and resets",
+          "notes": [
+            {
+              "title": "When a new day begins",
+              "text": "At 04:00 on your server's clock. A new week begins on Monday at the same time.",
+              "sure": "estimated",
+              "from": "From player guides"
+            },
+            {
+              "title": "Challenges",
+              "text": "Tower of Adversity and Whimpering Wastes each start again every 28 days, two weeks apart.",
+              "sure": "rule of thumb",
+              "from": "Worked out from the dates of version 4.0"
+            }
+          ]
+        },
+        {
+          "id": "explore",
+          "name": "Exploring",
+          "notes": [
+            {
+              "title": "What Supply Chests give",
+              "text": "Basic 5 Astrite, Standard 10, Advanced 20, Premium 40. Tidal Supply Chests give a Lustrous Tide.",
+              "sure": "estimated",
+              "from": "From the Wuthering Waves Wiki on wiki.gg"
+            },
+            {
+              "title": "See what is left",
+              "text": "The game shows how far an area is explored on its own map. Type that in on the Explore page, or mark what you find on the map here: then the page also adds up what is left and names the areas where most of it is.",
+              "sure": "rule of thumb",
+              "from": "Our own advice"
+            }
+          ]
+        }
+      ],
+      "links": [
+        {
+          "name": "Resonators and teams",
+          "by": "Prydwen",
+          "url": "https://www.prydwen.gg/wuthering-waves/",
+          "note": "Builds and teams, kept up to date."
+        },
+        {
+          "name": "Wuthering Waves Wiki",
+          "by": "its players",
+          "url": "https://wutheringwaves.wiki.gg/",
+          "note": "Good for quests, places and items."
+        }
+      ]
     }
   },
   "connections": [
     {
+      "id": "wuthering-screen",
+      "name": "Waveplates from the screen",
+      "short": "Read off the game's own screen whenever it shows your Waveplates. No login.",
+      "pages": ["today"],
+      "risk": "low",
+      "uses": "The top right corner of the game's picture, where it shows your Waveplates, and its lowest line, where your UID stands. Windows reads both like a photo, only while the game is in front. Only the words are looked at, and no picture is kept. The game itself isn't touched.",
+      "sentTo": "Nowhere. It is read on this computer.",
+      "couldGoWrong": "A number can be misread, so each one is read twice and only counts if both say the same. LODEST4R knows what the game showed last and counts on from there, so after spending some, look at the map once more.",
+      "gives": "Your Waveplates as the game itself shows them, on the map and in every menu that has them at the top right. It needs neither your email nor your password.",
+      "instead": "Type your Waveplates in. They count up by themselves from there."
+    },
+    {
       "id": "wuthering-history",
       "name": "Convene history",
-      "short": "Every Convene of the last six months, from a file the game writes. Sets your counters and guarantee, and keeps the Convenes from then on. No login.",
+      "short": "Every Convene of the last six months. Open the Convene history in the game once, and it is read by itself. No login.",
       "pages": [
         "pulls"
       ],
       "risk": "medium",
-      "uses": "A link to your Convene history. The game writes it into its log file when you open the history in the game. You pick that file, or paste the link. LODEST4R only reads the file you pick, and never touches the running game.",
+      "uses": "A link to your Convene history. The game writes it into its log file when you open the history in the game. LODEST4R looks up where the game is installed, reads that one link and changes nothing. If it finds nothing, you can pick the file or paste the link. It does this by itself: when LODEST4R opens, when you open the history in the game, about every ten minutes while you play, when you close the game, and once more an hour later.",
       "sentTo": "Only Kuro Games' own server for this history (aki-game2.net). The list of past banners comes from GitHub and never gets the link.",
       "couldGoWrong": "Kuro Games' rules for fan works leave software out, so there is no permission for this. It can break after an update. The link shows your Convenes to anyone who has it, for about a day.",
-      "gives": "Every Convene of the last six months. LODEST4R keeps them after that. The link stops working after about a day, so do it again before six months have passed.",
+      "gives": "Every Convene of the last six months. LODEST4R keeps them after that. The link stops working after about a day. After that, open the history in the game once more.",
       "instead": "Type in how many Convenes it has been since your last 5-star."
+    },
+    {
+      "id": "wuthering-file",
+      "name": "File from another tool",
+      "short": "Resonators, Echoes, weapons and materials from a file that a scanner wrote. No login.",
+      "pages": [
+        "bag"
+      ],
+      "risk": "low",
+      "uses": "A file you pick, from wavescan (Echoes, and Resonators and weapons if it has them) or WuWa Inventory Kamera (Resonators, weapons and materials, one file each).",
+      "sentTo": "Nowhere. It is read on this computer. The names in it are looked up in lists from Nanoka, which never gets your file.",
+      "couldGoWrong": "LODEST4R only reads the file. Those tools are made by other people. WuWa Inventory Kamera and wavescan's auto mode press keys or click in the game for you, which can break the game's rules. In wavescan's watch mode you click yourself. They read from the screen, so a number can be wrong. Echoes that wavescan couldn't read in full are left out.",
+      "gives": "Your Resonators, Echoes, weapons and materials. Your goals then count only what is still missing.",
+      "instead": "Add your Resonators on the Resonators page by hand."
     },
     {
       "id": "wuthering-costs",
@@ -617,7 +770,7 @@
     },
     {
       "id": "wuthering-echoes",
-      "name": "List of Echoes",
+      "name": "All Echoes",
       "short": "Every Echo there is, with its cost and sets, so you only tick off what you have. No login.",
       "pages": [
         "album"
@@ -626,7 +779,7 @@
       "uses": "Nothing of yours. No login.",
       "sentTo": "Nanoka (nanoka.cc), a fan website with the game's own numbers. It only sees that its list is fetched.",
       "couldGoWrong": "The website is run by fans, so it can be down or be late after a game update.",
-      "gives": "Every Echo there is, with its cost and the sets it belongs to. What you have, you tick off yourself.",
+      "gives": "Every Echo there is, with its cost and the sets it belongs to. What you have, you tick off yourself, or a file from wavescan does.",
       "instead": "Type in the Echoes you are missing."
     },
     {
@@ -638,15 +791,16 @@
       ],
       "risk": "low",
       "uses": "Nothing of yours. No login.",
-      "sentTo": "GitHub, where the list lies that the maker of Tide Tracker fills from the Wuthering Waves Wiki (CC BY-SA 3.0).",
-      "couldGoWrong": "The list is filled by fans, so it can be late or wrong. Only confirmed entries are shown.",
-      "gives": "The banners running now and the events that are ending, with their dates.",
+      "sentTo": "Kuro Games' own server for the game's notices, and GitHub, where the list lies that the maker of Tide Tracker fills from the Wuthering Waves Wiki (CC BY-SA 3.0). Both only see that they are fetched.",
+      "couldGoWrong": "The notices aren't meant for other programs, so they can move. The list of banners is filled by fans, so it can be late or wrong. Only confirmed entries are shown.",
+      "gives": "The banners running now, and the events with their end from the game's own notice board.",
       "instead": "Look them up in the game."
     },
     {
       "id": "wuthering-waveplates",
       "name": "Live Waveplates",
-      "short": "Waveplates and Crystals that are right with the game closed, updated every 15 minutes. Needs your game email and password once.",
+      "ticks": ["activity"],
+      "short": "Waveplates and Crystals that are right with the game closed, updated every hour and right after you played. Needs your game email and password once.",
       "pages": [
         "today"
       ],
@@ -654,8 +808,38 @@
       "uses": "The email and password of your Wuthering Waves account. An account that only uses Google, Apple, Steam or PlayStation doesn't work. You type them in once. They are used for that one sign-in and never saved. What Kuro gives back for them is kept encrypted on this computer.",
       "sentTo": "Only Kuro Games, to the same servers the game's own launcher signs in to. Never to anyone else.",
       "couldGoWrong": "This is the riskiest connection in LODEST4R. It signs in the way the launcher does, which Kuro never allowed, and Kuro's terms forbid programs it hasn't approved. In the worst case your account could be banned. Whoever gets hold of a password has the whole account, so only type it in on a computer you trust. It can also stop working with any update.",
-      "gives": "Your Waveplates and Waveplate Crystals, right even with the game closed, updated every 15 minutes while LODEST4R runs. While you play they can be some minutes behind.",
+      "gives": "Your Waveplates and Waveplate Crystals, right even with the game closed, updated every hour while LODEST4R runs, and right after you played. While you play they can be some minutes behind.",
       "instead": "Type your Waveplates in once. They count up by themselves from there, and one tap takes off what you spend."
+    },
+    {
+      "id": "wuthering-codes",
+      "name": "Gift codes",
+      "short": "The gift codes that still work and what they give. No login.",
+      "pages": [
+        "today"
+      ],
+      "risk": "low",
+      "uses": "Nothing of yours. No login.",
+      "sentTo": "Open Gacha Codes (api.ennead.cc), a fan project that gathers codes. It only sees that its list is fetched.",
+      "couldGoWrong": "It is run by fans, so a code can be over or come late. LODEST4R never uses a code for you.",
+      "gives": "Every code known to work right now. You copy it, use it, and tick it off.",
+      "instead": "Type in codes you find yourself, on the Today page."
     }
-  ]
+  ],
+  "codes": {
+    "how": "Only in the game, from Union Level 2: Settings, Other Settings, Redemption Code. What it gives comes by mail."
+  },
+  "time": {"start": 2, "runs": {"waveplates": 2}, "items": {"activity": 8, "bosses": 3, "echo-drops": 1.5, "gateways": 15, "tower": 25, "wastes": 20}},
+  "lookup": {
+    "videos": "https://www.youtube.com/results?search_query=Wuthering+Waves+{words}",
+    "wiki": "https://wutheringwaves.fandom.com/wiki/Special:Search?search={words}&go=Go"
+  },
+  "dialogue": {
+    "part": {
+      "left": 0.15,
+      "top": 0.64,
+      "right": 0.85,
+      "bottom": 0.99
+    }
+  }
 }

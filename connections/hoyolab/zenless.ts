@@ -1,7 +1,7 @@
-import { NeedsPerson, type Connection, type Job, type Reading } from "../../app/core/connection";
-import type { About, Owned, PullRecord } from "../../app/core/types";
+import { type Connection, type Job, type Reading } from "../../app/core/connection";
+import type { About, Owned } from "../../app/core/types";
 import { ELEMENTS, RARITY, SKILL_ORDER, SKILLS, SPECIALTIES, statName } from "../names/zenless";
-import { checkInFor, get, loginFor, mine, NOTES_OFF, stamped, switchNotesOn, trouble, type Role, type Site } from "./site";
+import { CHECK_IN, checkInFor, cleared, get, loginFor, maybe, mine, NOTES_OFF, readMarks, stamped, switchNotesOn, trouble, type Role, type Site } from "./site";
 
 // What HoYoLAB knows about Zenless Zone Zero, turned into the names used in games/zenless.
 // Shapes follow genshin.py 1.7.32 (MIT) and what other open projects have written down. games/zenless/README.md lists them.
@@ -11,7 +11,7 @@ const RECORD = `https://${HOST}/event/game_record_zzz/api/zzz`;
 const STATISTICS = `https://${HOST}/event/nap_gacha_record/api/zzz`;
 
 // HoYoLAB's own page for Zenless records. It asks people to sign in.
-const login = loginFor("https://act.hoyolab.com/app/zzz-game-record/index.html#/zzz", [HOST, "sg-public-api.hoyolab.com"]);
+const login = loginFor("nap_global", "https://act.hoyolab.com/app/zzz-game-record/index.html#/zzz", [HOST, "sg-public-api.hoyolab.com"]);
 export const site: Site = {
   name: "Zenless", biz: "nap_global", login,
   regions: { europe: "prod_gf_eu", america: "prod_gf_us", asia: "prod_gf_jp", "tw-hk-mo": "prod_gf_sg" },
@@ -41,16 +41,16 @@ export function readNotes(n: Notes, secondsPerPoint: number, now: number): Readi
   const { current, max } = n.energy.progress;
   // Working back from the full time keeps the minutes until the next point right.
   const at = current >= max || !Number.isFinite(n.energy.restore) ? now : Math.min(now, now + n.energy.restore * 1000 - (max - current) * secondsPerPoint * 1000);
-  const full = (have?: number, of?: number) => have !== undefined && of !== undefined && of > 0 && have >= of;
-  const done = {
+  const full = (have?: number, of?: number) => (have === undefined || !of ? undefined : have >= of);
+  const done: Record<string, boolean | undefined> = {
     engagement: full(n.vitality?.current, n.vitality?.max),
-    "scratch-card": n.card_sign === "CardSignDone",
+    "scratch-card": n.card_sign ? n.card_sign === "CardSignDone" : undefined,
     // "Done" means yesterday's sales are waiting to be collected. Only "Doing" says the store is open today.
-    "video-store": n.vhs_sale?.sale_state === "SaleStateDoing",
+    "video-store": n.vhs_sale?.sale_state ? n.vhs_sale.sale_state === "SaleStateDoing" : undefined,
     bounty: full(n.bounty_commission?.num, n.bounty_commission?.total),
     "ridu-weekly": full(n.weekly_task?.cur_point, n.weekly_task?.max_point),
   };
-  return { stamina: [{ staminaId: "battery", value: current, at }], done: Object.entries(done).filter(([, yes]) => yes).map(([itemId]) => ({ itemId, count: 1 })) };
+  return { stamina: [{ staminaId: "battery", value: current, at }], done: Object.entries(done).flatMap(([itemId, yes]) => (yes === undefined ? [] : [{ itemId, count: yes ? 1 : 0 }])) };
 }
 
 /** HoYoLAB's number for Zenless. */
@@ -59,9 +59,9 @@ const GAME = 8;
 const notes: Connection = {
   id: "zenless-notes",
   login,
-  everyMinutes: 10,
-  async run({ pack, server, ask }) {
-    const { role, moved } = await mine(site, ask, server);
+  everyMinutes: 60,
+  async run({ uid, others, pack, server, ask }) {
+    const { role, moved } = await mine(site, ask, server, uid, others);
     const read = () => look<Notes>(ask, RECORD, "note", asRole(role), [0, NOTES_OFF]);
     let answer = await read();
     if (answer.retcode === NOTES_OFF) {
@@ -74,7 +74,7 @@ const notes: Connection = {
   },
 };
 
-const checkIn: Connection = { ...checkInFor(login, "https://sg-public-api.hoyolab.com/event/luna/zzz/os", "act_id=e202406031448091&lang=en-us", "zzz"), id: "zenless-check-in" };
+const checkIn: Connection = { ...checkInFor(login, ...CHECK_IN.zenless), id: "zenless-check-in" };
 
 interface Prop { property_name: string; property_id: number; base: string; add?: number }
 interface Agent {
@@ -98,7 +98,7 @@ export function readAgent(a: Agent): Owned {
   };
 }
 
-interface Index { area_collections?: { name: string; collection_progress: number | string }[] | null }
+interface Index { stats?: Record<string, unknown>; buddy_list?: { name: string }[] | null; area_collections?: { name: string; collection_progress: number | string }[] | null }
 export const readAreas = (i: Index): NonNullable<About["areas"]> =>
   (i.area_collections ?? []).flatMap((a) => {
     const share = parseFloat(String(a.collection_progress)) / 100;
@@ -140,18 +140,20 @@ export const readAssault = (d: Assault, offset: number): Trials =>
 export const readLostVoid = (d: LostVoid, now: number): Trials =>
   d.abyss_task?.max_task && Number(d.refresh_time) > 0 ? [{ name: "Lost Void", ends: now + Number(d.refresh_time) * 1000, done: d.abyss_task.cur_task, of: d.abyss_task.max_task, unit: "points" }] : [];
 
-/** For parts that are nice to have. One of them missing must not cost the person the rest, but a dead login still has to be said. */
-const maybe = async <T,>(wait: Promise<{ data?: T | null }>): Promise<T | undefined> => {
-  try { return (await wait).data ?? undefined; } catch (e) { if (e instanceof NeedsPerson) throw e; return undefined; }
+const SAVINGS: Record<string, string> = {
+  GACHA_TICKET_TYPE_POLYCHROME: "polychromes", GACHA_TICKET_TYPE_ENCRYPTED_MASTER_TAPE: "encrypted-tapes", GACHA_TICKET_TYPE_MASTER_TAPE: "master-tapes", GACHA_TICKET_TYPE_BOOPON: "boopons",
 };
+interface Statistics { cur_tickets?: { ticket_type: string; ticket_cnt: number | string }[] | null }
+export const readSavings = (s: Statistics): Record<string, number> =>
+  Object.fromEntries((s.cur_tickets ?? []).flatMap((t) => (SAVINGS[t.ticket_type] && Number.isFinite(Number(t.ticket_cnt)) ? [[SAVINGS[t.ticket_type]!, Number(t.ticket_cnt)]] : [])));
 
 const collection: Connection = {
   id: "zenless-account",
   login,
   everyMinutes: 180,
   async run(job) {
-    const { server, ask, pause } = job;
-    const { role, moved } = await mine(site, ask, server);
+    const { uid, others, server, ask, pause } = job;
+    const { role, moved } = await mine(site, ask, server, uid, others);
     const offset = offsetOf(job, moved.server);
     const now = Date.now();
     const about: About = {};
@@ -160,6 +162,8 @@ const collection: Connection = {
       return maybe(look<T>(ask, RECORD, what, query));
     };
     const index = await part<Index>("index", asRole(role));
+    if (index?.stats) about.marks = readMarks(index.stats, { "played on another day": /^active_days$/, "earned an achievement": /^achievement_count$/ });
+    if (index?.buddy_list) about.got = index.buddy_list.map((b) => b.name);
     if (index?.area_collections) about.areas = readAreas(index);
     const events = await part<Activities>("activity_calendar", asUid(role));
     if (events) about.events = readEvents(events, now);
@@ -169,6 +173,7 @@ const collection: Connection = {
     const assault = await part<Assault>("hadal_mem_detail_v2", { ...asUid(role), schedule_type: "1" });
     const lost = await part<LostVoid>("abysss2_abstract", asUid(role));
     if (shiyu || assault || lost) about.trials = [...readShiyu(shiyu ?? {}), ...readAssault(assault ?? {}, offset), ...readLostVoid(lost ?? {}, now)];
+    const done = (about.trials ?? []).flatMap((t) => (t.name === "Shiyu Defense" ? cleared("shiyu", t.done, t.of) : t.name === "Deadly Assault" ? cleared("deadly-assault", t.done, t.of) : []));
     await pause(400);
     const known = (await look<{ avatar_list?: Agent[] }>(ask, RECORD, "avatar/basic", asRole(role))).data?.avatar_list ?? [];
     about.owned = [];
@@ -178,84 +183,10 @@ const collection: Connection = {
       const full = await look<{ avatar_list?: Agent[] }>(ask, RECORD, "avatar/info", { "id_list[]": String(a.id), need_wiki: "false", ...asRole(role) });
       about.owned.push(readAgent(full.data?.avatar_list?.[0] ?? a));
     }
-    return { about, ...moved };
-  },
-};
-
-/** HoYoLAB's words and numbers for the channels. */
-const CHANNELS: Record<string, { type: string; number: string }> = {
-  exclusive: { type: "GACHA_TYPE_CHARACTER_UP", number: "2" },
-  "w-engine": { type: "GACHA_TYPE_WEAPON_UP", number: "3" },
-  "exclusive-rescreening": { type: "GACHA_TYPE_CHARACTER_RETURN", number: "102" },
-  "w-engine-reverberation": { type: "GACHA_TYPE_WEAPON_RETURN", number: "103" },
-  stable: { type: "GACHA_TYPE_PERMANENT", number: "1" },
-  bangboo: { type: "GACHA_TYPE_BANGBOO", number: "5" },
-};
-const SAVINGS: Record<string, string> = {
-  GACHA_TICKET_TYPE_POLYCHROME: "polychromes", GACHA_TICKET_TYPE_ENCRYPTED_MASTER_TAPE: "encrypted-tapes", GACHA_TICKET_TYPE_MASTER_TAPE: "master-tapes", GACHA_TICKET_TYPE_BOOPON: "boopons",
-};
-interface Sum { gacha_type: string; next_s_cur_times?: number | string; has_data_vers?: string[] | null }
-interface Statistics { cur_tickets?: { ticket_type: string; ticket_cnt: number | string }[] | null; type_stats?: Sum[] | null }
-interface Period { cur_records?: { sort: number | string; is_up: boolean }[] | null }
-
-export const readSavings = (s: Statistics): Record<string, number> =>
-  Object.fromEntries((s.cur_tickets ?? []).flatMap((t) => (SAVINGS[t.ticket_type] && Number.isFinite(Number(t.ticket_cnt)) ? [[SAVINGS[t.ticket_type]!, Number(t.ticket_cnt)]] : [])));
-
-/** Whether the newest S-rank was the featured one. `sort` counts every search of a channel from the first on. */
-export function lastWon(periods: Period[]): boolean | undefined {
-  const all = periods.flatMap((p) => p.cur_records ?? []);
-  return all.length ? all.reduce((a, b) => (Number(b.sort) > Number(a.sort) ? b : a)).is_up : undefined;
-}
-
-const searches: Connection = {
-  id: "zenless-searches",
-  login,
-  everyMinutes: 180,
-  async run(job) {
-    const { pack, server, ask, pause, newest } = job;
-    const { role, moved } = await mine(site, ask, server);
-    const offset = offsetOf(job, moved.server);
-    const who = { ...asUid(role), lang: "en-us" };
-
-    const pulls: Record<string, PullRecord[]> = {};
-    for (const [banner, { type }] of Object.entries(CHANNELS)) {
-      const known = newest(banner);
-      const found: PullRecord[] = (pulls[banner] = []);
-      let end = "";
-      // Only stops an endless loop.
-      for (let page = 0; page < 1000; page++) {
-        await pause(400);
-        const got = (await look<{ has_more?: boolean; gacha_item_list?: { id: string; item_name: string; rarity: string; date: Clock }[] | null }>(ask, RECORD, "gacha_record", { ...who, gacha_type: type, ...(end && { end_id: end }) })).data;
-        const list = got?.gacha_item_list ?? [];
-        for (const s of list) if (s.id !== known) found.push([s.id, moment(s.date, offset), s.item_name, RARITY[s.rarity] ?? 3]);
-        const last = list.at(-1)?.id;
-        if (!last || last === end || !got?.has_more || list.some((s) => s.id === known)) break;
-        end = last;
-      }
-    }
-
-    // HoYoLAB's own statistics know the savings, the exact counters and whether the last one was featured.
     await pause(400);
-    const sums = await maybe(look<Statistics>(ask, STATISTICS, "index", who));
-    const counts: NonNullable<Reading["counts"]> = {};
-    for (const [banner, { type, number }] of Object.entries(CHANNELS)) {
-      const sum = sums?.type_stats?.find((t) => t.gacha_type === type);
-      const counter = pack.banners.find((b) => b.id === banner)?.counters[0];
-      if (!sum || !counter || !Number.isFinite(Number(sum.next_s_cur_times))) continue;
-      let won: boolean | undefined;
-      if (counter.featured) {
-        await pause(400);
-        won = lastWon((await maybe(look<{ list?: Period[] }>(ask, STATISTICS, "cur_pool_stat", { ...who, gacha_type: number })))?.list ?? []);
-        // Nothing in this version yet, so the versions before it. It takes eight at a time, newest first.
-        if (won === undefined && sum.has_data_vers?.length) {
-          await pause(400);
-          won = lastWon((await maybe(look<{ list?: Period[] }>(ask, STATISTICS, "hist_pool_stat", { ...who, gacha_type: number, vers: sum.has_data_vers.slice(0, 8).join(",") })))?.list ?? []);
-        }
-      }
-      counts[`${banner}/${counter.id}`] = { since: Math.min(counter.hard - 1, Number(sum.next_s_cur_times)), ...(won !== undefined && { sure: !won }) };
-    }
-    return { pulls, counts, ...(sums && { wallet: readSavings(sums) }), ...moved };
+    const sums = await maybe(look<Statistics>(ask, STATISTICS, "index", { ...asUid(role), lang: "en-us" }));
+    return { about, done, ...(sums && { wallet: readSavings(sums) }), ...moved };
   },
 };
 
-export default [notes, checkIn, collection, searches];
+export default [notes, checkIn, collection];

@@ -1,11 +1,11 @@
 import type { Connection, Reading } from "../../app/core/connection";
-import { checkInFor, get, historyFor, loginFor, mine, NOTES_OFF, stamped, switchNotesOn, trouble, type Site } from "./site";
+import { CHECK_IN, checkInFor, cleared, get, readMarks, loginFor, mine, NOTES_OFF, stamped, switchNotesOn, trouble, type Site } from "./site";
 import type { About, Owned } from "../../app/core/types";
 
 // What HoYoLAB knows about Genshin Impact, turned into the names used in games/genshin.
 
 // Asks people to sign in straight away. Signed in, it is the page with the Real-Time Notes switch.
-const login = loginFor("https://act.hoyolab.com/app/community-game-records-sea/index.html#/ys/set", ["sg-public-api.hoyolab.com", "sg-hk4e-api.hoyolab.com"]);
+const login = loginFor("hk4e_global", "https://act.hoyolab.com/app/community-game-records-sea/index.html#/ys/set", ["sg-public-api.hoyolab.com", "sg-hk4e-api.hoyolab.com"]);
 export const site: Site = {
   name: "Genshin", biz: "hk4e_global", login,
   regions: { europe: "os_euro", america: "os_usa", asia: "os_asia", "tw-hk-mo": "os_cht" },
@@ -34,9 +34,9 @@ export function read(n: Notes, secondsPerPoint: number, now: number): Reading {
   // Working back from the full time keeps the minutes until the next point right.
   const at = n.current_resin >= n.max_resin || !Number.isFinite(full) ? now : Math.min(now, now + full - (n.max_resin - n.current_resin) * secondsPerPoint * 1000);
   const done: NonNullable<Reading["done"]> = [];
-  if (n.is_extra_task_reward_received) done.push({ itemId: "commissions", count: 1 });
+  done.push({ itemId: "commissions", count: n.is_extra_task_reward_received ? 1 : 0 });
   const bosses = n.resin_discount_num_limit - n.remain_resin_discount_num;
-  if (bosses > 0) done.push({ itemId: "bosses", count: bosses });
+  if (Number.isFinite(bosses)) done.push({ itemId: "bosses", count: Math.max(0, bosses) });
   const back: NonNullable<Reading["back"]> = [];
   // They are worth collecting once the last one is back.
   const trips = (n.expeditions ?? []).map((e) => Number(e.remained_time)).filter(Number.isFinite);
@@ -53,9 +53,9 @@ const RECORD = "https://sg-public-api.hoyolab.com/event/game_record/genshin/api"
 const notes: Connection = {
   id: "hoyolab-notes",
   login,
-  everyMinutes: 10,
-  async run({ pack, server, ask }) {
-    const { role, moved } = await mine(site, ask, server);
+  everyMinutes: 60,
+  async run({ uid, others, pack, server, ask }) {
+    const { role, moved } = await mine(site, ask, server, uid, others);
     const look = () => get<Notes>(ask, { method: "GET", url: `${RECORD}/dailyNote?role_id=${encodeURIComponent(role.game_uid)}&server=${role.region}`, headers: stamped() }, [0, NOTES_OFF]);
     let answer = await look();
     if (answer.retcode === NOTES_OFF) {
@@ -68,13 +68,7 @@ const notes: Connection = {
   },
 };
 
-const checkIn = checkInFor(login, "https://sg-hk4e-api.hoyolab.com/event/sol", "act_id=e202102251931481&lang=en-us", "hk4e");
-
-const HISTORY = "public-operation-hk4e-sg.hoyoverse.com";
-/** HoYoverse's numbers for the banners. 301 holds both character banners. */
-const BANNERS: Record<string, string> = { character: "301", weapon: "302", standard: "200" };
-
-const wishes = historyFor("hoyolab-wishes", site, HISTORY, "gacha_info", BANNERS);
+const checkIn = checkInFor(login, ...CHECK_IN.genshin);
 
 const WEAPONS: Record<number, string> = { 1: "Sword", 10: "Catalyst", 11: "Claymore", 12: "Bow", 13: "Polearm" };
 const PRIMOGEM = 201;
@@ -90,7 +84,7 @@ interface Detail {
     skills: { skill_type: number; name: string; level: number }[];
   }[];
 }
-interface Index { world_explorations: { id: number; parent_id: number; name: string; exploration_percentage: number; area_exploration_list?: { name: string; exploration_percentage: number }[] }[] }
+interface Index { stats?: Record<string, unknown>; world_explorations: { id: number; parent_id: number; name: string; exploration_percentage: number; area_exploration_list?: { name: string; exploration_percentage: number }[] }[] }
 interface Act {
   name: string; countdown_seconds: number; is_finished: boolean;
   reward_list?: { item_id: number; num: number }[];
@@ -122,6 +116,13 @@ export function readAreas(d: Index): NonNullable<About["areas"]> {
   });
 }
 
+/** The three challenges that stand on the checklist. */
+export const readCleared = (c: Calendar): NonNullable<Reading["done"]> => (c.fixed_act_list ?? []).flatMap((a) =>
+  a.tower_detail ? cleared("abyss", Math.min(a.tower_detail.max_star, a.tower_detail.total_star), 36)
+    : a.role_combat_detail ? cleared("theater", a.role_combat_detail.max_round_id, a.role_combat_detail.max_round_id > 10 ? 12 : 10)
+      // The first three levels hold everything that pays pulls.
+      : a.hard_challenge_detail ? cleared("stygian", Math.min(a.hard_challenge_detail.difficulty, 3), 3) : []);
+
 export function readCalendar(c: Calendar, now: number): Pick<About, "events" | "trials" | "running"> {
   const ends = (x: { countdown_seconds: number }) => now + x.countdown_seconds * 1000;
   const trials: NonNullable<About["trials"]> = [];
@@ -148,12 +149,13 @@ const collection: Connection = {
   id: "hoyolab-account",
   login,
   everyMinutes: 60,
-  async run({ server, ask, pause }) {
-    const { role, moved } = await mine(site, ask, server);
+  async run({ uid, others, server, ask, pause }) {
+    const { role, moved } = await mine(site, ask, server, uid, others);
     const who = { role_id: role.game_uid, server: role.region };
     const post = <T,>(what: string, more = {}) => get<T>(ask, { method: "POST", url: `${RECORD}/${what}`, headers: { ...stamped(), "content-type": "application/json" }, body: JSON.stringify({ ...who, ...more }) });
     const about: About = {};
     const index = await get<Index>(ask, { method: "GET", url: `${RECORD}/index?${new URLSearchParams(who)}`, headers: stamped() });
+    if (index.data?.stats) about.marks = readMarks(index.data.stats, { "played on another day": /^active_day_number$/, "opened a chest": /_chest_number$/, "found an oculus": /oculus_number$|^iceculus_number$/, "earned an achievement": /^achievement_number$/ });
     if (index.data?.world_explorations) about.areas = readAreas(index.data);
     await pause(400);
     const calendar = await post<Calendar>("act_calendar");
@@ -163,8 +165,8 @@ const collection: Connection = {
     await pause(400);
     const detail = ids.length ? await post<Detail>("character/detail", { character_ids: ids }) : undefined;
     if (detail?.data) about.owned = readDetail(detail.data);
-    return { about, ...moved };
+    return { about, done: calendar.data ? readCleared(calendar.data) : [], ...moved };
   },
 };
 
-export default [notes, checkIn, wishes, collection];
+export default [notes, checkIn, collection];

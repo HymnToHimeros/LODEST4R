@@ -1,0 +1,40 @@
+/* The person's own account: calm pages with one thing to do, the code that is written down, and how it stands. */
+.app .calm-page { display: grid; justify-items: center; gap: 18px; padding: 10px 0 6px; text-align: center; }
+.calm-page > :is(.lede, p) { max-width: 54ch; text-wrap: balance; } .app .settings .leaf .calm-page > h2 { margin: 6px 0 0; font-size: 42px; line-height: 1.08; text-wrap: balance; } .app .calm-page > .sign { width: 112px; height: 112px; } .app .calm-page .lede { margin: 0; }
+.app .calm-page > .buttons { justify-content: center; margin-top: 8px; } .app .calm-page > .buttons > button:not(.quiet) { min-width: 260px; min-height: 52px; font-size: 18px; }
+.app .door-in { display: grid; gap: 20px; width: min(100%, 420px); margin: 6px 0 0; text-align: start; } .app .calm-page .door-in > .buttons { justify-content: center; margin-top: 4px; } .app .calm-page .door-in > .buttons > button[type="submit"] { min-width: 220px; min-height: 50px; font-size: 17.5px; }
+.app .door-in label { display: block; margin-bottom: 7px; } .door-in .box { position: relative; display: block; } .app .door-in input { width: 100%; min-height: 50px; font-size: 18px; } .app .door-in .box:has(.link) input { padding-inline-end: 74px; } .app .door-in .box > .link { position: absolute; right: 6px; top: 0; bottom: 0; min-height: 0; padding: 0 10px; font-size: 15px; } .door-in small { display: block; margin-top: 7px; color: var(--soft); font-size: 15px; line-height: 1.35; }
+.app .door-in .wrong, .app .leaf p.wrong { color: var(--hot); }
+
+/* A code to write down or to type on a phone */
+.app .code-card { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 22px; max-width: none; margin: 8px 0; padding: 26px 24px; border: 1px solid var(--metal); border-radius: 18px; background: radial-gradient(120% 140% at 50% 0, var(--glow), transparent 70%), var(--field); user-select: all; }
+.code-card b { font: 400 27px/1 var(--display); letter-spacing: .12em; margin-inline-end: -.12em; color: var(--ink); font-variant-numeric: lining-nums; } .app .code-card.small { gap: 6px 20px; margin: 16px 0 0; padding: 14px 18px; border-color: var(--hair-2); border-radius: 12px; background: var(--field); } .code-card.small b { font-size: 21px; }
+
+/* Somebody is signed in */
+.app .settings .leaf .whose-account { display: flex; align-items: center; gap: 28px; margin-bottom: 34px !important; } .app .whose-account > .sign { flex: none; width: 104px; height: 104px; } .app .settings .leaf .whose-account h2 { margin: 0 0 6px; font-size: 48px; line-height: 1.05; overflow-wrap: anywhere; } .app .whose-account p { margin: 0; }
+
+/* Two devices, two answers */
+.both-said { display: grid; gap: 18px; padding: 0; margin: 0; list-style: none; } .both-said > li { padding: 20px 22px; border: 1px solid var(--hair-2); border-radius: 14px; background: linear-gradient(170deg, var(--glow), transparent 120px); } .app .both-said strong { font: 400 20px/1.2 var(--display); } .both-said small { display: block; margin-top: 2px; color: var(--soft); }
+.both-said .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; } .app .both-said .pair > button { display: grid; justify-items: start; gap: 4px; min-height: 76px; padding: 14px 18px; border: 1px solid var(--hair-2); border-radius: 12px; background: var(--field); color: var(--ink); text-align: start; white-space: normal; } .app .both-said .pair > button[aria-pressed="true"] { border-color: var(--metal); box-shadow: inset 0 0 0 1px var(--metal); } .both-said .pair b { font: 400 22px/1.15 var(--display); overflow-wrap: anywhere; }
+
+@container app (max-width: 560px) { .app .settings .leaf .calm-page > h2 { font-size: 30px; } .code-card b { font-size: 24px; } .both-said .pair { grid-template-columns: minmax(0, 1fr); } .app .settings .leaf .whose-account { gap: 18px; } .app .whose-account > .sign { width: 72px; height: 72px; } .app .settings .leaf .whose-account h2 { font-size: 30px; } }
+
+/* A computer and a phone that show the same */
+.both-devices { display: block; width: min(100%, 460px); height: auto; margin: -8px 0 0; fill: none; stroke-linecap: round; } .both-devices :is(.case, .line) { stroke: var(--metal); stroke-width: 1.5; } .both-devices .case { fill: color-mix(in oklab, var(--bg), var(--light) 16%); } .both-devices .soft { stroke: var(--hair-2); } .both-devices .run { stroke: var(--metal-a); stroke-width: 1.6; } .both-devices .star { fill: var(--metal-a); width: auto; height: auto; }
+.both-devices .way { transform-origin: 230px 371px; animation: cross 1.3s var(--sweep) both; } @keyframes cross { from { rotate: -34deg; opacity: 0; } 30% { opacity: 1; } } [data-motion="calm"] .both-devices .way { animation: none; }
+
+/* ---- Game logins: one sign-in after the other, headed by the games it is for ---- */
+.app .settings .leaf .login { margin-top: 40px; padding: 0; } .login > header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 20px; padding-bottom: 20px; border-bottom: 1px solid var(--hair-2); }
+.login .of-games { display: flex; } .login .of-games .glyph { border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 3px var(--bg); } .login .of-games .glyph + .glyph { margin-inline-start: -9px; }
+.app .settings .leaf .login h2 { margin: 0; font-size: 27px; } .app .login header p { display: flex; align-items: center; gap: 9px; margin-top: 4px; color: var(--soft); font-size: 16.5px; line-height: 1.35; } .app .login.is-lost header p { color: var(--hot); }
+.login .light { flex: none; align-self: start; width: 20px; height: 20px; margin-top: 1px; overflow: visible; } .login .light path { transform: scale(.72) !important; } .login .light.is-wrong path { fill: var(--hot); opacity: 1; }
+@container app (max-width: 760px) { .login > header { grid-template-columns: auto minmax(0, 1fr); } .login > header > button { grid-column: 1 / -1; justify-self: start; } }
+
+/* Typing a login in once: on the left what becomes of it, on the right the two boxes. */
+:is(.app, .overlay) dialog.sign-back { width: min(980px, calc(100% - 48px)); } .app .sign-back .risk { margin-bottom: 8px; } .app .sign-back dl { display: grid; gap: 3px; margin-top: 18px; } .app .sign-back dd { margin-bottom: 12px; } .app .sign-back dd:last-child { margin: 0; } .app .sign-back .note { margin-top: 18px; }
+@container app (min-width: 820px) {
+  .sign-back > div:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; column-gap: 88px; position: relative; } .sign-back > div::before { content: ""; position: absolute; inset-block: 6px; left: calc((100% - 88px) * .5283 + 44px); width: 1px; background: linear-gradient(transparent, var(--hair-2) 12% 88%, transparent); }
+  .sign-back > div > * { grid-column: 1; } .app .sign-back > div > form { grid-column: 2; grid-row: 1 / 4; align-self: start; margin: 0; } .app .sign-back > div > .note { grid-column: 2; grid-row: 4; } .sign-back > div > dl { grid-row: 3 / 5; }
+}
+/* Only the code is asked for: a small card with one large box. */
+dialog.sign-back:has([hidden]) { width: min(500px, calc(100vw - 48px)); max-width: none; } dialog.sign-back:has([hidden]) :is(form, .boxes, form > div) { max-width: none; width: 100%; } dialog.sign-back input[name="code"] { width: 100%; min-height: 62px; font: 400 30px/1 var(--display); letter-spacing: .16em; text-align: center; font-variant-numeric: lining-nums tabular-nums; }

@@ -1,7 +1,7 @@
 import type { ComponentChildren } from "preact";
 import type { Skin } from "../../screens/types";
-import { Sign } from "./Sign";
 import scene from "./scene.svg?url&inline";
+import { Sign } from "./Sign";
 import "./skin.css";
 
 /** A keyhole. */
@@ -9,7 +9,6 @@ const Mark = () => <svg viewBox="-12 -12 24 24" aria-hidden="true"><path fill-ru
 
 const MINUTES = Array.from({ length: 60 }, (_, i) => i);
 const HOURS = ["XII", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI"];
-
 /** A pocket watch. Its one hand goes round once while it fills. */
 function Dial({ share, children }: { share: number; children?: ComponentChildren }) {
   return (

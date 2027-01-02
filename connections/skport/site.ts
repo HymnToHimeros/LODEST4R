@@ -1,5 +1,5 @@
 import { md5 } from "../../app/core/md5";
-import { NeedsPerson, type Ask, type Job, type LoginPlan } from "../../app/core/connection";
+import { NeedsPerson, whichOf, type Ask, type Job, type LoginPlan, type Reading } from "../../app/core/connection";
 
 // How SKPORT, Gryphline's own community website, is asked. It is unofficial and can change without notice.
 // Addresses, stamps and shapes follow akef (MIT, Copyright (c) 2026 Vaibhav Shresth) and Skport-Auto-Sign, both read on 28 December 2026.
@@ -22,10 +22,16 @@ export const login: LoginPlan = {
   part: "skport",
   name: "SKPORT",
   page: "https://game.skport.com/endfield/sign-in",
+  // SKPORT ties the login to this one address (seen in its own answer on 30 December 2026). No other page of it ever gets it.
+  at: "https://web-api.skport.com/cookie_store/account_token",
   hosts: [host(ACCOUNT)],
   open: [host(SKPORT), host(BINDING), host(HISTORY)],
   cookies: [["ACCOUNT_TOKEN"]],
   works: (ask) => grant(ask, WEBSITE, 0).then(() => true, (e) => { if (e instanceof NeedsPerson) return false; throw e; }),
+  once: {
+    does: "You sign in once, on SKPORT's own page. LODEST4R never sees your password. From then on it reads your Endfield account there and presses the daily sign-in for you.",
+    wrong: "In March 2026 Gryphline told players not to sign in through unofficial tools, and this is one, so it is at your own risk. Nobody is known to have been punished for it, but that proves nothing. Whoever stole the saved login from this computer could use your Gryphline account.",
+  },
 };
 
 interface Answer { code?: number; status?: number; msg?: string; message?: string; data?: unknown }
@@ -70,7 +76,7 @@ async function pass({ ask, memo }: Job): Promise<Pass> {
   return fresh;
 }
 
-export interface Role { serverId: string; roleId: string; isDefault?: boolean }
+export interface Role { serverId: string; roleId: string; isDefault?: boolean; nickname?: string; level?: number }
 
 /** Asks SKPORT. A pass that ran out is replaced once. `fine` are number codes besides 0 that count as an answer. */
 export async function get<T>(job: Job, path: string, { query = {}, body, role, fine = [] }: { query?: Record<string, string>; body?: object; role?: Role; fine?: number[] } = {}): Promise<{ code: number; data?: T }> {
@@ -93,18 +99,33 @@ export async function get<T>(job: Job, path: string, { query = {}, body, role, f
 }
 
 /** The servers in the game file, and SKPORT's numbers for them. */
-const SERVERS: Record<string, string> = { asia: "2", "america-europe": "3" };
+export const SERVERS: Record<string, string> = { asia: "2", "america-europe": "3" };
+
+/** Every Endfield account that belongs to the login. */
+export async function roles(job: Job): Promise<Role[]> {
+  const { data } = await get<{ list?: { appCode: string; bindingList?: { roles?: Role[] }[] }[] }>(job, "/api/v1/game/player/binding");
+  return (data?.list ?? []).filter((a) => a.appCode === "endfield").flatMap((a) => a.bindingList ?? []).flatMap((b) => b.roles ?? []);
+}
 
 /** The account to read, and the server it is on if that isn't the one picked here. */
 export async function mine(job: Job) {
-  const { data } = await get<{ list?: { appCode: string; bindingList?: { roles?: Role[] }[] }[] }>(job, "/api/v1/game/player/binding");
-  const all = (data?.list ?? []).filter((a) => a.appCode === "endfield").flatMap((a) => a.bindingList ?? []).flatMap((b) => b.roles ?? []);
+  const all = await roles(job);
   if (!all.length) throw new NeedsPerson("This SKPORT login has no Endfield account. Sign in with the one you play on.", "website");
-  const here = all.filter((r) => r.serverId === SERVERS[job.server]);
-  const role = here.find((r) => r.isDefault) ?? here[0] ?? (all.length === 1 ? all[0] : undefined);
-  if (!role) throw new Error("You have Endfield accounts on several servers. Pick the right server under the game's name.");
+  // The one SKPORT shows first wins where two are alike.
+  const role = whichOf([...all].sort((a, b) => Number(b.isDefault ?? false) - Number(a.isDefault ?? false)), job, (r) => r.roleId, (r) => r.serverId === SERVERS[job.server], (r) => r.level);
+  if (!role) throw new NeedsPerson("Every Endfield account of this SKPORT login is here already, as another account of yours. Sign in with the one that belongs here.", "website");
   const there = Object.keys(SERVERS).find((id) => SERVERS[id] === role.serverId);
-  return { role, moved: there && there !== job.server ? { server: there } : {} };
+  const who = { uid: role.roleId, ...(role.nickname && { name: role.nickname }), ...(Number(role.level) > 0 && { level: Number(role.level) }) };
+  return { role, moved: { who, ...(there && there !== job.server && { server: there }) } as Pick<Reading, "who" | "server"> };
+}
+
+const SIGN_IN = "/web/v1/game/endfield/attendance";
+/** Takes today's sign-in reward for one account. */
+export async function signInToday(job: Job, role: Role): Promise<void> {
+  // Today's reward is the one that can be taken. If there is none, it was taken already.
+  const { data } = await get<{ calendar?: { available: boolean; done: boolean }[] }>(job, SIGN_IN, { role });
+  if (!data?.calendar) throw new Error("SKPORT didn't show its sign-in page.");
+  if (data.calendar.some((x) => x.available && !x.done)) await get(job, SIGN_IN, { body: {}, role });
 }
 
 /** A key to the pull history. It is asked for each time, and never kept. */

@@ -10,6 +10,7 @@ import { act, newState, readState, type Action } from "../app/core/state";
 import type { AppState, GamePack, Owned, Piece, PullRecord } from "../app/core/types";
 import { comingUp } from "../app/core/versions";
 import { contentOf } from "../app/ui/content";
+import { spendFirst } from "../design/screens/Home";
 import { resinFor } from "../connections/hoyolab/plan";
 import { read } from "../connections/hoyolab/genshin";
 import { batteryFor } from "../connections/nanoka";
@@ -119,7 +120,7 @@ describe("judging pieces", () => {
 });
 
 describe("reminders", () => {
-  const on = run(fresh, { do: "settings", change: { reminders: { on: true, stamina: true, hours: 1, daily: true, ending: true } } }, { do: "typeStamina", accountId: id, staminaId: "resin", value: 194 });
+  const on = run(fresh, { do: "settings", change: { reminders: { on: true, stamina: true, hours: 1, daily: true, ending: true, away: false, left: false } } }, { do: "typeStamina", accountId: id, staminaId: "resin", value: 194 });
   it("stay quiet until they are switched on", () => {
     expect(toSay(fresh, T)).toEqual({ messages: [], said: [] });
   });
@@ -144,7 +145,7 @@ describe("reminders", () => {
 describe("what the pages get", () => {
   it("puts a challenge in one place, with the real end if the account says it", () => {
     const c = show(fresh);
-    expect(c.challenges!.map((x) => x.id)).toEqual(["abyss", "theater"]);
+    expect(c.challenges!.map((x) => x.id)).toEqual(["abyss", "theater", "stygian"]);
     expect(c.lists.flatMap((l) => l.items).some((i) => i.id === "abyss")).toBe(false);
     const s = run(fresh, { do: "importAbout", accountId: id, about: { trials: [{ name: "Spiral Abyss: Some Moon", ends: T + 3 * HOUR, done: 30, of: 36, unit: "stars" }] } });
     expect(show(s).challenges![0]).toMatchObject({ id: "abyss", name: "Spiral Abyss", left: "3h 0m", done: 30 });
@@ -152,10 +153,11 @@ describe("what the pages get", () => {
   });
   it("saves for one of the first banner until something else is chosen", () => {
     const s = run(fresh, { do: "setWallet", accountId: id, currency: "primogems", amount: 16_000 });
-    expect(show(s).pulls!.wish).toMatchObject({ items: [{ id: "character/five", copies: 1 }, { id: "weapon/five", copies: 0 }], most: 180, now: { pulls: 100 } });
+    expect(show(s).pulls!.wish).toMatchObject({ items: [{ id: "character/five", copies: 1 }, { id: "weapon/five", copies: 0 }, { id: "chronicled/five", copies: 0 }], most: 180, now: { pulls: 100 } });
     const none = run(s, { do: "setWish", accountId: id, key: "character/five", copies: 0 });
     expect(show(none).pulls!.wish).toMatchObject({ curve: [], marks: [] });
-    expect(show(s).pulls!.ahead![0]).toMatchObject({ iso: "2027-01-05", sure: "Announced", pulls: 100 });
+    // Eight days of commissions and a new Imaginarium Theater on the first.
+    expect(show(s).pulls!.ahead![0]).toMatchObject({ iso: "2027-01-05", sure: "Announced", pulls: 109 });
   });
   it("adds up what goals cost, and says what isn't in it", () => {
     const s = run(fresh, { do: "importAbout", accountId: id, about: { needs: [{ id: "1", name: "Book", amount: 9, left: 9, each: 40 }, { id: "2", name: "Flower", amount: 9, left: 9 }] } });
@@ -166,12 +168,31 @@ describe("what the pages get", () => {
     const s = structuredClone(base);
     s.data[id]!.map = { left: { Here: { "Exquisite Chest": [100, 200], "Common Chest": [50, 60] }, There: { "Exquisite Chest": [900, 900] } } } as never;
     expect(show(base).backlog!.chests).toBeUndefined();
-    expect(show(s).backlog!.chests).toEqual({ pulls: 3, worth: "600 Primogems" });
+    expect(show(s).backlog!.chests).toMatchObject({ pulls: 3, worth: "600 Primogems" });
     // The two oldest regions give less.
     const old = run(fresh, { do: "setArea", accountId: id, name: "Mondstadt", share: 0.5 });
     const there = structuredClone(old);
     there.data[id]!.map = { left: { Mondstadt: { "Exquisite Chest": [100, 200], "Common Chest": [50, 60] } } } as never;
-    expect(show(there).backlog!.chests).toEqual({ pulls: 1, worth: "200 Primogems" });
+    expect(show(there).backlog!.chests).toMatchObject({ pulls: 1, worth: "200 Primogems" });
+  });
+  it("says what to spend before a break, and what ends within a week", () => {
+    const resin = (value: number) => show(run(fresh, { do: "typeStamina", accountId: id, staminaId: "resin", value })).energies[0]!;
+    // 8 minutes a point: 60 come back in 8 hours.
+    expect(spendFirst(resin(150), 8)).toBe(10);
+    expect(spendFirst(resin(140), 8)).toBe(0);
+    expect(spendFirst(resin(200), 8)).toBe(60);
+    expect(spendFirst(show(fresh).energies[0]!, 8)).toBe(0);
+    const s = run(fresh, { do: "importAbout", accountId: id, about: { events: [{ name: "Fine Event", ends: T + 3 * DAY, done: false }, { name: "Done Event", ends: T + 3 * DAY, done: true }, { name: "Far Event", ends: T + 9 * DAY, done: false }] } });
+    expect(show(s).soon!.filter((x) => x.what.endsWith("Event"))).toMatchObject([{ what: "Fine Event", left: "3d 0h" }]);
+  });
+  it("says how far a region is by the marks alone, and where most is left", () => {
+    const s = structuredClone(run(fresh, { do: "map", accountId: id, change: { map: "forgetSeen" } }));
+    s.data[id]!.map = { left: { "First, 1": { "Exquisite Chest": [10, 40] }, Second: { "Common Chest": [200, 200] }, Far: { "Common Chest": [9, 9] } }, within: { "First, 1": "World", Second: "World" } } as never;
+    const got = show(s).backlog!;
+    expect(got.areas).toEqual([{ name: "World", share: 1 - 210 / 240, full: false, note: "30 of 240 marked on your map" }]);
+    expect(got.chests).toEqual({ pulls: 2, amount: 450, worth: "450 Primogems", best: [{ name: "Second", worth: "400 Primogems" }, { name: "First, 1", worth: "50 Primogems" }] });
+    // A number typed in for the same region wins.
+    expect(show(run(s, { do: "setArea", accountId: id, name: "World", share: 0.4 })).backlog!.areas).toMatchObject([{ name: "World", share: 0.4, typed: true }]);
   });
 });
 

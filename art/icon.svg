@@ -1,9 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <radialGradient id="g" cx=".75" cy=".1" r="1"><stop stop-color="#4a2c47"/><stop offset="1" stop-color="#120e18"/></radialGradient>
-    <linearGradient id="m" x2="1" y2="1"><stop stop-color="#fbe6da"/><stop offset=".5" stop-color="#e9bfab"/><stop offset="1" stop-color="#c98f7d"/></linearGradient>
+    <linearGradient id="night" x1=".9" y1="0" x2=".2" y2="1"><stop stop-color="#5b2f4c"/><stop offset=".5" stop-color="#2c1829"/><stop offset="1" stop-color="#150d18"/></linearGradient>
+    <radialGradient id="world" gradientUnits="userSpaceOnUse" cx="92" cy="470" r="336"><stop offset=".55" stop-color="#1a0f1c"/><stop offset=".9" stop-color="#6d3a50"/><stop offset="1" stop-color="#d08e7e"/></radialGradient>
+    <radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="322" cy="224" r="210"><stop stop-color="#ffd9c2" stop-opacity=".55"/><stop offset="1" stop-color="#ffd9c2" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff4ea"/><stop offset=".45" stop-color="#f3cdb6"/><stop offset="1" stop-color="#cf8f7a"/></linearGradient>
+    <clipPath id="tile"><rect width="512" height="512" rx="116"/></clipPath>
   </defs>
-  <rect width="512" height="512" rx="116" fill="url(#g)"/>
-  <circle cx="256" cy="256" r="176" fill="none" stroke="url(#m)" stroke-width="7" opacity=".7"/>
-  <path d="M256 66Q270 242 446 256 270 270 256 446 242 270 66 256 242 242 256 66Z" fill="url(#m)"/>
+  <g clip-path="url(#tile)">
+    <rect width="512" height="512" fill="url(#night)"/>
+    <circle cx="92" cy="470" r="336" fill="url(#world)" opacity=".62"/>
+    <circle cx="92" cy="470" r="336" fill="none" stroke="url(#gold)" stroke-width="9"/>
+    <rect width="512" height="512" fill="url(#glow)"/>
+    <path d="M322 44Q338 208 502 224 338 240 322 404 306 240 142 224 306 208 322 44Z" fill="url(#gold)"/>
+  </g>
+  <rect x="3" y="3" width="506" height="506" rx="113" fill="none" stroke="#fbe3d8" stroke-opacity=".22" stroke-width="6"/>
 </svg>

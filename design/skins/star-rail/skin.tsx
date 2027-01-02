@@ -1,14 +1,13 @@
 import type { ComponentChildren } from "preact";
 import type { Skin } from "../../screens/types";
-import { Sign } from "./Sign";
 import scene from "./scene.svg?url&inline";
+import { Sign } from "./Sign";
 import "./skin.css";
 
 /** A ringed world. */
 const Mark = () => <svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="5.4" /><ellipse rx="11" ry="3" transform="rotate(-24)" fill="none" stroke="currentColor" stroke-width="1.3" /></svg>;
 
 const TIES = Array.from({ length: 90 }, (_, i) => i);
-
 /** A round track: the ties behind the little world are lit, the rest are still to come. */
 function Dial({ share, children }: { share: number; children?: ComponentChildren }) {
   return (

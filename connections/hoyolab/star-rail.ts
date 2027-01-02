@@ -1,16 +1,16 @@
 import type { Connection, Reading } from "../../app/core/connection";
 import type { About, Owned, Piece } from "../../app/core/types";
 import { LIST_HOST, nameOf, pathNumber, setNames, skillsOf, slotOf } from "../star-rail/words";
-import { checkInFor, get, historyFor, loginFor, mine, NOTES_OFF, stamped, switchNotesOn, trouble, type Site } from "./site";
+import { CHECK_IN, checkInFor, cleared, get, loginFor, maybe, mine, readMarks, NOTES_OFF, stamped, switchNotesOn, trouble, type Site } from "./site";
 
 // What HoYoLAB knows about Honkai: Star Rail, turned into the names used in games/star-rail.
 // Addresses and shapes follow genshin.py 1.7.32 (MIT) and what HoYoLAB's own record page reads, both looked at on 28 December 2026.
 
 // Star Rail has a record page of its own. It asks people to sign in, and shows the Real-Time Notes switch once they are.
-const base = loginFor("https://act.hoyolab.com/app/community-game-records-sea/rpg/index.html#/hsr/set", ["sg-public-api.hoyolab.com"]);
+const base = loginFor("hkrpg_global", "https://act.hoyolab.com/app/community-game-records-sea/rpg/index.html#/hsr/set", ["sg-public-api.hoyolab.com"]);
 // The names of the relic sets come from a public list, which is never sent the login.
 const login = { ...base, open: [LIST_HOST] };
-const site: Site = {
+export const site: Site = {
   name: "Star Rail", biz: "hkrpg_global", login,
   regions: { europe: "prod_official_eur", america: "prod_official_usa", asia: "prod_official_asia", "tw-hk-mo": "prod_official_cht" },
 };
@@ -34,6 +34,8 @@ export interface Notes {
   /** Echo of War rewards still left this week. */
   weekly_cocoon_cnt: number;
   weekly_cocoon_limit: number;
+  /** The Assignments that are out, with the seconds each still takes. */
+  expeditions?: { remaining_time: number | string }[];
 }
 
 export function readNotes(n: Notes, secondsPerPoint: number, now: number): Reading {
@@ -44,10 +46,13 @@ export function readNotes(n: Notes, secondsPerPoint: number, now: number): Readi
   const done = [
     { itemId: "training", count: Math.floor(n.current_train_score / 100) },
     { itemId: "echo", count: n.weekly_cocoon_limit - n.weekly_cocoon_cnt },
-    { itemId: "points", count: n.period_max_score ? reached(n.period_score, n.period_max_score) : reached(n.current_rogue_score, n.max_rogue_score) },
-    { itemId: "synchronicity", count: reached(n.rogue_tourn_weekly_cur, n.rogue_tourn_weekly_max) },
-  ].filter((d) => d.count > 0);
+    { itemId: "points", count: !n.period_max_score && !n.max_rogue_score ? NaN : n.period_max_score ? reached(n.period_score, n.period_max_score) : reached(n.current_rogue_score, n.max_rogue_score) },
+    { itemId: "synchronicity", count: !n.rogue_tourn_weekly_max ? NaN : reached(n.rogue_tourn_weekly_cur, n.rogue_tourn_weekly_max) },
+  ].filter((d) => Number.isFinite(d.count));
+  // They are worth collecting once the last one is back.
+  const trips = (n.expeditions ?? []).map((e) => Number(e.remaining_time)).filter(Number.isFinite);
   return {
+    ...(trips.length > 0 && { back: [{ itemId: "assignments", at: now + Math.max(...trips) * 1000 }] }),
     stamina: [
       { staminaId: "power", value: n.current_stamina, at },
       ...(typeof n.current_reserve_stamina === "number" ? [{ staminaId: "reserve", value: n.current_reserve_stamina, at: now }] : []),
@@ -59,9 +64,9 @@ export function readNotes(n: Notes, secondsPerPoint: number, now: number): Readi
 const notes: Connection = {
   id: "star-rail-notes",
   login,
-  everyMinutes: 10,
-  async run({ pack, server, ask }) {
-    const { role, moved } = await mine(site, ask, server);
+  everyMinutes: 60,
+  async run({ uid, others, pack, server, ask }) {
+    const { role, moved } = await mine(site, ask, server, uid, others);
     const look = () => get<Notes>(ask, { method: "GET", url: `${RECORD}/note?${new URLSearchParams({ server: role.region, role_id: role.game_uid })}`, headers: stamped() }, [0, NOTES_OFF]);
     let answer = await look();
     if (answer.retcode === NOTES_OFF) {
@@ -74,11 +79,7 @@ const notes: Connection = {
   },
 };
 
-const checkIn: Connection = { ...checkInFor(login, "https://sg-public-api.hoyolab.com/event/luna/hkrpg/os", "act_id=e202303301540311&lang=en-us", "hkrpg"), id: "star-rail-check-in" };
-
-/** HoYoverse's numbers for the warps. The collaboration has a list of its own. */
-const warps = historyFor("star-rail-warps", site, "public-operation-hkrpg-sg.hoyoverse.com", "common/gacha_record",
-  { character: "11", "light-cone": "12", stellar: "1", "fate-character": "21", "fate-light-cone": "22" }, ["fate-character", "fate-light-cone"]);
+const checkIn: Connection = { ...checkInFor(login, ...CHECK_IN["star-rail"]), id: "star-rail-check-in" };
 
 interface Prop { property_type: number; value: string; times?: number }
 interface Relic { id: number; pos: number; rarity: number; level: number; name: string; main_property: Prop | null; properties: Prop[] }
@@ -136,13 +137,14 @@ export function readCalendar(c: Calendar, now: number): { about: Pick<About, "ev
         return { name: a.name, ends: ends(a), done: a.all_finished || FINISHED.includes(a.act_status ?? ""), ...(jade && { pays: { currency: "jade", amount: jade } }) };
       }),
       trials: trials.map((t) => ({ name: [MODES[t.challenge_type]?.name, t.name_mi18n].filter(Boolean).join(": "), ends: ends(t), done: t.current_progress, of: t.total_progress, unit: "stars" })),
-      running: open([...(c.avatar_card_pool_list ?? []), ...(c.equip_card_pool_list ?? [])]).map((p) => ({
+      // HoYoLAB often leaves the banner's own name empty.
+      running: [["Character Event Warp", c.avatar_card_pool_list] as const, ["Light Cone Event Warp", c.equip_card_pool_list] as const].flatMap(([kind, list]) => open(list).map((p) => ({ ...p, name: p.name || kind }))).map((p) => ({
         name: p.name, ends: ends(p), prizes: [...(p.avatar_list ?? []), ...(p.equip_list ?? [])].filter((x) => Number(x.rarity) === 5).map((x) => x.item_name),
       })),
     },
     done: trials.flatMap((t) => {
       const item = MODES[t.challenge_type]?.item;
-      return item && t.total_progress > 0 && t.current_progress >= t.total_progress ? [{ itemId: item, count: 1 }] : [];
+      return item ? cleared(item, t.current_progress, t.total_progress) : [];
     }),
   };
 }
@@ -151,17 +153,20 @@ const collection: Connection = {
   id: "star-rail-account",
   login,
   everyMinutes: 60,
-  async run({ server, ask, pause }) {
-    const { role, moved } = await mine(site, ask, server);
+  async run({ uid, others, server, ask, pause }) {
+    const { role, moved } = await mine(site, ask, server, uid, others);
     const look = <T,>(what: string, more = {}) => get<T>(ask, { method: "GET", url: `${RECORD}/${what}?${new URLSearchParams({ server: role.region, role_id: role.game_uid, ...more })}`, headers: stamped() });
     // The address really is spelled like this.
     const calendar = (await look<Calendar>("get_act_calender")).data;
+    await pause(400);
+    const stats = (await maybe(look<{ stats?: Record<string, unknown> }>("index")))?.stats;
+    const marks = stats && readMarks(stats, { "played on another day": /^active_days$/, "opened a chest": /^chest_num$/, "earned an achievement": /^achievement_num$/ });
     const { about, done } = calendar ? readCalendar(calendar, Date.now()) : { about: {} as About, done: [] };
     await pause(400);
     const avatars = (await look<Avatars>("avatar/info", { need_wiki: "true" })).data;
     const sets = await setNames(async <T,>(url: string) => JSON.parse(await ask({ method: "GET", url, headers: {} })) as T);
-    return { about: { ...about, ...(avatars?.avatar_list && { owned: readAvatars(avatars, sets) }) }, done, ...moved };
+    return { about: { ...about, ...(marks && { marks }), ...(avatars?.avatar_list && { owned: readAvatars(avatars, sets) }) }, done, ...moved };
   },
 };
 
-export default [notes, checkIn, warps, collection];
+export default [notes, checkIn, collection];

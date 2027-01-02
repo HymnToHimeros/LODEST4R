@@ -7,18 +7,20 @@ import { Store, type Host } from "../app/core/host";
 import { checkPack } from "../app/core/pack";
 import type { GamePack } from "../app/core/types";
 import { Connector } from "../app/ui/connections";
-import { contentOf } from "../app/ui/content";
+import { actionsFor, contentOf } from "../app/ui/content";
+import codes from "../connections/codes";
+import screen from "../connections/screen";
 import enka, { readShown } from "../connections/enka-zenless";
 import modules from "../connections/hoyolab";
-import { lastWon, readNotes } from "../connections/hoyolab/zenless";
-import nanoka, { agentNeeds, engineNeeds } from "../connections/nanoka";
+import { readNotes } from "../connections/hoyolab/zenless";
+import nanoka, { agentNeeds, engineNeeds, readBangboo } from "../connections/nanoka";
 import source, { find } from "../connections/nanoka/pictures";
 import zod from "../connections/zod";
 import { readZod } from "../connections/zod/read";
 
 const pack = JSON.parse(readFileSync(join(__dirname, "../games/zenless/game.json"), "utf8")) as GamePack;
 const id = "zenless-main";
-const all = [...modules, ...enka, ...zod, ...nanoka];
+const all = [...modules, ...enka, ...zod, ...nanoka, ...codes, ...screen];
 
 const note = {
   energy: { progress: { max: 240, current: 200 }, restore: 40 * 360 - 120 }, vitality: { max: 400, current: 400 }, card_sign: "CardSignDone",
@@ -28,14 +30,12 @@ const clock = (year: number, month: number, day: number, hour = 4) => ({ year, m
 const soon = () => Math.floor(Date.now() / 1000) + 86_400;
 const agent = { id: 1901, level: 60, name_mi18n: "New Agent", element_type: 202, avatar_profession: 3, rarity: "S", rank: 3 };
 
-/** 45 made-up searches, newest first. The S-ranks are search 10 and search 30. */
+/** 45 made-up searches, newest first. The S-ranks are search 10 and search 30. HoYoverse calls B, A and S 2, 3 and 4. */
 let made = 45;
 function history(q: URLSearchParams) {
-  const list = q.get("gacha_type") === "GACHA_TYPE_CHARACTER_UP" ? Array.from({ length: made }, (_, i) => made - i) : [];
-  const from = q.get("end_id") ? list.indexOf(Number(q.get("end_id")) - 1000) + 1 : 0;
-  return { has_more: from + 20 < list.length, gacha_item_list: list.slice(from, from + 20).map((n) => ({
-    id: String(1000 + n), item_name: n === 10 ? "New Agent" : n === 30 ? "Lycaon" : "Filler", rarity: n === 10 || n === 30 ? "S" : "B", date: clock(2026, 12, 20, 12),
-  })) };
+  const list = q.get("real_gacha_type") === "2" ? Array.from({ length: made }, (_, i) => made - i) : [];
+  const from = q.get("end_id") !== "0" ? list.indexOf(Number(q.get("end_id")) - 1000) + 1 : 0;
+  return { region: "prod_gf_eu", list: list.slice(from, from + 20).map((n) => ({ id: String(1000 + n), uid: "1500000001", time: "2026-12-20 12:00:00", name: n === 10 ? "New Agent" : n === 30 ? "Lycaon" : "Filler", rank_type: n === 10 || n === 30 ? "4" : "2" })) };
 }
 
 /** A pretend Windows side and pretend websites. Every answer here is made up. */
@@ -45,7 +45,7 @@ async function setup(answers: Record<string, unknown> = {}) {
   const fine = (q: URLSearchParams): Record<string, unknown> => ({
     getUserGameRolesByCookie: { list: [{ game_uid: "800000001", region: "os_euro", game_biz: "hk4e_global" }, { game_uid: "1500000001", region: "prod_gf_eu", game_biz: "nap_global" }] },
     note, "os/info": { is_sign: false }, "os/sign": {}, changeDataSwitch: {},
-    "game_record_zzz/api/zzz/index": { area_collections: [{ name: "Big Street", collection_progress: 45 }, { name: "Old Hollow", collection_progress: "100" }] },
+    "game_record_zzz/api/zzz/index": { stats: { active_days: 9, achievement_count: 4 }, buddy_list: [{ name: "Fineboo" }], area_collections: [{ name: "Big Street", collection_progress: 45 }, { name: "Old Hollow", collection_progress: "100" }] },
     activity_calendar: { activity_list: [
       { state: "STATE_IN_PROGRESS", name: "Fair", monochrome_got_cnt: 100, monochrome_cnt: 420, end_ts: soon() }, { state: "STATE_COMPLETED", name: "Old fair", monochrome_got_cnt: 420, monochrome_cnt: 420, end_ts: soon() },
       { state: "STATE_NOT_START", name: "Next fair", monochrome_cnt: 420, end_ts: soon() },
@@ -62,14 +62,13 @@ async function setup(answers: Record<string, unknown> = {}) {
       ...agent, weapon: { name: "Long Engine", level: 50, star: 1, rarity: "S" }, skills: [{ level: 1, skill_type: 5 }, { level: 12, skill_type: 0 }],
       equip: [2, 1].map((n) => ({ equipment_type: n, name: `Fine Set [${n}]`, level: 12, rarity: "S", equip_suit: { name: "Fine Set" }, main_properties: [{ property_name: "HP", property_id: 11103, base: "1,870" }], properties: [{ property_name: "?", property_id: 20103, base: "4.8%", add: 1 }] })),
     }] },
-    gacha_record: history(q),
+    month_info: { data_month: q.get("month"), optional_month: [], month_data: { list: [{ data_type: "PolychromesData", count: 3200 }] } },
     "nap_gacha_record/api/zzz/index": {
       cur_tickets: [{ ticket_type: "GACHA_TICKET_TYPE_RECHARGE_MONOCHROME", ticket_cnt: "9" }, { ticket_type: "GACHA_TICKET_TYPE_POLYCHROME", ticket_cnt: "1600" }, { ticket_type: "GACHA_TICKET_TYPE_ENCRYPTED_MASTER_TAPE", ticket_cnt: 3 }],
-      type_stats: [{ gacha_type: "GACHA_TYPE_CHARACTER_UP", next_s_cur_times: 15, has_data_vers: ["3.4", "3.3"] }, { gacha_type: "GACHA_TYPE_WEAPON_UP", next_s_cur_times: 40, has_data_vers: ["3.2"] }, { gacha_type: "GACHA_TYPE_BANGBOO", next_s_cur_times: "7" }],
     },
-    cur_pool_stat: { list: q.get("gacha_type") === "2" ? [{ cur_records: [{ sort: "10", is_up: true }] }, { cur_records: [{ sort: "30", is_up: false }] }] : [] },
-    hist_pool_stat: { list: [{ cur_records: [{ sort: 5, is_up: true }] }] },
   });
+  /** What the reruns answer, if a test says so. */
+  const again = (url: string) => (/real_gacha_type=10[23]/.test(url) ? answers.rerun : undefined);
   const answer = async (a: Ask) => {
     asked.push(a);
     const known = fine(new URL(a.url).searchParams);
@@ -85,9 +84,10 @@ async function setup(answers: Record<string, unknown> = {}) {
   const host: Host = {
     savePicture: async () => "own:x.png", dropPicture: async () => {}, copy: async () => {}, openPage: async () => {}, load: async () => ({ text, previous: null }), save: async (t) => { text = t; return true; }, onOtherSave: () => {}, setTitles: async () => {}, setHotkeys: async () => {},
     signIn: async () => "", openLogin: async () => {}, lookLogin: async () => "new", closeLogin: async () => {}, forgetLogin: async () => {}, forgetBrowser: async () => {},
-    startHelper: async () => {}, stopHelper: async () => {}, remind: async () => {}, setLink: async () => {}, lookHelper: async () => ({ state: "off", text: "", data: null }),
+    startHelper: async () => {}, stopHelper: async () => {}, remind: async () => {}, setLink: async () => {}, lookHelper: async () => ({ state: "off", text: "", files: 0 }),
     kept: async () => "",
-    askOpen: async (_hosts, a) => { asked.push(a); return JSON.stringify(open[Object.keys(open).find((n) => a.url.endsWith(n))!]); },
+    findHistory: async () => "https://gs.hoyoverse.com/nap/event/e/index.html?authkey=x&game_biz=nap_global#/",
+    askOpen: async (_hosts, a) => { asked.push(a); if (a.url.includes("getGachaLog")) return JSON.stringify(again(a.url) ?? { retcode: 0, data: history(new URL(a.url).searchParams) }); return JSON.stringify(open[Object.keys(open).find((n) => a.url.endsWith(n))!]); },
     ask: (_key, a) => answer(a),
   };
   const store = new Store(host);
@@ -96,7 +96,8 @@ async function setup(answers: Record<string, unknown> = {}) {
   const connector = new Connector(store, host, (x) => all.find((m) => m.id === x), async () => {});
   const account = store.state.accounts[0]!;
   const run = async (connection: string) => { await connector.turnOn(pack, account, connection); asked.length = 0; await connector.run(pack, account, connection); };
-  return { store, connector, account, asked, run, data: () => store.state.data[id]!, content: () => contentOf(store.state, pack, store.state.accounts[0]!, Date.now()) };
+  const search = () => connector.readTrail(pack, account, "zenless-history");
+  return { store, connector, account, asked, run, search, data: () => store.state.data[id]!, content: () => contentOf(store.state, pack, store.state.accounts[0]!, Date.now()) };
 }
 
 const costs = {
@@ -161,7 +162,7 @@ describe("HoYoLAB for Zenless", () => {
     expect(data().counts["check-in"]).toBe(1);
   });
   it("fills in Agents, areas, events, channels and challenges", async () => {
-    const { run, content } = await setup();
+    const { run, data, content } = await setup();
     await run("zenless-account");
     const c = content();
     expect(c.roster!.people).toMatchObject([{ name: "New Agent", rank: "M3", kind: "Ice, Anomaly", rarity: 5, sets: ["2 of Fine Set"], skills: [{ name: "Basic Attack", level: 12 }, { name: "Core Skill", level: 1 }], gear: { name: "Long Engine" } }]);
@@ -169,7 +170,22 @@ describe("HoYoLAB for Zenless", () => {
     expect(c.backlog).toMatchObject({ pulls: 2, events: [{ name: "Fair", worth: "320 Polychromes" }] });
     expect(c.backlog!.areas).toMatchObject([{ name: "Big Street", share: 0.45 }, { name: "Old Hollow", share: 1 }]);
     expect(c.challenges).toMatchObject([{ name: "Shiyu Defense", done: 90_000 }, { name: "Deadly Assault", done: 7, of: 9 }, { name: "Lost Void", done: 3000, of: 8000 }]);
+    expect(data().about.marks).toEqual({ "played on another day": 9, "earned an achievement": 4 });
     expect(c.pulls!.running).toMatchObject([{ name: "Exclusive", prizes: [{ name: "New Agent" }] }]);
+  });
+  it("ticks off the Bangboo it saw, until the person says otherwise", async () => {
+    const { run, store, content } = await setup();
+    await run("zenless-account");
+    await store.do({ do: "importAbout", accountId: id, about: { album: readBangboo({ a: { en: "Fineboo", rank: 4 }, b: { en: "Smallboo", rank: 3 }, c: { rank: 3 } }) } });
+    expect(content().album).toMatchObject({ found: 1, of: 2, items: [{ name: "Fineboo", kind: "S-rank", have: true }, { name: "Smallboo", have: false }] });
+    const act = actionsFor(store, pack, id);
+    act.own!("album", "Fineboo", 0);
+    act.own!("album", "Smallboo", 1);
+    await new Promise((go) => setTimeout(go));
+    expect(content().album!.items.map((i) => i.have)).toEqual([false, true]);
+    act.own!("album", "Fineboo", 1);
+    await new Promise((go) => setTimeout(go));
+    expect(content().album!.found).toBe(2);
   });
   it("still brings the Agents when a smaller part is missing, but says when the login died", async () => {
     const broken = await setup({ hadal_info_v2: { retcode: -1 }, activity_calendar: { retcode: -500 } });
@@ -178,43 +194,44 @@ describe("HoYoLAB for Zenless", () => {
     const dead = await setup({ activity_calendar: { retcode: -100 } });
     await expect(dead.run("zenless-account")).rejects.toThrow("Sign in again");
   });
-  it("reads the search history, savings, counters and guarantee", async () => {
+  it("reads the search history, its counters and the guarantee", async () => {
     made = 45;
-    const { run, data, asked, content } = await setup();
-    await run("zenless-searches");
-    const pages = () => asked.filter((a) => a.url.includes("/gacha_record?"));
-    expect(pages()).toHaveLength(8); // Three pages, and one empty look at each of the other five channels.
-    expect(data().pulls.exclusive).toHaveLength(45);
+    const { run, search, data, asked, content } = await setup();
+    await run("zenless-history").catch(() => {});
+    asked.length = 0;
+    expect(await search()).toBe(45);
+    expect(asked).toHaveLength(8); // Three pages, and one empty look at each of the other five channels.
+    expect(Object.fromEntries(new URL(asked[0]!.url).searchParams)).toMatchObject({ gacha_type: "2001", real_gacha_type: "2", init_log_gacha_type: "2001", init_log_gacha_base_type: "2" });
     expect(data().pulls.exclusive![9]).toEqual(["1010", Date.UTC(2026, 11, 20, 11), "New Agent", 5]);
     // The newest S-rank was not the featured one, so the next one is certain.
-    expect(data()).toMatchObject({ counters: { "exclusive/s-rank": 15, "w-engine/s-rank": 40, "bangboo/s-rank": 7 }, guaranteed: { "exclusive/s-rank": true, "w-engine/s-rank": false } });
-    expect(data().guaranteed["bangboo/s-rank"]).toBeUndefined();
-    expect(data().wallet).toEqual({ polychromes: 1600, "encrypted-tapes": 3 });
-    expect(content().pulls!.banners[0]).toMatchObject({ since: 15, sure: true, saved: 13, last: [{ name: "Lycaon", pulls: 20, won: false }, { name: "New Agent", pulls: 10, won: true }] });
+    expect(data()).toMatchObject({ counters: { "exclusive/s-rank": 15 }, guaranteed: { "exclusive/s-rank": true } });
+    expect(content().pulls!.banners[0]).toMatchObject({ since: 15, sure: true, last: [{ name: "Lycaon", pulls: 20, won: false }, { name: "New Agent", pulls: 10, won: true }] });
     made = 48;
     asked.length = 0;
-    await run("zenless-searches");
-    expect(pages()).toHaveLength(6);
-    expect(data().pulls.exclusive).toHaveLength(48);
+    expect(await search()).toBe(3);
+    expect(asked).toHaveLength(6);
   });
-  it("never replaces typed savings or a typed counter", async () => {
+  it("lives without the reruns, and doesn't count them twice", async () => {
     made = 45;
+    for (const rerun of [{ retcode: -1, message: "nothing here" }, { retcode: 0, data: { list: [{ id: "1010", uid: "1500000001", time: "2026-12-20 12:00:00", name: "New Agent", rank_type: "4" }] } }]) {
+      const { run, search, data } = await setup({ rerun });
+      await run("zenless-history").catch(() => {});
+      await search();
+      expect([data().pulls.exclusive!.length, data().pulls["exclusive-rescreening"]?.length ?? 0]).toEqual([45, 0]);
+    }
+  });
+  it("brings the savings with the Agents, never over typed ones, and does without them", async () => {
     const { run, data, store } = await setup();
-    await store.do({ do: "setWallet", accountId: id, currency: "polychromes", amount: 500 }, { do: "setCounter", accountId: id, key: "w-engine/s-rank", pulls: 12 });
-    await run("zenless-searches");
-    expect([data().wallet.polychromes, data().walletPending.polychromes]).toEqual([500, 1600]);
-    expect([data().counters["w-engine/s-rank"], data().countPending["w-engine/s-rank"]]).toEqual([12, { since: 40, sure: false }]);
-  });
-  it("keeps the history when HoYoLAB's statistics are down", async () => {
-    made = 45;
-    const { run, data } = await setup({ "nap_gacha_record/api/zzz/index": { retcode: -1 } });
-    await run("zenless-searches");
-    expect(data()).toMatchObject({ counters: { "exclusive/s-rank": 15 }, guaranteed: { "exclusive/s-rank": true }, wallet: {} });
-    expect(lastWon([])).toBeUndefined();
+    await store.do({ do: "setWallet", accountId: id, currency: "polychromes", amount: 500 });
+    await run("zenless-account");
+    expect([data().wallet.polychromes, data().walletPending.polychromes, data().wallet["encrypted-tapes"]]).toEqual([500, 1600, 3]);
+    const down = await setup({ "nap_gacha_record/api/zzz/index": { retcode: -1 } });
+    await down.run("zenless-account");
+    expect([down.data().wallet, down.content().roster!.people.length]).toEqual([{}, 1]);
   });
   it("only asks websites on its own list", async () => {
     const { run, asked } = await setup();
-    for (const c of pack.connections.filter((x) => modules.some((m) => m.id === x.id))) {
+    for (const c of pack.connections.filter((x) => modules.some((m) => m.id === x.id && m.login))) {
       await run(c.id);
       const hosts = modules.find((m) => m.id === c.id)!.login!.hosts;
       for (const a of asked) expect(hosts).toContain(new URL(a.url).host);
@@ -245,6 +262,8 @@ describe("Zenless without a login", () => {
     expect(got.bag!.pieces).toMatchObject([{ who: "Soldier 11", main: ["CRIT Rate", "%"], subs: [["CRIT DMG", "9.6%", 1]] }, { rarity: 4 }]);
     expect(got.owned).toMatchObject([{ name: "Soldier 11", gear: { name: "Long Engine" }, pieces: [{ set: "Fine Set" }] }]);
     expect(got.owned![0]!.skills!.at(-1)).toEqual({ name: "Core Skill", level: 7 });
+    // Some scanners add the materials, by their keys. The listener writes their full names.
+    expect(readZod(JSON.stringify({ format: "ZOD", materials: { BasicBurnChip: 3, "Investigator Log": 2 } })).about!.bag!.things).toEqual({ "Basic Burn Chip": 3, "Investigator Log": 2 });
     expect(() => readZod("{}")).toThrow("ZOD");
     expect(() => readZod("nonsense")).toThrow("can't be read");
   });
@@ -267,6 +286,10 @@ describe("Zenless without a login", () => {
     expect(asked.every((a) => a.url.startsWith("https://static.nanoka.cc/") && !a.url.includes("9.9"))).toBe(true);
     const [group] = content().planner!.groups;
     expect(group!.items.map((i) => [i.name, i.left])).toEqual(expect.arrayContaining([["Odd Data", 6], ["Big Module", 4], ["Denny", 11 * 4 + 2 + 5]]));
+    // What the bag is known to hold comes off, however the name is written.
+    await store.do({ do: "importAbout", accountId: id, about: { bag: { pieces: [], gear: [], things: { "odd data": 5, "Big Module": 99 } } } });
+    await run("zenless-costs");
+    expect(content().planner!.groups.flatMap((g) => g.items).find((i) => i.name === "Odd Data")).toMatchObject({ left: 1 });
     expect(group!.items.find((i) => i.name === "Odd Data")).toMatchObject({ note: "Expert Challenge", who: [{ name: "New Agent" }] });
   });
 });
@@ -277,7 +300,7 @@ describe("Zenless pictures", () => {
     sets: { 31000: { en: { name: "Fine Set" }, icon: "UI/Some/Where/SuitFine.png" }, 32700: { en: { name: "Fine & Good" }, icon: "UI/Some/Where/SuitFine&Good.png" } }, items: { 10: { name: "Denny", icon: "Assets/Some/IconCoin.png" }, 11: { name: "Broken", icon: "https://elsewhere.example/a?b" } },
   });
   it("finds Agents by number or name, and everything else by name", () => {
-    const look = { art: "https://static.nanoka.cc/assets/zzz/IconRole71.webp", face: "https://static.nanoka.cc/assets/zzz/IconRoleCircle71.webp", rarity: 5, element: "Ice", kind: "Anomaly" };
+    const look = { art: "https://static.nanoka.cc/assets/zzz/IconRole71.webp", face: "https://static.nanoka.cc/assets/zzz/IconRoleCrop71.webp", rarity: 5, element: "Ice", kind: "Anomaly" };
     for (const [name, number] of [["?", "1901"], ["?", "name-1901"], ["NewAgentTwo", "typed-x"]]) expect(pics.person(name!, number)).toMatchObject(look);
     expect(pics.person("Nobody")).toBeUndefined();
     expect([pics.gear("LongEngine"), pics.piece("fine set"), pics.piece("Fine & Good"), pics.thing("Denny"), pics.thing("Broken")]).toEqual(["Weapon_S_1", "SuitFine", "SuitFine%26Good", "IconCoin", undefined].map((f) => f && `https://static.nanoka.cc/assets/zzz/${f}.webp`));
@@ -285,6 +308,6 @@ describe("Zenless pictures", () => {
   it("reads only the live version", async () => {
     const urls: string[] = [];
     await source.load(async (name, url) => { expect(name).toMatch(/^[a-z0-9.-]+$/); urls.push(url); return url.endsWith("manifest.json") ? "{\"zzz\":{\"latest\":\"9.9\",\"live\":\"9.8\"}}" : "{}"; });
-    expect(urls.slice(1).every((u) => u.includes("/zzz/9.8/"))).toBe(true);
+    expect(urls.filter((u) => u.includes("nanoka") && !u.endsWith("manifest.json")).every((u) => u.includes("/zzz/9.8/"))).toBe(true);
   });
 });

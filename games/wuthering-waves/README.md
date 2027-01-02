@@ -42,8 +42,24 @@ Kuro publishes no way to read them. This does what the game's own launcher does:
 
 - **Live Waveplates are off by default, marked as the highest risk and never the first thing offered.** Typing the number in once is still the normal way, and it counts up from there.
 - **Nothing is ticked off from Kuro's numbers.** They are from the last save, so an old one could tick off a new day or week wrongly.
-- **No reading of owned Resonators.** The one tool for it listens to the network with an extra Windows part. They are typed in.
+- **Owned Resonators, weapons and materials** can come from the files wavescan or WuWa Inventory Kamera write. LODEST4R doesn't listen to the game itself: its traffic is locked, and the known way in reads the game's memory.
+- **Astrite in Supply Chests**, estimated: Basic 5, Standard 10, Advanced 20, Premium 40, from the wiki on wiki.gg and two guides.
+- **Events** also come from the game's own notice board.
 - Not counted in goals: experience items, the Shell Credits for levels and the small bonuses beside the skills.
 - Where a material comes from is told from the game's own item numbers.
 
+`time` says how many minutes things usually take, for "I have 20 minutes". These are our own guesses, a rule of thumb, until the app has seen how long the person takes. No monthly record of the game's own was found, so the savings log is worked out or typed in.
+
 Kuro's rules for fan works leave out software, so this app has no permission from them. Wuthering Waves belongs to Kuro Games. This is free, non-commercial and unofficial.
+
+## What things pay
+
+For savings that keep count (`rewards`). Daily activity 60, Subscription 90, Thousand Gateways 160 a week, Tower and Wastes 800 each. From [GachaCalculator](https://gachacalculator.com/games/wuthering-waves/guides/astrite-per-version) and [tooltip.gg](https://tooltip.gg/wuthering-waves/endgame/), looked up on 28 December 2026. For the endgame it is what a full clear pays, a rule of thumb.
+
+## What a piece of gear is worth
+
+For "Gear at a glance" (`collection.panel`). The chances of each size are the makers' own, disclosed in Korean, from [the wiki](https://wutheringwaves.wiki.gg/wiki/Echo/Stats) and [wuwaecho.com](https://wuwaecho.com). The main stats are from [yuanaruru.com](https://yuanaruru.com). Looked up on 30 December 2026. What comes out of it is shown as a rule of thumb. The main stat can stand among the extra ones too, so it counts there (`collection.rolls.again`).
+
+## Redeeming codes
+
+Kuro takes them only inside the game, so they can't be redeemed for you.

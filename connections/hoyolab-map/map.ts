@@ -75,6 +75,7 @@ const source: MapSource = {
   look,
   packId: "genshin",
   website: "HoYoLAB's official map",
+  closed: [`${API}/`],
   words: { find: "Windwheel", quick: ["Come back here", "Chest", "Puzzle", "Oculus", "Something odd"], counts: "Waypoints, chests, oculi and puzzles" },
   sheets: [
     { id: "2", name: "Teyvat" },

@@ -1,13 +1,6 @@
-/* Deep indigo and silver. Straight edges with a doubled line, like a luxury train carriage. */
-@font-face { font-family: "Josefin Sans"; font-weight: 100 700; src: url("@fontsource-variable/josefin-sans/files/josefin-sans-latin-wght-normal.woff2") format("woff2"); }
-.own.skin-star-rail, .own .skin-star-rail {
-  color-scheme: dark;
-  --bg: #0b0c1e; --glow: #322f70; --raise: #14153a; --pop: #181a42; --glass: #0e0f28e0; --field: #080918;
-  --ink: #f1f2fc; --soft: #aeb2d6; --hair: #cdd4ff2b; --hair-2: #cdd4ff66;
-  --metal: #ccd5fb; --metal-a: #ffffff; --metal-b: #8f98dc; --on-metal: #13143a; --hot: #f2bfa4;
-}
-.skin-star-rail { --display: "Josefin Sans", sans-serif; --display-weight: 300; --r: 3px; --r-small: 3px; --trim: inset 0 0 0 4px var(--raise), inset 0 0 0 5px var(--hair); }
-.skin-star-rail :is(h1, h2, h3, .poster-name) { letter-spacing: -.01em; }
+/* Deep indigo and silver. The house mixes the rest of the colours from these. */
+.skin-star-rail { --light: #5a56d6;  }
+.own.skin-star-rail, .own .skin-star-rail { --metal: #cdd4fb; --metal-a: #ffffff; --metal-b: #949ce0; }
 .dial.orbit .rail { stroke: var(--hair-2); stroke-width: 1; }
 .dial.orbit .arc { stroke: var(--metal); stroke-width: 1.8; stroke-dasharray: var(--at) 1; transform: rotate(-90deg); }
 .dial.orbit .ties path { stroke: var(--hair-2); stroke-width: 1.2; opacity: .55; }
@@ -16,4 +9,8 @@
 .dial.orbit .mark { transform: rotate(calc(var(--at) * 360deg)) translateY(-88px) rotate(calc(var(--at) * -360deg)); }
 .dial.orbit .mark circle { fill: var(--metal-a); }
 .dial.orbit .mark ellipse { fill: none; stroke: var(--metal-a); stroke-width: 2; }
-:is(.app, .over-stage) .dial.orbit .dial-text b { padding-top: .12em; }
+
+/* A light cone is a painting of its own: it fills the whole poster, and its white frame stays outside. */
+.app .skin-star-rail .poster .ware { inset: -5% -6%; } .skin-star-rail .poster .ware img { object-fit: cover; object-position: 50% 30%; filter: none; }
+/* Its portraits show half the person, so a small round one goes closer. */
+.skin-star-rail .of-face .round img { scale: 1.45; transform-origin: 50% 16%; }

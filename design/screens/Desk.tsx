@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "preact/hooks";
 import { forPrint, Notes } from "./Guide";
-import { useKept } from "./parts";
+import { Art, useKept } from "./parts";
 import { PrintPage, PrintTray } from "./Prints";
 import type { Game } from "./types";
 
@@ -39,14 +39,16 @@ export function Desk({ game, close, shortcut, mouse, hold }: {
   const fits = g ? forPrint(g, game) : [];
   const topics = [...(fits.length ? [{ id: "print", name: "For this blueprint", notes: fits }] : []), ...(g?.topics ?? [])];
   const now = topics.find((t) => t.id === topic) ?? topics[0];
+  const who = game.content.covers?.[view === "prints" ? "works" : "guide"] ?? game.content.cover;
   return (
-    <aside class="desk" ref={root} aria-label="Blueprints and guide">
+    <aside class={`desk ${who?.art ? "has-one" : ""}`} ref={root} aria-label="Guide and blueprints" style={{ "--tone": who?.tone }}>
       <header>
+        {who?.art && <span class="desk-one" aria-hidden="true"><Art of={who.art} face={who.face} at={who.at} /></span>}
+        <button type="button" class="quiet small" onClick={close}>Close<kbd>{shortcut}</kbd></button>
         <div class="tabs" role="group" aria-label="What to show">
           {w?.sharing && <button type="button" aria-pressed={view === "prints"} onClick={() => show("prints")}>Blueprints</button>}
           {g && <button type="button" aria-pressed={view === "guide"} onClick={() => show("guide")}>{g.name}</button>}
         </div>
-        <button type="button" class="quiet small" onClick={close}>Close<kbd>{shortcut}</kbd></button>
       </header>
       {view === "prints" && w ? (
         <div class="desk-page" key={`print-${print?.id}`}>
@@ -55,7 +57,7 @@ export function Desk({ game, close, shortcut, mouse, hold }: {
       ) : g && now && (
         <div class="desk-page">
           <div class="chips" role="group" aria-label="Topic">{topics.map((t) => <button key={t.id} type="button" aria-pressed={t === now} onClick={() => pick(t.id)}>{t.name}</button>)}</div>
-          <Notes key={now.id} list={now.notes} />
+          <Notes key={now.id} list={now.notes} first />
         </div>
       )}
     </aside>

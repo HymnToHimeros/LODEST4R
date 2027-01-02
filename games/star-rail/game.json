@@ -1,10 +1,11 @@
 {
   "schema": 1,
   "id": "star-rail",
-  "version": "1.2.0",
+  "version": "1.12.1",
   "name": "Honkai: Star Rail",
   "shortName": "Star Rail",
   "badge": "SR",
+  "notice": "Honkai: Star Rail: © All rights reserved by miHoYo. Other properties belong to their respective owners.",
   "windowTitles": [
     "Honkai: Star Rail",
     "崩坏：星穹铁道"
@@ -169,6 +170,7 @@
     {
       "id": "assignments",
       "name": "Claim the Assignments before they're full",
+      "noun": "Assignments",
       "cooldownHours": 30
     }
   ],
@@ -220,6 +222,15 @@
   "pullWords": [
     "warp",
     "warps"
+  ],
+  "rewards": [
+    { "id": "training", "name": "Daily Training", "gives": {"jade": 60}, "sure": "exact", "income": "training" },
+    { "id": "supply", "name": "Express Supply Pass", "reset": "daily", "gives": {"jade": 90}, "sure": "exact", "income": "supply" },
+    { "id": "points", "name": "Weekly Points in the Simulated Universe, Divergent Universe or Currency Wars", "gives": {"jade": 225}, "sure": "exact" },
+    { "id": "chaos", "name": "Clear Memory of Chaos", "gives": {"jade": 800}, "sure": "rule of thumb" },
+    { "id": "fiction", "name": "Clear Pure Fiction", "gives": {"jade": 800}, "sure": "rule of thumb" },
+    { "id": "shadow", "name": "Clear Apocalyptic Shadow", "gives": {"jade": 800}, "sure": "rule of thumb" },
+    { "id": "events", "name": "Events", "gives": {}, "sure": "rule of thumb" }
   ],
   "banners": [
     {
@@ -309,7 +320,7 @@
       ]
     },
     {
-      "id": "stellar",
+      "id": "stellar", "apart": true,
       "name": "Stellar",
       "pays": [
         {
@@ -425,6 +436,8 @@
     "one": "Character",
     "many": "Characters",
     "rank": "E",
+    "rankName": "Eidolon",
+    "face": "Acheron",
     "maxRank": 6,
     "maxLevel": 80,
     "gear": "Light Cone",
@@ -459,6 +472,14 @@
       "ATK": 21.16,
       "HP": 42.33,
       "DEF": 21.16
+    },
+    "panel": {
+      "mains": {"HP": 706, "ATK": 353, "HP%": 43.2, "ATK%": 43.2, "DEF%": 54, "SPD": 25.1, "CRIT Rate%": 32.4, "CRIT DMG%": 64.8, "Effect Hit Rate%": 43.2, "Outgoing Healing Boost%": 34.6, "Break Effect%": 64.8, "Energy Regeneration Rate%": 19.5, "* DMG Boost%": 38.9},
+      "from": 0.16,
+      "places": {"Head": "Head", "Hands": "Hands", "Body": "Body", "Feet": "Feet", "Planar Sphere": "Planar Sphere", "Link Rope": "Link Rope"},
+      "odds": {"HP": 10, "ATK": 10, "DEF": 10, "HP%": 10, "ATK%": 10, "DEF%": 10, "Effect Hit Rate%": 8, "Effect RES%": 8, "Break Effect%": 8, "CRIT Rate%": 6, "CRIT DMG%": 6, "SPD": 4},
+      "sizes": [[0.8, 1], [0.9, 1], [1, 1]],
+      "early": 0.2
     },
     "firstStats": [
       "CRIT Rate%",
@@ -501,13 +522,19 @@
         ]
       }
     ],
-    "areas": false
+    "finds": {
+      "Basic Treasure": 5,
+      "Bountiful Treasure": 20,
+      "Precious Treasure": 30,
+      "Warp Trotter": 60
+    }
   },
   "connections": [
     {
       "id": "star-rail-notes",
       "name": "Live Power",
-      "short": "Power and Reserve that are right with the game closed, updated every 10 minutes. Ticks off Daily Training, Echo of War and the weekly points too.",
+      "ticks": ["training", "echo", "points", "synchronicity", "assignments"],
+      "short": "Power and Reserve that are right with the game closed, updated every hour and right after you played. Ticks off Daily Training, Echo of War and the weekly points too.",
       "pages": [
         "today"
       ],
@@ -515,12 +542,24 @@
       "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password.",
       "sentTo": "Only HoYoLAB and HoYoverse's own servers (hoyolab.com and mihoyo.com).",
       "couldGoWrong": "This isn't an official way in, so it can break or ask you to prove you're human. HoYoverse could object to it. Anyone who stole the cookie could use your HoYoLAB account.",
-      "gives": "Power and Reserve that are right even with the game closed, updated every 10 minutes while LODEST4R runs. It also ticks off Daily Training, Echo of War and the weekly points. If Real-Time Notes is off in HoYoLAB, this switches it on for you.",
+      "gives": "Power and Reserve that are right even with the game closed, updated every hour while LODEST4R runs, and right after you played. It also ticks off Daily Training, Echo of War and the weekly points, and knows when your Assignments are back. If Real-Time Notes is off in HoYoLAB, this switches it on for you.",
       "instead": "Type your Power and Reserve in. They count up by themselves from there."
+    },
+    {
+      "id": "star-rail-screen",
+      "name": "Power from the screen",
+      "short": "Read off the game's own screen whenever it shows your Power. No login.",
+      "risk": "low",
+      "uses": "The top right corner of the game's picture, where it shows your Power, and its lowest line, where your UID stands. Windows reads both like a photo, only while the game is in front. Only the words are looked at, and no picture is kept. The game itself isn't touched.",
+      "sentTo": "Nowhere. It is read on this computer.",
+      "couldGoWrong": "A number can be misread, so each one is read twice and only counts if both say the same. LODEST4R knows what the game showed last and counts on from there, so after spending some, look at the map once more.",
+      "gives": "Your Trailblaze Power as the game itself shows it, on the map and in every menu that has it at the top right. It is right at that moment, while HoYoLAB can be ten minutes behind, and it works without HoYoLAB too.",
+      "instead": "Type your Power in. It counts up by itself from there."
     },
     {
       "id": "star-rail-check-in",
       "name": "Daily check-in",
+      "ticks": ["check-in"],
       "short": "Collects the daily HoYoLAB reward once a day.",
       "risk": "medium",
       "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password. If Live Power is on, the same sign-in is used.",
@@ -532,6 +571,7 @@
     {
       "id": "star-rail-account",
       "name": "Characters, events and endgame",
+      "ticks": ["chaos", "fiction", "shadow", "events"],
       "short": "Characters with their relics and traces, events, warps and the endgame, updated every hour.",
       "pages": [
         "people"
@@ -544,17 +584,42 @@
       "instead": "Add your characters on the Characters page by hand and tick off the endgame yourself."
     },
     {
-      "id": "star-rail-warps",
+      "id": "star-rail-redeem",
+      "name": "Automatic gift codes",
+      "short": "Every new gift code gets redeemed as soon as it is known. The rewards arrive in the game's mail.",
+      "risk": "medium",
+      "uses": "Your HoYoLAB sign-in cookies, a saved proof that you're signed in, including the one HoYoverse's gift website asks for. You sign in on HoYoLAB's own page inside LODEST4R, which never sees your password. It also turns on the list of gift codes.",
+      "sentTo": "Only HoYoverse's own servers (hoyoverse.com and mihoyo.com). The codes come from Open Gacha Codes (api.ennead.cc), which never sees your login.",
+      "couldGoWrong": "This isn't an official way in, so it can break or ask you to prove you're human, and HoYoverse could object to it. A redeemed code can't be given back. Anyone who stole the cookies could use your HoYoverse account.",
+      "gives": "New codes are redeemed for this account while LODEST4R is open, one every few seconds. Today shows what became of each: redeemed, already used, or over.",
+      "instead": "Copy a code on Today and enter it in the game or on the gift website."
+    },
+    {
+      "id": "star-rail-diary",
+      "name": "Monthly savings record",
+      "short": "Stellar Jade and passes earned each month and what they came from. Fills in the last months too.",
+      "risk": "medium",
+      "uses": "The same HoYoLAB sign-in, but with one more cookie, your account cookie. Star Rail's monthly record asks for it. LODEST4R never sees your password.",
+      "sentTo": "Only HoYoLAB and HoYoverse's own servers (hoyolab.com and mihoyo.com).",
+      "couldGoWrong": "This isn't an official way in, so it can break, and HoYoverse could object to it. The account cookie can do more than the one for Power, so anyone who stole it could do more harm. It is stored encrypted. HoYoverse ends it every few days, and then you sign in again.",
+      "gives": "How much came in each month and from where, for the months HoYoLAB still remembers. LODEST4R keeps them after that. It counts both kinds of passes together.",
+      "instead": "Type in what you earned each month on the Savings page.",
+      "pages": [
+        "savings"
+      ]
+    },
+    {
+      "id": "star-rail-history",
       "name": "Warp history",
-      "short": "Every warp HoYoverse still remembers. Sets your counters and guarantee, and keeps the warps from then on.",
+      "short": "Every warp the game still shows. Open the history in the game once (Warp, then Records), and it is read by itself. No login.",
       "pages": [
         "pulls"
       ],
-      "risk": "high",
-      "uses": "The same HoYoLAB sign-in, but with one more cookie, your account cookie. HoYoverse needs it to hand out a key to your warp history that works for about a day. LODEST4R never sees your password.",
-      "sentTo": "Only HoYoverse's own servers (hoyoverse.com and mihoyo.com).",
-      "couldGoWrong": "This isn't an official way in, so it can break, and HoYoverse could object to it. The account cookie can do more than the one for Power, so anyone who stole it could do more harm. It is stored encrypted, apart from the other one.",
-      "gives": "Every warp HoYoverse still remembers. LODEST4R keeps them after that, so nothing gets lost. Your counters and guarantee are then set from it.",
+      "risk": "medium",
+      "uses": "A link to your warp history. The game saves it on this PC when you open the history in it. LODEST4R looks up where the game is installed, reads that one link and changes nothing. It does this by itself: when LODEST4R opens, when you open the history in the game, about every ten minutes while you play, when you close the game, and once more an hour later.",
+      "sentTo": "Only HoYoverse's own server for this history (hoyoverse.com), the same one the game asks.",
+      "couldGoWrong": "Most warp trackers read it this way, but it isn't an official way in, so an update can break it and HoYoverse could object to it. The link shows your warps to anyone who has it, for about a day. After that, open the history in the game once more. LODEST4R doesn't keep it.",
+      "gives": "Every warp the game still shows. LODEST4R keeps them after that, so nothing gets lost. Your counters and guarantee are then set from it. A file from another tracker in the UIGF format can be read here too, for older warps.",
       "instead": "Type in how many warps it has been since your last 5-star."
     },
     {
@@ -595,6 +660,167 @@
       "couldGoWrong": "Nothing by reading the file. If the file is old, so are the numbers. The tools that make such files carry a risk of their own: HoYoverse doesn't approve of them.",
       "gives": "Your characters and everything in your bag: relics, Light Cones and, if the tool saves them, materials, Stellar Jade and passes.",
       "instead": "Add your characters on the Characters page by hand."
+    },
+    {
+      "id": "star-rail-traffic",
+      "name": "Whole account from the game",
+      "ticks": ["training"],
+      "short": "Name, UID and level, savings, Power and the whole bag, for as long as you play.",
+      "risk": "high",
+      "uses": "What your own game and its server say to each other. LODEST4R copies it with Windows' own network monitor, for as long as the game is open. Windows asks you once for all games, when you turn this on, and again after an update that changes how it listens. Your yes covers only the listening part, which runs without a window, never the rest of LODEST4R. It only listens: it never touches the game, never changes anything and sends nothing to the game or its servers. Turning it off in every game takes the permission away again.",
+      "sentTo": "Nowhere. It is read on this computer. The lists of names are downloaded from GitHub and Nanoka (static.nanoka.cc).",
+      "couldGoWrong": "HoYoverse doesn't approve of tools like this, so your account is at your own risk. Nobody can promise that it stays without consequences. It works for one version of the game at a time, so after a game update it stops until LODEST4R is updated too, and says so. Antivirus programs may complain about it.",
+      "gives": "Once Star Rail is open: your name, UID and Trailblaze Level, every character, relic, Light Cone and material. While you play: your Jade and passes, your Power and how far Daily Training is. It also tries to notice warps, but that isn't proven to work, so the warp history is the sure way for those. It can't tell the endgame and your Assignments from the traffic. Both come from HoYoLAB. Nobody has tried it on a real account yet.",
+      "instead": "HoYoLAB gives you your characters, and a file from Reliquary Archiver or HSR Scanner fills the bag. You can also add characters by hand."
+    },
+    {
+      "id": "star-rail-codes",
+      "name": "Gift codes",
+      "short": "The gift codes that still work and what they give. No login.",
+      "pages": [
+        "today"
+      ],
+      "risk": "low",
+      "uses": "Nothing of yours. No login.",
+      "sentTo": "Open Gacha Codes (api.ennead.cc), a fan project that gathers codes. It only sees that its list is fetched.",
+      "couldGoWrong": "It is run by fans, so a code can be over or come late. LODEST4R never uses a code for you.",
+      "gives": "Every code known to work right now. You copy it, use it, and tick it off.",
+      "instead": "Type in codes you find yourself, on the Today page."
     }
-  ]
+  ],
+  "codes": {
+    "how": "In the game: open the phone, press the three dots beside your name, Redemption Code.",
+    "page": "https://hsr.hoyoverse.com/gift?code={code}",
+    "auto": "star-rail-redeem"
+  },
+  "pages": {
+    "guide": {
+      "name": "Guide",
+      "topics": [
+        {
+          "id": "pulls",
+          "name": "Warps",
+          "notes": [
+            {
+              "title": "How sure a 5-star is",
+              "text": "Character Event Warp: certain on warp 90, 1.6% on average.\nLight Cone Event Warp: certain on warp 80, 1.87% on average.",
+              "sure": "exact",
+              "from": "Published in the game"
+            },
+            {
+              "title": "When the odds rise",
+              "text": "From about warp 74 for characters and 66 for Light Cones, each warp is much likelier than the one before.",
+              "sure": "estimated",
+              "from": "Counted by players over about a billion warps"
+            },
+            {
+              "title": "Losing the 50/50",
+              "text": "The featured character comes in about 56% of cases, the featured Light Cone in about 78%. After something else came, the next 5-star is certainly the featured one.",
+              "sure": "estimated",
+              "from": "Worked out from the averages the game publishes"
+            },
+            {
+              "title": "Collaboration Warps",
+              "text": "The Fate collaboration counts for itself. Warps there don't bring you closer on the ordinary banners, nor the other way round.",
+              "sure": "exact",
+              "from": "From the game's own rules"
+            }
+          ]
+        },
+        {
+          "id": "power",
+          "name": "Trailblaze Power",
+          "notes": [
+            {
+              "title": "How long until it is full",
+              "text": "1 every 6 minutes, 300 at most. From empty to full takes 30 hours.\nAfter that, 1 Reserved Trailblaze Power comes every 18 minutes, up to 2,400.",
+              "sure": "exact",
+              "from": "From the game's own files"
+            },
+            {
+              "title": "What it brings",
+              "text": "10 Power: 24,000 Credits or 45,000 character EXP.\n30 Power: 5 or 6 pieces from a Stagnant Shadow.",
+              "sure": "rule of thumb",
+              "from": "From the Honkai: Star Rail Wiki"
+            },
+            {
+              "title": "Echo of War",
+              "text": "It pays three times a week. Do those first, because nothing else gives these materials for sure.",
+              "sure": "exact",
+              "from": "The three times come from the game's own files"
+            }
+          ]
+        },
+        {
+          "id": "days",
+          "name": "Days and resets",
+          "notes": [
+            {
+              "title": "When a new day begins",
+              "text": "At 04:00 on your server's clock. A new week begins on Monday at the same time.\nHoYoLAB's daily check-in is something else: its day begins at midnight in China, UTC+8.",
+              "sure": "estimated",
+              "from": "From player guides, the check-in from HoYoLAB's own rules"
+            },
+            {
+              "title": "Challenges",
+              "text": "Memory of Chaos, Pure Fiction and Apocalyptic Shadow each last 42 days and begin on different days. The Today page shows when each one ends.",
+              "sure": "rule of thumb",
+              "from": "Announced until early 2027, worked out after that"
+            },
+            {
+              "title": "Passes in the shop",
+              "text": "The Embers Exchange has new passes on the 1st of each month.",
+              "sure": "estimated",
+              "from": "From a player guide"
+            }
+          ]
+        },
+        {
+          "id": "explore",
+          "name": "Exploring",
+          "notes": [
+            {
+              "title": "What treasures give",
+              "text": "Basic Treasure 5 Stellar Jade, Bountiful Treasure 20, Precious Treasure 30. A Warp Trotter gives at least 60.",
+              "sure": "estimated",
+              "from": "From the Honkai: Star Rail Wiki and guides on HoYoLAB"
+            },
+            {
+              "title": "See what is left",
+              "text": "The game counts treasures for each map in its top left corner. Mark what you find on the map here, and the Explore page adds up what is left and names the maps where most of it is.",
+              "sure": "rule of thumb",
+              "from": "Our own advice"
+            }
+          ]
+        }
+      ],
+      "links": [
+        {
+          "name": "Characters and teams",
+          "by": "Prydwen",
+          "url": "https://www.prydwen.gg/star-rail/",
+          "note": "Builds and teams, kept up to date."
+        },
+        {
+          "name": "Honkai: Star Rail Wiki",
+          "by": "its players",
+          "url": "https://honkai-star-rail.fandom.com/wiki/Honkai:_Star_Rail_Wiki",
+          "note": "Good for quests, places and items."
+        }
+      ]
+    }
+  },
+  "time": {"start": 2, "runs": {"power": 2}, "items": {"training": 1.5, "echo": 3, "points": 25, "synchronicity": 20, "honor": 0, "chaos": 30, "fiction": 25, "shadow": 25, "embers": 1, "check-in": 0.5, "assignments": 1}, "outside": ["check-in"]},
+  "lookup": {
+    "videos": "https://www.youtube.com/results?search_query=Honkai+Star+Rail+{words}",
+    "wiki": "https://honkai-star-rail.fandom.com/wiki/Special:Search?search={words}&go=Go"
+  },
+  "dialogue": {
+    "part": {
+      "left": 0.07,
+      "top": 0.7,
+      "right": 0.93,
+      "bottom": 0.98
+    }
+  }
 }

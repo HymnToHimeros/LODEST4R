@@ -43,7 +43,10 @@ export async function checkMap({ main, over, home, out, desk, args, shot, check,
       return c.toDataURL("image/png");
     }, { width, height, ...job });
     writeFileSync(`${picture}.new`, Buffer.from(url.split(",")[1], "base64"));
-    renameSync(`${picture}.new`, picture);
+    // Windows refuses the swap for the moment in which the stand-in game reads the old picture.
+    for (let tries = 0; ; tries++) {
+      try { renameSync(`${picture}.new`, picture); break; } catch (e) { if (e.code !== "EPERM" || tries === 40) throw e; await wait(25); }
+    }
   };
   const flat = { origin: [0, 0], version: "none", lay: { s: 1, x: 1e7, y: 1e7 } };
   await draw({ ...flat, round: [0, 0, 1] });
@@ -85,7 +88,8 @@ export async function checkMap({ main, over, home, out, desk, args, shot, check,
       const start = Date.now();
       let last = 9999;
       while (Date.now() - start < ms) { last = await off(want); if (last < 6) break; await wait(40); }
-      return `${last.toFixed(1)} px off after ${((Date.now() - start) / 1000).toFixed(1)} s`;
+      // Cut off, not rounded: 5.97 is near enough, but written as "6.0" it would count as too far.
+      return `${(Math.floor(last * 10) / 10).toFixed(1)} px off after ${((Date.now() - start) / 1000).toFixed(1)} s`;
     };
     const good = (t) => Number(t.split(" ")[0]) < 6;
     const switchOn = async (name) => {
@@ -116,6 +120,25 @@ export async function checkMap({ main, over, home, out, desk, args, shot, check,
     for (let y = height * 0.2; y < height * 0.8 && !empty; y += 40) for (let x = width * 0.3; x < width * 0.8 && !empty; x += 40) if (inSight.every(([, a, b]) => Math.hypot(a - x, b - y) > 45)) empty = [x, y];
     desk("move", ...empty.map((n) => String(Math.round(n))));
     check("beside the pins the mouse belongs to the game", await until(() => !holds(), 3000));
+    // Dragged with the mouse: the pins have to go along with it, not jump after it.
+    await over.evaluate(() => {
+      const el = document.querySelector(".map-pins"), seen = (window.seen = []);
+      new MutationObserver(() => seen.push([performance.now(), ...el.dataset.lay.split(" ").map(Number)])).observe(el, { attributes: true, attributeFilter: ["data-lay"] });
+    });
+    const to = [Math.round(empty[0] + 170), Math.round(empty[1] + 90)];
+    desk("drag", ...empty.map((n) => String(Math.round(n))), ...to.map(String));
+    const dragged = await settles({ ...first, x: first.x + to[0] - Math.round(empty[0]), y: first.y + to[1] - Math.round(empty[1]) }, 4000);
+    check("the pins end where the dragged map does", good(dragged), dragged);
+    const way = await over.evaluate(() => window.seen);
+    const gaps = way.slice(1).map((w, i) => w[0] - way[i][0]).sort((a, b) => a - b);
+    // Where one spot of the map is on the screen. The map itself begins far outside.
+    const spot = way.map(([t, s, x, y]) => { const k = first.s / (s * dots); return [t, width / 2 - (width / 2 - x * dots) * k, height / 2 - (height / 2 - y * dots) * k]; });
+    const jump = Math.max(0, ...spot.slice(1).map((w, i) => Math.hypot(w[1] - spot[i][1], w[2] - spot[i][2])));
+    log("on the way", spot.map((w) => `${Math.round(w[0] - spot[0][0])}:${Math.round(w[1] - spot[0][1])},${Math.round(w[2] - spot[0][2])}`).join(" "));
+    check("the pins go along while the map is dragged", way.length > 25 && jump < 45, `${way.length} steps, half of them within ${Math.round(gaps[gaps.length >> 1] ?? 0)} ms, the largest ${Math.round(jump)} px`);
+    await try1("following is right again after that", first, 15000);
+    desk("move", ...empty.map((n) => String(Math.round(n))));
+    await until(() => !holds(), 3000);
     const before = clicked();
     desk("click", ...empty.map((n) => String(Math.round(n))));
     await until(() => clicked() > before, 3000);
@@ -174,7 +197,7 @@ export async function checkMap({ main, over, home, out, desk, args, shot, check,
       await draw({ ...flat, photo: url, id });
       await wait(6000);
       await draw({ ...flat, photo: url, id, cover: true });
-      await until(async () => (await seen()).length > got.length, 6000);
+      await until(async () => (await seen()).length > got.length, 15000);
       const more = (await seen()).filter((x) => !got.includes(x));
       check(`a real picture of a chest marks the right one (${id})`, more.join() === String(id), `${more.join() || "nothing"}. ${await note()}`);
     }

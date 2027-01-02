@@ -473,6 +473,12 @@ impl Map {
         best.map(|b| Found { lay: self.settle(screen, mask, b.lay).unwrap_or(b.lay), ..b })
     }
 
+    /// The quick way, for a map that only moved a little and kept about its size.
+    pub fn step(&self, screen: &Gray, mask: Mask, was: Lay, reach: f32) -> Option<Found> {
+        let f = self.closely(screen, mask, was, was.s, reach)?;
+        Some(Found { lay: self.settle(screen, mask, f.lay)?, ..f })
+    }
+
     /// Pulls a place that is nearly right exactly into place. Comparing whole pictures can't tell sizes one percent apart,
     /// which is a dozen dots at the edge of the screen. This one asks at every dot which way it would have to move.
     fn settle(&self, screen: &Gray, mask: Mask, lay: Lay) -> Option<Lay> {
@@ -661,6 +667,9 @@ mod tests {
         let next = Lay { s: 0.49, x: -2150.0, y: -1290.0 };
         let f = map.near(&screen(&g, 8.0, next, 1280, 720), all, f.lay, &[0.87, 0.93, 1.0, 1.07, 1.15], 0.5).unwrap();
         assert!(f.is_it() && worst(f.lay, next, 1280.0, 720.0) < 6.0, "{f:?}");
+        let last = Lay { x: next.x + 40.0, y: next.y - 25.0, ..next };
+        let f = map.step(&screen(&g, 8.0, last, 1280, 720), all, f.lay, 0.12).unwrap();
+        assert!(f.is_it() && worst(f.lay, last, 1280.0, 720.0) < 6.0, "{f:?}");
     }
 
     #[test]

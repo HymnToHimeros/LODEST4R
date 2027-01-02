@@ -1,4 +1,4 @@
-//! Which window is in front: its title and its place on screen.
+//! Which window is in front: its title and its place on screen. And whether a game's window is there at all.
 //! This is the only thing LODEST4R ever learns about a running game's window.
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -47,6 +47,19 @@ unsafe fn client_to_screen(
     p: &mut windows::Win32::Foundation::POINT,
 ) -> Option<()> {
     windows::Win32::Graphics::Gdi::ClientToScreen(w, p).as_bool().then_some(())
+}
+
+/// Is there a window with this title, in front or not?
+#[cfg(windows)]
+pub fn is_open(title: &str) -> bool {
+    use windows::{core::HSTRING, Win32::UI::WindowsAndMessaging::FindWindowW};
+    // SAFETY: it only looks through the titles of the windows on this desktop.
+    unsafe { FindWindowW(None, &HSTRING::from(title)).is_ok_and(|w| !w.is_invalid()) }
+}
+
+#[cfg(not(windows))]
+pub fn is_open(_: &str) -> bool {
+    false
 }
 
 #[cfg(not(windows))]

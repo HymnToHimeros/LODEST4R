@@ -14,6 +14,8 @@ export interface Picture {
   height: number;
   x: number;
   y: number;
+  /** The colour around the land, where the picture isn't see-through there. The page then goes on in it. */
+  back?: string;
   /** How much of it is empty, on both sides and above and below. */
   margin?: [x: number, y: number];
   /** Side of one square in dots, and how often the picture is offered at half the size. */
@@ -81,6 +83,8 @@ export interface MapSource {
   words?: Partial<Words>;
   /** Every separate map. A game that adds some often is asked each time. Without a website this is the first one, and the person adds more. */
   sheets: Sheet[] | ((get: Get) => Promise<Sheet[]>);
+  /** How the addresses begin that a browser isn't allowed to read, because the website only lets its own pages do so. The program on the PC has no such limit. */
+  closed?: string[];
   load(get: Get, sheet: string): Promise<MapData>;
   more?(get: Get, sheet: string, place: Place): Promise<More>;
   /** The pins of one map alone, where there are many small maps. All of them are then counted, so their list can say what is left on each. */
@@ -89,3 +93,4 @@ export interface MapSource {
 
 const modules = import.meta.glob<MapSource>("../../connections/*/map.ts", { eager: true, import: "default" });
 export const mapFor = (packId: string) => Object.values(modules).find((m) => m.packId === packId);
+export const isClosed = (url: string) => Object.values(modules).some((m) => m.closed?.some((c) => url.startsWith(c)));

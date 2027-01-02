@@ -1,0 +1,157 @@
+/* What the pages behind Today and Characters are made of. */
+
+/* ---- Large numbers, and small facts beside them ---- */
+.app .huge { display: flex; align-items: flex-end; gap: 6px 16px; font: 400 88px/.82 var(--display); font-variant-numeric: lining-nums; }
+.app .huge span { flex: 0 1 auto; max-width: 24ch; font: 500 18px/1.3 var(--text); color: var(--soft); }
+.app .huge.small { font-size: 60px; }
+.scale { color: var(--soft); }
+.pairs { display: grid; gap: 22px 34px; } .pairs.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pairs dt { color: var(--soft); } .app .pairs dd { font: 400 36px/1.1 var(--display); } .pairs small { display: block; }
+:is(.pairs.three) > div + div { padding-inline-start: 24px; border-inline-start: 1px solid var(--hair); }
+.steps { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+
+.app .wrong { color: var(--hot); }
+.tile.plain, .plate { display: grid; place-items: center; color: var(--ink); } .tile.plain > .pin { position: static; opacity: .5; }
+
+/* One plate that says how much, with the thing it is about standing large behind it. */
+
+/* ---- The draws ---- */
+.kinds { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.app .kinds { margin-bottom: 18px; }
+.app .kinds button { min-height: 40px; padding: 6px 0; border: 0; border-bottom: 1px solid transparent; border-radius: 0; background: none; color: var(--soft); }
+.app .kinds button[aria-pressed="true"] { color: var(--ink); border-color: var(--metal); }
+@media (hover: hover) { .app .kinds button:hover { color: var(--ink); } }
+.limb .soft { stroke: color-mix(in srgb, var(--metal) 40%, transparent); stroke-width: 13; }
+.counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px 50px; }
+.along .line { margin: 20px 10px 14px 0; } .along > * + * { margin-top: 22px !important; }
+.gifts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 22px 0; overflow: hidden; margin-inline: -24px !important; }
+.gifts li { padding-inline: 24px; margin-inline-start: -1px; border-inline-start: 1px solid var(--hair); }
+.app .gifts b { font: 400 34px/1 var(--display); } .gifts b span { font-size: .55em; color: var(--soft); } .app .gifts .got b { color: var(--metal); }
+.gifts :is(strong, small) { display: block; }
+.running { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 14px; }
+.running li { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; min-height: 220px; padding: 22px 24px; border-radius: 12px; background: linear-gradient(110deg, var(--field), color-mix(in oklab, var(--raise), var(--light) 55%)); }
+.running li::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, color-mix(in srgb, var(--field) 92%, transparent) 10%, transparent 70%), linear-gradient(transparent 40%, color-mix(in srgb, var(--field) 70%, transparent)); }
+.app .running strong { display: block; font: 400 26px/1.1 var(--display); margin-bottom: 4px; } .running p { flex: 1 0 100%; max-width: 70%; }
+
+.luck { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px 50px; align-items: end; } .luck .certain, .luck .note { grid-column: 1 / -1; margin: 0 !important; }
+.app .luck .huge { flex-direction: column; align-items: flex-start; }
+
+.app .last li { display: flex; align-items: center; gap: 14px; padding: 9px 0; border-top: 1px solid var(--hair); }
+.last.two { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 0 44px; overflow: hidden; } .last.two li { margin-top: -1px; }
+.last li > span:not(.track, .picture) { flex: 1; } .last small { display: block; } .last .track { flex: 0 1 130px; margin: 0; }
+.app .last li > strong { min-width: 44px; text-align: end; font: 400 26px/1 var(--display); }
+
+.wallet { display: flex; flex-wrap: wrap; gap: 16px; } .wallet > div { flex: 1 1 180px; } .wallet > div:only-child { flex: 0 1 280px; }
+.app .wallet + .huge { margin-top: 26px; }
+.wants li { display: flex; align-items: center; gap: 10px; padding: 9px 0; } .wants li + li { border-top: 1px solid var(--hair); }
+.wants span { flex: 1; } .wants small { display: block; } .app .wants b { min-width: 30px; text-align: center; font: 400 28px/1 var(--display); }
+.odds { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: 26px 50px; align-items: center; } .odds > .pairs { grid-column: 1 / -1; padding-top: 22px !important; border-top: 1px solid var(--hair); }
+.app .odds .huge { flex-direction: column; align-items: flex-start; } .app .then { margin: 16px 0 6px; color: var(--soft); } .app .then strong { font: 400 26px/1 var(--display); color: var(--ink); }
+.curve > div { position: relative; height: 220px; margin: 14px 12px 10px 0; touch-action: pan-y; }
+.curve svg:not(.pin svg) { width: 100%; height: 100%; overflow: visible; } .curve path { vector-effect: non-scaling-stroke; }
+.curve .grid { fill: none; stroke: var(--hair); } .curve .under { fill: var(--metal); opacity: .13; } .curve .edge { fill: none; stroke: var(--metal); stroke-width: 2.5; }
+.curve .pin { position: absolute; width: 34px; height: 34px; translate: -50% -50%; color: var(--metal-a); } [data-style="porcelain"] .curve .pin { color: var(--metal-b); }
+.curve .pin path { vector-effect: none; }
+.curve .dot { position: absolute; width: 13px; height: 13px; translate: -50% -50%; border: 2px solid var(--metal); border-radius: 50%; background: var(--raise); }
+.tip { position: absolute; top: -10px; translate: -50% -100%; padding: 5px 12px; border-radius: 8px; background: var(--pop); border: 1px solid var(--hair-2); white-space: nowrap; pointer-events: none; }
+.curve figcaption { display: flex; justify-content: space-between; color: var(--soft); font-size: 15px; }
+.income { margin-top: 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 0 44px; } .income .toggle { border-top: 1px solid var(--hair); padding: 6px 0; }
+.ahead-list li { display: grid; grid-template-columns: 26px 130px minmax(0, 1fr) auto; align-items: center; gap: 6px 18px; padding: 14px 0; border-top: 1px solid var(--hair); }
+.ahead-list .pin { width: 12px; height: 12px; justify-self: center; opacity: .55; } .ahead-list .main .pin { width: 26px; height: 26px; opacity: 1; }
+.app .ahead-list time { font: 400 20px/1.15 var(--display); } .ahead-list small { display: block; font-family: var(--text); } .app .have { text-align: end; color: var(--soft); } .app .have strong { font: 400 26px/1 var(--display); color: var(--ink); }
+.ahead-list .main p:not(.have) { font-weight: 650; }
+.coming { display: grid; gap: 26px; margin-top: 18px !important; } .coming header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; } .coming header p { color: var(--soft); }
+.coming ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; } .app .coming .panel { background: var(--field); padding: 18px 20px; display: grid; gap: 4px; align-content: start; }
+.tag { justify-self: start; margin-top: 8px; padding: 2px 10px; border-radius: 6px; border: 1px solid var(--hot); color: var(--hot); font-size: 14px; font-weight: 600; }
+
+/* ---- The planner ---- */
+
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-bottom: 14px; }
+.app .week button { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 92px; padding: 8px 2px; border-color: var(--hair); background: var(--field); color: var(--soft); }
+.app .week b { font: 400 30px/1 var(--display); color: var(--ink); } .week small { min-height: 1.2em; line-height: 1.1; color: var(--metal); }
+.app .week button[aria-pressed="true"] { border-color: var(--metal); background: color-mix(in srgb, var(--metal) 18%, var(--field)); color: var(--ink); }
+
+/* ---- The bag ---- */
+
+.app button.piece { display: block; width: 100%; padding: 0; border: 0; border-radius: 10px; corner-shape: round; overflow: hidden; background: var(--raise); color: var(--ink); text-align: center; outline-offset: 3px; }
+
+.app .piece > b { display: block; margin-top: 8px; font: 400 25px/1 var(--display); color: var(--metal); } .piece > small { display: block; padding: 3px 6px 10px; }
+.app .piece[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--metal); }
+
+.reach p { display: flex; align-items: flex-end; gap: 14px; } .app .reach b { font: 400 50px/.9 var(--display); color: var(--metal); } .reach span:not(.track) { font-size: 15px; line-height: 1.3; color: var(--soft); }
+.reach .track { background: linear-gradient(90deg, var(--metal) calc(var(--at) * 100%), color-mix(in srgb, var(--metal) 40%, transparent) 0 calc(max(var(--at), var(--then, 0)) * 100%), var(--hair-2) 0); }
+
+/* ---- Exploring ---- */
+
+.area-parts { margin-top: 8px; } .area-parts summary { cursor: pointer; color: var(--metal); } .area-parts li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; padding: 7px 0; border-top: 1px solid var(--hair); } .area-parts .whole small { color: var(--metal); }
+
+/* ---- Pieces that are only there or not, and collections ---- */
+
+.app .chips.plain { margin: 0; } .app .count .line { margin: 26px 10px 18px 0; }
+
+/* ---- Making and raising ---- */
+
+/* ---- A factory ---- */
+
+.lines { display: grid; gap: 14px; margin-top: 24px !important; } .lines > li { padding: 24px 28px 26px; border: 1px solid var(--hair); border-radius: 14px; background: var(--raise); }
+.lines header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; margin-bottom: 20px; } .lines header b { color: var(--metal); } .lines header small { margin-inline-start: auto; }
+
+.wanted { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; } .app .wanted :is(label, span) { font: 400 26px/1.2 var(--display); } .app .wanted :is(input, select) { width: auto; font-size: 20px; } .app .wanted input[type="number"] { width: 100px; }
+
+/* ---- The city ---- */
+
+/* ---- Challenges that pay once, and a team ---- */
+
+.squad { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 26px 44px; align-items: center; } .squad ul { margin-top: 14px; display: grid; gap: 6px; } .squad .good { color: var(--ink); } .squad .weak { color: var(--soft); }
+ .plate { height: 130px; margin-bottom: 8px; border-radius: 12px; background: linear-gradient(160deg, var(--raise), var(--tone, var(--light))); } .plate svg { width: 40px; height: 40px; fill: currentColor; opacity: .6; }
+
+/* ---- The rule book ---- */
+ .page-head > .chips { flex: 1 1 100%; margin: 0; }
+.notes { border: 1px solid var(--hair); border-radius: 14px; background: var(--raise); padding: 6px 28px !important; margin-bottom: 18px !important; } .notes:empty { display: none; } .notes li + li { border-top: 1px solid var(--hair); }
+.notes summary { display: flex; justify-content: space-between; gap: 16px; padding: 15px 0; cursor: pointer; font: 400 20px/1.25 var(--display); list-style: none; } .notes summary::-webkit-details-marker { display: none; }
+.notes summary::after { content: ""; flex: none; align-self: center; width: 9px; height: 9px; margin-inline-end: 4px; border: solid var(--metal); border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); transition: transform .2s; } .notes [open] summary::after { transform: translateY(2px) rotate(225deg); }
+.notes details > p { max-width: 68ch; margin-bottom: 10px !important; } .notes details > small { display: block; margin: 12px 0 18px; }
+
+/* ---- Narrower ---- */
+@container app (max-width: 760px) {
+  .app .huge { font-size: 72px; } .app .huge.small { font-size: 52px; }
+  .pairs:is(.three), .luck, .odds, .squad { grid-template-columns: minmax(0, 1fr); } .pairs:is(.three) { grid-template-columns: 1fr 1fr; } :is(.pairs.three) > div:nth-child(n) { padding: 0; border: 0; }
+  .kinds { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .app .kinds button { flex: none; }
+
+  .last.two, .income { grid-template-columns: minmax(0, 1fr); } .last.two li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 6px 14px; } .last.two li > :is(.round, strong) { grid-row: 1 / 3; } .last.two li > strong { grid-column: 3; } .last.two li > span:not(.track, .picture) { align-self: end; } .last.two .track { grid-area: 2 / 2; align-self: start; margin-top: 4px; } .ahead-list li { grid-template-columns: 26px 96px minmax(0, 1fr); } .app .have { grid-column: 3; text-align: start; }
+   .week { gap: 3px; } .app .week button { font-size: 15px; } .app .week b { font-size: 24px; }
+
+  .notes { padding-inline: 20px !important; } .lines > li { padding: 20px; } .lines header small { margin: 0; flex-basis: 100%; }
+  .gifts { grid-template-columns: 1fr 1fr; margin-inline: 0 !important; } :is(.gifts li) { padding: 0 12px 0 0; border: 0; margin: 0; } .running p { max-width: none; } .running li { min-height: 190px; }
+}
+
+/* Somebody else looks after the account, and savings that keep count. */
+.jobs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 0 44px; }
+.jobs li { display: flex; align-items: center; gap: 16px; border-top: 1px solid var(--hair); }
+.app .jobs .tick { flex: 1; } .app .jobs .tick[aria-pressed="true"] > span { color: var(--ink); }
+.jobs .tick small { display: block; }
+.job-pays { flex: none; display: flex; align-items: center; gap: 10px; color: var(--soft); } .app .job-pays input { width: 96px; text-align: end; }
+.moves b { font-variant-numeric: tabular-nums; text-align: end; color: var(--metal); } .moves b.out { color: var(--soft); }
+@media (max-width: 720px) { .jobs li { flex-wrap: wrap; padding-bottom: 8px; } .job-pays { margin-inline-start: 40px; } }
+.helper .toggle { margin-bottom: 18px; } .helper .huge { margin-top: 26px; }
+.helper .huge + .certain { display: block; margin: 10px 0 0; }
+@media (max-width: 720px) { .app .helper .huge.small { display: block; font-size: 40px; line-height: 1.15; } .helper .huge span { display: block; } }
+.panel > .note + .offer { margin-top: 14px; }
+
+/* The account manager: who, until when, and one line for every task with whoever checks it. */
+
+ .earlier .wallet > .short { flex: 0 1 104px; }
+.app .to-come .huge span { display: block; margin: 6px 0 0; font-size: 17px; line-height: 1.4; } .app .to-come .huge { display: block; }
+
+.proof { margin-top: 30px; } .app .seen-of { display: flex; flex-wrap: wrap; gap: 12px 44px; margin: 0 0 8px !important; color: var(--soft); } .app .seen-of > span { display: flex; align-items: baseline; gap: 9px; } .app .seen-of b { font: 400 30px/1 var(--display); color: var(--ink); } .app .seen-of .bad b { color: var(--hot); }
+.earlier { margin: 40px 0 26px; } .earlier .rows li { display: grid; grid-template-columns: minmax(0, 1.4fr) auto minmax(0, 1.6fr) auto; align-items: center; gap: 4px 28px; } .earlier .wallet { align-items: end; margin-top: 14px; } .earlier .wallet > div { flex: 1 1 170px; } .earlier .wallet .note { flex-basis: 100%; margin: 0; }
+@media (max-width: 720px) { .earlier .rows li { grid-template-columns: minmax(0, 1fr) auto; } .earlier .seen-line { grid-column: 1; } }
+
+.app .checks-line { display: flex; flex-wrap: wrap; gap: 6px 34px; margin: 26px 0 30px !important; padding-block: 14px; border-block: 1px solid var(--hair); color: var(--soft); } .app .checks-line b { font: 400 24px/1 var(--display); color: var(--ink); margin-inline-end: 4px; }
+.job-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 34px 60px; margin-bottom: 30px; } .app .job-groups .panel { margin: 0 !important; } .job-groups .jobs { grid-template-columns: minmax(0, 1fr); } .app .job-groups .panel-head { margin-bottom: 8px; } .app .job-groups .panel-head h2 { font-size: 24px; }
+.app .helper .jobs button.tick { min-height: 60px; font-size: 17px; } .app .jobs .says.done { color: var(--metal); } .app .jobs .says.never { opacity: .72; }
+.past { display: flex; gap: 5px; flex: none; } .past i { display: block; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--hair-2); } .past .done i { background: var(--metal); border-color: var(--metal); } .past .missed i { border-color: var(--hot); background: linear-gradient(45deg, transparent 42%, var(--hot) 42% 58%, transparent 58%); }
+ .jobs .past { margin-top: 7px; } .app .job-groups .job-pays input { width: 74px; min-height: 38px; padding: 4px 8px; } .app .job-groups .jobs li { gap: 12px; }
+
+/* A list without pictures: names in columns, the code or the place under each. */
+

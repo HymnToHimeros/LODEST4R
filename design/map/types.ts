@@ -38,12 +38,16 @@ export interface Sheet {
   name: string;
   /** The world or region it is a part of, if there are many. */
   group?: string;
+  /** The world it is counted under, if that isn't the group. */
+  world?: string;
   /** Which storey of a place with several. */
   floor?: string;
 }
 
 /** What a game calls things, for the texts around its map. */
 export interface Words {
+  /** One sentence for a map nobody offers any pins for. */
+  empty?: string;
   /** An example for the search. */
   find: string;
   /** Names for a new pin where nothing can be typed. */
@@ -70,6 +74,8 @@ export interface Area {
   parent?: string;
   /** Only a named place. The game gives no percentage for these. */
   spot?: boolean;
+  /** Parts of it that aren't finished, or that nobody knows about. It then isn't finished either, whatever its number says. */
+  open?: string[];
   /** Why its pins stay open although it is at 100%. */
   unsure?: string;
 }

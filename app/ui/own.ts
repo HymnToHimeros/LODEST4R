@@ -94,9 +94,12 @@ export function ownPages(pack: GamePack, d: AccountData, server: string, offset:
   if (p.album) {
     const { luck, ...def } = p.album;
     const typed = listOf(d, "album").filter((t) => !d.about.album?.some((a) => same(a.name, t.name)));
+    // What a connection saw counts, unless the person said otherwise.
+    const got = new Set((d.about.got ?? []).map(plainName));
+    const has = (name: string) => own("album", name) > 0 || (own("album", name) === 0 && got.has(plainName(name)));
     const items = [
-      ...(d.about.album ?? []).map((a) => ({ ...a, have: own("album", a.name) > 0, pic: pics?.thing(a.name) })),
-      ...typed.map((t) => ({ name: t.name, kind: text(t, "kind"), have: own("album", t.name) > 0, ...(t.where && { where: text(t, "where") }), pic: pics?.thing(t.name), typed: true })),
+      ...(d.about.album ?? []).map((a) => ({ ...a, have: has(a.name), pic: pics?.thing(a.name) })),
+      ...typed.map((t) => ({ name: t.name, kind: text(t, "kind"), have: has(t.name), ...(t.where && { where: text(t, "where") }), pic: pics?.thing(t.name), typed: true })),
     ];
     const item = luck && pack.checklist.find((c) => c.id === luck.item);
     const at = item && d.checks[item.id];
@@ -194,7 +197,7 @@ export function ownPages(pack: GamePack, d: AccountData, server: string, offset:
       lines: lines.map(({ l, end }) => {
         const t = totals(end);
         const chain = [...new Map(allSteps(end).reverse().map((s) => [s.item, s])).values()];
-        return { id: l.id, name: l.name, rate: each(Number(l.rate) || 1), each: String(Number(l.rate) || 1), wrong: !end.machine, note: end.machine ? `${num(t.machines)} machines, ${num(t.power)} power` : "No recipe is known for this", steps: chain.map(step) };
+        return { id: l.id, name: l.name, rate: each(Number(l.rate) || 1), each: String(Number(l.rate) || 1), wrong: !end.machine, note: end.machine ? `${num(t.machines)} ${t.machines === 1 ? "machine" : "machines"}, ${num(t.power)} power` : "No recipe is known for this", steps: chain.map(step) };
       }),
       typed: listOf(d, "recipes").map((r) => ({ id: r.id, name: r.name, note: `${each(Number(r.rate) || 1)} from one ${text(r, "machine") || "machine"}` })),
       ...(end && t && want && { plan: {

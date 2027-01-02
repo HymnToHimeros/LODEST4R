@@ -22,9 +22,11 @@ Unofficial Works. The numbers and names the app needs, as plain data. No code an
 
 ## What can be read
 
-Only the Revelation history, from a file (`connections/silver-palace`). Two free tools write such files, and both are MIT: [silver-palace-exporter](https://github.com/an2nin/silver-palace-exporter) and [silverpalace-toolkit](https://github.com/AixLnyt/silverpalace-toolkit). Written from their descriptions and **not yet tried with a real file**. The history has no numbers for its pulls, so one is known by its second and its place in that second.
+The Revelation history, from a file (`connections/silver-palace`). Two free tools write such files, and both are MIT: [silver-palace-exporter](https://github.com/an2nin/silver-palace-exporter) and [silverpalace-toolkit](https://github.com/AixLnyt/silverpalace-toolkit). Written from their descriptions and **not yet tried with a real file**. The history has no numbers for its pulls, so one is known by its second and its place in that second.
 
-No way was found to get live stamina, a daily sign-in or the characters somebody owns. All of that is typed in.
+The calendar, codes and the 36 safes come from [silver-palace-launch-data](https://github.com/ken-zy/silver-palace-launch-data) (MIT). The history can't be read straight from the game's link: its ticket seems to work only once, and the game's own page uses it up.
+
+Both staminas come off the game's own screen, where they stand at the top right as 143/240 and 276/300 (seen in players' pictures, 1 January 2027; the numbers can go above the maximum). No website or app was found that tells them, and none for a daily sign-in or the characters somebody owns. Those are typed in.
 
 ## Decided here
 
@@ -32,4 +34,14 @@ No way was found to get live stamina, a daily sign-in or the characters somebody
 - No pictures and no database. The best one ([everness](https://sp.everness.info)) asks people to ask first, and nobody has.
 - Elementa asks that fan works carry the label "Unofficial Works". It stands at the foot of every page of this game.
 
+`time` says how many minutes things usually take, for "I have 20 minutes". These are our own guesses, a rule of thumb, until the app has seen how long the person takes. No monthly record of the game's own was found, so the savings log is worked out or typed in.
+
 Silver Palace belongs to Elementa. This is free, non-commercial and unofficial.
+
+## What things pay
+
+For savings that keep count (`rewards`). City Roaming 50 a day, Hilbert's Hotel 50 and a Deduction Shot a week. From [Kaiden.gg](https://www.kaiden.gg/silver-palace/guides/version-1-0-free-pulls-guide/) and [VGTimes](https://vgtimes.com/guides/178329-silver-palace-how-to-farm-reactor-crystals-fast-f2p.html), looked up on 28 December 2026. For the endgame it is what a full clear pays, a rule of thumb.
+
+## Redeeming codes
+
+There is an official gift website, but it wants a sign-in of its own that our window can't pick up. So the app copies the code and opens the website.

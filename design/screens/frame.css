@@ -1,0 +1,247 @@
+/* The shape of every screen. Colours come from the look or from a skin, never from here. */
+.app { position: relative; isolation: isolate; overflow: clip; height: 100%; display: grid; grid-template-columns: 84px minmax(0, 1fr); background: var(--bg); }
+.app.alone { grid-template-columns: minmax(0, 1fr); }
+.scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+/* ---- The rail: the games ---- */
+.rail { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 20px 0; background: var(--field); overflow-y: auto; scrollbar-width: none; }
+.app .rail button { position: relative; flex: none; display: grid; place-items: center; width: 56px; min-height: 56px; padding: 0; border: 0; background: none; color: var(--soft); }
+.rail .home .star { width: 30px; height: 30px; }
+.switcher { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid var(--hair); }
+.rail .switcher .glyph { border-radius: 13px; overflow: hidden; opacity: .62; filter: saturate(.7); transition: opacity .2s, filter .2s; }
+.rail .switcher :is([aria-current], :hover, :focus-visible) .glyph { opacity: 1; filter: none; }
+.rail button::before { content: ""; position: absolute; left: -14px; top: 50%; width: 4px; height: 0; border-radius: 0 4px 4px 0; background: var(--metal); translate: 0 -50%; transition: height .25s; }
+.rail button[aria-current]::before { height: 34px; }
+.app .rail .low { margin-top: auto; }
+.app .rail :is(.low, .home)[aria-current] { color: var(--ink); }
+.icon { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.rail .icon { width: 24px; height: 24px; }
+
+/* ---- Above a page: whose account, and what the game has ---- */
+/* On a wide window the words keep their measure, and what stands behind them runs from edge to edge. */
+:is(.top, .app main) { --side: max(clamp(20px, 4cqw, 52px), (100cqw - 1520px) / 2); }
+.room { position: relative; container: app / inline-size; display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+.top { position: relative; z-index: 3; grid-area: 1 / 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; align-self: start; gap: 2px 20px; padding: 14px var(--side) 0; background: linear-gradient(var(--bg) 45%, color-mix(in srgb, var(--bg) 70%, transparent) 80%, transparent); }
+.whose { white-space: nowrap; } .whose > * { overflow: hidden; text-overflow: ellipsis; }
+.whose { display: flex; align-items: center; gap: 4px 18px; }
+.app .whose strong { font: 400 21px/1.2 var(--display); white-space: nowrap; }
+.whose > span { color: var(--soft); }
+.app .whose select.account:not([multiple], [size]) { width: auto; field-sizing: content; max-width: 260px; min-height: 36px; padding: 3px 28px 3px 0; background-color: transparent; background-position: calc(100% - 6px) 55%; border-color: transparent; color: var(--soft); text-overflow: ellipsis; }
+.more { display: flex; gap: 8px; }
+.app .more button { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 6px 12px; border: 0; background: none; color: var(--soft); }
+.app .more button:is([aria-current], .back-to-game) { color: var(--ink); background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.pages { grid-column: 1 / -1; display: flex; gap: clamp(12px, 2.2cqw, 28px); overflow-x: auto; scrollbar-width: none; padding-bottom: 12px; }
+.app .pages button { flex: none; position: relative; min-height: 40px; padding: 6px 0 10px; border: 0; border-radius: 0; background: none; color: var(--soft); font-size: 17px; white-space: nowrap; }
+.app .pages button[aria-current] { color: var(--ink); }
+.pages button::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 0; height: 9px; translate: -50% 0; background: var(--metal); clip-path: polygon(1px 45%, calc(50% - 4px) 45%, 50% 0, calc(50% + 4px) 45%, calc(100% - 1px) 45%, calc(100% - 1px) 58%, calc(50% + 4px) 58%, 50% 100%, calc(50% - 4px) 58%, 1px 58%); }
+.pages button[aria-current]::after { width: 100%; }
+@media (hover: hover) { .app :is(.pages, .more, .rail) button:hover { color: var(--ink); filter: none; } }
+.app main { grid-area: 1 / 1 / 3 / 2; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--hair-2) transparent; padding: 124px var(--side) 70px; }
+.app main:first-child { padding-top: 40px; }
+.app main > :not(.game-page, .home-page, dialog), .game-page > :not(.stage, dialog), .sheet > :not(.stage, dialog) { margin-inline: 0; }
+
+/* ---- The game's own icons ---- */
+.glyph { flex: none; position: relative; display: inline-grid; place-items: center; width: var(--size); height: var(--size); vertical-align: middle; }
+.glyph > * { grid-area: 1 / 1; }
+.glyph .real { width: 100%; height: 100%; }
+.glyph .real img { object-fit: contain; }
+.glyph .spare { display: grid; place-items: center; color: var(--tone, var(--metal)); }
+.glyph .real.ready + .spare { visibility: hidden; } .glyph .sign + .pin { display: none; }
+.sign, .glyph .spare > * { display: block; width: calc(var(--size, 24px) * .74); height: calc(var(--size, 24px) * .74); fill: currentColor; }
+.stars { display: flex; gap: 2px; }
+.stars i { width: 17px; height: 17px; background: var(--r5-b); clip-path: path("M8.500 0Q9.800 7.200 17 8.500 9.800 9.800 8.500 17 7.200 9.800 0 8.500 7.200 7.200 8.500 0Z"); }
+.stars.r4 i { background: var(--r4-b); } .stars.r3 i { background: var(--r3-b); }
+
+/* ---- Pictures ---- */
+.picture { position: relative; flex: none; display: block; overflow: hidden; }
+.picture img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .4s; }
+.picture.ready img { opacity: 1; } .picture.there-already img { transition: none; }
+.tile { width: 64px; aspect-ratio: 1; border-radius: 10px; border-end-end-radius: 22px; background: linear-gradient(160deg, var(--tile-a, color-mix(in oklab, var(--raise), var(--light) 26%)), var(--tile-b, color-mix(in oklab, var(--raise), var(--light) 62%))); }
+.round { width: 52px; aspect-ratio: 1; border-radius: 22%; corner-shape: round; background: linear-gradient(160deg, color-mix(in oklab, var(--raise), var(--tone, var(--light)) 25%), color-mix(in oklab, var(--raise), var(--tone, var(--light)) 65%)); }
+.r5 { --tile-a: var(--r5-a); --tile-b: var(--r5-b); } .r4 { --tile-a: var(--r4-a); --tile-b: var(--r4-b); } .r3 { --tile-a: var(--r3-a); --tile-b: var(--r3-b); } .r2 { --tile-a: var(--r2-a); --tile-b: var(--r2-b); }
+.tile > :is(.sign, .pin, .glyph) { position: absolute; inset: 0; margin: auto; --tone: var(--ink); color: var(--ink); opacity: .7; } .tile > :is(.sign, .pin) { width: 44%; height: 44%; }
+
+/* ---- The stage: somebody stands on it, and the orbit parts them from the words ---- */
+.stage { --tall: 570px; position: relative; isolation: isolate; overflow: hidden; min-height: var(--tall); margin: -124px calc(-1 * var(--side)) 34px; padding: 112px var(--side) 0; display: grid; grid-template-rows: 1fr auto; background: radial-gradient(60% 80% at 74% 40%, color-mix(in oklab, var(--bg), var(--tone, var(--light)) 52%), transparent 75%), linear-gradient(90deg, var(--bg) 20%, color-mix(in oklab, var(--bg), var(--light) 22%)); }
+.stage > .scene { z-index: -3; opacity: .5; mask: linear-gradient(90deg, transparent 25%, #000 70%), linear-gradient(#000 60%, transparent); mask-composite: intersect; }
+.stage:has(.art.ready) > .scene { opacity: .2; }
+.stage .art { position: absolute; z-index: -2; inset: 0; }
+.stage::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, var(--bg) 14%, color-mix(in srgb, var(--bg) 62%, transparent) 34%, transparent 54%), linear-gradient(transparent 78%, var(--bg)); }
+.stage > .limb { top: 72px; height: calc(var(--tall) - 160px); left: calc(var(--side) + 72px); z-index: 0; overflow: visible; }
+
+.stage .energy h2 { margin: 26px 0 4px; font-size: 24px; }
+.stage .energy-text > p { color: var(--soft); } .stage .energy-text strong { color: var(--ink); }
+.stage .energy .buttons { margin-top: 18px; gap: 8px; }
+.app .stage .energy .buttons button { padding-inline: 15px; }
+.extra { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--hair-2); max-width: 300px; }
+ .stage.two > .limb { left: calc(var(--side) + 100px); }
+
+.stage .energy + .energy { display: grid; gap: 8px; padding-top: 20px; border-top: 1px solid var(--hair-2); }
+
+.app .stage .energy + .energy h2 { margin: 0; font-size: 19px; }
+.stage .energy + .energy .buttons { margin-top: 8px; } .app .stage .energy + .energy button { min-height: 36px; padding-block: 5px; }
+.app .warn { margin-top: 10px; color: var(--hot) !important; }
+.app .playing { margin-top: 10px; } .playing small { display: block; }
+/* What starts again when, along the foot of the stage. */
+
+/* ---- The top of a page without a stage ---- */
+.page-head { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 30px; margin-bottom: 28px; }
+.app .page-head h1 { flex: 1 0 auto; font-size: 44px; line-height: 1; }
+.app h1 small { margin-inline-start: 14px; font: 450 18px/1 var(--text); color: var(--soft); }
+.app .tabs, .app .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.app :is(.tabs, .chips) button { flex: none; min-height: 42px; padding: 8px 18px; border: 1px solid var(--hair-2); background: none; color: var(--soft); }
+.app :is(.tabs, .chips) button[aria-pressed="true"] { border-color: var(--metal); background: color-mix(in srgb, var(--metal) 18%, transparent); color: var(--ink); }
+@media (hover: hover) { .app :is(.tabs, .chips) button:hover { color: var(--ink); border-color: var(--metal); } }
+.app .chips { margin-bottom: 18px; } .app .chips.many { flex-wrap: wrap; margin-top: 14px; }
+.tools { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.app .tools .find { flex: 1 1 130px; max-width: 240px; width: auto; }
+.app .tools select { width: auto; }
+.app .tools .end { margin-inline-start: auto; }
+.signs { display: flex; flex-wrap: wrap; gap: 4px; }
+.app .signs button { width: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; background: none; border-color: transparent; opacity: .75; }
+.app .signs button:is([aria-pressed="true"], :hover) { opacity: 1; }
+.app .signs button[aria-pressed="true"] { border-color: var(--tone, var(--metal)); background: color-mix(in srgb, var(--tone, var(--metal)) 24%, transparent); }
+.app .lede { max-width: 62ch !important; margin: -10px 0 28px !important; color: var(--soft); }
+.app .note { margin-top: 12px; color: var(--soft); max-width: 66ch; }
+
+/* ---- Plates ---- */
+.panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.panel, .shelf, .start, .app section:not([class]), .record, .part { border: 1px solid var(--hair); border-radius: 14px; background: var(--raise); padding: 26px 30px 28px; }
+.panel.wide { grid-column: 1 / -1; }
+.panel-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 14px; }
+.panel-head p { color: var(--soft); }
+.part, .app section:not([class]), .record, .start { margin-bottom: 18px !important; }
+.app :is(.part, .record, section:not([class])) > h2 { display: flex; align-items: baseline; gap: 14px; margin-bottom: 14px; }
+.app .part > h2 small { font-family: var(--text); }
+.app section:not([class]) > button { margin-top: 16px; }
+.offer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 16px 24px; margin-bottom: 18px !important; border: 1px solid var(--metal); border-radius: 16px; background: color-mix(in srgb, var(--metal) 9%, var(--raise)); }
+.offer p { flex: 1 1 320px; color: var(--soft); } .offer strong { color: var(--ink); }
+/* A message lies over the foot of the page, so nothing moves away from under the hand. */
+.app .notice { position: fixed; z-index: 9; bottom: 26px; left: calc(50% + 42px); translate: -50% 0; display: flex; align-items: center; justify-content: space-between; gap: 22px; width: max-content; max-width: min(720px, calc(100% - 150px)); margin: 0; padding: 12px 14px 12px 26px; border: 1px solid var(--metal); border-radius: 16px; background: var(--pop); box-shadow: 0 18px 50px -12px #000a; animation: notice .45s var(--settle); } .notice p { margin: 0; } @keyframes notice { from { opacity: 0; transform: translateY(16px); } }
+.start > p { max-width: 56ch; color: var(--soft); margin: 8px 0 20px !important; }
+.by-hand { margin: 18px 0 0; } .panels > .by-hand { grid-column: 1 / -1; margin: 0; }
+.by-hand[open] { padding: 8px 28px 26px; border: 1px solid var(--hair); border-radius: 14px; background: var(--raise); } .panel .by-hand[open], .part .by-hand[open] { padding: 0; border: 0; background: none; }
+.by-hand summary { width: fit-content; padding: 10px 0; color: var(--metal); cursor: pointer; font-weight: 600; }
+ .drop { margin-top: 14px; }
+
+/* Things to tick off */
+.checks li + li { border-top: 1px solid var(--hair); }
+.wide > .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; } .wide > .checks li:nth-child(2) { border-top: 0; }
+:is(.app, .over-stage) button.tick { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 52px; padding: 8px 0; border: 0; border-radius: 0; background: none; color: var(--ink); font: 500 17px/1.3 var(--text); text-align: start; }
+.tick > span:not(.pin, .picture) { flex: 1; }
+.tick > i { flex: none; position: relative; width: 26px; height: 26px; border: 1.5px solid var(--hair-2); border-radius: 8px; corner-shape: scoop; overflow: hidden; background: linear-gradient(0deg, color-mix(in srgb, var(--metal) 55%, transparent) calc(var(--at) * 100%), #0000 0); transition: --at .4s; }
+.tick > i::after { content: ""; position: absolute; inset: 2px; background: var(--on-metal); clip-path: path("M10 0Q11.200 8.800 20 10 11.200 11.200 10 20 8.800 11.200 0 10 8.800 8.800 10 0Z"); scale: 0; transition: scale .3s cubic-bezier(.3, 1.6, .5, 1); }
+.tick[aria-pressed="true"] > i { border-color: var(--metal); background: var(--metal); } .tick[aria-pressed="true"] > i::after { scale: 1; }
+.tick[aria-pressed="true"] > span { color: var(--soft); }
+@media (hover: hover) { .app button.tick:hover > i { border-color: var(--metal); } }
+
+/* ---- All games ---- */
+.home-page { display: grid; gap: 40px; }
+.app main:has(> .home-page) { padding: 0 0 60px; }
+.day { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; padding-top: 24px; margin-bottom: -20px; }
+.app .day h1 { font-size: 34px; } .day p { color: var(--soft); } .day strong { color: var(--ink); }
+
+.fill { height: 3px; margin: 8px 0 6px; background: linear-gradient(90deg, var(--metal) calc(var(--at) * 100%), var(--hair-2) 0); }
+
+.app :is(.ahead) > h2 { margin-bottom: 18px; }
+
+/* ---- Today ---- */
+.energy-text p strong { font-weight: 650; }
+
+.big { font: 400 46px/1 var(--display); }
+.big span { font-size: .5em; color: var(--soft); } .big.long { font-size: 32px; line-height: 46px; }
+
+.trials { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px; }
+
+.for { flex: none; display: flex; align-items: center; } .for .round { width: 34px; border: 2px solid var(--raise); } .for .round + .round { margin-inline-start: -10px; }
+
+/* ---- Characters ---- */
+
+.gallery { margin-bottom: 30px !important; }
+.app .gallery > h2 { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; font-size: 22px; }
+.app .gallery > h2 small { font-family: var(--text); }
+.people { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 14px 12px; }
+.app button.person { display: block; width: 100%; padding: 0; border: 0; border-radius: 10px; corner-shape: round; overflow: hidden; background: var(--raise); color: var(--ink); text-align: start; outline-offset: 3px; }
+.bust { position: relative; display: block; aspect-ratio: 1; overflow: hidden; border-end-end-radius: 26px; background: linear-gradient(170deg, var(--tile-a, var(--raise)), var(--tile-b, var(--glow))); }
+.bust .art { position: absolute; inset: 0; } .bust .art img { object-position: 50% 0; transition: opacity .4s, scale .5s var(--settle); }
+.bust > .glyph { position: absolute; top: 6px; left: 6px; filter: drop-shadow(0 1px 2px #0009); }
+.aim { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--field); color: var(--metal); } .aim .icon { width: 15px; height: 15px; }
+.plaque { display: grid; padding: 8px 10px 10px; }
+.app .plaque strong { font-weight: 600; font-size: 16px; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: break-word; text-wrap: balance; }
+.plaque small { display: flex; justify-content: space-between; } .plaque small b { color: var(--metal); }
+.app .person[aria-current] { box-shadow: 0 0 0 2px var(--metal); }
+@media (hover: hover) { .person:hover .bust .art img { scale: 1.06; } .app .person:hover { filter: none; } }
+
+.kind { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--soft); } .kind > span { display: flex; align-items: center; gap: 8px; }
+.stand { display: flex; gap: 26px; margin: 8px 0 12px !important; }
+.stand dt { color: var(--soft); font-size: 15px; } .stand dd { font: 400 30px/1.05 var(--display); }
+
+/* ---- One character ---- */
+
+[data-style="porcelain"] :is(.app main, .overlay) .glyph .real img { filter: drop-shadow(0 0 .6px #2a1c25cc) drop-shadow(0 0 1px #2a1c2566); }
+.thing { display: flex; align-items: center; gap: 20px; } .thing .tile { width: 96px; }
+.app .thing strong { display: block; font: 400 24px/1.15 var(--display); margin-bottom: 4px; }
+.talents { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 16px; }
+.talents li > span { display: flex; align-items: center; gap: 12px; } .talents .round { width: 48px; background: color-mix(in oklab, #1c1622, var(--tone, var(--light)) 45%); }
+.app .talents b { font: 400 34px/1 var(--display); } .talents small { display: block; margin-top: 6px; }
+
+:is( .subs) > li { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; color: var(--soft); font-size: 15.5px; }
+:is( .subs) b { font-weight: 500; } :is( .subs) .on { color: var(--ink); } :is( .subs) .on b { color: var(--metal); font-weight: 650; }
+.app .verdict { margin: 18px 0 0; color: var(--soft); } .verdict > b { color: var(--ink); }
+
+/* ---- Forms with a few boxes ---- */
+.boxes { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-top: 14px; }
+.boxes > div { flex: 1 1 100px; } .boxes > .long { flex: 3 1 190px; } .boxes > .one-of { flex: 1 1 150px; }
+.app :is(.boxes, .wallet) label { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 15px; color: var(--soft); }
+.app .toggle { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; }
+.app .pair-in > span { display: grid; grid-template-columns: minmax(0, 1fr) 84px; gap: 8px; }
+
+/* ---- Narrower ---- */
+/* The name of the game comes first. The two signs beside it say what they are when somebody points at them. */
+@container app (max-width: 960px) { .app .more > button { padding-inline: 11px; } .app .more > button > span { display: none; } }
+@container app (max-width: 760px) {
+  .panels, .wide > .checks { grid-template-columns: minmax(0, 1fr); } .app .wide > .checks li:nth-child(2) { border-top: 1px solid var(--hair); }
+  .app .panel, .app :is(.part, .record, .start, section:not([class])) { padding: 22px 20px 24px; }
+  .app .page-head h1 { display: flex; flex-flow: row wrap; align-items: baseline; gap: 8px 14px; flex-shrink: 1; font-size: 38px; } .app .page-head h1 small { margin: 0; }
+
+  .day h1 small { white-space: nowrap; } .day p { text-align: end; font-size: 15px; }
+  .day { margin-bottom: -24px; padding-top: 20px; }
+  .stage { --tall: 620px; }
+  .stage::after { background: linear-gradient(transparent 22%, color-mix(in srgb, var(--bg) 82%, transparent) 52%, var(--bg) 74%); }
+  .stage > .limb { display: none; } .whose { flex-wrap: wrap; }
+
+   .app .energy-text { max-width: none; }
+
+  .people { grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 12px 10px; }
+  .app .tools .find { max-width: none; flex: 1 1 100%; } .app .tools .end { margin: 0; }
+}
+@media (max-width: 700px) {
+  .app { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
+  .rail { order: 2; flex-direction: row; justify-content: space-between; padding: 6px 8px; overflow: visible; }
+  .rail .switcher .glyph { --size: 34px !important; border-radius: 9px; }
+  /* Six games and three signs side by side: everybody gets the same share, and nobody lies on top of somebody else. */
+  .app .rail { gap: 0; padding-inline: 8px; } .app .rail .switcher { display: contents; } .app .rail button { flex: 1 1 0; width: auto; min-width: 0; min-height: 48px; } .app .rail .low { margin: 0; }
+  .rail button::before { left: 50%; top: -6px; width: 0; height: 3px; translate: -50% 0; border-radius: 0 0 3px 3px; transition: width .25s; } .rail button[aria-current]::before { width: 28px; height: 3px; }
+  .app .more button:not(.back-to-game) { font-size: 0; gap: 0; }
+}
+@media (max-width: 385px) { .app .rail .switcher .glyph { --size: 31px !important; } }
+/* Until a picture is there, or when there is none: the star, faintly. */
+:is(.tile, .round, .bust > .art):not(.ready, .plain):not(:has(> *))::before, .bust .art:not(.ready)::before { content: ""; position: absolute; inset: 0; margin: auto; width: 42%; aspect-ratio: 1; background: var(--ink); opacity: .28; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-17 -17 34 34'%3E%3Cpath d='M0-17Q1.2-1.2 17 0 1.2 1.2 0 17-1.2 1.2-17 0-1.2-1.2 0-17Z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.plaque small { flex-wrap: wrap; gap: 0 8px; } .plaque small b { white-space: nowrap; }
+
+/* ---- Before a break, and what leaves soon ---- */
+.before { margin-block: 36px 8px; } .before:empty { display: none; } .before > :only-child { grid-column: 1 / -1; }
+ .app .hours { gap: 4px; margin: 0; } .app .hours button { min-height: 40px; padding: 0 11px; font-size: 15px; }
+
+/* ---- Gift codes ---- */
+
+/* Once a page is scrolled, what slides under the menu is covered, so the two never mix. */
+.room { timeline-scope: --page; } .room > main { scroll-timeline: --page block; }
+.top::before { content: ""; position: absolute; z-index: -1; inset: 0 0 -12px; background: linear-gradient(var(--bg) 84%, transparent); opacity: 0; animation: appear linear both; animation-timeline: --page; animation-range: 0 70px; pointer-events: none; }
+@keyframes appear { to { opacity: 1; } }
+/* It follows the hand and moves nothing, so it stays when less motion is asked for. */
+@media (prefers-reduced-motion: reduce) { .app .room > .top.top::before { animation: appear linear both !important; animation-timeline: --page !important; animation-range: 0 70px !important; } }
+/* A newer version of LODEST4R: the same quiet line, with how far it has come. */
+.app .notice.update { gap: 26px; } .app .notice.update .buttons { display: flex; flex: none; align-items: center; gap: 14px; margin: 0; } .app .notice.update .buttons > button { margin: 0; white-space: nowrap; }
+.how-far { display: block; width: min(360px, 60vw); height: 2px; margin: 10px 0 4px; background: linear-gradient(90deg, var(--metal) calc(var(--at) * 100%), var(--hair-2) 0); }
+@container app (max-width: 760px) { .app .notice.update { left: 50%; flex-wrap: wrap; justify-content: center; max-width: calc(100% - 28px); text-align: center; } }

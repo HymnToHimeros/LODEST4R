@@ -1,17 +1,16 @@
 import type { ComponentChildren } from "preact";
 import type { Skin } from "../../screens/types";
-import { Sign } from "./Sign";
 import scene from "./scene.svg?url&inline";
+import { Sign } from "./Sign";
 import "./skin.css";
 
 /** A short sound. */
 const Mark = () => <svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-10.800-2h1.600v4h-1.600ZM-5.800-6h1.600v12h-1.600ZM-.8-11.500H.8v23H-.8ZM4.200-6h1.600v12H4.200ZM9.200-2h1.600v4H9.200Z" /></svg>;
 
-const COUNT = 108;
 /** How far a bar reaches: a few soft swells, never the same twice in a row. */
 const reach = (i: number) => 5 + 13 * Math.abs(Math.sin(i * 0.29) * Math.sin(i * 0.087 + 0.6)) + 3 * Math.abs(Math.sin(i * 1.7));
+const COUNT = 108;
 const BARS = Array.from({ length: COUNT }, (_, i) => reach(i));
-
 /** A sound bent into a ring: it rings out as it fills. */
 function Dial({ share, children }: { share: number; children?: ComponentChildren }) {
   return (

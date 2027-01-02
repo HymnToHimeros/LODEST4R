@@ -20,6 +20,8 @@ interface Zod {
   characters?: ({ key: string; level: number; mindscape: number } & Partial<Record<"core" | "dodge" | "basic" | "chain" | "special" | "assist", number>>)[] | null;
   discs?: { setKey: string; slotKey: string; rarity: string; level: number; mainStatKey: string; location?: string; lock?: boolean; substats?: { key: string; upgrades: number }[] }[] | null;
   wengines?: { key: string; level: number; phase: number; location?: string }[] | null;
+  /** Not part of the format, but some scanners add it the way GOOD does. */
+  materials?: Record<string, number> | null;
 }
 
 /** "ShadowHarmony" becomes "Shadow Harmony", and "Soldier11" becomes "Soldier 11". */
@@ -43,7 +45,7 @@ export function readZod(text: string): Reading {
       }),
     })),
     gear: (z.wengines ?? []).map((w) => ({ name: words(w.key), level: w.level, rank: w.phase, ...who(w) })),
-    things: {},
+    things: Object.fromEntries(Object.entries(z.materials ?? {}).flatMap(([k, n]) => (typeof n === "number" ? [[k.includes(" ") ? k : words(k), n]] : []))),
   };
   const owned = (z.characters ?? []).map((c): Owned => {
     const name = words(c.key);
