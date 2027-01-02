@@ -1,6 +1,7 @@
 // Turns the game's own numbers for Wuthering Waves (one file per character, as nanoka.cc offers them) into base.json and moves.json.
-// Usage: node logic/tools/waves-numbers.ts <folder with the raw files> [write]. Only numbers and names of attacks are kept, no descriptions.
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+// Usage: node logic/tools/waves-numbers.ts <folder with the raw files, or the file of somebody new> [write]. Only numbers and names of attacks are kept, no descriptions.
+import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { basename, dirname } from "node:path";
 import type { Attack } from "../core/live.ts";
 
 type Raw = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -40,8 +41,9 @@ export function convert(d: Raw) {
 }
 const slug = (d: Raw) => { const x = String(d.name).toLowerCase().replaceAll(":", "").replace(/[^a-z]+/g, "-"); return NAMES[x] ?? x; };
 if (folder) {
-  const base: Raw = {}, moves: Raw = {};
-  for (const f of readdirSync(folder).sort()) { const d = JSON.parse(readFileSync(`${folder}/${f}`, "utf8")) as Raw, id = slug(d); if (base[id]) continue; const c = convert(d); base[id] = c.base; moves[id] = c.moves; if (c.loose.length) console.log(id, c.loose.join("; ")); }
+  // One file alone is somebody new, who joins the others.
+  const one = statSync(folder).isFile(), had = (f: string) => (one ? JSON.parse(readFileSync(new URL(`../wuthering-waves/${f}`, import.meta.url), "utf8")) as Raw : {}), base = had("base.json"), moves = had("moves.json"), from = one ? dirname(folder) : folder;
+  for (const f of one ? [basename(folder)] : readdirSync(folder).sort()) { const d = JSON.parse(readFileSync(`${from}/${f}`, "utf8")) as Raw, id = slug(d); if (base[id] && !one) continue; const c = convert(d); base[id] = c.base; moves[id] = c.moves; if (c.loose.length) console.log(id, c.loose.join("; ")); }
   const known = (JSON.parse(readFileSync(new URL("../wuthering-waves/characters.json", import.meta.url), "utf8")) as { id: string }[]).map((p) => p.id);
   console.log(Object.keys(base).length, "characters; unknown to us:", Object.keys(base).filter((x) => !known.includes(x)).join(), "; without numbers:", known.filter((x) => !base[x]).join());
   const write = (f: string, o: Raw) => writeFileSync(new URL(`../wuthering-waves/${f}`, import.meta.url), `{\n${Object.entries(o).map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`).join(",\n")}\n}\n`);
