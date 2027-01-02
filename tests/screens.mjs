@@ -139,7 +139,8 @@ for (const [width, height] of sizes) {
       const doors = await page.locator("main .doors button strong, main .doors button b, main .doors button span:first-child").evaluateAll((x) => [...new Set(x.map((e) => e.textContent))]).catch(() => []);
       for (const door of doors) {
         const b = page.locator("main .doors button", { hasText: door }).first();
-        if (await b.isVisible().catch(() => false)) { await b.click({ timeout: 3000 }).catch(() => found.push(`${width}x${height} | ${id} ${tab} | Can't be pressed: ${door}`)); await page.waitForTimeout(700); await look(`${id} ${tab} ${door}`);
+        // In this preview the teams are worked out in the page itself, which hears nothing for some seconds. In the program that happens beside the window.
+        if (await b.isVisible().catch(() => false)) { await b.click({ timeout: 15000 }).catch(() => found.push(`${width}x${height} | ${id} ${tab} | Can't be pressed: ${door}`)); await page.waitForTimeout(700); await look(`${id} ${tab} ${door}`);
           // Some doors lead to a page of their own. Back from there, the next one can be tried.
           if (!(await page.locator("main .doors").count())) { await page.locator("main .crumbs button").first().click({ timeout: 3000 }).catch(() => {}); await page.waitForTimeout(600); } }
       }

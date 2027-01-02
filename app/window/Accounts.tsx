@@ -62,6 +62,7 @@ export function EditAccount({ store, connector, pack, account, last, close }: { 
         <p class="note">You can leave level and UID empty. A connection fills them in as soon as it reads them, and never changes what you typed.</p>
         <div class="buttons"><button type="submit">{account ? "Save" : "Add"}</button><button type="button" class="quiet" onClick={close}>Cancel</button></div>
       </form>
+      {account && !last && sure && <p class="note">It goes on all your devices that use your LODEST4R account, not only here.</p>}
       {account && !last && (sure
         ? <button type="button" class="danger" onClick={() => { void connector.forgetAll(pack, [account]).then(() => store.do({ do: "removeAccount", accountId: account.id }), (e: Error) => store.say(`The account is still here, because its login couldn't be erased. ${e.message}`)); close(); }}>Yes, delete {account.name} and its numbers</button>
         : <button type="button" class="danger" onClick={() => setSure(true)}>Remove this account…</button>)}

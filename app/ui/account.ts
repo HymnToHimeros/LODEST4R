@@ -29,7 +29,10 @@ export function useKeeper(keeper?: Keeper) {
     void keeper.open().then(() => keeper.tick(), () => {});
     const t = setInterval(() => void keeper.tick(), 3000);
     // Whoever comes back wants to see what another device did meanwhile.
-    const back = () => { if (!document.hidden && Date.now() - keeper.last > 3000) void keeper.turn(); };
+    const back = () => {
+      // A phone stops everything soon after somebody puts it away, so what was typed goes at once.
+      if (document.hidden ? keeper.changed() : Date.now() - keeper.last > 3000) void keeper.turn();
+    };
     addEventListener("focus", back);
     addEventListener("online", back);
     document.addEventListener("visibilitychange", back);

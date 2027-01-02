@@ -2,7 +2,7 @@ import type { Again, LoginPlan, Person } from "../core/connection";
 import type { Host, Store } from "../core/host";
 import { DOOR } from "../core/live";
 import type { Keeper } from "../core/sync/keeper";
-import type { LoginNotes } from "../core/types";
+import type { AppState, LoginNotes } from "../core/types";
 import type { Look } from "./account";
 import { Busy, keyOf, type Connector, type Renewal, type Slip, type Use } from "./connections";
 
@@ -39,7 +39,30 @@ export class Logins implements Renewal {
   /** Logins out of the account that don't work here, by their marks. */
   private dead = new Map<string, string>();
 
-  constructor(private store: Store, private host: Host, private connector: Connector, private keeper?: Keeper) { connector.renewal = this; }
+  private erasing: Promise<unknown> = Promise.resolve();
+
+  constructor(private store: Store, private host: Host, private connector: Connector, private keeper?: Keeper) {
+    connector.renewal = this;
+    if (keeper) keeper.dropped = (before, ids) => { this.erasing = this.erasing.then(() => this.dropped(before, ids)).catch((e: Error) => store.say(`A game account is gone from here, but its login couldn't be erased. ${e.message}`)); };
+  }
+  /** Game accounts that are gone from here because of another device. Their logins must not stay behind. */
+  private async dropped(before: AppState, ids: string[]) {
+    for (const id of ids) {
+      const account = before.accounts.find((a) => a.id === id), pack = account && before.packs[account.packId]?.pack;
+      if (!pack) continue;
+      const taken = this.store.state.accounts.some((a) => a.id === id);
+      if (taken) for (const k of new Set([...Object.keys(this.notes.again), ...Object.keys(this.notes.marks)])) if (k.startsWith(`${id}_`)) {
+        if (this.notes.again[k]) { await this.host.forgetLogin(k + KEY); await this.store.do({ do: "noteLogin", again: [k, null] }); }
+        if (this.notes.marks[k]) await this.store.do({ do: "noteLogin", mark: [k, null] });
+      }
+      await this.connector.orphaned(pack, account, taken);
+      // Whatever it lived from together with others goes once nobody needs it any more.
+      for (const [k, { via }] of Object.entries(before.connections)) if (via && k.startsWith(`${id}/`)) {
+        const site = this.connector.kind(k.slice(k.indexOf("/") + 1)).login;
+        if (site && !this.connector.using(via, site).length) { await this.left(`${via}_${site}`); await this.host.forgetBrowser(`${via}_${site}`); }
+      }
+    }
+  }
 
   private get notes(): LoginNotes { return this.store.state.logins ?? { again: {}, marks: {} }; }
   private markOf(slot: string) { return this.notes.marks[slot] ?? {}; }
@@ -68,7 +91,7 @@ export class Logins implements Renewal {
     this.going.set(browser, job);
     return (await job).has(keyOf(x));
   }
-  quiet() { return Promise.allSettled(this.going.values()); }
+  quiet() { return Promise.allSettled([...this.going.values(), this.erasing]); }
 
   /** Gives back the saved logins that were replaced. */
   private async anew(x: Use): Promise<Set<string>> {
@@ -90,7 +113,9 @@ export class Logins implements Renewal {
     const { works, over } = await this.use(browser + KEY, again, uses);
     for (const slot of works) got.add(slot);
     if (works.length) this.failed.delete(browser); else this.failed.set(browser, Date.now());
-    if (works.length || over) await this.store.do({ do: "noteLogin", again: [browser, { at: works.length ? Date.now() : this.notes.again[browser]!.at, ...(over && { over }) }] });
+    // Given up meanwhile? Then nothing is noted.
+    const had = this.notes.again[browser];
+    if (had && (works.length || over)) await this.store.do({ do: "noteLogin", again: [browser, { at: works.length ? Date.now() : had.at, ...(over && { over }) }] });
   }
 
   /** Asks for new logins with a key, tries each of them, and puts those that work in the place of the old ones. */
@@ -201,9 +226,9 @@ export class Logins implements Renewal {
 
   async good(x: Use) {
     const { account } = this.host, slot = keyOf(x), { given } = this.markOf(slot);
-    if (!account || !this.keeper?.name || x.plan.typed || x.plan.alone || !(given || this.store.state.settings.keepLogins)) return;
+    if (!account || !this.keeper?.name || x.plan.typed || x.plan.alone || !(given || this.mayPut(slot))) return;
     await (async () => {
-      if (this.store.state.settings.keepLogins) await this.put(x);
+      if (this.mayPut(slot)) await this.put(x);
       if (given && given !== (await account.shut(slot))?.mark) {
         // Taken back on another device meanwhile? Then it stays away.
         const { logins } = await this.keeper!.line!.door<Look>("account_look"), left = logins.find((l) => l.slot === slot);
@@ -211,6 +236,10 @@ export class Logins implements Renewal {
       }
     })().catch(() => {});
   }
+  /** Whether the person said on this PC that its logins may go into their account. */
+  get kept() { return this.store.state.settings.keepLogins && this.notes.keep === true; }
+  /** One that came out of the account goes on being renewed there. */
+  private mayPut(slot: string) { return this.kept || (this.store.state.settings.keepLogins && this.markOf(slot).safe !== undefined && this.store.state.safe?.[slot] !== undefined); }
   /** Puts a login into the account, and the key beside it, if either is another one than the last time. */
   private async put(x: Use) {
     const { account } = this.host, browser = browserOf(x);
@@ -228,6 +257,7 @@ export class Logins implements Renewal {
   async keepAll(on: boolean) {
     await this.store.do({ do: "settings", change: { keepLogins: on } });
     if (!on) return;
+    await this.store.do({ do: "noteLogin", keep: true });
     try {
       for (const { plan, uses } of this.signIns()) if (!plan.typed && !plan.alone) for (const x of slotsOf(uses).values()) if (!this.connector.trouble.get(`${x.account.id}/${x.id}`)?.signIn) await this.put(x);
     } catch (e) {

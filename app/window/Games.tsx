@@ -69,7 +69,7 @@ export function Games({ store, state, connector, icons, games, starts, manage, w
 
       {removing && (
         <Dialog title={`Remove ${removing.name}?`} onClose={() => setRemoving(null)}>
-          <p>Your other games stay as they are. Any saved login for this game is erased.</p>
+          <p>Your other games stay as they are. Any saved login for this game is erased. If you use a LODEST4R account, deleting everything deletes it on your other devices too. Keeping it only takes the game off this computer.</p>
           <div class="buttons column">
             <button type="button" onClick={() => remove(removing, "keep")}>Remove, but keep what I saved</button>
             <button type="button" class="danger" onClick={() => remove(removing, "delete")}>Remove and delete everything</button>

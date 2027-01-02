@@ -55,7 +55,8 @@ function told(pack: GamePack | undefined, kind: string, [field = "", a = "", b =
     case "now/aim": return { what: "Who you save for", of: v };
     case "now/help": return { what: "Who looks after the account", of: v };
     case "now/log": return { what: `What came in, ${said(`${a}-15`, { month: "long", year: "numeric" }) || a}`, of: Array.isArray(v) ? v.map((x) => [money(x.currency) ?? x.name ?? first(x.currency), plainly(x.amount)]) : v };
-    case "now/own": return a.startsWith("codes/") ? { what: `Gift code ${a.slice(6)}`, of: v == null ? v : v > 0 ? "Used" : "Not used" } : { what: called(a) || "A number you typed in", of: v };
+    case "self/account": return b === "uid" ? { what: "Its UID", of: v } : { what: b === "name" ? "The name of an account" : "An account", of: v };
+    case "now/own": return a.startsWith("event/") ? { what: `Event: ${first(a.slice(6).replace(/-/g, " "))}`, of: v > 0 ? "Done" : "Not done" } : a.startsWith("reward/") ? { what: "A reward you ticked off", of: v > 0 ? "Got it" : "Not yet" } : a.startsWith("codes/") ? { what: `Gift code ${a.slice(6)}`, of: v == null ? v : v > 0 ? "Used" : "Not used" } : { what: called(a) || "A number you typed in", of: v };
     case "now/typedPieces": return { what: "A piece you typed in", of: v };
     case "map/own": return { what: name ? `Your mark on the map: ${name}` : "A mark on the map", of: v };
     case "journal/journal": return { what: "An evening in your journal", of: v };
@@ -69,7 +70,8 @@ export function answersOf(s: AppState): Answers[] {
   if (!s.clashes?.length) return [];
   const here = split(s, shelf);
   return [...s.clashes].sort((a, b) => b.at - a.at).map((c: Clash) => {
-    const [kind, id] = readOf(c.of), account = s.accounts.find((a) => a.id === id), pack = account && s.packs[account.packId]?.pack, parts = c.key.split("/").map(decodeURIComponent);
+    const [kind, its] = readOf(c.of), parts = c.key.split("/").map(decodeURIComponent), id = kind === "self" && parts[0] === "account" ? parts[1] : its;
+    const account = s.accounts.find((a) => a.id === id), pack = account && s.packs[account.packId]?.pack;
     const is = here[c.of]?.[c.key], mine = told(pack, kind, parts, is), other = told(pack, kind, parts, c.other), [x, y] = apart(mine.of, other.of);
     return { id: c.id, what: is == null ? other.what : mine.what, where: [pack?.shortName ?? pack?.name, account && s.accounts.filter((a) => a.packId === account.packId).length > 1 && account.name].filter(Boolean).join(", "), now: x, other: y, when: c.when > 0 ? when(c.when) : "" };
   });

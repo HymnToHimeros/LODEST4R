@@ -205,7 +205,7 @@ AJ. **Making it.** Settings, Your account, "Make an account": a name and a passw
 AK. **Your phone, from anywhere.** On the same page, "Show the code". Point the phone's camera at it and press the link. On an iPhone put the page on the home screen first, as it says there, and open it from there. Good: your games appear. Switch the phone's Wi-Fi off and the PC too: the page still works. Type a number in on the phone, start the PC again: the number is there within a minute. It needs the phone page's address to be switched on first.
 AL. **HoYoLAB signs itself back in.** Settings, Game logins, under HoYoLAB "Sign back in by itself". Read the warning and type in your HoYoverse email and password. HoYoverse may ask for a code from a mail or show a picture puzzle. Good: it says "HoYoLAB signs itself back in from now on". The real proof comes some days later: gift codes go on by themselves, and the same page says when the last new login came. If it says the key is no longer taken, note after how many days. If you always sign in with Google or Apple, set a password in your HoYoverse account first.
 AM. **Check-in with the PC off.** On the same page, "Check in every day, also while this computer is off". Leave the PC off for a day. Good: HoYoLAB's website shows that day as collected, and the page says when it was done. For SKPORT nobody has tried it yet: note what the page says.
-AN. **A second PC,** if you have one. On the first, "Keep my game logins in my account". On the second, install LODEST4R, sign in to your account and turn a connection on. Good: no sign-in window opens, and the numbers come.
+AN. **A second PC,** if you have one. On the first, "Keep my game logins in my account". On the second, install LODEST4R, sign in to your account and turn a connection on. Good: no sign-in window opens, and the numbers come. The same page on the second PC says that its own logins stay there, until you switch it on there too.
 AO. **Two at once.** With the phone offline, type one Resin number there and another one on the PC. Let the phone online again. Good: one of them counts, and "Two answers" on the account page shows the other. Press the one you want.
 
 ## Events and rewards, new for 1.0
@@ -219,6 +219,12 @@ AR. **Rewards.** Any game, Rewards. Press an arc of the ring: it says what that 
 AS. **Your best team.** Any game, Team. Good: after a few seconds your best team stands there with a percent, made of characters you have. Press "Once built": the percent shows what the same people could reach. Note any team that looks silly to you, with its game.
 AT. **Your own gear counts.** Team, "Your characters", press somebody. Good: level, weapon and gear are the ones you gave them, and "What helps them most" names something you can really do.
 AU. **Somebody missing.** At the foot of the page, "Add somebody you have": press a character. Good: they count from then on, and "I don't have them" takes them out again.
+
+## The new look, new for 1.0
+
+AV. **Through the pages.** Open any game and press one tab after the other, without hurry. Good: whoever stands on the right stays standing while the rest changes, and nothing jerks or flashes. Say which page you like least.
+AW. **Over the game.** Start a game with the stamina and pull cards on. Good: both lie on the game as round watches, you can read them at a glance, and the game runs as smoothly as with LODEST4R closed.
+AX. **The light look.** Settings, Look, Porcelain. Good: every name and number is easy to read, also on the posters of the start page.
 
 ## Exploration map
 

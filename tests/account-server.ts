@@ -4,7 +4,7 @@ import type { Way } from "../app/core/sync/server";
 // The LODEST4R server in small, for tests: it answers like server/functions/account and the doors in server/database/100_accounts.sql.
 
 type Bag = Record<string, any>;
-interface Person { pass: string; proof: string; locks: Bag; papers: Map<string, { version: number; body: string | null }>; logins: Map<string, Bag>; /** The papers as they stood when the day began. */ morning: Map<string, { version: number; body: string | null }> }
+interface Person { pass: string; proof: string; locks: Bag; papers: Map<string, { version: number; body: string | null }>; logins: Map<string, Bag>; /** The papers as they stood when the day began, or that there was none. */ morning: Map<string, { version: number; body: string | null }> }
 const sum = (t: string) => createHash("sha256").update(t).digest("hex");
 
 export function accountServer() {
@@ -17,6 +17,8 @@ export function accountServer() {
     away: false,
     /** Runs before the next paper is taken, as another device would that is faster. */
     first: undefined as (() => Promise<void>) | undefined,
+    /** What something on the way says instead of the server. `after` says that the server did hear it. */
+    between: undefined as ((path: string) => { status: number; text: string; after?: true } | undefined) | undefined,
     /** How often something was asked. */
     asked: {} as Record<string, number>,
   };
@@ -26,6 +28,13 @@ export function accountServer() {
   const no = (status: number, error: string) => say(status, { error });
 
   const way: Way = async (path, sent, headers) => {
+    const said = it.between?.(path);
+    if (said && !said.after) return said;
+    const got = await real(path, sent, headers);
+    if (said) throw new Error("the answer got lost");
+    return got;
+  };
+  const real: Way = async (path, sent, headers) => {
     // As everywhere on the way, only text gets through.
     const body = JSON.parse(JSON.stringify(sent)) as Bag, token = headers.authorization?.replace("Bearer ", "") ?? "", me = sessions.get(token);
     it.heard.push(`${path} ${JSON.stringify(body)}`);
@@ -82,6 +91,7 @@ export function accountServer() {
       return say(200, Object.fromEntries(Object.entries(body.papers as Record<string, { base: number; body: string | null }>).map(([n, x]) => {
         const had = p.papers.get(n);
         if ((had?.version ?? 0) !== x.base) return [n, { late: true, version: had?.version ?? 0, body: had?.body ?? null }];
+        if (!p.morning.has(n)) p.morning.set(n, had ?? { version: 0, body: null });
         p.papers.set(n, { version: x.base + 1, body: x.body });
         return [n, { version: x.base + 1 }];
       })));
@@ -91,7 +101,7 @@ export function accountServer() {
       devices: [...sessions].filter(([, s]) => s.who === me.who).map(([id, s]) => ({ id, here: id === token, what: s.password ? "LODEST4R (Windows)" : "Mozilla/5.0 (iPhone; CPU iPhone OS 19_2 like Mac OS X)", since: new Date().toISOString(), seen: new Date().toISOString() })) });
     if (name === "invite_look") return say(200, invites.has(body.id) ? "open" : "used");
     if (name === "invite_end") { for (const [id, i] of invites) if (i.who === me.who) invites.delete(id); return say(204); }
-    if (name === "papers_then") return say(200, Object.fromEntries([...p.papers].filter(([, x]) => x.body).map(([n, x]) => [n, p.morning.get(n) ?? x])));
+    if (name === "papers_then") return say(200, Object.fromEntries([...p.papers].map(([n, x]) => [n, p.morning.get(n) ?? x] as const).filter(([, x]) => x.version > 0)));
     if (name === "invite_make") { invites.set(body.id, { who: me.who, box: body.box }); return say(200, new Date(Date.now() + 900_000).toISOString()); }
     if (name === "device_end") { sessions.delete(body.device); return say(204); }
     if (name === "login_give") { p.logins.set(body.slot, body); return say(204); }

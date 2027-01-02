@@ -3,7 +3,7 @@ This is the weekly upkeep of LODEST4R, a free companion app for six games: gensh
 What you find goes to the app's server, and the apps fetch it from there. Change nothing in the repository and push nothing. Use as little as you can: most weeks little has changed.
 
 1. Get ready. In the shell:
-   git clone --quiet https://github.com/HymnToHimeros/LODEST4R /tmp/lodest4r && cd /tmp/lodest4r && git checkout --quiet f94cd6ba6d3a90066dc9b757edfd2d3dbafb704f && npm ci --silent
+   git clone --quiet https://github.com/HymnToHimeros/LODEST4R /tmp/lodest4r && cd /tmp/lodest4r && git checkout --quiet 966810eabcd77c8272f15b8bf2ac71497283ac80 && npm ci --silent
    for g in genshin star-rail zenless wuthering-waves endfield silver-palace; do node server/tools/hand-in.mjs newest $g games/$g/game.json; done; cp -r games /tmp/games-before
    Now games/<game>/game.json holds what the apps know. With the Supabase connector, run on the project hydvptmlrpbrufzwyxss: select public.ticket('claude');
    It gives back a word that is good for one hour. Use it only in the commands below, where it says THE-WORD, and get a new one when it has run out.

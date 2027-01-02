@@ -90,6 +90,13 @@ describe("the way HoYoverse hands out new logins", () => {
     expect(asked).toEqual([undefined, expect.stringContaining("wasn't the code")]);
     expect(t.saved.has(KEY)).toBe(true);
   });
+  it("leaves a key out that the person gave up while it was being used", async () => {
+    const t = await pc(), renewing = t.host.renewing!, { renew } = renewing;
+    await t.on("one-notes"); await t.typed(); t.hoyo.endAll();
+    renewing.renew = async (...x) => { const got = await renew(...x); await t.all.end(t.hub); return got; };
+    await t.run("one-notes");
+    expect([t.hub.again, t.saved.has(KEY)]).toEqual([undefined, false]);
+  });
   it("says in plain words why it was refused, and keeps nothing", async () => {
     const t = await pc();
     await t.on("one-notes");
@@ -326,8 +333,43 @@ describe("logins in the account, for a second PC", () => {
     expect([a.store.state.safe, a.store.state.settings.keepLogins, a.store.state.logins!.marks]).toEqual([undefined, false, {}]);
     expect([[...a.saved.keys()], Boolean(a.hub.again), await a.run("one-notes")]).toEqual([saved, true, ""]);
   });
+  it("are erased on every PC with the game account somebody removed on one of them", async () => {
+    const { a, b, both } = await two();
+    await b.on("one-notes", "one-codes", "two-notes");
+    const { pack, account } = a.hub.uses.find((x) => x.account.packId === "one")!;
+    await a.connector.forgetAll(pack, [account]); await a.store.do({ do: "removeAccount", accountId: account.id }); await both(); await b.all.quiet();
+    // The other game still lives from the same sign-in, so its browser and its key stay.
+    expect([...b.saved.keys()].sort()).toEqual(["one-main_hoyolab-again", "two-main_hoyolab"]);
+    expect([await b.run("two-notes"), Object.keys(b.store.state.logins!.marks).filter((k) => k.startsWith("one-main_hoyolab") && !k.endsWith("-again"))]).toEqual(["", []]);
+    const two_ = a.hub.uses[0]!;
+    await a.connector.forgetAll(two_.pack, [two_.account]); await a.store.do({ do: "removeAccount", accountId: two_.account.id }); await both(); await b.all.quiet();
+    expect([[...b.saved.keys()], b.log.filter((l) => l.startsWith("erase ")).length > 0]).toEqual([[], true]);
+  });
+  it("never answer for another game account that is called the same, and that one's stay in the account", async () => {
+    const server = accountServer(), hoyo = hoyoverse(), a = await pc(hoyo, { server }), b = await pc(hoyo, { server }), uid = (t: typeof a, uid: string) => t.store.do({ do: "editAccount", accountId: "one-main", name: "Main", server: "europe", uid });
+    for (const t of [a, b]) await t.on("one-notes");
+    await uid(a, "700000000"); await uid(b, "800000002");
+    await a.signIn(await make(server.way, "Himeros", PASSWORD)); await a.all.keepAll(true); await a.keeper!.turn();
+    await b.signIn(await enter(server.way, "Himeros", PASSWORD)); await b.all.quiet(); await b.keeper!.turn(); await a.keeper!.turn();
+    expect([[...b.saved.keys()], Object.keys(b.store.state.connections), b.store.state.accounts.filter((x) => x.packId === "one").length]).toEqual([[], [], 2]);
+    expect([inAccount(a), inAccount(b), await a.run("one-notes")]).toEqual([["one-main_hoyolab"], ["one-main_hoyolab"], ""]);
+  });
+  it("only leave a PC whose person said so there, whatever another device switches on", async () => {
+    const { a, b, both } = await two(false);
+    await b.store.do({ do: "settings", change: { keepLogins: true } }); await both();
+    await a.run("one-notes"); await a.connector.tick(); await both();
+    expect([a.store.state.settings.keepLogins, a.all.kept, a.store.state.safe]).toEqual([true, false, undefined]);
+    await a.all.keepAll(true);
+    expect([a.all.kept, inAccount(a)]).toEqual([true, ALL]);
+    // Switched off anywhere, it has to be said once more.
+    await both(); await b.all.keepAll(false); await both();
+    await b.store.do({ do: "settings", change: { keepLogins: true } }); await both(); await a.run("one-notes");
+    expect([a.all.kept, a.store.state.safe]).toEqual([false, undefined]);
+  });
   it("are in no backup, and stay when one is brought back or the account goes back a day", async () => {
-    const { a, b } = await two(), text = backupText(a.store.state);
+    const { server, a, b } = await two(), text = backupText(a.store.state);
+    // As if all of it had been there since yesterday.
+    [...server.people.values()][0]!.morning.clear();
     for (const word of ["\"safe\"", "\"logins\"", "hoyolab-again"]) expect(text).not.toContain(word);
     a.store.restore(text);
     await a.store.join((s) => s);
