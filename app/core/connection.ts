@@ -1,3 +1,4 @@
+import type { Live } from "./live";
 import type { About, Bag, Earned, GamePack, Goal, Owned, PullRecord, Redeemed } from "./types";
 
 /**
@@ -13,8 +14,41 @@ export interface Ask {
   form?: Record<string, string>;
   /** A sum over the whole form, where a website wants one. The shell works it out after filling the login in. */
   seal?: { field: string; end: string; swap: [number, number][] };
-  /** Parts of the answer that belong to the login, by the name to save them under, with the names they may have in the answer. The shell locks them away and takes them out of the answer. */
+  /** Parts of the answer that belong to the login, by the name to save them under, with the places they may have in the answer: names with "/" between them, and "[name=value]" for one thing in a list. The shell locks them away and takes them out of the answer. */
   keep?: Record<string, string[]>;
+  /** Parts of a login that isn't made of cookies, sent as cookies all the same. */
+  cookies?: string[];
+  /** What stands at the head of the answer under these names comes along in it, as `head`. */
+  show?: string[];
+}
+
+/** A check whether somebody is human, in the words of whoever makes it: GeeTest's third or fourth kind, and what their own script wants to know for it. */
+export interface Puzzle { kind: 3 | 4; options: Record<string, unknown> }
+/** What nobody but the person can do while they sign in. Both throw if they'd rather not. */
+export interface Person {
+  /** Shows them the check and gives back what its makers say. LODEST4R never solves one. */
+  prove(p: Puzzle): Promise<Record<string, string>>;
+  /** Asks for a code that was just sent to them. `wrong` says why the last one didn't count. */
+  code(said: string, wrong?: string): Promise<string>;
+}
+
+/** How a website hands out a new login by itself once the old one has run out. The person types theirs in once for it, and a key is kept instead. */
+export interface Again {
+  fields: { name: string; label: string; secret?: true }[];
+  /** Said before anything is typed: why it is worth it, what is kept, what could go wrong, and a hint for whoever has nothing to type. */
+  why: string; keeps: string; wrong: string; hint: string;
+  /** The only websites that what was typed and the key are ever sent to. */
+  hosts: string[];
+  /** Signs in with what was typed, and ends when the key is locked away. `key` asks and locks it away, `open` only asks. Throws in words for the person. */
+  begin(typed: Record<string, string>, by: Person & { /** Names this PC, always the same. */ device: string; key(a: Ask): Promise<string>; open(a: Ask): Promise<string> }): Promise<void>;
+  /** Asks for a new login. */
+  ask(): Ask;
+  /** What each cookie of the new login is: a part of the key or of the answer. */
+  parts: Record<string, string>;
+  /** A saved login belongs to the same person if one of these cookies says the same as that part of the key. */
+  whose: { cookies: string[]; part: string };
+  /** False if the key no longer counts. Throws if it may pass by itself. */
+  read(answer: string): boolean;
 }
 
 /** How a person signs in, and where that login may be sent. Fixed when the login is stored. */
@@ -45,8 +79,16 @@ export interface LoginPlan {
   };
   /** Said when the website ends this login by itself after a while, though nobody did anything wrong. Its sign-in then starts anew, because the website's page may still look signed in. */
   runsOut?: string;
+  /** How to get a new one without the person, where the website has a way for that. */
+  again?: Again;
+  /** It changes with every use, so there can only ever be one of it. A second PC with the same one would end it for both. */
+  alone?: string;
   /** Asks the website whether the login really works. */
   works(ask: (a: Ask) => Promise<string>): Promise<boolean>;
+  /** The UIDs in this connection's game that belong to the login. Only where one sign-in serves several games, so that none of them gets somebody else's. */
+  whose?(ask: (a: Ask) => Promise<string>): Promise<string[]>;
+  /** For one press on everything: what LODEST4R then does with this account, also in the person's name, and what could go wrong. */
+  once: { does: string; wrong: string };
 }
 
 /** What a connection found out. Everything is optional. */
@@ -101,12 +143,25 @@ export interface Job {
   /** What is in the bag, if anything ever read it. */
   bag?: Bag;
   uid?: string;
+  /** The numbers of this game's other accounts here. What belongs to them is never meant. */
+  others?: string[];
+  /** What the LODEST4R server knows about the game, if it is switched on and has ever answered. */
+  live?: Live;
   /** Gift codes nobody has used on this account yet. */
   codes: () => string[];
   /** Writes down at once what became of a code, so nothing is lost if the next one fails. False if the connection was switched off meanwhile. */
   redeemed: (code: string, what: Omit<Redeemed, "at">) => Promise<boolean>;
   /** The newest pull already saved for a banner, from the game's own history. */
   newest: (banner: string) => string | undefined;
+}
+
+/**
+ * Which of somebody's game accounts on a website is meant: the one whose number stands here, else the one on the server picked here,
+ * else the one that has come furthest, because a server nobody plays on was picked by mistake.
+ */
+export function whichOf<T>(all: T[], { uid, others = [] }: Pick<Job, "uid" | "others">, number: (x: T) => string, here: (x: T) => boolean, level: (x: T) => unknown): T | undefined {
+  const free = all.filter((x) => !others.includes(number(x)));
+  return all.find((x) => number(x) === uid?.trim()) ?? free.find(here) ?? [...free].sort((a, b) => (Number(level(b)) || 0) - (Number(level(a)) || 0))[0];
 }
 
 export interface Connection {
@@ -122,6 +177,8 @@ export interface Connection {
   trail?: string;
   /** An older connection this one took the place of, and the saved login that was only for it. Whoever had it on gets that login erased. */
   replaces?: { id: string; part?: string; browser: string };
+  /** It reads how much stamina is left off the game's own screen, whenever the game shows it. */
+  screen?: true;
   /** Understands the small numbers a helper tells while the game runs. */
   readLive?(live: unknown, job: Job): Reading;
   /** The file isn't plain text: each letter of `text` is one byte of it. */
@@ -134,6 +191,8 @@ export interface Connection {
   id: string;
   /** Missing for a connection that needs no login. */
   login?: LoginPlan;
+  /** The LODEST4R server can do this too, while the PC is off, if the person leaves it a copy of the login. This is the name the server has for the website. */
+  away?: string;
   /** How often it may run by itself. */
   everyMinutes: number;
   /** No need to run while this item is ticked. */

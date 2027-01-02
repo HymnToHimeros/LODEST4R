@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { Voice } from "../core/dialogue";
-import type { FoundGame, Glanced, GuideNow, GuideWindow, HelperLook, Host, OverlayMode, PhoneHere, Reader, Speaker, StoryDay, Versions } from "../core/host";
+import type { FoundGame, Glanced, GuideNow, GuideWindow, HelperLook, Host, OverlayMode, PhoneHere, Reader, Speaker, StoryDay, TopSeen, Versions } from "../core/host";
 import { OWN } from "./pictures";
 
 const fail = (e: unknown) => {
@@ -61,6 +61,12 @@ export const shellHost: Host = {
     return invoke<string>("login_typed", { key, hosts: plan.hosts, open: plan.open ?? [], start, typed, ask }).catch(fail);
   },
   forgetLogin: (key) => invoke<void>("login_forget", { key }).catch(fail),
+  renewing: {
+    swap: (key, hosts, ask) => invoke<string>("login_typed", { key, hosts, open: [], start: {}, typed: {}, ask }).catch(fail),
+    renew: (key, slots, { ask, parts, whose }) => invoke<{ answer: string; slots: string[] }>("login_renew", { key, ask: ask(), anew: { slots, parts, whose: [whose.cookies, whose.part] } }).catch(fail),
+    settle: (slot, good, first = false) => invoke<boolean>("login_settle", { slot, good, first }).catch(fail),
+    prove: async (browser, puzzle) => JSON.parse(await invoke<string>("login_prove", { browser, puzzle }).catch(fail)) as Record<string, string>,
+  },
   askOpen: (hosts, a) => invoke<string>("open_ask", { hosts, ask: a }).catch(fail),
   kept: async (name, url, days) => new TextDecoder().decode(await invoke<ArrayBuffer>("kept", { name, url, days }).catch(fail)),
   savePicture: async (picture) => `${OWN}${await invoke<string>("own_picture", new Uint8Array(await picture.arrayBuffer())).catch(fail)}`,
@@ -77,6 +83,8 @@ export const shellHost: Host = {
   helperAllowed: () => invoke<"yes" | "no" | "old">("helper_permitted").catch(fail),
   allowHelper: (on) => invoke<void>("helper_permit", { on }).catch(fail),
   onOpen: (cb) => { void invoke<string[]>("games_open").then(cb, () => {}); void listen<string[]>("games-open", (e) => cb(e.payload)); },
+  watchTop: (titles) => invoke<void>("look_top", { titles }).catch(fail),
+  onTop: (cb, failed) => { hear<TopSeen>("top-words", cb); hear<string>("top-trouble", failed); },
   findGame: (game) => invoke<FoundGame>("game_look", { game }).catch(fail),
   startGame: (game, through) => invoke<string>("game_start", { game, through }).catch(fail),
   chooseGame: (game) => invoke<boolean>("game_choose", { game }).catch(fail),
@@ -95,6 +103,17 @@ export const shellHost: Host = {
   saveBackup: (text, name) => invoke<string>("save_backup", { text, name }).catch(fail),
   remind: (title, text) => invoke<void>("remind", { title, text }).catch(fail),
   setLink: (on, views, starts) => invoke<void>("link_set", { on, views, starts }).catch(fail),
+  account: {
+    way: (path, body, headers) => invoke<{ status: number; text: string }>("account_ask", { path, body: JSON.stringify(body), headers }).catch(fail),
+    keep: (it) => invoke<void>("account_keep", { text: it && JSON.stringify(it) }).catch(fail),
+    kept: async () => { const text = await invoke<string | null>("account_kept").catch(fail); return text ? JSON.parse(text) : null; },
+    note: (of, text) => invoke<void>("account_note", { of, text }).catch(fail),
+    notes: () => invoke<Record<string, string>>("account_notes").catch(fail),
+    key: (data) => invoke<void>("account_key", { key: data }).catch(fail),
+    shut: (slot) => invoke<{ text: string; mark: string } | null>("account_shut", { slot }).catch(fail),
+    open: (slot, text) => invoke<string>("account_open", { slot, text }).catch(fail),
+    give: (slot, site, headers) => invoke<{ status: number; text: string }>("account_give", { slot, site, headers }).catch(fail),
+  },
   phone: {
     set: (on) => invoke<PhoneHere>("phone_set", { on }).catch(fail),
     renew: () => invoke<PhoneHere>("phone_renew").catch(fail),

@@ -23,8 +23,10 @@ export interface ArtAt { x: number; y: number; zoom: number }
 /** `from` is the picture it was cut from, or the one `at` was set on. */
 export interface ArtChoice { who?: string; pic?: string; from?: string; at?: ArtAt; none?: boolean }
 export interface Cover { name: string; art?: string; card?: string; face?: string; tone?: string; at?: ArtAt }
+/** The pages where somebody stands at the side, before the game's own clock. */
+export type Side = "planner" | "world" | "works" | "town" | "records" | "guide" | "manager" | "connections" | "workshop" | "album" | "bag" | "team";
 /** The pages a character fills. */
-export type Place = "start" | "today" | "pulls";
+export type Place = "start" | "today" | "pulls" | Side;
 
 export interface Energy {
   id: string;
@@ -220,7 +222,7 @@ export interface BagView {
   items: (PieceView & { set: string; who?: string; stars: number; left?: string; /** What it will probably reach. */ likely?: string; /** Whose set and stats it suits best. */ suits?: string; worth?: boolean; spare?: boolean })[];
   sets: string[];
   /** `kind` is the group the game itself sorts it into, if anybody knows it. */
-  weapons: { name: string; note: string; pic?: string; kind?: string }[];
+  weapons: { name: string; note: string; pic?: string; kind?: string; /** How far it has been levelled, 0 to 1. */ at?: number }[];
   things: { name: string; count: number; pic?: string; kind?: string }[];
   /** The groups of things that are there, in the order they stand in. */
   kinds: string[];
@@ -249,7 +251,7 @@ export interface Person {
   artAt?: ArtAt;
   gameArt?: string;
   gameFace?: string;
-  gear?: { name: string; note: string; stars?: number; pic?: string };
+  gear?: { name: string; note: string; stars?: number; pic?: string; /** Such as "R1". */ short?: string; /** How far it has been levelled, 0 to 1. */ at?: number };
   skills: { name: string; level: number; pic?: string }[];
   /** One for each extra copy there can be. */
   ranks: { pic?: string; on: boolean }[];
@@ -403,6 +405,8 @@ export interface FirstView {
   spend?: number;
   /** Put aside until it comes round again. */
   aside?: boolean;
+  /** The events that are ticked off with it. */
+  events?: string[];
 }
 
 export interface WayPart { id: string; name: string; note: string; kind: "once" | "keeps" | "help"; pulls: number; sure: string; on: boolean; until?: number }
@@ -458,6 +462,119 @@ export interface ReportView {
   letter: string;
 }
 
+/** Something somebody gets, or has to give for it. */
+export interface GiftView {
+  name: string;
+  /** "60", "20 to 30". Missing where nobody says how much it is. */
+  much?: string;
+  pic?: string;
+  /** The money it is, for the game's own sign. */
+  sign?: string;
+}
+/** One step of something: a stage, a day, a task. */
+export interface PartView { name: string; how?: string; needs?: string; gives: GiftView[] }
+/** How far something can be trusted, and who says so. */
+export interface KnownFrom { sure: string; from: { name: string; url: string }[]; /** "1 January" */ seen?: string }
+
+/** Something that goes on in a game for a while. */
+export interface EventView extends KnownFrom {
+  id: string;
+  name: string;
+  /** "Event", "On the web", "In the mail", "Banner" ... */
+  kind: string;
+  /** The maker's own picture of it, with its name painted in. */
+  pic?: string;
+  /** "24 days left", "begins in 3 days", "stays in the game". */
+  left: string;
+  /** What stands in the clock, and the words under it. */
+  big: [now: string, of: string];
+  /** How much of its time is over, 0 to 1. */
+  gone: number;
+  /** "Until 26 January at 03:59", in full sentences. */
+  days: string;
+  /** What there is to earn to pull with, in words: "620 Primogems". */
+  money: string;
+  gives: GiftView[];
+  /** Whom a banner features. */
+  who?: { name: string; face?: string }[];
+  also?: string;
+  how?: string;
+  needs?: string;
+  parts?: PartView[];
+  /** All tasks of it are in the long list of events, under this name. */
+  tasks?: string;
+  /** A page of its maker. */
+  page?: string;
+  /** Who says that it is done. */
+  done?: "account" | "ticked";
+  /** Nobody can be done with a banner, or with something that hasn't begun. */
+  ticks?: boolean;
+  typed?: boolean;
+  /** Its reward can be put into the savings, or is in them already. */
+  adds?: "can" | "is";
+}
+export interface EventsView {
+  /** What is still to be had from everything that runs now. */
+  left: { money: string; pulls: string };
+  rooms: { id: string; name: string; note: string; shelves: { name: string; side?: string; items: EventView[] }[] }[];
+  done: EventView[];
+  /** There is a long list of earlier ones. */
+  earlier: boolean;
+  /** Where it comes from and how fresh it is, or why there is so little. */
+  read: string;
+}
+
+/** Something that pays, once or again and again. */
+export interface PayView extends KnownFrom {
+  id: string;
+  name: string;
+  /** "Every day", "Once", "Every month, up to 5 times". */
+  often: string;
+  gives: GiftView[];
+  /** What it gives to pull with, in words, and how many pulls that is. */
+  money: string;
+  pulls: number;
+  /** The same once more in everything else, where it gives nothing to pull with. */
+  other?: string;
+  costs?: GiftView[];
+  how?: string;
+  needs?: string;
+  parts?: PartView[];
+  /** So many steps are in the long list of steps, under its id. */
+  steps?: number;
+  /** It is there only once, so it can be ticked off. */
+  once?: boolean;
+  /** All of it stands in a long list, one by one. Without a part the whole list is meant. */
+  each?: { list: LongListName; part?: string };
+}
+/** One source of pulls in a version, as an arc on the ring. */
+export interface PaySource { id: string; name: string; often: string; pulls: string; money: string; share: number; sure: string; pay?: PayView; page?: "events" }
+/** A folder of things that are there only once. */
+export interface PayFolder { id: string; name: string; /** What is in it, in a few words. */ note: string; /** All of it together. */ money: string; pulls: string; /** The pictures of a few things in it. */ pics: string[]; shelves: { name: string; items: PayView[] }[]; /** How much of it was ticked off, 0 to 1, and in words. */ got: number; has: string }
+/** Something that can be ticked off once it was done: a record by its id, something in a long list, or a whole part of one without an id. */
+export interface Gotten { id?: string; list?: LongListName; part?: string; pulls: number }
+export interface RewardsView {
+  /** Everything one version gives to everybody, without paying. */
+  version: { name: string; days: string; pulls: string; sure: string; sources: PaySource[] };
+  /** What comes round, heading by heading. */
+  again: { name: string; items: PayView[] }[];
+  once: PayFolder[];
+  /** All folders together: how much there is, how much of it was ticked off, 0 to 1, and in words. */
+  whole: { pulls: string; got: number; has: string };
+  passes: { name: string; items: PayView[] }[];
+  /** What a stamina can be spent on. */
+  stamina: { name: string; items: PayView[] }[];
+  /** How many offers the list of the shops has. Missing where nobody says what the shops sell. */
+  shops?: number;
+  /** Where it comes from and how fresh it is, or why there is nothing. */
+  read: string;
+}
+export type LongListName = "achievements" | "quests" | "shops" | "events";
+/** One of the long lists, part by part. It is fetched once somebody opens it. */
+export interface LongList { state: "asking" | "here" | "none"; why?: string; parts: { name: string; money: string; pulls: number; items: PayView[] }[] }
+/** Everything that gives something, or whose name fits. */
+export interface FoundPays { /** More may still come, because a list is on its way. */ asking: boolean; total: number; items: { pay: PayView; /** Where it belongs. */ where: string; /** How much it gives of what was looked for. */ gives?: GiftView }[] }
+
 /** What the screens show. A part that is missing simply isn't drawn. */
 export interface GameContent {
   id: string;
@@ -475,29 +592,21 @@ export interface GameContent {
   headline: string;
   /** `daily` marks the one that starts again every day. */
   lists: { name: string; ends: string; items: Item[]; daily?: boolean }[];
-  timers: { name: string; left: string; share: number }[];
+  timers: { name: string; left: string; share: number; /** How often it comes round, if it does so by the calendar. */ every?: string }[];
   challenges?: Challenge[];
   /** Whoever is on the cover. */
   cover?: Cover;
   /** The same for each page, once the person's own choices are in. */
-  covers?: Record<Place, Cover | undefined>;
+  covers?: Partial<Record<Place, Cover>>;
   /** Kept under a page, "all", "icon", or a character's part. See `art.ts`. */
   choices?: Record<string, ArtChoice>;
   /** Pictures of the person's own, newest first. */
   gallery?: string[];
   /** Everybody the game has, owned or not. */
-  anyone?: { name: string; art?: string; card?: string; face?: string; tone?: string; artAt?: ArtAt; gameArt?: string; gameFace?: string }[];
+  anyone?: { name: string; art?: string; card?: string; face?: string; tone?: string; rarity?: number; artAt?: ArtAt; gameArt?: string; gameFace?: string }[];
   /** `title` names the page where the game's word for it isn't a word for one pull. */
   pulls?: { title?: string; one: string; many: string; way?: WayView; aims?: AimsView; moves?: Moves; banners: Banner[]; wish?: Wishlist; ahead?: Ahead[]; running?: { name: string; ends: string; prizes: { name: string; art?: string; card?: string; face?: string; pic?: string }[] }[]; saving?: Saving };
-  team?: {
-    score: number;
-    name: string;
-    good: string[];
-    weak: string[];
-    slots: { role: string; kind: string; tone: string; level: string }[];
-    helper?: string;
-    others: { name: string; score: number }[];
-  };
+  team?: TeamsView;
   backlog?: {
     /** Null when nothing is known yet. */
     pulls: number | null;
@@ -510,6 +619,8 @@ export interface GameContent {
     events: { name: string; ends: string; pulls?: number; worth?: string }[];
     read?: string;
   };
+  events?: EventsView;
+  rewards?: RewardsView;
   planner?: Planner;
   bag?: BagView;
   album?: AlbumView;
@@ -531,11 +642,45 @@ export interface GameContent {
   /** A line the game's owner wants to be shown. */
   notice?: string;
   leaksOn: boolean;
-  leaks: { version: string; when?: string; items: { name: string; kind: string; note: string; source?: string }[] }[];
+  /** What is said about versions that aren't out yet, the next one first. What belongs to none comes last. */
+  leaks: LeakedVersion[];
+  /** Where all that comes from and how fresh it is, or why there is nothing. */
+  leaksFrom?: string;
   /** `icon` is one of `signs`, if there is one for it. */
   next: { hours: number; time: string; what: string; icon?: string }[];
   /** What ends or begins in the days after that, and isn't done yet. */
   soon?: { hours: number; left: string; what: string }[];
+}
+
+/** A version that isn't out yet. Everything in it is leaked and unconfirmed. */
+export interface LeakedVersion {
+  version: string;
+  /** `sure` says whether the day is announced or only follows from the usual rhythm. */
+  begins?: { iso: string; day: string; left: string; sure: string };
+  /** Who and what is new in it. Pictures can be missing. */
+  people: { id: string; name: string; kind: string; about: string[]; face?: string; art?: string }[];
+  items: LeakView[];
+}
+export interface LeakView {
+  id: string;
+  name: string;
+  /** "Banner", "Event", "Story" ... The same word groups them. */
+  kind: string;
+  note: string;
+  when?: string;
+  by?: string;
+  /** The post it comes from. */
+  page?: string;
+  /** Plain addresses on the web, eight at most. One in five fails at first and works when asked again. */
+  pictures?: string[];
+  /** How many pictures and videos the post has in all. */
+  more?: string;
+  /** It gives away the story, so everything but its name stays covered until somebody presses it. */
+  spoiler?: boolean;
+  /** Nobody has looked at it yet, so this is only how the post was sorted. */
+  plain?: boolean;
+  /** It came in within the last day. */
+  fresh?: boolean;
 }
 
 /** Everything a person can do on the screens. Whoever shows a screen decides what happens. */
@@ -556,6 +701,103 @@ export interface Rehearsal {
   /** One of those that count as a lost chance. */
   other(): string;
   face(name: string): string | undefined;
+}
+
+/** Somebody in the team builder, owned or not. The pictures are missing as long as nobody knows them. */
+export interface Mate {
+  id: string; name: string; rarity: number;
+  art?: string; card?: string; face?: string; gameFace?: string; artAt?: ArtAt; tone?: string;
+  /** Their element or path, for the game's own icon. */
+  group?: string;
+  /** Only known from a test version, and can still change. */
+  leaked?: boolean;
+}
+/** Somebody in one team. */
+export interface Seat extends Mate {
+  /** What they are there for, in two or three words: "Main damage", "Heals", "Supports". */
+  role: string;
+  lead?: boolean;
+  /** Their part of the damage, 0 to 1. Missing where it wasn't played out. */
+  share?: number;
+  /** How much of what they could do for this team they do as they are now, 0 to 1. Missing if nothing is known about them. */
+  ready?: number;
+  /** How they stand now, in a few words: "Level 80, Favonius Lance". */
+  state?: string;
+  /** What to give them for this team: weapon, set, main stats. */
+  wears?: [weapon: string, set: string, stats: string];
+}
+/** One thing that makes a team stronger, and the percent it then has. */
+export interface Lift { who: Mate; text: string; to: number }
+/** One team. All percents are of the strongest team the game has, with everybody well built. */
+export interface TeamCard {
+  id: string;
+  /** As everybody is now, and once everybody is finished. */
+  now: number; once: number;
+  /** The same next to the best team of whoever it is built around. */
+  nowOfLead: number; onceOfLead: number;
+  /** The one it is built around comes first. */
+  seats: Seat[];
+  good: string[]; weak: string[];
+  /** What helps it most, best first. */
+  lifts: Lift[];
+  /** Who acts after whom. */
+  order?: string;
+  /** Guide pages that list it. Empty for teams of the app's own. */
+  known: { name: string; url: string }[];
+  /** "Known team", "Our own find", "Our idea for you". */
+  kind: string;
+}
+/** Somebody the person doesn't have, and what they would add. */
+export interface Wished {
+  who: Mate;
+  /** The best two teams before and after, in percent. Missing before where there were none. */
+  from?: [one: number, two?: number]; to: [one: number, two?: number];
+  /** The gain of both together in points, for a bar and for the order. */
+  more: number;
+  with: Mate[];
+  note: string;
+}
+export interface BuildView { weapon: string; pic?: string; set: string; setPic?: string; stats: string; /** Who it belongs to. Empty when it fits nearly every team. */ with: Mate[]; teams: number; /** They wear this already. */ worn?: boolean }
+/** Somebody of the person's own, as the team builder sees them. */
+export interface Fighter extends Mate {
+  /** Doesn't count, because the person said so. */
+  out?: boolean;
+  /** Only ticked here, without a level or gear, and with how many extra copies. */
+  ticked?: boolean; copies?: number;
+  ready?: number;
+  state?: string;
+  /** What nobody knows about them, in a sentence. They count as well built there. */
+  unknown?: string;
+  /** Their best team: its place in `teams`, and its percents. */
+  best?: { id: string; now: number; once: number; with: Mate[] };
+  /** What helps them most in that team, best first. */
+  lifts: Lift[];
+  builds: BuildView[];
+  /** Other weapons and sets, and what the team gains or loses with them: "+4%". */
+  swaps: { name: string; list: { name: string; pic?: string; worth: string }[] }[];
+}
+/** The team builder. Everything in it is an estimate. */
+export interface TeamsView {
+  /** "first": nothing is worked out yet. "finer": what is shown is a first answer, and a better one is on its way. */
+  busy?: "first" | "finer";
+  /** Why there is no team, in a sentence. */
+  none?: string;
+  /** Somebody's level, weapon or gear is known. Without it, `now` and `once` are the same. */
+  knows: boolean;
+  /** Best first, by `now` and by `once`. */
+  teams: TeamCard[]; byOnce: string[];
+  /** The two strongest teams that share nobody, by `now` and by `once`. */
+  pair?: [string, string]; pairOnce?: [string, string];
+  wished: Wished[];
+  fighters: Fighter[];
+  /** Everybody else in the game, to say that they are here too. */
+  others: Mate[];
+  /** What was fought out: "the Spiral Abyss". */
+  mode: string;
+  /** What extra copies of somebody are called, where they count for the teams. */
+  copies?: string;
+  /** How far to trust it, one thing at a time, and who helped. */
+  trust: string[]; thanks: { name: string; url: string }[];
 }
 
 export interface Actions {
@@ -626,6 +868,23 @@ export interface Actions {
   newBanner?(banner: string): void;
   addPiece?(piece: { who: string; name: string; slot: string; level: number; main: string; subs: [name: string, value: string][] }): void;
   dropPiece?(id: string): void;
+  /** The team page is open, so its teams are worked out. That takes some seconds, so it isn't done before somebody looks. */
+  teams?(): void;
+  /** Ticks events off, or takes that back. */
+  finish?(events: string[], on: boolean): void;
+  /** Puts what an event gave into the savings, or takes it out again. */
+  addEvent?(id: string, on: boolean): void;
+  /** What there is of a long list. Asking for it has it fetched. */
+  list?(name: LongListName): LongList;
+  /** The steps of something, from the long list of steps or that of events. */
+  steps?(id: string, of: "steps" | "events"): { state: LongList["state"]; parts: PartView[] };
+  /** Everything that gives something, the most first. */
+  whatGives?(words: string): FoundPays;
+  /** Something that is there only once was done, or it wasn't after all. */
+  gotIt?(what: Gotten, on: boolean): void;
+  hasGot?(what: Gotten): boolean;
+  /** Somebody counts for the teams, or not. Somebody the app doesn't know yet is ticked with the number of extra copies. */
+  count?(id: string, as: "in" | "out" | number | null): void;
 }
 
 /** The button that starts the game itself. */

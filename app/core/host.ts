@@ -2,7 +2,9 @@ import { act, newState, readState, type Action } from "./state";
 import { withoutAuto } from "./map";
 import type { Voice } from "./dialogue";
 import type { Word } from "./panel";
-import type { Ask, LoginPlan } from "./connection";
+import type { Again, Ask, LoginPlan, Puzzle } from "./connection";
+import type { Live } from "./live";
+import type { Ground } from "./sync/keeper";
 import type { AppState, Settings } from "./types";
 
 export interface OverlayMode {
@@ -29,6 +31,9 @@ export interface Glanced { words: Word[]; /** All of the window, and not only wh
 export interface Spot { x: number; y: number; width: number; height: number }
 /** Whatever reads the screen while a piece is looked at. */
 export interface Reader { /** Until the returned function is called. */ watch(cb: (g: Glanced) => void, failed: (why: string) => void): () => void; /** Where to look from now on. */ at(s: Spot | null): void; /** How many dots make one of the page's. */ dots: number }
+
+/** What stood at the top right of a game's window, read twice from one picture, and along its lowest line. Places are dots of that window. */
+export interface TopSeen { title: string; words: Word[]; again: Word[]; foot: Word[]; width: number; height: number }
 
 /** What the page in the small window says about itself. */
 export interface GuideNow { title: string; url: string; at: number | null; long: number | null; plays: boolean }
@@ -71,6 +76,30 @@ export interface Versions { now: string; soon: string | null }
 /** The door for the person's phone: what the phone has to open, and how many seconds ago one last asked. */
 export interface PhoneHere { on: boolean; links: string[]; seen: number | null }
 
+/** Getting a new login without the person. No window ever sees one: the Windows side puts it beside the one that is there, under its name with "-next", and it only takes that place once somebody tried it. */
+export interface Renewing {
+  /** Asks a website for the key that brings new logins later, and locks it away beside the one before. What the person typed stands in the question, locked for the website alone. Gives back the answer without the key. */
+  swap(key: string, hosts: string[], a: Ask): Promise<string>;
+  /** Asks for new logins with that key, for these saved ones and the cookies each of them needs. Gives back the top of the answer, and for which of them there is one. */
+  renew(key: string, slots: [slot: string, cookies: string[]][], again: Again): Promise<{ answer: string; slots: string[] }>;
+  /** Puts what was tried in its place, or throws it away. Only with `first` may it be the first one there. False if it didn't go in. */
+  settle(slot: string, good: boolean, first?: boolean): Promise<boolean>;
+  /** Shows the person a website's human check in the sign-in's own browser, and waits for them. */
+  prove(browser: string, p: Puzzle): Promise<Record<string, string>>;
+}
+
+/** The LODEST4R account, and the game logins in it. No window ever sees a login: it only hands them from one lock into another. */
+export interface AccountHere extends Ground {
+  /** Hands over the key for the game logins. Nothing gives it back. */
+  key(data: string): Promise<void>;
+  /** A saved login, locked for the account. `mark` changes whenever the login does. Nothing if there is none. */
+  shut(slot: string): Promise<{ text: string; mark: string } | null>;
+  /** Puts a login from the account beside the one on this PC, to be tried (see Renewing), and gives back its mark. */
+  open(slot: string, text: string): Promise<string>;
+  /** Leaves a copy of a login on the server, for the daily check-in. */
+  give(slot: string, site: string, headers: Record<string, string>): Promise<{ status: number; text: string }>;
+}
+
 /** What the screens need from whatever they run in: the Windows shell or a plain web page. */
 export interface Host {
   load(): Promise<{ text: string | null; previous: string | null }>;
@@ -95,6 +124,8 @@ export interface Host {
   /** Asks a website with the stored login. Gives back only the answer. */
   ask(key: string, a: Ask): Promise<string>;
   forgetLogin(key: string): Promise<void>;
+  /** Missing where logins can't renew themselves. */
+  renewing?: Renewing;
   /** Erases everything the login's own browser remembers. */
   forgetBrowser(browser: string): Promise<void>;
   /** Asks one of these websites without any login. */
@@ -128,6 +159,10 @@ export interface Host {
   allowHelper?(on: boolean): Promise<void>;
   /** The games whose window is open, by title, and then every time that changes. */
   onOpen?(cb: (titles: string[]) => void): void;
+  /** Reads the top right of these games' windows now and then, for as long as one of them is in front. With none it stops. */
+  watchTop?(titles: string[]): Promise<void>;
+  /** What stood there, or why Windows can't read at all. */
+  onTop?(cb: (seen: TopSeen) => void, failed: (why: string) => void): void;
   /** How large everything in the app window is, 1 being the usual. */
   zoom?(share: number): Promise<void>;
   /** Whether Windows starts LODEST4R by itself, and the way to change that. It then waits in the tray. */
@@ -161,6 +196,8 @@ export interface Host {
   speaker?: Speaker;
   /** Erases what the websites in the small window remember. */
   forgetGuide?(): Promise<void>;
+  /** Missing where there is no way to the account. */
+  account?: AccountHere;
   /** The page on the person's own phone. */
   phone?: {
     set(on: boolean): Promise<PhoneHere>;
@@ -180,6 +217,8 @@ export class Store {
   notice = "";
   /** Goes up whenever something outside the saved state changed, for whoever keeps what they worked out from it. */
   turn = 0;
+  /** What the LODEST4R server said. It is read like the rest of the state, but it is never saved with it. */
+  private live: Record<string, Live> = {};
   private listeners = new Set<() => void>();
   private queue: Promise<unknown> = Promise.resolve();
   private host: Host;
@@ -211,32 +250,41 @@ export class Store {
     this.tell();
   }
 
-  do(...actions: Action[]) {
-    return this.change((s) => actions.reduce((x, a) => act(x, a, Date.now()), s));
+  tellLive(live: Record<string, Live>) {
+    this.live = live;
+    this.put(this.state);
+    this.refresh();
   }
+  private put({ live: _, ...s }: AppState) { this.state = Object.keys(this.live).length ? { ...s, live: this.live } : s; }
+
+  async do(...actions: Action[]): Promise<void> {
+    await this.change((s) => actions.reduce((x, a) => act(x, a, Date.now()), s));
+  }
+  /** Puts in what another device of this person changed. False if that couldn't be saved. */
+  join(fn: (s: AppState) => AppState): Promise<boolean> { return this.change(fn); }
 
   restore(text: string): boolean {
     const next = readState(text);
     if (!next) return false;
-    void this.change((s) => ({ ...next, data: Object.fromEntries(Object.entries(next.data).map(([id, d]) => [id, withoutAuto(d)])), connections: {}, grants: [], settings: { ...next.settings, phone: false }, rev: s.rev + 1 }));
+    void this.change((s) => ({ ...next, data: Object.fromEntries(Object.entries(next.data).map(([id, d]) => [id, withoutAuto(d)])), connections: {}, grants: [], settings: { ...next.settings, phone: false, keepLogins: s.settings.keepLogins }, rev: s.rev + 1, sync: s.sync, clashes: s.clashes, safe: s.safe, logins: s.logins }));
     return true;
   }
 
-  private change(fn: (s: AppState) => AppState): Promise<void> {
+  private change(fn: (s: AppState) => AppState): Promise<boolean> {
     const job = this.queue.then(async () => {
       for (let tries = 0; tries < 5; tries++) {
-        const base = this.state;
+        const { live: _, ...base } = this.state;
         const next = fn(base);
-        if (next === base) return;
+        if (next === base) return true;
         if (await this.host.save(JSON.stringify(next), base.rev)) {
-          this.state = next;
+          this.put(next);
           this.tell();
-          return;
+          return true;
         }
         await this.reload();
       }
       throw new Error("Another window kept changing things.");
-    }).catch((e) => this.say(`That wasn't saved. ${e instanceof Error ? e.message : String(e)}`));
+    }).catch((e) => { this.say(`That wasn't saved. ${e instanceof Error ? e.message : String(e)}`); return false; });
     this.queue = job;
     return job;
   }
@@ -244,11 +292,11 @@ export class Store {
   private async reload() {
     const { text, previous } = await this.host.load();
     const main = text === null ? null : readState(text);
-    if (main) this.state = main;
+    if (main) this.put(main);
     else if (text !== null) {
       const old = previous === null ? null : readState(previous);
-      // Keep the damaged file's number so the next save can replace it.
-      this.state = old ?? newState();
+      // Keep the damaged file's number so the next save can replace it. What is missing in the older copy wasn't thrown away by anybody.
+      this.put(old ? { ...old, sync: undefined } : newState());
       this.notice = old ? "Your saved file was damaged, so the copy before it was opened." : "Your saved file was damaged and couldn't be opened.";
     }
     this.tell();

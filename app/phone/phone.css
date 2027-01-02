@@ -3,7 +3,9 @@ html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent;
 .app { --high: 100dvh; height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
 .app .rail { padding-bottom: max(6px, env(safe-area-inset-bottom)); }
 .app :is(input, select, textarea) { font-size: max(16px, 1em); }
-.lost { position: absolute; z-index: 9; left: 50%; bottom: 14px; translate: -50% 0; width: min(420px, 100% - 28px); padding: 12px 18px !important; border-radius: 12px; background: var(--glass, var(--field)); border: 1px solid var(--hair-2); text-align: center; text-wrap: balance; }
+.lost { position: absolute; pointer-events: none; z-index: 9; left: 50%; bottom: 14px; translate: -50% 0; width: min(420px, 100% - 28px); padding: 12px 18px !important; border-radius: 12px; background: var(--glass, var(--field)); border: 1px solid var(--hair-2); text-align: center; text-wrap: balance; }
+/* It lies over the foot of a page, so the page gets that much more room there, and a tap goes through it. */
+main:has(> .lost) { scroll-padding-bottom: 90px; } main:has(> .lost)::after { content: ""; display: block; height: 76px; }
 .phone-door > main { display: grid; align-content: center; justify-items: center; gap: 16px; padding: 32px; text-align: center; }
 .phone-door .star { width: 54px; height: 54px; color: var(--metal); margin-bottom: 10px; }
 .phone-door [aria-busy="true"] .star, .phone-door main[aria-busy="true"] .star { animation: phone-wait 2.4s ease-in-out infinite alternate; }

@@ -1,5 +1,6 @@
-import { NeedsPerson, type Ask, type Connection, type Job, type LoginPlan, type Reading } from "../../app/core/connection";
+import { NeedsPerson, whichOf, type Ask, type Connection, type Job, type LoginPlan, type Reading } from "../../app/core/connection";
 import { md5 } from "../../app/core/md5";
+import { again } from "./again";
 
 // How HoYoLAB is asked. It is unofficial and can change without notice.
 // Addresses and stamps follow genshin.py 1.7.32 (MIT, Copyright (c) 2021 sadru), read on 27 December 2026.
@@ -33,8 +34,7 @@ export interface Site {
 }
 
 /** The sign-in for a game: the page to open, and the websites that may be sent the login besides the two every game needs. */
-export const loginFor = (page: string, hosts: string[]): LoginPlan => ({
-
+export const loginFor = (biz: string, page: string, hosts: string[]): LoginPlan => ({
   id: "hoyolab",
   part: "hoyolab",
   name: "HoYoLAB",
@@ -42,7 +42,13 @@ export const loginFor = (page: string, hosts: string[]): LoginPlan => ({
   hosts: ["api-os-takumi.mihoyo.com", "bbs-api-os.hoyolab.com", ...hosts],
   // Newer accounts get the first set, some older ones the second.
   cookies: [["ltoken_v2", "ltuid_v2", "ltmid_v2"], ["ltoken", "ltuid"]],
+  again,
   works,
+  whose: async (ask) => (await roles(ask)).flatMap((r) => (r.game_biz === biz ? [r.game_uid] : [])),
+  once: {
+    does: "You sign in once, on HoYoLAB's own page, and it counts for all of their games. LODEST4R never sees your password. From then on it reads your account there, presses the daily check-in for you, redeems new gift codes, and switches Real-Time Notes on if it is off.",
+    wrong: "It isn't an official way in, so it can break or ask whether you are human, and HoYoverse could object to it. A redeemed code can't be given back. Whoever stole the saved login from this computer could use your account. HoYoverse ends the part for gift codes every few days. Then you sign in once more, or you let LODEST4R do that by itself, which is a switch of its own.",
+  },
 });
 
 const ACCOUNT_HOST = "api-account-os.hoyoverse.com";
@@ -124,12 +130,11 @@ export const switchNotesOn = (ask: Job["ask"], game: number) =>
   get(ask, { method: "POST", url: "https://bbs-api-os.hoyolab.com/game_record/card/wapi/changeDataSwitch", headers: { ...stamped(), "content-type": "application/json" }, body: JSON.stringify({ switch_id: 3, is_public: true, game_id: game }) });
 
 /** The account to read, and the server it is on if that isn't the one picked here. */
-export async function mine(site: Site, ask: Job["ask"], server: string) {
+export async function mine(site: Site, ask: Job["ask"], server: string, uid?: string, others?: string[]) {
   const all = (await roles(ask)).filter((r) => r.game_biz === site.biz);
   if (!all.length) throw new NeedsPerson(`This HoYoLAB login has no ${site.name} account. Sign in with the one you play on.`, "website");
-  // With only one account there is nothing to choose, whatever server was picked here.
-  const role = all.find((r) => r.region === site.regions[server]) ?? (all.length === 1 ? all[0] : undefined);
-  if (!role) throw new Error(`You have ${site.name} accounts on several servers. Pick the right server under the game's name.`);
+  const role = whichOf(all, { uid, others }, (r) => r.game_uid, (r) => r.region === site.regions[server], (r) => r.level);
+  if (!role) throw new NeedsPerson(`Every ${site.name} account of this HoYoLAB login is here already, as another account of yours. Sign in with the one that belongs here.`, "website");
   const there = Object.keys(site.regions).find((id) => site.regions[id] === role.region);
   // What the account is called and which level it has comes along with every answer.
   const who = { uid: role.game_uid, ...(role.nickname && { name: role.nickname }), ...(role.level && { level: role.level }) };
@@ -138,10 +143,18 @@ export async function mine(site: Site, ask: Job["ask"], server: string) {
 
 const ALREADY = -5003;
 
+/** Each game's own check-in page, and what it calls itself there. The server uses them too, for whoever left a login there. */
+export const CHECK_IN = {
+  genshin: ["https://sg-hk4e-api.hoyolab.com/event/sol", "act_id=e202102251931481&lang=en-us", "hk4e"],
+  "star-rail": ["https://sg-public-api.hoyolab.com/event/luna/hkrpg/os", "act_id=e202303301540311&lang=en-us", "hkrpg"],
+  zenless: ["https://sg-public-api.hoyolab.com/event/luna/zzz/os", "act_id=e202406031448091&lang=en-us", "zzz"],
+} satisfies Record<string, [base: string, event: string, sign: string]>;
+
 /** Presses the daily check-in button once a day. `base` and `event` are the game's own check-in page. */
 export const checkInFor = (login: LoginPlan, base: string, event: string, sign: string): Connection => ({
   id: "hoyolab-check-in",
   login,
+  away: "hoyolab",
   everyMinutes: 60,
   untilDone: "check-in",
   async run({ ask }) {

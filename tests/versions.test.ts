@@ -6,12 +6,12 @@ import { expect, it } from "vitest";
 // Whoever has a game already only gets a changed game file if its version went up. This list remembers what each version looked like.
 // Changed a game file? Raise its version, then run the tests with NEW_SUMS=1 and copy the line it prints.
 const KNOWN: Record<string, string> = {
-  "endfield": "1.8.0 6ba89f02bc02",
-  "genshin": "1.15.0 7987d788db41",
-  "silver-palace": "1.5.0 9d00cb95d96a",
-  "star-rail": "1.11.0 8b905a99407f",
-  "wuthering-waves": "1.9.0 a02b31250e76",
-  "zenless": "1.11.0 374f0c1491e5",
+  "endfield": "1.9.2 a88a20cd3354",
+  "genshin": "1.16.1 6c477c65376a",
+  "silver-palace": "1.6.0 12af9d72b551",
+  "star-rail": "1.12.1 28ea8922173b",
+  "wuthering-waves": "1.10.2 4714dd74fb08",
+  "zenless": "1.12.2 feaea2738ea4",
 };
 it.each(["genshin", "star-rail", "zenless", "wuthering-waves", "endfield", "silver-palace"])("%s has a new version whenever its game file changed", (id) => {
   const pack = JSON.parse(readFileSync(join(__dirname, `../games/${id}/game.json`), "utf8")) as { version: string };

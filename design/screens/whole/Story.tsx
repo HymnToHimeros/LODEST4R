@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
+import { coverOf } from "../art";
 import { Star } from "../Orbit";
 import { Glyph, useKept } from "../parts";
+import { Picture } from "../Picture";
 import type { Game } from "../types";
 
 export interface Told { day: string; lines: { at: number; who: string; text: string }[] }
@@ -37,6 +39,7 @@ export function Story({ games, book }: { games: Game[]; book: StoryBook }) {
   }, [days, wanted]);
   const many = found.reduce((n, d) => n + d.all, 0), shown = found.reduce((n, d) => n + d.lines.length, 0);
   if (!game) return null;
+  const face = (who: string) => coverOf(game.content, who)?.face;
   return (
     <section class={`story skin-${game.skin.id}`} aria-label="Story">
       <div class="story-head">
@@ -51,7 +54,7 @@ export function Story({ games, book }: { games: Game[]; book: StoryBook }) {
           {found.map((d) => (
             <article key={d.day}>
               <header><h2>{dayName(d.day)}</h2>{sure === d.day ? <span><button type="button" class="danger small" onClick={() => { ask(""); void book.drop(game.content.id, d.day).then(load, load); }}>Yes, delete this day</button> <button type="button" class="quiet small" onClick={() => ask("")}>Keep it</button></span> : <button type="button" class="link" onClick={() => ask(d.day)}>Delete</button>}</header>
-              <dl>{d.lines.map((l, i) => <div key={`${l.at} ${i}`} class={l.who && l.who === d.lines[i - 1]?.who ? "same" : ""}><dt>{l.who || <span class="unseen">Nobody named</span>}</dt><dd>{l.text}</dd></div>)}</dl>
+              <dl>{d.lines.map((l, i) => <div key={`${l.at} ${i}`} class={l.who && l.who === d.lines[i - 1]?.who ? "same" : ""}><dt>{l.who ? <>{l.who}{face(l.who) && <Picture of={face(l.who)!} width={34} class="round" />}</> : <span class="unseen">Nobody named</span>}</dt><dd>{l.text}</dd></div>)}</dl>
             </article>
           ))}
         </>

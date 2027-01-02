@@ -48,7 +48,7 @@ Add Star Rail in Settings, Games first. Its login is separate from Genshin's, so
 
 ## Zenless Zone Zero
 
-These need Zenless and your own HoYoLAB account. Add Zenless in Settings, Games first. Everything below is on its Connections page. It has its own sign-in, apart from Genshin's.
+These need Zenless and your own HoYoLAB account. Add Zenless in Settings, Games first. Everything below is on its Connections page. Whoever signed in to HoYoLAB for Genshin or Star Rail doesn't have to do it again.
 
 - **Live Battery.** Turn it on, sign in, and compare the number with the game. Good: it is the same, and errands and the scratch card are ticked if you did them.
 - **Daily check-in.** Turn it on. Good: it doesn't ask you to sign in again, and HoYoLAB shows today as collected.
@@ -146,7 +146,7 @@ B. **While you were away.** Leave LODEST4R for more than three hours, then open 
 C. **The way to somebody.** In a game's pulls choose Saving and pick a character. Good: it says whether you make it, and switching something off in the list changes the sum.
 D. **The report.** With an account manager on and a login or listening running for a few days, press "Account manager" at the top right of the game. Good: days they did are ticked, days nobody looked have a question mark. Open "The list to send them", press "Copy it" and paste it into a chat.
 
-E. **Listening from the start.** Genshin, Connections, "From the running game": switch it on. Windows asks once, press Yes. Close the game, leave LODEST4R open, start the game and log in. Good: Windows asks nothing, and after the login your name, UID and level stand under Settings, Accounts. Make one wish: within a minute the counter goes up by one.
+E. **Listening from the start.** Genshin, Connections, "Running game": switch it on. Windows asks once, press Yes. Close the game, leave LODEST4R open, start the game and log in. Good: Windows asks nothing, and after the login your name, UID and level stand under Settings, Games. Make one wish: within a minute the counter goes up by one.
 F. **The login.** Star Rail, Connections: switch on "Monthly savings record". Good: it asks for the sign-in once, and the message that the login has stopped working doesn't come back.
 G. **Opacity.** Settings, Over the game, "Opacity". Good: with the game open, bar and cards get clearer and the words stay readable.
 H. **Pictures.** Go through the characters of a game. Good: the face is in view for everyone. Note any name where it isn't.
@@ -180,6 +180,51 @@ V. **Beside the game.** Leave the phone lying there and start a game. Good: the 
 W. **Look something up.** In any game, press Alt+7. Good: the words on the screen get a frame. Press the name of a quest or a boss: a small window with videos opens. Choose one, press Alt+7 again and play on. Good: only the video is left, the game gets every click, Alt+8 pauses and Alt+9 goes back. Then try the same with "Wiki".
 X. **Typing there.** Alt+7, press the field, type something and press Enter. Good: the letters arrive in the field and not in the game, and afterwards the game listens to the keyboard again. If the game becomes small when you press the field, note which game and whether it runs in full screen.
 Y. **Story aloud.** Talk to somebody without a voice, with the game in English, and press Alt+0. Good: each line is read once, two people sound different, and nothing else on the screen is read. Note any game where the name or the text is wrong. Afterwards the lines are in the Journal under Story.
+
+## The one press, new for 1.0
+
+Z. **Turn everything on.** Any game, Connections, "Turn everything on…", "I understand, turn it on". Sign in to HoYoLAB and to SKPORT in the windows that open, and type in your Kuro Games login or press "Skip this one". Windows asks once, press Yes. Good: each window closes by itself as soon as you are in, the stars of all your games light up, and at the end it says "Everything is on" or names exactly what still needs you. HoYoLAB asks only once for Genshin, Star Rail and Zenless. Where you typed a number before, "Use theirs" takes the real ones over in all games at once.
+AA. **The right numbers.** Look at Today in each game. Good: stamina, UID and name are the ones in the game.
+AB. **Stamina off the screen.** Open the map in any game, with the number at the top right in sight, and wait ten seconds. Good: LODEST4R shows the same number, and Connections, "Without signing in" says when it was on the screen. Do it in Silver Palace too, where there is no other way. If a number is wrong, note the game and both numbers.
+AC. **A few days later.** Good: if HoYoLAB has ended its part for gift codes, Connections says so in one line, and one more sign-in brings it back in all three games.
+AD. **Everything off.** At the foot of the same page, "Turn everything off…". Good: all stars go out, and what was read so far is still there.
+
+## From the server, new for 1.0
+
+Nothing has to be switched on for these. The PC needs the internet, and the first look takes a few seconds after the start.
+
+AE. **Leaks with pictures.** Genshin, Star Rail or Zenless, Leaks. Good: the coming versions stand there with their characters, and the entries have pictures. Press a picture: it opens large, and the arrow keys go to the next one. "Open the post" opens the browser. Note any entry that belongs to another game or has the wrong words.
+AF. **Gift codes by themselves.** Today in any game. Good: codes stand under "Gift codes" although you never switched on a list of codes. Press one you have used: it doesn't come back.
+AG. **Something happened while you were away.** Leave LODEST4R closed until the next day. Good: the line above the posters also names new gift codes, coming characters and new leaks, if there were any.
+AH. **Without the server.** Settings, Your data: switch "The LODEST4R server" off. Good: its leaks and codes go away, and everything of yours is still there. Switch it on again: they come back at once.
+AI. **Without the internet.** Start LODEST4R while the PC is offline. Good: it opens as always, shows what the server said last, and no message about an error appears.
+
+## Your account, new for 1.0
+
+AJ. **Making it.** Settings, Your account, "Make an account": a name and a password. Write the recovery code down, then press "I have written it down". Good: your name stands there, and a moment later "Everything here is in your account". Close LODEST4R and open it again: you are still signed in.
+AK. **Your phone, from anywhere.** On the same page, "Show the code". Point the phone's camera at it and press the link. On an iPhone put the page on the home screen first, as it says there, and open it from there. Good: your games appear. Switch the phone's Wi-Fi off and the PC too: the page still works. Type a number in on the phone, start the PC again: the number is there within a minute. It needs the phone page's address to be switched on first.
+AL. **HoYoLAB signs itself back in.** Settings, Game logins, under HoYoLAB "Sign back in by itself". Read the warning and type in your HoYoverse email and password. HoYoverse may ask for a code from a mail or show a picture puzzle. Good: it says "HoYoLAB signs itself back in from now on". The real proof comes some days later: gift codes go on by themselves, and the same page says when the last new login came. If it says the key is no longer taken, note after how many days. If you always sign in with Google or Apple, set a password in your HoYoverse account first.
+AM. **Check-in with the PC off.** On the same page, "Check in every day, also while this computer is off". Leave the PC off for a day. Good: HoYoLAB's website shows that day as collected, and the page says when it was done. For SKPORT nobody has tried it yet: note what the page says.
+AN. **A second PC,** if you have one. On the first, "Keep my game logins in my account". On the second, install LODEST4R, sign in to your account and turn a connection on. Good: no sign-in window opens, and the numbers come. The same page on the second PC says that its own logins stay there, until you switch it on there too.
+AO. **Two at once.** With the phone offline, type one Resin number there and another one on the PC. Let the phone online again. Good: one of them counts, and "Two answers" on the account page shows the other. Press the one you want.
+
+## Events and rewards, new for 1.0
+
+AP. **Events.** Any game, Events. Good: the events that run in the game right now stand there with their pictures, and the clock shows the days left. Press "Everything about it": the amounts are those in the game. Note any event that is missing, or any amount that is wrong.
+AQ. **Done with one.** Press "Done with it?". Good: it is folded away at the foot, is gone from Today and the Calendar, and only after "Add to savings" do your savings change.
+AR. **Rewards.** Any game, Rewards. Press an arc of the ring: it says what that source gives. Open "Only once", Story, and tick something. Good: the clock on that page goes up. Type a material into "What gives …": the list says where it comes from, the most first.
+
+## Teams, new for 1.0
+
+AS. **Your best team.** Any game, Team. Good: after a few seconds your best team stands there with a percent, made of characters you have. Press "Once built": the percent shows what the same people could reach. Note any team that looks silly to you, with its game.
+AT. **Your own gear counts.** Team, "Your characters", press somebody. Good: level, weapon and gear are the ones you gave them, and "What helps them most" names something you can really do.
+AU. **Somebody missing.** At the foot of the page, "Add somebody you have": press a character. Good: they count from then on, and "I don't have them" takes them out again.
+
+## The new look, new for 1.0
+
+AV. **Through the pages.** Open any game and press one tab after the other, without hurry. Good: whoever stands on the right stays standing while the rest changes, and nothing jerks or flashes. Say which page you like least.
+AW. **Over the game.** Start a game with the stamina and pull cards on. Good: both lie on the game as round watches, you can read them at a glance, and the game runs as smoothly as with LODEST4R closed.
+AX. **The light look.** Settings, Look, Porcelain. Good: every name and number is easy to read, also on the posters of the start page.
 
 ## Exploration map
 

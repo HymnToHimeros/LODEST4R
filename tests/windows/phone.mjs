@@ -48,7 +48,7 @@ export async function checkPhone({ main, out, args, shot, check, wait, log }) {
     await main.evaluate(() => location.reload());
     await main.waitForSelector(".rail");
     check("what changes on the PC shows on the phone", await hand.waitForSelector(".dial:has-text('150')", { timeout: 15000 }).then(() => true, () => false));
-    await hand.click(".stage button:text-matches('^[-–−]40$')");
+    await hand.click(".halls button:text-matches('^[-–−]40$')");
     check("what is pressed on the phone happens on the PC", await until(async () => (await resin()).value === 110), JSON.stringify(await resin()));
     await wait(600);
     await hand.screenshot({ path: join(out, "phone-2-game.png") });

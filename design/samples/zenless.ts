@@ -1,7 +1,10 @@
-import type { GameContent } from "../screens/types";
+import type { GameContent, TeamsView } from "../screens/types";
+import teams from "./teams.json";
+import { paying } from "./paying";
 
 // Sample numbers for looking at the design. None of them are real, and nothing here is game logic.
 export const content: GameContent = {
+  ...paying("Polychromes", "search", "searches", "Battery Charge"),
   id: "zenless", name: "Zenless Zone Zero", short: "Zenless", account: "Main account", server: "Europe",
   energies: [{ id: "energy", sure: "Estimated", name: "Battery Charge", short: "Battery", now: 231, cap: 240, full: "54m", at: "today at 20:37", spends: [20, 40, 60], extra: { name: "Engagement", now: 300, cap: 400, note: "One more errand to go" } }],
   headline: "Battery is nearly full",
@@ -20,13 +23,7 @@ export const content: GameContent = {
       { id: "stable", name: "Stable", prize: "S-rank", since: 48, soft: 74, hard: 90, saved: 37, tries: 37, chance: "86%", chanceSure: "Estimated", most: 42, mostCost: "6,720 Polychromes", pays: [{ id: "main", name: "Polychromes", have: 5920 }, { id: "ticket", name: "Encrypted Master Tapes", have: 0 }], last: [{ name: "Standard agent", pulls: 79 }] },
     ],
   },
-  team: {
-    score: 95, name: "Quick stun, big finish",
-    good: ["Stuns fast", "Chain attacks line up"], weak: ["Hard to play against flying enemies"],
-    slots: [{ role: "Main damage", kind: "Ether, Attack", tone: "#e0608f", level: "Level 60" }, { role: "Stun", kind: "Electric, Stun", tone: "#5ea4ec", level: "Level 60" }, { role: "Support", kind: "Physical, Support", tone: "#e3b549", level: "Level 50" }],
-    helper: "Bangboo",
-    others: [{ name: "Double Anomaly", score: 90 }, { name: "Ice burst", score: 79 }, { name: "Fire with shield", score: 71 }],
-  },
+  team: teams["zenless"] as unknown as TeamsView,
   backlog: {
     pulls: 52, parts: [{ name: "Exploration", pulls: 23 }, { name: "Story and quests", pulls: 18 }, { name: "Events running now", pulls: 11 }],
     areas: [{ name: "Waifei Peninsula", share: 0.53, pulls: 12 }, { name: "Scott Outpost", share: 0.74, pulls: 6 }, { name: "Lumina Square", share: 0.88, pulls: 3 }, { name: "Sixth Street", share: 0.94, pulls: 2 }],
@@ -34,8 +31,11 @@ export const content: GameContent = {
   },
   leaksOn: true,
   leaks: [
-    { version: "Next version", when: "in about 3 weeks", items: [{ name: "New S-rank agent", kind: "Ice, Anomaly", note: "Joins an existing faction, sample text." }, { name: "New Bangboo", kind: "Helper", note: "Pulls enemies together, sample text." }] },
-    { version: "The one after", when: "in about 9 weeks", items: [{ name: "New district", kind: "City", note: "Another part of New Eridu, sample text." }] },
+    { version: "The next version", begins: { iso: "2027-01-13", day: "13 January", left: "in 17 days", sure: "Rule of thumb" },
+      people: [{ id: "new-one", name: "Somebody New", kind: "Character", about: ["S-rank", "Ice", "Anomaly"] }, { id: "new-arm", name: "Frozen Engine", kind: "Weapon", about: ["S-rank", "Anomaly"] }],
+      items: [{ id: "1", name: "Who comes back in the second half", kind: "Banner", note: "Sample text about two returning characters.", by: "Sample source", when: "2h ago", fresh: true }, { id: "2", name: "Scenes from the next chapter", kind: "Story", note: "Sample text that gives the story away.", by: "Sample source", when: "20 December", spoiler: true }] },
+    { version: "No version named", people: [], items: [{ id: "3", name: "Another part of New Eridu", kind: "World", note: "Sample text about a place nobody has seen yet.", by: "Sample source", when: "18 December" }] },
   ],
+  leaksFrom: "Sample text that says where it comes from and how fresh it is.",
   next: [{ hours: 0.9, time: "20:37", what: "Battery full" }, { hours: 2.5, time: "22:13", what: "Bangboo errand is done" }],
 };

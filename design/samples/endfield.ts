@@ -1,4 +1,6 @@
-import type { GameContent, Person, Print } from "../screens/types";
+import type { GameContent, Person, Print, TeamsView } from "../screens/types";
+import teams from "./teams.json";
+import { paying } from "./paying";
 
 // Sample numbers for looking at the design. None of them are real, and nothing here is game logic.
 const tones: Record<string, string> = { Heat: "#ff8a5c", Cryo: "#8fd8ee", Electric: "#d9b6ff", Nature: "#a8d86e", Physical: "#d5d8cf" };
@@ -13,6 +15,7 @@ const prints: Print[] = [
 ];
 
 export const content: GameContent = {
+  ...paying("Oroberyl", "pull", "pulls", "Sanity"),
   id: "endfield", name: "Arknights: Endfield", short: "Endfield", account: "Main", server: "Americas / Europe",
   energies: [{ id: "energy", name: "Sanity", short: "Sanity", now: 276, cap: 360, full: "10h 5m", at: "tomorrow at 03:46", sure: "Estimated", spends: [40, 80], warn: "It fills while you sleep, and anything past 360 is lost. Spend 40 tonight and it lasts until 08:34." }],
   headline: "Spend 40 Sanity before you sleep",
@@ -110,4 +113,5 @@ export const content: GameContent = {
   },
   leaksOn: false, leaks: [],
   next: [{ hours: 2.1, time: "19:46", what: "Plants are ready to pick" }, { hours: 10.1, time: "03:46", what: "Sanity full" }],
+  team: teams["endfield"] as unknown as TeamsView,
 };

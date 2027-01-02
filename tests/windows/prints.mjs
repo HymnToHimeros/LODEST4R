@@ -10,7 +10,7 @@ export async function checkPrints({ main, over, home, out, desk, args, shot, che
   await main.locator(".shelf .connection", { hasText: "Endfield" }).getByText("Add").click();
   await main.click(".switcher button[title*='Endfield']");
   await main.click(".pages button:has-text('World')");
-  await main.click(".gates button:has-text('Factory')");
+  await main.click(".places button:has-text('Factory')");
   await main.click(".tabs button:has-text('Blueprints')");
 
   await main.click("text=Add a blueprint");

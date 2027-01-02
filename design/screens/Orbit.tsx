@@ -2,7 +2,7 @@ import type { ComponentChildren } from "preact";
 
 // The one shape LODEST4R is known by: an orbit, and a star that travels along it as something fills up.
 
-const STAR = "M0-17Q1.2-1.2 17 0 1.2 1.2 0 17-1.2 1.2-17 0-1.2-1.2 0-17Z";
+export const STAR = "M0-17Q1.2-1.2 17 0 1.2 1.2 0 17-1.2 1.2-17 0-1.2-1.2 0-17Z";
 const TICKS = Array.from({ length: 60 }, (_, i) => i);
 export const Star = () => <svg class="star" viewBox="-17 -17 34 34" aria-hidden="true"><path d={STAR} /></svg>;
 

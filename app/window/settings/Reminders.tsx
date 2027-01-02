@@ -29,7 +29,6 @@ export function Reminders({ host, store, state, games }: { host: Host; store: St
   return (
     <>
       <section>
-        <h2>Reminders</h2>
         <ul class="rows first-switch">
           <li><span>Remind me<small>A small message from Windows. It never takes the mouse or the keyboard from a game</small></span><Switch id="remind-on" on={r.on} label="Remind me" onChange={(on) => change({ on })} /></li>
         </ul>

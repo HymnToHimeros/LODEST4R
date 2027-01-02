@@ -1,4 +1,5 @@
 import type { VoiceChoice } from "./dialogue";
+import type { Live } from "./live";
 // The shapes every game piece and every saved file must follow.
 // Nothing in app/ may name a real game or assume how one works.
 
@@ -328,7 +329,17 @@ export interface Leak {
   source: string;
   url?: string;
   fetched: string;
+  /** "7.4", or "after 7.3" as long as nobody says which one it is. Empty if it belongs to none. */
   version: string;
+  /** Somebody or something that stands in a test version, in a few words each. Anything else has none. */
+  about?: string[];
+  face?: string;
+  art?: string;
+  pictures?: string[];
+  total?: number;
+  videos?: number;
+  spoiler?: true;
+  plain?: true;
 }
 
 export interface Account {
@@ -421,7 +432,7 @@ export interface About {
   owned?: Owned[];
   areas?: Area[];
   /** Things to do that end. `pays` is what is left to earn, in one of the game's currencies. */
-  events?: { name: string; ends: number; done: boolean; /** Nobody said when it ends, so that is worked out. */ guess?: true; pays?: { currency: string; amount: number } }[];
+  events?: { name: string; ends: number; done: boolean; /** Nobody said when it ends, so that is worked out. */ guess?: true; pays?: { currency: string; amount: number }; /** What else it gives to pull with, by currency. */ also?: Record<string, number>; /** Under which it can be ticked off, and how it is taken part in. Only known once everything was put together, see events.ts. */ id?: string; kind?: "web" | "login" | "gift" }[];
   trials?: { name: string; ends: number; done: number; of: number; unit: string }[];
   /** Everything in the bag, worn or not. */
   bag?: Bag;
@@ -552,6 +563,8 @@ export interface AccountData {
 export interface ConnectionState {
   on: boolean;
   warningAcceptedAt?: number;
+  /** The account whose sign-in it lives from, if that isn't its own. One sign-in on a website can serve several games. */
+  via?: string;
 }
 
 export type LinkScope = "stamina" | "resets" | "checklist" | "pulls" | "collection" | "plans" | "leaks";
@@ -579,10 +592,14 @@ export interface Settings {
   pictures: boolean;
   /** Asks the makers of each game now and then which version is the newest. */
   versions: boolean;
+  /** Asks the LODEST4R server what is new in each game. It only hears which game. */
+  server: boolean;
   /** Lets approved apps on this computer read what they were granted. */
   link: boolean;
   /** Shows LODEST4R on the person's own phone, over their Wi-Fi. */
   phone: boolean;
+  /** Keeps the logins for the games in the person's account as well, locked, for their other PCs. */
+  keepLogins: boolean;
   bar: boolean;
   /** How solid things are, in percent: what lies behind the bar and the cards, and the artwork on the pages. */
   solid: { over: number; art: number };
@@ -630,6 +647,8 @@ export interface Chore {
   ends: number;
   /** Doesn't need the game to run. */
   outside?: true;
+  /** The events that are ticked off with it. */
+  events?: string[];
 }
 /** A way through the games that was begun. `at` is the step one is on, since `since`. */
 export interface Route { began: number; minutes: number; steps: (Chore & { done?: "yes" | "left"; took?: number })[]; at: number; since: number; ended?: number }
@@ -671,6 +690,8 @@ export interface AppState {
   /** "account/connection" to its switch. Missing means off. */
   connections: Record<string, ConnectionState>;
   leaks: Leak[];
+  /** What the LODEST4R server knows about each game. It is never in the saved file, a backup or anything that is sent on, because it is large and can be had again. */
+  live?: Record<string, Live>;
   grants: LinkGrant[];
   settings: Settings;
   /** Pictures chosen in place of the game's own, by game and by the place they fill. No import ever touches them. */
@@ -691,4 +712,44 @@ export interface AppState {
   visit?: { last: number; from?: number };
   /** What was looked up over the games, newest first. */
   finds?: Find[];
+  /** Says which account in LODEST4R this was last in step with. Without it nothing missing here counts as thrown away (see sync/). */
+  sync?: string;
+  /** What two devices said differently. The newer one counts, and the other waits here. */
+  clashes?: Clash[];
+  /** Logins for the games that wait in the person's account for their other PCs, by the name they are saved under. In no backup. */
+  safe?: Record<string, SafeLogin>;
+  /** What this PC notes about its logins for the games. It stays on this PC. */
+  logins?: LoginNotes;
+}
+
+/** Locked on a PC before it came here, with a key that only the person's own PCs have. */
+export interface SafeLogin {
+  at: number;
+  /** Changes whenever the login does, and says nothing about it. */
+  mark: string;
+  text: string;
+  /** The account whose sign-in it is. One sign-in can serve several games. */
+  via: string;
+}
+export interface LoginNotes {
+  /** What this PC calls itself towards a website, always the same. */
+  device?: string;
+  /** Sign-ins that get themselves a new login, by browser ("account_website"), and when the last one came. `over` once the website no longer takes the key. */
+  again: Record<string, { at: number; over?: true }>;
+  /** What was agreed on last about a saved login: with the account, and with the copy the server checks in with. */
+  marks: Record<string, { safe?: string; given?: string }>;
+  /** The person said on this PC that its logins may go into their account. Another device can't say that for it. */
+  keep?: true;
+}
+
+/** Something typed on one device while another one typed something else. */
+export interface Clash {
+  id: string;
+  /** Where it belongs, in the words of sync/pieces.ts. */
+  of: string;
+  key: string;
+  at: number;
+  /** What doesn't count, and when it was typed. */
+  other: unknown;
+  when: number;
 }

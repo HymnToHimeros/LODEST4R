@@ -1,7 +1,10 @@
-import type { GameContent } from "../screens/types";
+import type { GameContent, TeamsView } from "../screens/types";
+import teams from "./teams.json";
+import { paying } from "./paying";
 
 // Sample numbers for looking at the design. None of them are real, and nothing here is game logic.
 export const content: GameContent = {
+  ...paying("Primogems", "wish", "wishes", "Original Resin"),
   id: "genshin", name: "Genshin Impact", short: "Genshin", account: "Main account", server: "Europe",
   energies: [{ id: "energy", sure: "Estimated", name: "Original Resin", short: "Resin", now: 124, cap: 200, full: "10h 8m", at: "tomorrow at 05:51", spends: [20, 40, 60] }],
   headline: "Theater resets in 4 days",
@@ -19,12 +22,7 @@ export const content: GameContent = {
       { id: "standard", name: "Standard", prize: "5-star", since: 63, soft: 74, hard: 90, saved: 71, tries: 71, chance: "100%", chanceSure: "Estimated", most: 27, mostCost: "4,320 Primogems", pays: [{ id: "main", name: "Primogems", have: 11360 }, { id: "ticket", name: "Intertwined Fates", have: 0 }], last: [{ name: "Standard weapon", pulls: 81 }, { name: "Standard character", pulls: 74 }] },
     ],
   },
-  team: {
-    score: 92, name: "Vaporize burst",
-    good: ["Strong reactions", "Energy comes back fast"], weak: ["Weak healing"],
-    slots: [{ role: "Main damage", kind: "Pyro, polearm", tone: "#e0714f", level: "Level 90" }, { role: "Off-field damage", kind: "Hydro, sword", tone: "#4aa6dc", level: "Level 90" }, { role: "Support", kind: "Anemo, catalyst", tone: "#5fc9ab", level: "Level 80" }, { role: "Shield", kind: "Geo, polearm", tone: "#d9ae4f", level: "Level 70" }],
-    others: [{ name: "Freeze control", score: 88 }, { name: "Bloom with double Dendro", score: 81 }, { name: "Geo core", score: 64 }],
-  },
+  team: teams["genshin"] as unknown as TeamsView,
   backlog: {
     pulls: 86, parts: [{ name: "Exploration", pulls: 47 }, { name: "Story and quests", pulls: 28 }, { name: "Events running now", pulls: 11 }],
     areas: [{ name: "Natlan", share: 0.42, pulls: 21 }, { name: "Fontaine", share: 0.71, pulls: 14 }, { name: "Sumeru", share: 0.86, pulls: 9 }, { name: "Inazuma", share: 0.95, pulls: 3 }],
@@ -55,8 +53,11 @@ export const content: GameContent = {
   },
   leaksOn: true,
   leaks: [
-    { version: "Next version", when: "in about 5 weeks", items: [{ name: "New 5-star character", kind: "Cryo, sword", note: "Fights off the field, sample text." }, { name: "Returning 5-star", kind: "Second half", note: "Rerun with their own weapon, sample text." }] },
-    { version: "The one after", when: "in about 11 weeks", items: [{ name: "New area", kind: "Map", note: "A snowy region with its own reputation, sample text." }] },
+    { version: "The next version", begins: { iso: "2027-01-27", day: "27 January", left: "in 31 days", sure: "Rule of thumb" },
+      people: [{ id: "new-one", name: "Somebody New", kind: "Character", about: ["5-star", "Cryo", "Sword"] }, { id: "new-arm", name: "A Sword Like Glass", kind: "Weapon", about: ["5-star", "Sword"] }],
+      items: [{ id: "1", name: "Who comes back in the second half", kind: "Banner", note: "Sample text about two returning characters.", by: "Sample source", when: "2h ago", fresh: true }, { id: "2", name: "Scenes from the next chapter", kind: "Story", note: "Sample text that gives the story away.", by: "Sample source", when: "20 December", spoiler: true }] },
+    { version: "No version named", people: [], items: [{ id: "3", name: "A snowy region with its own reputation", kind: "World", note: "Sample text about a place nobody has seen yet.", by: "Sample source", when: "18 December" }] },
   ],
+  leaksFrom: "Sample text that says where it comes from and how fresh it is.",
   next: [{ hours: 3.7, time: "23:23", what: "Expeditions are back" }, { hours: 10.1, time: "05:51", what: "Resin full" }],
 };

@@ -11,40 +11,35 @@ import { pullOnce } from "../core/rehearse";
 import { settledCode } from "../core/codes";
 import { servicesOf, type Service } from "../core/services";
 import { gameDate } from "../core/waste";
+import { eventKey, goingOf, withEvents } from "../core/events";
+import { hasGot, tickGot, type From } from "../core/pays";
 import { flowOf, givesOf, helpEnds, helpLines, helpNow, offsetOf, resetOf, type Line } from "../core/flow";
 import { when as seenAt } from "../core/days";
 import { standing } from "../core/rounds";
-import { emptyData, isOn, plainName, visibleLeaks , type Action } from "../core/state";
+import { emptyData, isOn, plainName, type Action } from "../core/state";
+import { dayOf, leaksOf } from "./leaks";
 import { choicesOf, needsOf, ownPages, printOfLine } from "./own";
 import { aimable, comesLater, curveOf, savedBy, wishesOf } from "../core/goal";
 import { tempoOf } from "../core/tempo";
 import { firstViews, plusActions, wayView } from "./plus";
 import { reportView } from "./report";
+import { amount, clock, SURE, when } from "./words";
 import { said } from "../core/said";
 import { comingUp } from "../core/versions";
-import type { About, Account, AccountData, AppState, BagPiece, BannerDef, Certainty, CounterDef, GamePack, Goal, MarkDef, Need, Owned, Piece, Play, ResetDef, StaminaDef } from "../core/types";
+import type { About, Account, AccountData, AppState, BagPiece, BannerDef, CounterDef, GamePack, Goal, MarkDef, Need, Owned, Piece, Play, ResetDef, StaminaDef } from "../core/types";
 
 // The only place where the code and the design meet.
 // What was saved goes in, what the screens show comes out. Taps go back through actionsFor.
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
-const SURE: Record<Certainty, string> = { exact: "Exact", estimated: "Estimated", "rule of thumb": "Rule of thumb" };
 const percent = (x: number) => (x >= 1 ? "100%" : x > 0.999 ? "99.9%" : `${(x * 100).toFixed(1)}%`);
-const clock = (t: number) => said(t, { hour: "2-digit", minute: "2-digit" });
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const dayNames = (d: number[]) => [...d].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((n) => DAYS[n]!.slice(0, 3)).join(", ");
-const amount = (n: number) => n.toLocaleString("en-GB");
 
 function dayName(t: number, now: number): string {
   const day = (x: number) => new Date(x).toDateString();
   return day(t) === day(now) ? "Today" : day(t) === day(now - DAY) ? "Yesterday" : said(t, { weekday: "long" });
-}
-
-function when(t: number, now: number): string {
-  const day = (x: number) => new Date(x).toDateString();
-  const name = day(t) === day(now) ? "today" : day(t) === day(now + DAY) ? "tomorrow" : said(t, t - now < 6 * DAY ? { weekday: "long" } : { day: "numeric", month: "long" });
-  return `${name} at ${clock(t)}`;
 }
 
 /** Remembers the last answers, because the same sums are asked for every few seconds. The keys are parts of the saved state, which never change once made. */
@@ -88,8 +83,9 @@ function waste(def: StaminaDef, live: { value: number; fullAt: number; full: boo
 }
 
 export function contentOf(state: AppState, pack: GamePack, account: Account, now: number, pics?: Pictures): GameContent {
-  const d = state.data[account.id] ?? emptyData();
   const server = pack.servers.find((s) => s.id === account.server) ?? pack.servers[0]!;
+  // What goes on in the game is seen with what the server and the person know. The savings only count what was saved.
+  const raw = state.data[account.id] ?? emptyData(), d = withEvents(pack, server.utcOffset, raw, state.live?.[pack.id], now);
   const col = pack.collection;
   const has = (f: keyof GamePack["features"]) => pack.features[f] !== "absent";
   const next: GameContent["next"] = [];
@@ -117,7 +113,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
 
   const still = <T extends { ends: number }>(x: T[] = []) => x.filter((e) => e.ends > now).sort((a, b) => a.ends - b.ends);
   const offset = server.utcOffset;
-  const flow = flowOf(pack, offset, d, now);
+  const flow = flowOf(pack, offset, raw, now);
   const { wallet } = flow;
   const help = helpNow(pack, offset, d, now);
   const helper = help?.who || "Somebody else";
@@ -135,7 +131,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     return real ? duration(real.ends - now) : `${r.every === "days" ? "about " : ""}${duration(nextReset(r, offset, now) - now)}`;
   };
   const timers: GameContent["timers"] = !has("resets") ? [] : pack.resets.filter((r) => r.listed !== false).map((r) => ({
-    name: r.name, left: until(r), share: resetShare(r, server.utcOffset, now),
+    name: r.name, left: until(r), share: resetShare(r, server.utcOffset, now), every: r.every,
   }));
   const challenges: Challenge[] = [];
   for (const c of has("checklist") ? pack.checklist : []) {
@@ -177,7 +173,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
   const grown = income.filter((i) => d.plan.from.includes(i.id)).reduce((n, i) => n + i.perDay * days, d.plan.extra);
   const coin = pack.banners[0]?.pays[0]?.currency;
   /** What somebody else will bring in by then, without what is planned for already. */
-  const helped = (to: number) => (!help || !coin ? 0 : helpLines(pack, offset, d, now, to).filter((l) => !d.plan.from.includes(pack.rewards!.find((r) => r.id === l.id)!.income ?? "")).reduce((n, l) => n + (l.gives[coin] ?? 0), 0));
+  const helped = (to: number) => (!help || !coin ? 0 : helpLines(pack, offset, raw, now, to).filter((l) => !d.plan.from.includes(pack.rewards!.find((r) => r.id === l.id)!.income ?? "")).reduce((n, l) => n + (l.gives[coin] ?? 0), 0));
 
   /** Says plainly where a count comes from. What was heard while playing is counted before the history has it. */
   const source = (b: BannerDef): NonNullable<Banner["source"]> => {
@@ -271,10 +267,9 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
         marks: wanted ? [{ name: "Even odds", pulls: half, more: wait(half) }, { name: "Nine in ten", pulls: most, more: wait(most) }, { name: "Certain", pulls: curve.length - 1, more: wait(curve.length - 1) }] : [],
       } }),
       ...(pack.versions && { ahead: comingUp(pack.versions, now).map((m) => {
-        const iso = new Date(m.at).toISOString().slice(0, 10);
-        const n = daysUntil(iso, now), then = savedBy(pack, offset, d, now, wallet, m.at);
+        const then = savedBy(pack, offset, d, now, wallet, m.at);
         return {
-          name: m.version ? `Version ${m.version}` : ["This version", "The next version", "The version after that"][m.turn] ?? "A later version", what: WHAT[m.what], iso, day: day(m.at), left: n < 1 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`, sure: m.known ? "Announced" : SURE["rule of thumb"],
+          name: m.version ? `Version ${m.version}` : ["This version", "The next version", "The version after that"][m.turn] ?? "A later version", what: WHAT[m.what], ...dayOf(m.at, now), sure: m.known ? "Announced" : SURE["rule of thumb"],
           ...(m.what !== "stream" && { pulls: then, ...(wanted && { chance: chanceThen(then) }) }),
         };
       }) }),
@@ -309,7 +304,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
       stats: choices(o.id), score: scores.length ? whole(scores.reduce((a, b) => a + b, 0) / scores.length) : undefined, 
       // Some have an extra skill in between, but the first two and the last are always in this order.
       skills: (o.skills ?? []).map((s, i, all) => ({ ...s, pic: look?.named ? look.named[s.name] : look?.skills[i < 2 ? i : i === all.length - 1 ? 2 : 9] })),
-      ...(o.gear && { gear: { name: o.gear.name, stars: o.gear.rarity, pic: pics?.gear(o.gear.name), note: `Level ${o.gear.level}, ${col!.gearRank}${o.gear.rank}${o.gear.rarity ? `, ${rarity(o.gear.rarity)}` : ""}` } }),
+      ...(o.gear && { gear: { name: o.gear.name, stars: o.gear.rarity, short: `${col!.gearRank}${o.gear.rank}`, at: Math.min(1, o.gear.level / col!.maxLevel), pic: pics?.gear(o.gear.name), note: `Level ${o.gear.level}, ${col!.gearRank}${o.gear.rank}${o.gear.rarity ? `, ${rarity(o.gear.rarity)}` : ""}` } }),
       sets: [...sets].filter(([, n]) => n > 1).map(([name, n]) => `${n} of ${name}`),
       ...(col!.fixed ? { pieces: [], kit: kit(o) } : { pieces: (o.pieces ?? []).map((p) => piece(p, o.id)) }),
     };
@@ -364,7 +359,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
       ...form(),
       name: col!.bag!, pieces: col!.pieces, gear: col!.gear, stats: choices(""), slots,
       sets: [...new Set(all.map((p) => p.set))].sort(), items: all.map((p) => ({ p, n: scoreOf(p, "") ?? 0 })).sort((a, b) => b.n - a.n).map(({ p }) => ({ ...piece(p, ""), ...judge(p), set: p.set, who: p.who, stars: p.rarity, left: p.level < full.max ? `${Math.ceil((full.max - p.level) / full.step)} upgrades to go` : undefined })),
-      weapons: (d.about.bag?.gear ?? []).toSorted((a, b) => b.level - a.level || a.name.localeCompare(b.name)).map((w) => ({ name: w.name, pic: pics?.gear(w.name), kind: pics?.gearKind?.(w.name), note: [`Level ${w.level}`, `${col!.gearRank}${w.rank}`, w.who].filter(Boolean).join(", ") })),
+      weapons: (d.about.bag?.gear ?? []).toSorted((a, b) => b.level - a.level || a.name.localeCompare(b.name)).map((w) => ({ name: w.name, pic: pics?.gear(w.name), kind: pics?.gearKind?.(w.name), at: Math.min(1, w.level / col!.maxLevel), note: [`Level ${w.level}`, `${col!.gearRank}${w.rank}`, w.who].filter(Boolean).join(", ") })),
       things: Object.entries(d.about.bag?.things ?? {}).map(([name, count]) => ({ name, count, pic: pics?.thing(name), kind: pics?.kind?.(name) })).sort((a, b) => a.name.localeCompare(b.name)),
       kinds: pics?.kinds ?? [],
     };
@@ -464,7 +459,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     };
   };
   const manager = (): HelperView => {
-    const services = servicesOf(pack, offset, d, now), going = services.at(-1)?.state !== "over" ? services.at(-1) : undefined;
+    const services = servicesOf(pack, offset, raw, now), going = services.at(-1)?.state !== "over" ? services.at(-1) : undefined;
     const viewOf = (x: Service): ServiceView => ({ ...x, days: [x.begin, x.until].filter(Boolean).map((t) => said(Date.parse(t), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })).join(" to ") + (x.until ? "" : ", no last day") });
     const last = d.help?.at(-1), own = last;
     const paid = pack.rewards ?? [];
@@ -472,7 +467,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     const ends = help ? helpEnds(pack, offset, help) : now;
     const to = Math.min(ends, now + 30 * DAY);
     const next: Record<string, number> = {};
-    for (const l of help ? helpLines(pack, offset, d, now, to) : []) for (const [c, n] of Object.entries(l.gives)) next[c] = (next[c] ?? 0) + n;
+    for (const l of help ? helpLines(pack, offset, raw, now, to) : []) for (const [c, n] of Object.entries(l.gives)) next[c] = (next[c] ?? 0) + n;
     return {
       on: going !== undefined, who: own?.who ?? "", today: gameDate(pack, offset, now), begin: going?.begin ?? "", until: going?.until ?? "",
       ...(going && { service: viewOf(going) }), earlier: services.filter((x) => x.state === "over").map(viewOf).reverse(),
@@ -560,13 +555,6 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     ?? (nobody && { name: col!.face!, art: nobody.art, card: nobody.card, face: nobody.face, tone: nobody.element && col!.tones[nobody.element] });
 
   const tempo = tempoOf(state, pack.id, now);
-  const versions = new Map<string, GameContent["leaks"][number]>();
-  for (const l of visibleLeaks(state).filter((x) => x.packId === pack.id)) {
-    const v = versions.get(l.version) ?? { version: `Version ${l.version}`, items: [] };
-    v.items.push({ name: l.name, kind: l.kind, note: l.note, source: `${l.source}, ${l.fetched}` });
-    versions.set(l.version, v);
-  }
-
   const undone = col && backlog();
   const [one, many] = pack.pullWords.map((w) => w.charAt(0).toUpperCase() + w.slice(1)) as [string, string];
   return dressed({
@@ -574,7 +562,7 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     signs: pics?.signs ?? {}, energies, timers, next: next.sort((a, b) => a.hours - b.hours), soon: week.sort((a, b) => a.hours - b.hours),
     lists: Object.values(lists).filter((l) => l.items.length > 0),
     first: firstViews(pack, account, d, now, tempo),
-    headline: tempo.how === "rest" ? `Resting${tempo.until ? ` until ${new Date(tempo.until).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}` : ""}` : has("checklist") ? (toDo ? `${toDo} still to do today` : "Nothing left to do today") : "",
+    headline: tempo.how === "rest" ? `Resting${tempo.until ? ` until ${new Date(tempo.until).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}` : ""}` : has("checklist") ? (toDo ? `${toDo} still to do today` : "All done today") : "",
     ...(has("pulls") && pack.banners.length > 0 && { pulls: { ...(pack.pullsTitle && { title: pack.pullsTitle }), one, many, ...wayView(pack, account, d, now, wallet, undone?.chests?.amount ?? 0, pics), moves: moves(), ...wishlist(), banners: pack.banners.flatMap((b) => b.counters.map((c) => banner(b, c))), running: still(d.about.running).map((r) => ({ ...r, prizes: r.prizes.map((name) => ({ name, art: pics?.person(name)?.art, card: pics?.person(name)?.card, face: pics?.person(name)?.face, pic: pics?.gearArt?.(name) ?? pics?.gear(name) })), ends: `${duration(r.ends - now)} left` })), ...(income.length > 0 && coin && { saving: { until: d.plan.until, days, extra: d.plan.extra, unit: pack.currencies.find((c) => c.id === coin)!.name, income: income.map((i) => ({ id: i.id, name: i.name, note: `${i.perDay} a day`, on: d.plan.from.includes(i.id), ...(pack.rewards?.some((r) => r.income === i.id && pack.checklist.some((c) => c.id === r.id)) && { listed: true }) })) } }) } }),
     playing: playing(d, now),
     ...(pack.rewards && { helper: manager(), report: reportView(pack, account, d, now) }),
@@ -592,9 +580,9 @@ export function contentOf(state: AppState, pack: GamePack, account: Account, now
     ...ownPages(pack, d, server.id, offset, now, (id) => energies.find((e) => e.id === id)?.now ?? null, pics),
     ...(pack.notice && { notice: pack.notice }),
     leaksOn: state.settings.showLeaks,
-    leaks: [...versions.values()],
+    ...leaksOf(state, pack, now),
     gallery: state.gallery,
-    ...(pics?.everyone && { anyone: everyone([pics], () => pics.everyone!.map((name) => { const l = pics.person(name); return { name, art: l?.art, card: l?.card, face: l?.face, tone: l?.element && col?.tones[l.element] }; }).sort((a, b) => a.name.localeCompare(b.name))) }),
+    ...(pics?.everyone && { anyone: everyone([pics], () => pics.everyone!.map((name) => { const l = pics.person(name); return { name, art: l?.art, card: l?.card, face: l?.face, rarity: l?.rarity, tone: l?.element && col?.tones[l.element] }; }).sort((a, b) => a.name.localeCompare(b.name))) }),
   }, state.art[pack.id]);
 }
 
@@ -612,10 +600,10 @@ export function actionsFor(store: Store, pack: GamePack, accountId: string, pics
   };
   return {
     rehearse: (key) => {
-      const c = counter(key), b = pack.banners.find((x) => x.id === bannerOf(key)), d = data();
+      const c = counter(key), b = pack.banners.find((x) => x.id === bannerOf(key)), raw = data(), offset = offsetOf(pack, store.state.accounts.find((x) => x.id === accountId)!), d = withEvents(pack, offset, raw, store.state.live?.[pack.id], Date.now());
       if (!c || !b) return undefined;
       const stand = { since: d.counters[key] ?? 0, sure: d.guaranteed[key] ?? false, run: d.counters[runKey(b)] ?? 0, had: d.guaranteed[runKey(b)] ?? false };
-      const saved = affordable(b, flowOf(pack, offsetOf(pack, store.state.accounts.find((x) => x.id === accountId)!), d, Date.now()).wallet);
+      const saved = affordable(b, flowOf(pack, offset, raw, Date.now()).wallet);
       const lost = c.featured?.standard ?? [];
       return {
         stand, saved, chance: c.featured?.within ? chanceByRun(c, stand.since, stand.had ? -Infinity : stand.run, saved) : chanceFeatured(c, stand.since, stand.sure, saved),
@@ -688,6 +676,13 @@ export function actionsFor(store: Store, pack: GamePack, accountId: string, pics
     },
     addPiece: (p) => void store.do({ do: "typePiece", accountId, piece: { id: `piece-${Date.now()}`, slot: p.slot, name: p.name, set: p.name, rarity: 5, level: p.level, main: [p.main, ""], subs: p.subs.map(([n, v]) => [n.replace(/%$/, ""), n.endsWith("%") && !v.endsWith("%") ? `${v}%` : v, 1]), ...(p.who && { who: p.who }) } }),
     dropPiece: (pieceId) => void store.do({ do: "dropPiece", accountId, id: pieceId }),
+    finish: (events, on) => void store.do(...events.map((id) => own(eventKey(id), on ? 1 : 0))),
+    addEvent: (id, on) => {
+      const g = goingOf(pack, offsetOf(pack, store.state.accounts.find((x) => x.id === accountId)!), data(), store.state.live?.[pack.id]).find((x) => x.id === id);
+      if (g) void store.do({ do: "addEvent", accountId, id: eventKey(id), name: g.name, gives: on ? g.money : null, sure: g.sure });
+    },
+    gotIt: ({ id, list, part, pulls }, on) => void store.do({ do: "own", accountId, ...tickGot(data().own, id, list && ({ list, ...(part !== undefined && { part }) } satisfies From), pulls, on) }),
+    hasGot: ({ id, list, part }) => hasGot(data().own, id, list && { list, ...(part !== undefined && { part }) }),
     spend: (staminaId, n) => void store.do({ do: "spendStamina", accountId, staminaId, amount: n }),
     setEnergy: (staminaId, value) => void store.do({ do: "typeStamina", accountId, staminaId, value }),
     settle: (staminaId, take) => void store.do({ do: "settlePending", accountId, staminaId, take }),

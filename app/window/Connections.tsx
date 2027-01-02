@@ -8,50 +8,30 @@ import type { Connector } from "../ui/connections";
 import { Dialog, Switch } from "../ui/parts";
 import { when } from "../core/days";
 import { wentWell } from "../ui/listened";
+import { AllAtOnce, RISK, TypedLogin, whoOf, type Press } from "./Everything";
 
-interface Props { store: Store; state: AppState; connector: Connector; host: Host; pack: GamePack; account: Account }
+interface Props extends Press { store: Store; state: AppState; connector: Connector; host: Host; pack: GamePack; account: Account }
 
 /** What can be done with a connection, and the warning that comes before switching one on. */
 function useWires({ store, state, connector, host, pack, account }: Props) {
   const [warning, warn] = useState<ConnectionDef | null>(null);
   const [typing, type] = useState<ConnectionDef | null>(null);
-  const [many, ask] = useState(false);
-  const easy = connector.easy(pack, account);
   const start = (def: ConnectionDef, values?: Record<string, string>) =>
     trying(`"${def.name}" stayed off.`, connector.turnOn(pack, account, def.id, values).then(() => (connector.kind(def.id).asks ? read(def) : connector.kind(def.id).trail ? trail(def) : undefined)));
   const trying = (what: string, job: Promise<unknown>) => job.catch((e: Error) => store.say(`${what} ${e.message}`));
   const read = (def: ConnectionDef) => trying(`Nothing new yet from "${def.name}".`, connector.run(pack, account, def.id).then(() => store.say(`Looked just now: ${def.name}.`)));
   const trail = (def: ConnectionDef) => trying("The history wasn't read.", connector.readTrail(pack, account, def.id).then((n) => store.say(n ? `${n.toLocaleString("en-GB")} new ${pack.pullWords[n === 1 ? 0 : 1]} read.` : `Read just now. Nothing new since the last time. The newest ${pack.pullWords[1]} can take an hour to show up in the game's own list.`)));
   return {
-    warn, read, trail, type, easy, together: () => ask(true),
+    warn, read, trail, type,
     turnOff: (def: ConnectionDef) => trying(`"${def.name}" is still on.`, connector.turnOff(pack, account, def.id)),
     openSite: (def: ConnectionDef, site: string) => trying(`${site} didn't open.`, connector.openSite(pack, account, def.id)),
     readFile: (def: ConnectionDef, text: string) => trying("Nothing was read.", connector.readFile(pack, account, def.id, text).then(() => store.say("The file was read."))),
     stop: () => void host.stopHelper(),
     listen: (def: ConnectionDef) => void trying(`"${def.name}" stopped.`, connector.listen(pack, account, def.id)),
     allow: (def: ConnectionDef) => void trying("Nothing changed.", connector.allow()),
-    dialog: many && (
-      <Dialog title={`Turn on ${easy.length} at once`} onClose={() => ask(false)}>
-        <p class="risk low">Low risk</p>
-        <p>These only look things up on public websites. None of them needs a login or touches the game. Each website sees that somebody asked, and your UID where it is needed.</p>
-        <dl>{easy.map((d) => [<dt key={d.id}>{d.name}</dt>, <dd key={`${d.id} what`}>{d.short ?? d.gives} <small>{d.sentTo}</small></dd>])}</dl>
-        <p>Each one keeps its own switch, so you can turn any of them off again.</p>
-        <div class="buttons">
-          <button type="button" class="quiet" autofocus onClick={() => ask(false)}>Leave them off</button>
-          <button type="button" onClick={() => {
-            ask(false);
-            store.say("Fetching. This can take a minute.");
-            void (async () => {
-              const failed: string[] = [];
-              for (const def of easy) await connector.turnOn(pack, account, def.id).then(() => connector.run(pack, account, def.id)).catch(() => failed.push(def.name));
-              store.say(failed.length ? `Nothing yet from ${failed.map((f) => `"${f}"`).join(", ")}. It is tried again by itself. The rest is filled in.` : "All of it is filled in.");
-            })();
-          }}>Turn them all on</button>
-        </div>
-      </Dialog>
-    ) || warning && (
+    dialog: warning && (
       <Dialog title={`Before you turn on ${warning.name}`} onClose={() => warn(null)}>
-        <p class={`risk ${warning.risk}`}>{{ low: "Low risk", medium: "Some risk", high: "High risk" }[warning.risk]}</p>
+        <p class={`risk ${warning.risk}`}>{RISK[warning.risk]}</p>
         <dl>
           <dt>What it uses</dt><dd>{warning.uses}</dd>
           <dt>Where it goes</dt><dd>{warning.sentTo}</dd>
@@ -73,19 +53,10 @@ function useWires({ store, state, connector, host, pack, account }: Props) {
     ) || typing && (
       <Dialog title={`Sign in to ${connector.kind(typing.id).site}`} onClose={() => type(null)}>
         <p>There is no page of theirs to do this on, so you type it in here. It goes to {connector.kind(typing.id).site} once, over an encrypted connection. It is never saved or written down anywhere.</p>
-        <form onSubmit={(e) => {
-          e.preventDefault();
-          const box = e.currentTarget;
-          const values = Object.fromEntries([...new FormData(box)].map(([k, v]) => [k, String(v)]));
-          box.reset();
+        <TypedLogin fields={connector.toType(pack, account, typing.id) ?? []} leave={{ name: "Cancel", go: () => type(null) }} send={(values) => {
           type(null);
           void (isOn(state, account.id, typing.id) ? trying("You are still signed out.", connector.signInAgain(pack, account, typing.id, values).then(() => store.say("You are signed in again."))) : start(typing, values));
-        }}>
-          {connector.toType(pack, account, typing.id)?.map((f) => (
-            <label key={f.name}>{f.label}{f.secret ? <input name={f.name} type="password" required autocomplete="off" /> : <input name={f.name} type="text" required autocomplete="off" spellcheck={false} />}</label>
-          ))}
-          <div class="buttons"><button type="button" class="quiet" onClick={() => type(null)}>Cancel</button><button type="submit">Sign in</button></div>
-        </form>
+        }} />
       </Dialog>
     ),
   };
@@ -138,30 +109,50 @@ function pastOf(connector: Connector, pack: GamePack) {
   return `Open the ${word} history in ${game} once. LODEST4R notices and reads it by itself.`;
 }
 
+/** What the game's own screen said last, or what it takes until it says something. */
+function topOf(connector: Connector, pack: GamePack, account: Account) {
+  const game = pack.shortName ?? pack.name, grows = connector.capless(pack, account);
+  if (connector.blind) return `The screen can't be read here. ${connector.blind}`;
+  if (grows) return `Your highest ${grows} has to be known first. Type it in once on the Today page.`;
+  if (connector.strangers.has(pack.id)) return `The UID on the screen isn't the one of ${account.name}, so nothing was taken over.`;
+  const seen = pack.stamina.flatMap((x) => { const s = connector.shown(account, x.id); return s ? [{ ...s, name: x.name }] : []; });
+  if (seen.length) return `On the screen ${when(Math.max(...seen.map((s) => s.at)))}: ${seen.map((s) => `${s.value} of ${s.of} ${s.name}`).join(", ")}.`;
+  return `Waits for ${game}. It reads as soon as your ${pack.stamina[0]!.name} stands at the top right of the game's screen.`;
+}
+
+/** The connections of a game, grouped by where they come from. */
+function groupsOf(connector: Connector, pack: GamePack) {
+  const kinds = pack.connections.map((def) => ({ def, kind: connector.kind(def.id) }));
+  const sites = [...new Set(kinds.flatMap((k) => k.kind.site ?? []))];
+  return [
+    ...sites.map((site) => ({ name: site, note: kinds.some((k) => k.kind.site === site && k.kind.typed) ? "You type your login in once. Only what comes back for it is kept, encrypted on this computer." : "You sign in once, on their own page. After that each of these has its own switch.", of: kinds.filter((k) => k.kind.site === site) })),
+    { name: ALONE, note: "", of: kinds.filter((k) => !k.kind.site && !k.kind.helper) },
+    { name: "Running game", note: "", of: kinds.filter((k) => k.kind.helper) },
+    // Typing a password in is the last resort, so it stands last.
+  ].filter((g) => g.of.length).sort((a, b) => Number(a.of.some((k) => k.kind.typed)) - Number(b.of.some((k) => k.kind.typed)));
+}
+/** The leaf that shows all games together, and the first one that is about a single game. */
+export const ALL = "all";
+export const listOf = (connector: Connector, pack: GamePack) => groupsOf(connector, pack)[0]?.name ?? ALL;
+
 /** Everything that can fill this account by itself, grouped by where it comes from. */
 export function Connections(props: Props) {
-  const { state, connector, pack, account } = props;
+  const { state, connector, everything, games, pack, account, renew } = props;
   const w = useWires(props);
   // Windows may have been told something else since the last time.
   useEffect(() => void connector.lookAllowed(), [connector]);
-  const kinds = pack.connections.map((def) => ({ def, kind: connector.kind(def.id) }));
-  const sites = [...new Set(kinds.flatMap((k) => k.kind.site ?? []))];
-  const groups = [
-    ...sites.map((site) => ({ name: `With your ${site} account`, note: kinds.some((k) => k.kind.site === site && k.kind.typed) ? "You type your login in once. Only what comes back for it is kept, encrypted on this computer." : "You sign in once, on their own page. After that each of these has its own switch.", of: kinds.filter((k) => k.kind.site === site) })),
-    { name: ALONE, note: "", of: kinds.filter((k) => !k.kind.site && !k.kind.helper) },
-    { name: "From the running game", note: "", of: kinds.filter((k) => k.kind.helper) },
-    // Typing a password in is the last resort, so it stands last.
-  ].filter((g) => g.of.length).sort((a, b) => Number(a.of.some((k) => k.kind.typed)) - Number(b.of.some((k) => k.kind.typed)));
+  const groups = groupsOf(connector, pack), whole = everything.view(whoOf(games));
 
-  const row = ({ def, kind }: (typeof kinds)[number]) => {
+  const row = ({ def, kind }: (typeof groups)[number]["of"][number]) => {
     const on = isOn(state, account.id, def.id);
-    const wrong = on ? connector.trouble.get(`${account.id}/${def.id}`) : undefined;
+    const wrong = on ? connector.trouble.get(`${account.id}/${def.id}`) : undefined, itself = wrong?.signIn && renew(account, def.id);
     const listening = connector.listening === `${account.id}/${def.id}`;
     return (
       <li class="connection" key={def.id} data-on={on}>
         <div>
           <strong>{def.name}</strong><p>{def.short ?? def.gives}</p>
           {kind.trail && on && <p class="ear">{pastOf(connector, pack)}</p>}
+          {kind.screen && on && <p class="ear">{topOf(connector, pack, account)}</p>}
           {kind.helper && on && <Ear {...props} def={def} />}
           {wrong && <p class="wrong" role="alert">{wrong.text}</p>}
         </div>
@@ -202,6 +193,7 @@ export function Connections(props: Props) {
             )}
             {kind.typed && <button type="button" class={wrong?.signIn ? "" : "quiet"} onClick={() => w.type(def)}>Sign in again</button>}
             {kind.site && !kind.typed && <button type="button" class={wrong?.signIn ? "" : "quiet"} onClick={() => w.openSite(def, kind.site!)}>{wrong?.signIn ? "Sign in again" : `Open ${kind.site}`}</button>}
+            {itself && <button type="button" class="link" onClick={itself}>Let it do this by itself…</button>}
           </div>
         )}
       </li>
@@ -211,15 +203,13 @@ export function Connections(props: Props) {
     <>
       <Head title="Connections" side={`${pack.connections.filter((c) => isOn(state, account.id, c.id)).length} of ${pack.connections.length} on, for ${account.name}`} />
       <Whose {...props} />
-      <Book id={`${pack.id}/connections`} label="Where it comes from" pages={groups.map((g) => ({ id: g.name, name: `${g.name}, ${g.of.filter((k) => isOn(state, account.id, k.def.id)).length} of ${g.of.length}`, leaf: () => (
+      <Book id={`${pack.id}/connections`} label="Where it comes from" pages={[{ id: ALL, name: "Everything", note: `${whole.on} of ${whole.parts.length} on`, leaf: () => <AllAtOnce {...props} /> }, ...groups.map((g) => ({ id: g.name, name: g.name, note: `${g.of.filter((k) => isOn(state, account.id, k.def.id)).length} of ${g.of.length} on`, leaf: () => (
         <section>
           <h2 class="unseen">{g.name}</h2>
           {g.note && <p class="lede">{g.note}</p>}
-          {g.name === ALONE && w.easy.length > 1 && <p class="together"><button type="button" onClick={w.together}>Turn on {w.easy.length} at once…</button></p>}
           <ul class="wires">{g.of.map(row)}</ul>
         </section>
-      ) }))} />
-      {!groups.length && <p class="note">This game has none yet.</p>}
+      ) }))]} />
       {w.dialog}
     </>
   );
@@ -238,12 +228,11 @@ export function Offer({ page, all, ...props }: Props & { page: string; all: () =
   const busy = fits.find((c) => props.connector.trouble.has(`${props.account.id}/${c.id}`) && isOn(props.state, props.account.id, c.id));
   const none = !fits.some((c) => isOn(props.state, props.account.id, c.id));
   if (busy) return <aside class="offer"><p><strong>"{busy.name}" stopped.</strong> {props.connector.trouble.get(`${props.account.id}/${busy.id}`)!.text}</p><button type="button" onClick={all}>See Connections</button></aside>;
-  // The very first visit: one step that fills in most of a game.
-  if (page === "today" && !gone && w.easy.length > 1 && !props.pack.connections.some((c) => isOn(props.state, props.account.id, c.id))) return (
+  // The very first visit: one press that fills in this game and all the others.
+  if (page === "today" && !gone && !props.everything.going && !props.pack.connections.some((c) => isOn(props.state, props.account.id, c.id))) return (
     <aside class="offer">
-      <p><strong>Fill in most of {props.pack.shortName ?? props.pack.name} in one step.</strong> {w.easy.length} connections need no login. The rest is under Connections, or typed in.</p>
-      <div class="buttons"><button type="button" onClick={w.together}>Show me…</button><button type="button" class="quiet" onClick={hide}>Not now</button></div>
-      {w.dialog}
+      <p><strong>{props.pack.shortName ?? props.pack.name} can fill itself in{props.games.length > 1 && ", and so can your other games"}.</strong> You sign in once, and from then on LODEST4R keeps {props.games.length > 1 ? "them" : "it"} up to date by itself.</p>
+      <div class="buttons"><button type="button" onClick={props.turnOn}>Turn everything on…</button><button type="button" class="quiet" onClick={hide}>Not now</button></div>
     </aside>
   );
   // One press on the page itself is all it takes from now on.

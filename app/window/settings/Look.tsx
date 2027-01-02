@@ -25,7 +25,6 @@ export function Look({ store, state, games, icons }: { store: Store; state: AppS
   return (
     <>
       <section>
-        <h2>Look</h2>
         <div class="styles" role="radiogroup" aria-label="Look">
           {STYLES.map(([id, name]) => (
             <button type="button" role="radio" aria-checked={s.style === id} key={id} class="look" data-style={id === "own" ? "midnight" : id} onClick={() => set({ style: id })}>

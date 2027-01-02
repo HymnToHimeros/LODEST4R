@@ -1,20 +1,30 @@
 import { skinFor } from "../../design/skins";
-import type { Game } from "../../design/screens/types";
+import type { Game, LongListName } from "../../design/screens/types";
 import type { Store } from "../core/host";
 import type { Pictures } from "../core/pictures";
 import { activeAccount, emptyData } from "../core/state";
 import type { Account, AppState, GamePack, Tempo } from "../core/types";
 import { givesUp, restUntil, tempoOf } from "../core/tempo";
 import { actionsFor, contentOf } from "./content";
+import { eventsView, giverOf } from "./events";
+import type { Lists } from "./lists";
+import { rewardsView } from "./rewards";
 import type { Starts } from "./starts";
+import { countKey, countOf, type Teams } from "./teams";
 
 export interface OpenGame extends Game { pack: GamePack; account: Account }
 
-/** Every game that is switched on, dressed in its skin and ready for a screen. */
-export function openGames(store: Store, state: AppState, now: number, pictures?: (packId: string) => Pictures | undefined, starts?: Starts): OpenGame[] {
+/** Every game that is switched on, dressed in its skin and ready for a screen. `teams` and `lists` are only given where whole pages are shown. */
+export function openGames(store: Store, state: AppState, now: number, pictures?: (packId: string) => Pictures | undefined, starts?: Starts, teams?: Teams, lists?: Lists): OpenGame[] {
   return Object.values(state.packs).filter((p) => p.enabled).flatMap(({ pack }) => {
     const account = activeAccount(state, pack.id);
-    return account ? [{ pack, account, skin: skinFor(pack.id), content: contentOf(state, pack, account, now, pictures?.(pack.id)), act: actionsFor(store, pack, account.id, pictures?.(pack.id)), start: starts?.view(pack, now), tempo: tempoView(store, state, pack, account, now) }] : [];
+    if (!account) return [];
+    const pics = pictures?.(pack.id), give = giverOf(pack, pics), d = state.data[account.id] ?? emptyData(), team = pack.collection && teams?.view(pack, account.id, pics, state.art[pack.id]);
+    return [{
+      pack, account, skin: skinFor(pack.id), start: starts?.view(pack, now), tempo: tempoView(store, state, pack, account, now),
+      content: { ...contentOf(state, pack, account, now, pics), ...(team && { team }), ...(lists && { events: eventsView(state, pack, account, d, now, pics), rewards: rewardsView(state, pack, account, d, now, pics) }) },
+      act: { ...actionsFor(store, pack, account.id, pics), ...(lists && { list: (name: LongListName) => lists.list(give, name), steps: (id: string, of: "steps" | "events") => lists.steps(give, id, of), whatGives: (words: string) => lists.find(give, account.id, words) }), ...(team && { teams: () => teams!.open(pack.id, account.id, pics), count: (id: string, as: "in" | "out" | number | null) => void store.do({ do: "own", accountId: account.id, key: countKey(id), value: countOf(as) }) }) },
+    }];
   }).sort((a, b) => a.skin.order - b.skin.order);
 }
 

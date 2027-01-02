@@ -1,7 +1,7 @@
 import { LinkOver, NeedsPerson, type Connection, type Job, type Reading } from "../../app/core/connection";
 import type { About, Area, Owned, Piece, PullRecord } from "../../app/core/types";
 import { calendar } from "./notices";
-import { get, HISTORY, history, historyKey, login, mine, SERVERS } from "./site";
+import { get, HISTORY, history, historyKey, login, mine, SERVERS, signInToday } from "./site";
 
 // What SKPORT knows about Arknights: Endfield, turned into the names used in games/endfield.
 // Shapes follow akef (MIT, Copyright (c) 2026 Vaibhav Shresth) and its made-up samples, read on 28 December 2026. games/endfield/README.md says how sure each part is.
@@ -140,7 +140,7 @@ const CATALOG = "/web/v1/wiki/item/catalog";
 const notes: Connection = {
   id: "endfield-notes",
   login,
-  everyMinutes: 10,
+  everyMinutes: 60,
   async run(job) {
     const { detail, moved } = await card(job);
     const played = readPlayed(detail);
@@ -191,20 +191,16 @@ const map: Connection = {
   },
 };
 
-const SIGN_IN = "/web/v1/game/endfield/attendance";
 const signIn: Connection = {
   id: "endfield-sign-in",
   login,
+  away: "skport",
   everyMinutes: 60,
   untilDone: "sign-in",
   async run(job) {
     const { role, moved } = await mine(job);
-    const done: Reading = { done: [{ itemId: "sign-in", count: 1 }], ...moved };
-    // Today's reward is the one that can be taken. If there is none, it was taken already.
-    const { data } = await get<{ calendar?: { available: boolean; done: boolean }[] }>(job, SIGN_IN, { role });
-    if (!data?.calendar) throw new Error("SKPORT didn't show its sign-in page.");
-    if (data.calendar.some((x) => x.available && !x.done)) await get(job, SIGN_IN, { body: {}, role });
-    return done;
+    await signInToday(job, role);
+    return { done: [{ itemId: "sign-in", count: 1 }], ...moved };
   },
 };
 

@@ -46,7 +46,7 @@ export async function checkWhole({ main, check, shot, wait }) {
   await main.keyboard.press("Enter");
   check("the search goes to a character", await main.waitForSelector(".sheet h1:has-text('Furina')", { timeout: 8000 }).then(() => true, () => false));
   await wait(1500);
-  await main.click(".foot button:has-text('Make a card')");
+  await main.click(".doing button:has-text('Make a card')");
   await wait(4000);
   shot("6-card");
   await main.click(".card-maker button:has-text('Save')");
@@ -63,7 +63,7 @@ export async function checkWhole({ main, check, shot, wait }) {
   await main.waitForSelector(".helper", { timeout: 8000 });
   await main.fill("#helper-until", "2030-01-31");
   await main.click("#helper-on");
-  check("an account manager can be turned on until a day", await main.waitForSelector(".helper .service-time:has-text('days left'):has-text('31 January 2030')", { timeout: 8000 }).then(() => true, () => false));
+  check("an account manager can be turned on until a day", await main.waitForSelector(".hall-text:has-text('left, today included'):has-text('31 January 2030')", { timeout: 8000 }).then(() => true, () => false));
   await main.click(".jobs button:has-text('Abyss')");
   check("what they do can be chosen", await main.waitForSelector(".jobs button[aria-pressed=true]:has-text('Abyss')", { timeout: 8000 }).then(() => true, () => false));
   await wait(900);
@@ -72,6 +72,8 @@ export async function checkWhole({ main, check, shot, wait }) {
   await main.click(".letter summary");
   await main.click(".letter button:has-text('Copy it')");
   check("the list can be copied", await main.waitForSelector(".letter button:has-text('Copied')", { timeout: 8000 }).then(() => true, () => false));
+  // Changing or ending it lies folded away, so nobody presses it by accident.
+  await main.click(".helper .terms summary");
   await main.click("#helper-on");
   await main.click(".pages button:has-text('Today')");
   await main.click(".doors button:has-text('Gift codes')");

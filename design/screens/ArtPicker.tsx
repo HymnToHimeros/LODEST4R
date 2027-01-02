@@ -1,5 +1,5 @@
 import { useContext, useEffect, useRef, useState } from "preact/hooks";
-import { artOf, PLACES, still } from "./art";
+import { artOf, placeName, still } from "./art";
 import { framed, framingOf } from "./face";
 import { Icon } from "./Icons";
 import { WHOLE } from "./parts";
@@ -11,7 +11,7 @@ import type { ArtAt, ArtChoice, Game, Place } from "./types";
 export type ArtSpot = { place: Place } | { art: string } | { face: string } | { icon: true };
 
 const SMALL = 512, START: ArtAt = { x: 50, y: 50, zoom: 1 };
-const nameOf = (spot: ArtSpot) => ("place" in spot ? PLACES.find((p) => p.id === spot.place)!.name : "art" in spot ? spot.art : "face" in spot ? spot.face : "");
+const nameOf = (spot: ArtSpot) => ("place" in spot ? placeName(spot.place) : "art" in spot ? spot.art : "face" in spot ? spot.face : "");
 
 /** Draws the cut-out as a small picture of its own, so every place that shows this portrait simply shows that one. */
 function cutOut(img: HTMLImageElement, at: ArtAt): Promise<Blob> {

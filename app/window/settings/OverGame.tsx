@@ -29,7 +29,6 @@ export function OverGame({ store, state, games }: { store: Store; state: AppStat
   return (
     <>
       <section>
-        <h2>Over the game</h2>
         {game && (
           <figure class="screen">
             <div class="glass">

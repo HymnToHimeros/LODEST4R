@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "silver-palace",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "name": "Silver Palace",
   "badge": "SP",
   "windowTitles": [
@@ -513,6 +513,18 @@
     }
   },
   "connections": [
+    {
+      "id": "silver-palace-screen",
+      "name": "Vitality and Free Time from the screen",
+      "short": "Read off the game's own screen whenever it shows your Vitality or Free Time. No login.",
+      "pages": ["today"],
+      "risk": "low",
+      "uses": "The top right corner of the game's picture, where it shows your Vitality or Free Time, and its lowest line, where your UID stands. Windows reads both like a photo, only while the game is in front. Only the words are looked at, and no picture is kept. The game itself isn't touched.",
+      "sentTo": "Nowhere. It is read on this computer.",
+      "couldGoWrong": "A number can be misread, so each one is read twice and only counts if both say the same. LODEST4R knows what the game showed last and counts on from there, so after spending some, open the city map or the Agenda once more.",
+      "gives": "Your Vitality and Free Time as the game itself shows them: Vitality on the city map and in the Agenda, Free Time in City Affairs. No website or app of Silver Palace tells these numbers, so this is the only way they can fill themselves in.",
+      "instead": "Type both in. They count up by themselves from there."
+    },
     {
       "id": "silver-palace-file",
       "name": "File from another tool",

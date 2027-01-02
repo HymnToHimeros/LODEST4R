@@ -13,9 +13,7 @@ import { takenBy } from "./keys";
 import { remember } from "./lookup";
 import { STYLE_IDS } from "./types";
 import { addWaste, gameDate } from "./waste";
-import type {
-  Find,
-  About, Account, BannerDef, ArtChoice, AccountData, AppState, BagPiece, CardId, Earned, GamePack, Goal, Kept, Leak, LinkGrant, Need, Owned, PullRecord, Route, Session, Settings, StaminaEntry, CameIn, Help, Redeemed, Tempo } from "./types";
+import type { Find, About, Account, BannerDef, ArtChoice, AccountData, AppState, BagPiece, CardId, Earned, GamePack, Goal, Kept, Leak, LinkGrant, Need, Owned, PullRecord, Route, Session, Settings, StaminaEntry, CameIn, Certainty, Help, Redeemed, SafeLogin, Tempo } from "./types";
 
 /** Shorter than this isn't being away. */
 export const AWAY = 3 * 3_600_000;
@@ -37,7 +35,7 @@ export function newState(): AppState {
     gallery: [],
     settings: {
       style: "own",
-      link: false, phone: false, showLeaks: false,
+      link: false, phone: false, showLeaks: false, keepLogins: false,
       bar: true,
       solid: { over: 84, art: 100 },
       cards: {
@@ -52,6 +50,7 @@ export function newState(): AppState {
       reminders: { on: false, stamina: true, hours: 1, daily: true, ending: true, away: false, left: true },
       pictures: true,
       versions: true,
+      server: true,
       hotkeys: { deck: "Alt+1", overlay: "Alt+2", move: "Alt+3", map: "Alt+4", desk: "Alt+5", look: "Alt+6", find: "Alt+7", play: "Alt+8", back: "Alt+9", voice: "Alt+0" },
       guide: { x: 0.6, y: 0.1, width: 0.38, height: 0.5, solid: 100, on: "videos" },
       voice: { speed: 100, loud: 80, keep: true, who: {} },
@@ -123,14 +122,21 @@ export type Action =
   /** Pulls made on a banner. They count for everything that is counted there. */
   | { do: "pull"; accountId: string; banner: string; count: number }
   | { do: "newBanner"; accountId: string; banner: string }
-  | { do: "own"; accountId: string; key: string; value: number }
+  /** `under` takes away everything that is kept below that key as well. */
+  | { do: "own"; accountId: string; key: string; value: number; under?: true }
   | { do: "keep"; accountId: string; list: string; item: Kept }
   | { do: "drop"; accountId: string; list: string; id: string }
+  /** What an event gave is put into the savings, or with nothing taken out again. */
+  | { do: "addEvent"; accountId: string; id: string; name: string; gives: Record<string, number> | null; sure: Certainty }
   | { do: "typePiece"; accountId: string; piece: BagPiece & { id: string } }
   | { do: "dropPiece"; accountId: string; id: string }
   | { do: "setWallet"; accountId: string; currency: string; amount: number }
-  | { do: "connect"; accountId: string; connectionId: string; warningAccepted: boolean }
+  | { do: "connect"; accountId: string; connectionId: string; warningAccepted: boolean; /** The account whose sign-in it uses. */ via?: string }
   | { do: "disconnect"; accountId: string; connectionId: string }
+  /** What this PC notes about its logins. Nothing in the place of something takes it away. */
+  | { do: "noteLogin"; device?: string; again?: [browser: string, is: { at: number; over?: true } | null]; mark?: [slot: string, is: { safe?: string; given?: string } | null]; keep?: true }
+  /** Puts a locked login into the account, or takes it out. */
+  | { do: "safeLogin"; slot: string; is: SafeLogin | null }
   | { do: "map"; accountId: string; change: MapChange }
   | { do: "redeemed"; accountId: string; code: string; what: Omit<Redeemed, "at"> }
   | { do: "importEarned"; accountId: string; months: Record<string, Earned[]> }
@@ -311,14 +317,15 @@ export function act(old: AppState, a: Action, now: number): AppState {
       const def = defs.find((x) => x.id === a.staminaId);
       if (!def) return old;
       const mine = d.stamina[a.staminaId];
-      const at = (e: StaminaEntry | undefined, t: number) => e && staminaOf(defs, { ...d.stamina, [a.staminaId]: e }, a.staminaId, t)?.value;
-      const same = at(mine, now) === at(entry, now);
+      const at = (e: StaminaEntry | undefined) => e && staminaOf(defs, { ...d.stamina, [a.staminaId]: e }, a.staminaId, now)?.value, was = at(mine), is = at(entry);
+      // Nobody types in how far the next point was, so it may be there already.
+      const same = was === is || (mine?.source === "typed" && was !== undefined && was < def.cap && is === was + 1);
       // Less than it should have grown to: some was spent since the last reading. One point can be a matter of rounding.
       const expected = mine?.source === "imported" && !def.after && staminaNow(def, mine, a.at)?.value;
       if (expected && expected - a.value > 1) d.plays = addPlay(d.plays, mine.at, a.at, `${def.shortName ?? def.name} was spent`, a.watch);
       if (same) delete d.pending[a.staminaId];
       // Still full: what fills behind it keeps going.
-      if (mine && same && at(mine, now)! >= def.cap) {
+      if (mine && same && was! >= def.cap) {
         d.stamina[a.staminaId] = { ...mine, source: "imported" };
         break;
       }
@@ -652,6 +659,7 @@ export function act(old: AppState, a: Action, now: number): AppState {
     }
     case "own": {
       const d = data(a.accountId);
+      if (a.under) for (const k of Object.keys(d.own)) if (k.startsWith(`${a.key}/`)) delete d.own[k];
       if (a.value) d.own[a.key] = a.value;
       else {
         delete d.own[a.key];
@@ -668,6 +676,13 @@ export function act(old: AppState, a: Action, now: number): AppState {
     case "drop": {
       const d = data(a.accountId);
       d.lists[a.list] = (d.lists[a.list] ?? []).filter((x) => x.id !== a.id);
+      break;
+    }
+    case "addEvent": {
+      const d = data(a.accountId), had = d.gains?.some((g) => g.by === "event" && g.id === a.id);
+      if (!a.gives) { if (had) d.gains = d.gains!.filter((g) => g.by !== "event" || g.id !== a.id); }
+      // It is never counted twice.
+      else if (!had) d.gains = addGains(d.gains, [{ at: now, id: a.id, name: a.name, by: "event", gives: a.gives, sure: a.sure }], now);
       break;
     }
     case "typePiece": {
@@ -752,12 +767,25 @@ export function act(old: AppState, a: Action, now: number): AppState {
       const known = packOf(a.accountId)?.connections.some((c) => c.id === a.connectionId);
       // Off by default, and only ever on after its own warning was accepted.
       if (!known || !a.warningAccepted) return old;
-      s.connections[`${a.accountId}/${a.connectionId}`] = { on: true, warningAcceptedAt: now };
+      s.connections[`${a.accountId}/${a.connectionId}`] = { on: true, warningAcceptedAt: now, ...(a.via && a.via !== a.accountId && { via: a.via }) };
       break;
     }
     case "disconnect":
       delete s.connections[`${a.accountId}/${a.connectionId}`];
       break;
+    case "noteLogin": {
+      const { device, again = {}, marks = {}, keep } = s.logins ?? {}, name = a.device ?? device;
+      const put = <T,>(all: Record<string, T>, [k, is]: [string, T | null]) => { const next = { ...all }; if (is) next[k] = is; else delete next[k]; return next; };
+      s.logins = { ...(name && { device: name }), again: a.again ? put(again, a.again) : again, marks: a.mark ? put(marks, a.mark) : marks, ...((a.keep || keep) && s.settings.keepLogins && { keep: true }) };
+      break;
+    }
+    case "safeLogin": {
+      // Never without the person's switch, whatever was on its way when they turned it off.
+      if (a.is && !s.settings.keepLogins) return old;
+      const { [a.slot]: _, ...rest } = s.safe ?? {}, next = a.is ? { ...rest, [a.slot]: a.is } : rest;
+      if (Object.keys(next).length) s.safe = next; else delete s.safe;
+      break;
+    }
     case "map": {
       const d = data(a.accountId);
       d.map = changeMap(d.map, a.change);
@@ -872,6 +900,7 @@ export function act(old: AppState, a: Action, now: number): AppState {
       break;
     case "settings":
       s.settings = { ...s.settings, ...a.change };
+      if (!s.settings.keepLogins) { delete s.safe; if (s.logins?.keep) { const { keep: _, ...rest } = s.logins; s.logins = rest; } }
       break;
     case "card":
       s.settings.cards[a.card] = { ...s.settings.cards[a.card], ...a.change };
@@ -972,7 +1001,11 @@ export const isOn = (s: AppState, accountId: string, connectionId: string) =>
 /** Leaks that may be shown. Empty when the switch is off, everywhere in the app. */
 export function visibleLeaks(s: AppState): Leak[] {
   if (!s.settings.showLeaks) return [];
-  return s.leaks.filter((l) => s.packs[l.packId]?.enabled);
+  const told = Object.entries(s.live ?? {}).flatMap(([packId, l]) => [
+    ...(l.newcomers ?? []).map(({ id, name, kind, version, about, face, art, since, sources }): Leak => ({ id, packId, kind: kind === "character" ? "Character" : "Weapon", name, note: "", source: sources?.[0]?.name ?? "", url: sources?.[0]?.url, fetched: since ?? "", version, about, face, art })),
+    ...(l.leaks ?? []).map(({ at, by, version, since: _, ...x }): Leak => ({ ...x, packId, source: by ?? x.id.split("/")[0]!.replaceAll("_", " "), fetched: at, version: version ?? "" })),
+  ]);
+  return [...s.leaks, ...told].filter((l) => s.packs[l.packId]?.enabled);
 }
 
 export function activeAccount(s: AppState, packId: string): Account | undefined {
@@ -1037,5 +1070,5 @@ export function readState(text: string): AppState | null {
   }
 }
 
-/** A backup never carries connection switches, so restoring one can't turn anything on. */
-export const backupText = (s: AppState) => JSON.stringify({ ...s, data: Object.fromEntries(Object.entries(s.data).map(([id, d]) => [id, withoutAuto(d)])), connections: {}, grants: [] }, null, 2);
+/** A backup never carries connection switches or logins, so restoring one can't turn anything on. What the server said isn't in it either, because it comes again by itself. */
+export const backupText = (s: AppState) => JSON.stringify({ ...s, live: undefined, sync: undefined, clashes: undefined, safe: undefined, logins: undefined, settings: { ...s.settings, keepLogins: false }, data: Object.fromEntries(Object.entries(s.data).map(([id, d]) => [id, withoutAuto(d)])), connections: {}, grants: [] }, null, 2);

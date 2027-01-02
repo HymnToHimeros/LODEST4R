@@ -13,6 +13,32 @@ Himeros turned down the first 1.0 pages the same day: everything was squeezed to
 - **One house, six lights.** Lettering, spacing and shapes are the same everywhere. A game brings only its light (`--light`), its metal, its clock and where its artwork stands.
 - **Rarity is a colour, not a word.** Gold, violet and blue tiles, as in the games.
 
+## The look since 2 January 2027: an atelier
+
+Himeros asked once more for a more luxurious look on every tab before the release. They like the stamina page best, so every page is now built like it: what you do on the left, whom it is about on the right, and the game's own engraved clock behind them. What each piece is and where it lives:
+
+| Piece | What it does | Use it when |
+|---|---|---|
+| `Ground` (`Ground.tsx`) | Somebody from the game stands on the right, before the game's great engraved clock. `place` or `who` says who, `quiet` leaves the figure out, `reading` dims it behind a long text | On every page. It must stay a plain child of `.game-page`, or it no longer stands still while the page scrolls |
+| `Hall` | The head of a page: one clock with the page's main number, the title, one sentence | A page has one number that matters |
+| `Case` (`Case.tsx`) | A collection on shelves, and the picked thing in a large clock beside it, the locket. On a phone the locket lies at the foot | Gear, Echoes, Bangboo, Safes, Events, Rewards |
+| `Poster` (`Poster.tsx`) | An upright picture with a name on it. Long names get smaller, never broken | Banners, teams, who to get |
+| `Nothing` | A calm empty page: the game's sign, what is missing, and one way to get it | Nothing is known yet |
+| `Wheel` (`Wheel.tsx`) | The great ring the subjects of Settings lie on | Settings only |
+| `Tiles`, `Coins`, `Line`, `Steps` (`Gives.tsx`) | What something gives, with the games' own icons | Anything that pays |
+
+- **One bold thing on a page.** The clock or the figure is it. Everything else is words, space and thin lines. Only one button on a page is metal; all others are quiet.
+- **Words:** no small label above a heading, nothing in capitals, no dots between facts. A line doesn't repeat what the heading above it says.
+- **The round corner cut inwards** (`corner-shape: scoop`) belongs to things that can be opened or pressed.
+- **Small windows.** Measure by the page, not by the window: `@container app`. The steps are 1240, 1120, 1000, 930 and 760. Under 930 the figure steps aside so words keep a calm wall. What holds up to 760 stands in `hand.css`, and that file is always loaded last.
+- **On a phone** the figure comes up in front at the top, the clock stands before it, and the rest follows below.
+- **Light look (Porcelain).** The games' signs sit in small dark settings, like stones, because most were drawn for a dark ground. `data-style` sits on `.app` itself, so a rule reads `[data-style="porcelain"] .thing`.
+- **Cards over the game.** Stamina and the pull counter are round watches without a plate behind them (`over.css`). They stand still, and the page under them does nothing until a number changes.
+- **Movement** has two more kinds in `move()`: `step`, when a figure steps forward into the clock as somebody is opened, and `poster`, when a poster grows into the window. Whoever stands on two pages in a row stays standing while the rest changes.
+- **Blueprints** open on a page of their own with the drawing large on paper (`Prints.tsx`, `prints.css`). Typing one in shows the sheet filling up beside it.
+- **Events and Rewards** are cases. Everything about one of them has a page of its own, with its picture across the top or, without one, somebody beside it.
+- **Where the styles are:** the order in `screens.css` matters. New pieces have their own file or stand in `atelier.css`. Give them names nothing else uses, and take a style out together with the last thing that used it.
+
 ## Whose picture it is
 
 Every character, portrait and game icon can be changed ("Change picture", `design/screens/ArtPicker.tsx`). The person picks a character of that game or a picture of their own, pulls it into place, sizes it, and can always go back to the original.
@@ -63,15 +89,17 @@ The rail on the left holds the opening page, one icon per game, and Settings. In
 | Journal | Two weeks at a glance, then one session at a time, with the pictures taken in it. Its second leaf, Story, has every line that was read aloud | | always |
 | Sky | The night sky, edge to edge | | always |
 | Today | The character and the clock | To do (everything open in one list, with the resets, what to farm, and what is done folded away), gift codes, other accounts | always |
+| Events | The makers' own banners as posters, and the picked one with its days left on the clock. One opens as a full page: what it gives, how it goes, what it takes, step by step | Now, Coming, Banners and rounds, Earlier | always |
 | Characters | A gallery of upright pictures. One opens as a full page with weapon, gear, talents and goal as its parts | | the game file has `collection` |
-| Team | The team builder | | it has something to show |
+| Team | The best team side by side, as tall as the window, and how close it is to the best there is | This team, All teams, Two at once, Who to get, Your characters, Add somebody you have | the game has team data |
 | Wishes (the game's own word) | The pull clock and the counter | Running now, Saving, History, On this banner, Rehearse, Coming up | the game has a pull counter |
+| Rewards | What one version gives, as a ring of arcs round the clock, one arc for each source. Typing in "What gives …" finds everything that gives a thing | Again and again, Only once (folders), Shops, For the game's stamina, Paid | always |
 | Planner | Goals as large cards with the character | Certain days, what is still needed, your own list | the game file has `collection` |
 | World | Tall gates, one per page behind it, each with its one number | Map and Areas, Guide, Factory, City, Trials, Gear, Echoes | the game has more than one of them |
 | Bag (the game's own word) | Folders: weapons by kind, gear by set, materials by what they are for. A folder opens as a tray with the picked thing beside it | | the game file has `collection` |
 | Account manager | Who helps, until when, and one list of what they do, each task with a word on what checks it | The report, and "Counted by itself" | the game file has `rewards` |
-| Connections | A list of sources, one open beside it | | the game file has `connections` |
-| Settings | A list of subjects, each saying in a few words how it stands, one open beside it | Look, Starting up, Over the game, Shortcuts, Reminders, Games, Accounts, Other apps, Your data, About | always |
+| Connections | Everything: a ring with a star for each connection of every game, the one press beside it, and below it what still needs the person | One leaf for each place this game's numbers come from, each with its switches | the game file has `connections` |
+| Settings | A list of subjects, each saying in a few words how it stands, one open beside it | Your account, Your phone, Game logins, Your data, Look, Starting up, Over the game, Shortcuts, Story and guides, Reminders, Games (with the accounts of each), Other apps, About | always |
 
 ## Rules for a page
 
@@ -91,10 +119,15 @@ The rail on the left holds the opening page, one icon per game, and Settings. In
 - Every setting stands under the subject somebody would look for it, and each subject has a file in `app/window/settings/`. A new one also gets a line in `FINDS` (`app/window/App.tsx`), so the search finds it.
 - Show what it does instead of describing it. The overlay is the real one, in small and ready to be arranged; the reminders are the ones that are really coming; the look shows in the pictures of the looks.
 - One of a few is `Pick`, more or less of something is `Slide`, on or off is `Switch` (`app/ui/parts.tsx`).
+- **Your account** is a calm page with one thing to press until somebody is signed in. Then it says whose it is and how things stand, and has the code for the phone, the devices, and every way out.
+- **Game logins** has one block for each website somebody is signed in to: whether it stands, whether it renews itself, and whether the server checks in with it. Each of these is a switch with a warning of its own, and nothing else in the app turns one on.
+- What is typed in goes through `Boxes` (`app/ui/Boxes.tsx`): labels that stay, the mistake under the boxes, and nothing typed gets lost when something goes wrong.
 
 ## On the phone
 
 The phone shows the very same pages (`app/phone/Phone.tsx`), so every page has to stand up at 390 dots wide with nothing running off the side. What needs Windows, such as signing in, starting a game or putting a picture on the desktop, isn't offered there: leave the function out of what the page is given, and its button disappears.
+
+`app/phone/Pages.tsx` draws them for both ways onto a phone: beside the PC (`app/phone/Phone.tsx`) and from anywhere with an account (`app/web/Web.tsx`). Only the second has pages of its own: coming in (`ComeIn.tsx`) and "Your account" (`ThisPhone.tsx`), which also holds the two answers and signing out. `node tests/web.mjs` walks through it like somebody with a phone.
 
 ## What a game has to bring
 
@@ -130,7 +163,7 @@ Every one of these is optional, and a game without it looks as before.
 - **Account manager** is a page of its own beside Connections, switched on by `rewards` in the game file. "Counted by itself" stands there and under Saving.
 - **When somebody played** in the same place: the last signs of somebody playing, exact where the game says so and estimated everywhere else.
 - **All games** has two lists of its own. "Before a break" says what to spend so nothing is lost in 4 to 24 hours. "Gone within a week" gathers events, banners and challenges that aren't done.
-- **The first visit:** on Today one line offers everything that needs no login and carries low risk in one go, after a list of what each one is and where it asks. Anything with a login, a file or more risk keeps its own switch and warning.
+- **The first visit:** on Today, and on the start page while nothing is connected at all, one line offers the one press for everything in every game. "Not now" puts it away for good. The press itself and its warning are on the Connections page, which has the same switches one by one.
 - **Explore:** without percentages from a website, the marks on the map say how far a region is. A typed number wins. The three areas with the most left in chests are named.
 - **Pull counter:** `also` for a second count beside the first, `gifts` for presents after so many pulls, `title` where the game's word for the page isn't a word for one pull.
 - **A person's page:** `kit` for gear that is made or fixed instead of rolled.

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "wuthering-waves",
-  "version": "1.9.0",
+  "version": "1.10.2",
   "name": "Wuthering Waves",
   "shortName": "Wuthering",
   "badge": "WW",
@@ -177,6 +177,10 @@
         "name": "4.0",
         "from": "2026-12-22",
         "half": "2027-01-14"
+      },
+      {
+        "name": "4.1",
+        "expected": "2027-02-02"
       }
     ]
   },
@@ -711,6 +715,18 @@
   },
   "connections": [
     {
+      "id": "wuthering-screen",
+      "name": "Waveplates from the screen",
+      "short": "Read off the game's own screen whenever it shows your Waveplates. No login.",
+      "pages": ["today"],
+      "risk": "low",
+      "uses": "The top right corner of the game's picture, where it shows your Waveplates, and its lowest line, where your UID stands. Windows reads both like a photo, only while the game is in front. Only the words are looked at, and no picture is kept. The game itself isn't touched.",
+      "sentTo": "Nowhere. It is read on this computer.",
+      "couldGoWrong": "A number can be misread, so each one is read twice and only counts if both say the same. LODEST4R knows what the game showed last and counts on from there, so after spending some, look at the map once more.",
+      "gives": "Your Waveplates as the game itself shows them, on the map and in every menu that has them at the top right. It needs neither your email nor your password.",
+      "instead": "Type your Waveplates in. They count up by themselves from there."
+    },
+    {
       "id": "wuthering-history",
       "name": "Convene history",
       "short": "Every Convene of the last six months. Open the Convene history in the game once, and it is read by itself. No login.",
@@ -784,7 +800,7 @@
       "id": "wuthering-waveplates",
       "name": "Live Waveplates",
       "ticks": ["activity"],
-      "short": "Waveplates and Crystals that are right with the game closed, updated every 15 minutes. Needs your game email and password once.",
+      "short": "Waveplates and Crystals that are right with the game closed, updated every hour and right after you played. Needs your game email and password once.",
       "pages": [
         "today"
       ],
@@ -792,7 +808,7 @@
       "uses": "The email and password of your Wuthering Waves account. An account that only uses Google, Apple, Steam or PlayStation doesn't work. You type them in once. They are used for that one sign-in and never saved. What Kuro gives back for them is kept encrypted on this computer.",
       "sentTo": "Only Kuro Games, to the same servers the game's own launcher signs in to. Never to anyone else.",
       "couldGoWrong": "This is the riskiest connection in LODEST4R. It signs in the way the launcher does, which Kuro never allowed, and Kuro's terms forbid programs it hasn't approved. In the worst case your account could be banned. Whoever gets hold of a password has the whole account, so only type it in on a computer you trust. It can also stop working with any update.",
-      "gives": "Your Waveplates and Waveplate Crystals, right even with the game closed, updated every 15 minutes while LODEST4R runs. While you play they can be some minutes behind.",
+      "gives": "Your Waveplates and Waveplate Crystals, right even with the game closed, updated every hour while LODEST4R runs, and right after you played. While you play they can be some minutes behind.",
       "instead": "Type your Waveplates in once. They count up by themselves from there, and one tap takes off what you spend."
     },
     {

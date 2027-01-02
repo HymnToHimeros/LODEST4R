@@ -18,12 +18,14 @@ import { LookUp } from "./LookUp";
 import { Voice } from "./Voice";
 import { mapFor } from "../map/source";
 import { dress, openGames, solid, wear } from "../ui/games";
+import type { Lists } from "../ui/lists";
+import type { Teams } from "../ui/teams";
 import { stepNow } from "../ui/whole";
 import { useNow, useStore } from "../ui/hooks";
 import { loadOwn, loadPicture, usePictures } from "../ui/pictures";
 
 /** Draws nothing at all unless a slotted-in game is in front, or the person wants it on the desktop too. */
-export function Overlay({ store, mode, done, copy, reader, guide: pages, speaker, inGame }: { store: Store; mode: OverlayMode; done: () => void; copy?: Tools["copy"]; /** Reads the screen. Missing where nothing can. */ reader?: Reader; /** The small window with a website. */ guide?: GuideWindow; speaker?: Speaker; /** On Windows. The preview page can't reach a map. */ inGame?: boolean }) {
+export function Overlay({ store, mode, done, copy, reader, guide: pages, speaker, teams, lists, inGame }: { store: Store; mode: OverlayMode; done: () => void; copy?: Tools["copy"]; /** Reads the screen. Missing where nothing can. */ reader?: Reader; /** The small window with a website. */ guide?: GuideWindow; speaker?: Speaker; /** The teams the window worked out. */ teams?: Teams; lists?: Lists; /** On Windows. The preview page can't reach a map. */ inGame?: boolean }) {
   const state = useStore(store);
   const now = useNow(mode.game !== null);
   const [page, go] = useState("today");
@@ -33,7 +35,9 @@ export function Overlay({ store, mode, done, copy, reader, guide: pages, speaker
   const tools = useMemo<Tools>(() => ({ copy }), [copy]);
   // Only the big views show pictures of things, so nothing is looked up for the thin bar and the cards.
   const pictures = usePictures(Object.keys(state.packs).filter((id) => state.packs[id]!.enabled), state.settings.pictures, !mode.deck && !mode.desk);
-  const games = useMemo(() => (mode.game === null ? [] : openGames(store, state, now, pictures)), [store, state, now, pictures, mode.game === null]);
+  const { turn } = store;
+  // Teams, events and rewards are only on the big view.
+  const games = useMemo(() => (mode.game === null ? [] : openGames(store, state, now, pictures, undefined, mode.deck ? teams : undefined, mode.deck ? lists : undefined)), [store, state, now, pictures, mode.game === null, mode.deck, teams, lists, turn]);
   const game = games.find((g) => mode.game === "" || g.pack.windowTitles.includes(mode.game!));
   if (!game) return null;
   const look = dress(state, game), step = stepNow(state);

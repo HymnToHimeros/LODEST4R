@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod account;
 mod along;
 mod direct;
 mod front;
@@ -16,6 +17,7 @@ mod permit;
 mod phone;
 mod picture;
 mod play;
+mod prove;
 mod remind;
 mod say;
 mod secrets;
@@ -473,6 +475,26 @@ async fn login_typed(
     login::sign_in(&store::dir(&app)?, &key, (hosts, open), start, typed, ask).await
 }
 
+/// Asks a website for a new login with the key the person's own was swapped for. The new ones wait beside the old ones until they were tried.
+#[tauri::command]
+async fn login_renew(app: AppHandle, window: WebviewWindow, key: String, ask: login::Ask, anew: login::Anew) -> Result<login::Renewed, String> {
+    from_main(&window)?;
+    login::renew(&store::dir(&app)?, &key, ask, anew).await
+}
+
+#[tauri::command]
+async fn login_settle(app: AppHandle, window: WebviewWindow, slot: String, good: bool, first: bool) -> Result<bool, String> {
+    from_main(&window)?;
+    login::settle(&store::dir(&app)?, &slot, good, first).await
+}
+
+/// Shows the person the check with which a website finds out whether they are human.
+#[tauri::command]
+async fn login_prove(app: AppHandle, window: WebviewWindow, browser: String, puzzle: prove::Puzzle) -> Result<String, String> {
+    from_main(&window)?;
+    prove::prove(&app, &store::dir(&app)?, &browser, puzzle).await
+}
+
 #[tauri::command]
 fn login_forget(app: AppHandle, window: WebviewWindow, key: String) -> Result<(), String> {
     from_main(&window)?;
@@ -483,6 +505,66 @@ fn login_forget(app: AppHandle, window: WebviewWindow, key: String) -> Result<()
 async fn browser_forget(app: AppHandle, window: WebviewWindow, browser: String) -> Result<(), String> {
     from_main(&window)?;
     login::forget(&app, &store::dir(&app)?, &browser).await
+}
+
+/// One question to the LODEST4R server about the account. What goes there is locked already.
+#[tauri::command]
+async fn account_ask(window: WebviewWindow, path: String, body: String, headers: std::collections::BTreeMap<String, String>) -> Result<account::Said, String> {
+    from_main(&window)?;
+    account::ask(&path, body, &headers).await
+}
+
+/// Who is signed in to the account on this PC. With nothing, it is forgotten.
+#[tauri::command]
+fn account_keep(app: AppHandle, window: WebviewWindow, text: Option<String>) -> Result<(), String> {
+    from_main(&window)?;
+    account::keep(&store::dir(&app)?, text.as_deref())
+}
+
+#[tauri::command]
+fn account_kept(app: AppHandle, window: WebviewWindow) -> Result<Option<String>, String> {
+    from_main(&window)?;
+    Ok(account::kept(&store::dir(&app)?))
+}
+
+#[tauri::command]
+fn account_note(app: AppHandle, window: WebviewWindow, of: String, text: Option<String>) -> Result<(), String> {
+    from_main(&window)?;
+    account::note(&store::dir(&app)?, of, text)
+}
+
+#[tauri::command]
+fn account_notes(app: AppHandle, window: WebviewWindow) -> Result<std::collections::BTreeMap<String, String>, String> {
+    from_main(&window)?;
+    Ok(account::notes(&store::dir(&app)?))
+}
+
+/// Takes the key for the game logins in the account. It can't be asked for again.
+#[tauri::command]
+fn account_key(app: AppHandle, window: WebviewWindow, key: String) -> Result<(), String> {
+    from_main(&window)?;
+    account::key(&store::dir(&app)?, &key)
+}
+
+/// A saved game login, locked for the account.
+#[tauri::command]
+fn account_shut(app: AppHandle, window: WebviewWindow, slot: String) -> Result<Option<account::Shut>, String> {
+    from_main(&window)?;
+    account::shut(&store::dir(&app)?, &slot)
+}
+
+/// Brings a game login from the account onto this PC.
+#[tauri::command]
+fn account_open(app: AppHandle, window: WebviewWindow, slot: String, text: String) -> Result<String, String> {
+    from_main(&window)?;
+    account::open(&store::dir(&app)?, &slot, &text)
+}
+
+/// Leaves a copy of a game login on the server. Only when the person switched that on.
+#[tauri::command]
+async fn account_give(app: AppHandle, window: WebviewWindow, slot: String, site: String, headers: std::collections::BTreeMap<String, String>) -> Result<account::Said, String> {
+    from_main(&window)?;
+    account::give(&store::dir(&app)?, &slot, &site, &headers).await
 }
 
 /// Asks a website that needs no login. No saved login is ever read for this.
@@ -809,10 +891,11 @@ fn main() {
         .manage(say::Mouth::default())
         .invoke_handler(tauri::generate_handler![
             load_state, save_state, set_titles, set_hotkeys, games_seen, overlay_mode_now, overlay_done, overlay_hold, kept, picture, own_picture, own_picture_drop, save_image, save_backup, zoom, starts_along, start_along, wallpaper, copy_text, open_page, find_history,
-            look::look_map, look::look_follow, look::look_collect, look::glance::look_piece, look::story::look_story, look::story::look_words,
+            look::look_map, look::look_follow, look::look_collect, look::glance::look_piece, look::story::look_story, look::story::look_words, look::top::look_top,
             guide::guide_open, guide::guide_place, guide::guide_do, guide::guide_close, guide::guide_forget, guide::overlay_type, say::say, say::hush, say::voices, say::story_keep, say::story_read, say::story_drop,
-            login_open, login_look, login_close, login_ask, login_typed, login_forget, browser_forget,
+            login_open, login_look, login_close, login_ask, login_typed, login_renew, login_settle, login_prove, login_forget, browser_forget,
             remind::remind, open_ask, helper_start, helper_look, helper_stop, helper_ready, helper_last, helper_permitted, helper_permit, games_open, link_set, phone_set, phone_renew, phone_look, phone_tell, phone_done,
+            account_ask, account_keep, account_kept, account_note, account_notes, account_key, account_shut, account_open, account_give,
             game_look, game_start, games_disallow, game_direct, game_choose, game_unchoose, game_newest, game_photos, photo_wallpaper, set_tray
         ])
         .on_window_event(|w, e| {

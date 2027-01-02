@@ -2,23 +2,17 @@
 .ahead > header { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 8px; } .app .ahead > header h2 { font-size: 23px; white-space: nowrap; } .ahead > header p { color: var(--soft); }
 .app .first-line { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 44px; padding: 6px 0; border: 0; background: none; color: var(--soft); font-weight: 500; white-space: nowrap; }
 .first-line span:not(.glyph, .glyph *) { overflow: hidden; text-overflow: ellipsis; } .first-line .icon { flex: none; width: 17px; height: 17px; rotate: 90deg; color: var(--metal); } .first-line strong { color: var(--ink); } .app .first-line small { flex: none; } .first-line .glyph { flex: none; border-radius: 8px; overflow: hidden; }
-.home-page > .firsts { margin: 0 var(--side); padding: 72px 0 90px !important; scroll-margin-top: 0; }
-.first-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 30px; margin-bottom: 40px; } .app .first-head h2 { font-size: 40px; } .first-head p { color: var(--soft); } .first-head .certain { margin-inline-start: 10px; }
-.first-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.first-three li { display: grid; grid-template-rows: auto auto auto 1fr auto; justify-items: start; align-content: start; gap: 6px; padding: 6px clamp(22px, 3cqw, 48px); transition: opacity .3s; } .first-three li + li { border-inline-start: 1px solid var(--hair-2); } .first-three li:first-child { padding-inline-start: 0; }
-.first-three .glyph { margin-bottom: 14px; border-radius: 13px; overflow: hidden; } .app .first-three h3 { font: 400 28px/1.15 var(--display); text-wrap: balance; } .first-three p { color: var(--soft); max-width: 40ch; }
-.app .first-three button { margin-top: 20px; } .app .first-three button.quiet { min-height: 44px; }
+
 .is-done { opacity: .55; } .is-done :is(h3, strong) { text-decoration: line-through; text-decoration-thickness: 1px; }
 .app button.tick.lone { width: auto; min-height: 44px; padding: 6px 16px 6px 10px; border: 1px solid var(--hair-2); border-radius: 7px; font-size: 16px; } .app .room-of button.tick.lone { min-height: 44px; font-size: 16px; } .tick.lone > span { white-space: nowrap; }
 @media (hover: hover) { .app button.tick.lone:hover { border-color: var(--metal); } }
 .app .more-todo { display: flex; width: max-content; align-items: center; gap: 8px; margin-top: 44px; } .more-todo .icon { width: 17px; height: 17px; rotate: 90deg; transition: rotate .25s; } .more-todo[aria-expanded="true"] .icon { rotate: -90deg; }
-.first-all, .now-room { display: grid; gap: 54px; } .first-all .panel-head { padding-bottom: 14px; margin-bottom: 0 !important; border-bottom: 1px solid var(--hair-2); }
-.first-all li { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto auto; align-items: center; gap: 6px 22px; min-height: 78px; padding: 12px 0; transition: opacity .3s; } .first-all li + li { border-top: 1px solid var(--hair); }
-.first-all li > .glyph { justify-self: center; border-radius: 9px; overflow: hidden; } .first-all strong { display: block; font-size: 18px; } .first-all li > :last-child { justify-self: end; grid-column: 4; min-width: 122px; } .app .later { color: var(--soft); }
-@media (hover: hover) { .first-all .later { opacity: 0; } .first-all li:is(:hover, :focus-within) .later { opacity: 1; } }
-.firsts > .break { margin-top: 74px !important; margin-bottom: 0 !important; } .home-page .spend { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0 60px; } .home-page .spend li, .home-page .spend li + li { border: 0; }
+.now-room { display: grid; gap: 54px; }
+
+ .app .later { color: var(--soft); }
+
 /* The clocks of the game in one line, and what needs no attention folded away. */
-.resets { display: flex; flex-wrap: wrap; gap: 12px 44px; margin-top: -20px !important; color: var(--soft); } .app .resets strong { display: block; font: 400 24px/1.2 var(--display); color: var(--ink); }
+
 .folds { display: grid; } .folds .by-hand { margin: 0; border-top: 1px solid var(--hair); } .app .folds .by-hand[open] { padding: 0 0 20px; border: 0; border-top: 1px solid var(--hair); border-radius: 0; background: none; } .folds summary { padding: 18px 0; }
 
 /* ---- While nobody looked ---- */
@@ -60,14 +54,14 @@
 .report .letter { margin-top: 34px; } .app .report .letter[open] { display: block; padding: 0; border: 0; background: none; } .letter > label { display: block; margin-top: 14px; color: var(--soft); } .letter textarea { display: block; width: 100%; max-width: 76ch; min-height: 200px; margin: 14px 0 18px; padding: 20px 22px; resize: vertical; border: 1px solid var(--hair-2); border-radius: 8px; background: color-mix(in srgb, var(--bg) 60%, transparent); color: var(--ink); font: inherit; line-height: 1.6; } .letter > p { display: flex; gap: 12px; }
 
 @container app (max-width: 900px) {
-  .first-three { grid-template-columns: minmax(0, 1fr); } .first-three li { grid-template-columns: 52px minmax(0, 1fr); grid-template-rows: none; column-gap: 18px; padding: 24px 0 !important; } .first-three li > :not(.glyph) { grid-column: 2; } .first-three .glyph { grid-row: 1 / 4; margin: 0; } .first-three li + li { border-inline-start: 0; border-top: 1px solid var(--hair); } .app .first-three button { margin-top: 10px; }
+
   .way-to > header { flex-wrap: wrap; gap: 18px; } .app .way-to h2 { font-size: 36px; }
 }
 @container app (max-width: 760px) {
   .app .report > header h2 { font-size: 36px; } .report-row { grid-template-columns: repeat(var(--days, 4), minmax(0, 1fr)); gap: 3px; padding: 12px 0; } .report-row > span { grid-column: 1 / -1; padding: 0; } .report-row > b { grid-column: 1 / -1; } .report-row.head > span { display: none; } .report-row .mark { width: 100%; max-width: 24px; } .rounds .report-row { grid-template-columns: repeat(4, 30px); } .report-row.lost > i { height: 56px; }
-  .ahead > header { flex-wrap: wrap; gap: 4px 20px; } .app .first-line { max-width: 100%; } .home-page > .firsts { padding: 40px 0 60px !important; margin-inline: 20px; } .first-head { margin-bottom: 20px; } .app .first-head h2 { font-size: 32px; }
-  .first-all li { grid-template-columns: 34px minmax(0, 1fr) auto; } .first-all li > :last-child { grid-column: 3; min-width: 0; } .first-all .later { grid-column: 2; grid-row: 2; justify-self: start; opacity: 1; } .first-all li .tick.lone > span { font-size: 0; } .app .first-all .tick.lone { padding: 6px 8px; }
-  .app .away-line { flex-wrap: wrap; margin-inline: 20px; } .away-line > strong { flex: 1 1 100%; order: 3; white-space: normal; } .away-line em { margin-inline-start: auto; } .app dialog.told { padding: 28px 22px; width: calc(100% - 20px); } .told-game li { flex-wrap: wrap; } .told-game li > p { flex: 1 1 60%; } .told-game li > .certain { width: auto; }
+  .ahead > header { flex-wrap: wrap; gap: 4px 20px; } .app .first-line { max-width: 100%; }
+
+  .app .away-line { flex-wrap: wrap; margin-inline: 20px; } .away-line > strong { flex: 1 1 100%; order: 3; white-space: normal; } .away-line em { margin-inline-start: auto; } .away-line.hint > strong { order: 0; flex-basis: calc(100% - 50px); } .app dialog.told { padding: 28px 22px; width: calc(100% - 20px); } .told-game li { flex-wrap: wrap; } .told-game li > p { flex: 1 1 60%; } .told-game li > .certain { width: auto; }
   .sources li { grid-template-columns: 78px minmax(0, 1fr) auto; gap: 12px; } .app .sources b { flex-direction: column; gap: 2px; font-size: 25px; } .way-to > header > .round { width: 84px; height: 84px; }
 }
 

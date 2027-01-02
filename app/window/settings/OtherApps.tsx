@@ -19,7 +19,6 @@ export function OtherApps({ store, state }: { store: Store; state: AppState }) {
   const packs = Object.values(state.packs).filter((p) => p.enabled).map((p) => p.pack);
   return (
     <section>
-      <h2>Other apps</h2>
       <p class="lede">Other programs on this computer can read the numbers you choose, and start one of your set-up games if you let that app. They can change nothing else, they never see a login, and nothing is reachable from outside this computer.</p>
       <ul class="rows">
         <li><span>Let other apps connect</span><Switch id="link-on" on={state.settings.link} label="Let other apps connect" onChange={(link) => store.do({ do: "settings", change: { link } })} /></li>

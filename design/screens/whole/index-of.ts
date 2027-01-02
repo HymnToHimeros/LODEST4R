@@ -17,6 +17,8 @@ export function everything(games: Game[], own: { id: string; name: string; what?
         it(n, "Game", "today", { icon: "game", words: c.short }),
         ...pagesOf(game).flatMap((p) => [p, ...(p.rooms ?? [])]).map((p) => it(p.name, "Page", p.id, { icon: p.id })),
         ...(c.pulls ? [["past", "history"], ["save", "the way to somebody"], ["next", "coming up"], ["try", "rehearsal"]].map(([id, name]) => it(`${c.pulls!.many}, ${name}`, "Page", "pulls", { icon: "pulls", opens: [[`${n}/pulls`, id!]] })) : []),
+        ...(c.team?.teams.length ? [["all", "All teams"], ...(c.team.pair ? [["two", "Two teams at once"]] : []), ...(c.team.wished.length ? [["get", "Who to get"]] : [])].map(([id, name]) => it(name!, "Team", "team", { icon: "team", opens: [[`${n}/team-room`, id!]], words: "builder best" })) : []),
+        ...(c.team?.fighters ?? []).flatMap((f) => (f.best ? [it(`Best team for ${f.name}`, `With ${f.best.with.map((m) => m.name).join(", ")}`, "team", { icon: "team", opens: [[`${n}/team-room`, "own"], [`${n}/fighter`, f.id]], pic: f.face })] : [])),
         ...(c.roster?.people ?? []).map((p) => it(p.name, `${c.roster!.one}, level ${p.level}, ${p.rank}`, "people", { opens: [[`${n}/person`, p.id]], pic: p.face, words: `${p.kind} ${p.gear?.name ?? ""} ${p.sets.join(" ")}` })),
         ...(c.pulls?.running ?? []).flatMap((r) => r.prizes.map((x) => it(x.name, `${r.name}, ${r.ends}`, "pulls", { opens: [[`${n}/pulls`, "now"]], pic: x.pic ?? x.card, words: "banner" }))),
         ...(c.planner?.goals ?? []).map((g) => it(g.name, `Goal: ${g.text}`, "planner", { pic: g.face })),
@@ -30,7 +32,11 @@ export function everything(games: Game[], own: { id: string; name: string; what?
         ...(c.guide?.topics ?? []).flatMap((t) => t.notes.map((x) => it(x.title, `${c.guide!.name}, ${t.name}`, "guide", { icon: "guide", opens: [[`${n}/guide`, t.id]], words: x.text }))),
         ...(c.lists ?? []).flatMap((l) => l.items.map((i) => it(i.name, l.name, "today", { icon: "today" }))),
         ...(c.backlog?.areas ?? []).map((a) => it(a.name, a.tally ? `${a.tally[0]} of ${a.tally[1]} parts explored` : `${Math.floor(a.share * 100)}% explored`, "explore", { icon: "explore", opens: [[`${n}/explore`, "areas"]] })),
-        ...(c.backlog?.events ?? []).map((e) => it(e.name, `Event, ${e.ends}`, "today", { icon: "calendar" })),
+        ...(c.events
+          ? c.events.rooms.flatMap((r) => r.shelves.flatMap((s) => s.items.map((e) => it(e.name, `${e.kind}, ${e.left}`, "events", { icon: "events", opens: [[`${n}/events`, r.id], [`${n}/event-open`, e.id]], words: "event" }))))
+          : (c.backlog?.events ?? []).map((e) => it(e.name, `Event, ${e.ends}`, "today", { icon: "calendar" }))),
+        ...(c.rewards?.once ?? []).map((f) => it(f.name, `Rewards, ${f.pulls || f.money}`, "rewards", { icon: "rewards", opens: [[`${n}/rewards`, `once/${f.id}`]], words: "reward once" })),
+        ...[...(c.rewards?.again ?? []).flatMap((g) => g.items), ...(c.rewards?.passes ?? []).flatMap((g) => g.items)].map((p) => it(p.name, `Reward, ${p.often.toLowerCase()}, ${p.money || p.other || "see what it gives"}`, "rewards", { icon: "rewards", opens: [[`${n}/rewards`, ""], [`${n}/rewards-room`, c.rewards!.passes.some((g) => g.items.includes(p)) ? "passes" : "again"], [`${n}/reward`, p.id]], words: "reward gives" })),
         ...(c.album?.items ?? []).map((a) => it(a.name, `${c.album!.name}, ${a.have ? "found" : "missing"}`, "album", { icon: "album", pic: a.pic })),
       ];
     }),
