@@ -71,7 +71,7 @@ export function rewardsView(state: AppState, pack: GamePack, account: Account, d
     whole.pulls += pulls; whole.got += got;
     return [{
       id, name, shelves, money: give.money(sums), pulls: pulls >= 1 ? give.words(pulls) : "", pics: lying(counted),
-      note: (id === "story" || id === "achievements") && many ? `${amount(many.count)} ${many.name}` : names.length > 1 ? list([...names.slice(0, 3), ...(names.length > 3 ? [`${names.length - 3} more`] : [])]) : items.length === 1 ? items[0]!.name : `${items.length} of them`,
+      note: (id === "story" || id === "achievements") && many ? `${amount(many.count)} ${many.name}` : names.length > 1 ? list([...names.slice(0, 3), ...(names.length > 3 ? [`${names.length - 3} more`] : [])]) : items.length === 1 ? items[0]!.name : `${items.length} things`,
       got: pulls ? Math.min(1, got / pulls) : 0, has: gone(got, pulls),
     }];
   };

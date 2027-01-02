@@ -13,6 +13,9 @@ const AT = "https://hydvptmlrpbrufzwyxss.supabase.co";
 const DOOR = "sb_publishable_vTFHqy5ZqabHfyTZaTDK7w_3w_2p3D7";
 const GAMES = ["genshin", "star-rail", "zenless", "wuthering-waves", "endfield", "silver-palace"];
 
+/** What a game calls its long lists, where that is something else. */
+const WORDS = { "star-rail": { quests: "missions" }, zenless: { quests: "commissions" }, "wuthering-waves": { achievements: "trophies" }, endfield: { achievements: "medals" } };
+
 const stop = (why) => { console.log(why); process.exit(1); };
 const ask = async (name, body) => {
   const r = await fetch(`${AT}/rest/v1/rpc/${name}`, { method: "POST", headers: { apikey: DOOR, ...(process.env.TICKET && { "x-ticket": process.env.TICKET }), "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(40_000) });
@@ -52,8 +55,12 @@ else if (what === "lists") {
   const mine = readdirSync(b).flatMap((f) => { const [, game, name] = /^([a-z-]+)\.([a-z-]+)\.json$/.exec(f) ?? []; return game === a ? [name] : []; });
   if (!mine.includes("gives")) stop(`There are no lists for ${a} in ${b}.`);
   for (const name of mine) if (name !== "gives") await put(`lists/${a}-${name}.json`, read(`${b}/${a}.${name}.json`));
+  // What there is of them in short, so that the app can say "1,924 achievements" and offer them before it has fetched any.
+  const words = { shops: "offers", ...WORDS[a] }, longer = ["achievements", "quests", "shops", "events"].filter((n) => mine.includes(n)).map((n) => { const all = read(`${b}/${a}.${n}.json`); return { id: n, name: words[n] ?? n, count: all.length, parts: new Set(all.map((x) => x.part ?? "")).size }; });
+  if (longer.length) await hand(a, "longer", longer, true);
   // This one says which version they are from, so it comes last. If something fails before, the next run does it all again.
-  await hand(a, "gives", read(`${b}/${a}.gives.json`), true);
+  // The server doesn't keep their order, so each says its place.
+  await hand(a, "gives", read(`${b}/${a}.gives.json`).map((x, order) => ({ ...x, order })), true);
 } else if (what === "file") await put(a, read(b));
 else if (what === "piece") {
   const piece = read(a), [line] = /^\d+\.\d+(?=\.\d+$)/.exec(piece.version ?? "") ?? [];

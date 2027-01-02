@@ -1,5 +1,6 @@
 import type { GameContent, Person, TeamsView } from "../screens/types";
 import teams from "./teams.json";
+import { paying } from "./paying";
 
 // Sample numbers for looking at the design. None of them are real, and nothing here is game logic.
 const stats = [{ id: "cr", name: "Crit. Rate", on: true }, { id: "cd", name: "Crit. DMG", on: true }, { id: "er", name: "Energy Regen", on: true }, { id: "hp", name: "HP%", on: true }, { id: "atk", name: "ATK%", on: false }];
@@ -16,6 +17,7 @@ const worn = [
 const pays = [{ id: "main", name: "Astrite", have: 4320 }, { id: "ticket", name: "Radiant Tides", have: 13 }];
 
 export const content: GameContent = {
+  ...paying("Astrite", "Convene", "Convenes", "Waveplates"),
   id: "wuthering-waves", name: "Wuthering Waves", short: "Wuthering", account: "Main", server: "Europe",
   energies: [{ id: "energy", name: "Waveplates", short: "Waveplates", now: 186, cap: 240, full: "5h 24m", at: "today at 23:05", sure: "Estimated", spends: [40, 60], extra: { name: "Waveplate Crystals", now: 36, cap: 480, note: "They fill only once Waveplates are full, one every 12 minutes" } }],
   headline: "15 boosted Echo drops, 6 still to use",

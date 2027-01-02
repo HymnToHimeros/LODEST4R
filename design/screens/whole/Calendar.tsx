@@ -61,7 +61,7 @@ export function Calendar({ view }: { view: CalendarView }) {
           <div class="shown-day" key={show.i.id} aria-live="polite">
             <p class="of-whom">{c!.name}</p>
             <h2>{show.i.name}</h2>
-            <p>{new Date(show.i.at).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}. {show.i.note} <Sure>{show.i.sure}</Sure></p>
+            <p>{new Date(show.i.at).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}{/^[a-z]/.test(show.i.note) ? " " : ". "}{show.i.note} <Sure>{show.i.sure}</Sure></p>
             {show.i.pulls !== undefined && <p>{show.i.pulls.toLocaleString("en-GB")} {(show.i.pulls === 1 ? show.l.one : show.l.many).toLowerCase()} by then{show.i.chance && `, ${show.i.chance} for the featured one`}. <Sure>Estimated</Sure></p>}
           </div>
         </Hall>

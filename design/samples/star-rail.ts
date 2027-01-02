@@ -1,8 +1,10 @@
 import type { GameContent, TeamsView } from "../screens/types";
 import teams from "./teams.json";
+import { paying } from "./paying";
 
 // Sample numbers for looking at the design. None of them are real, and nothing here is game logic.
 export const content: GameContent = {
+  ...paying("Stellar Jade", "warp", "warps", "Trailblaze Power"),
   id: "star-rail", name: "Honkai: Star Rail", short: "Star Rail", account: "Main account", server: "Europe",
   energies: [{ id: "energy", sure: "Estimated", name: "Trailblaze Power", short: "Power", now: 218, cap: 300, full: "8h 12m", at: "tomorrow at 03:55", spends: [30, 40, 60], extra: { name: "Reserve", now: 1140, cap: 2400, note: "Fills once your Power is full" } }],
   headline: "One Echo of War left this week",
