@@ -13,6 +13,32 @@ Himeros turned down the first 1.0 pages the same day: everything was squeezed to
 - **One house, six lights.** Lettering, spacing and shapes are the same everywhere. A game brings only its light (`--light`), its metal, its clock and where its artwork stands.
 - **Rarity is a colour, not a word.** Gold, violet and blue tiles, as in the games.
 
+## The look since 2 January 2027: an atelier
+
+Himeros asked once more for a more luxurious look on every tab before the release. They like the stamina page best, so every page is now built like it: what you do on the left, whom it is about on the right, and the game's own engraved clock behind them. What each piece is and where it lives:
+
+| Piece | What it does | Use it when |
+|---|---|---|
+| `Ground` (`Ground.tsx`) | Somebody from the game stands on the right, before the game's great engraved clock. `place` or `who` says who, `quiet` leaves the figure out, `reading` dims it behind a long text | On every page. It must stay a plain child of `.game-page`, or it no longer stands still while the page scrolls |
+| `Hall` | The head of a page: one clock with the page's main number, the title, one sentence | A page has one number that matters |
+| `Case` (`Case.tsx`) | A collection on shelves, and the picked thing in a large clock beside it, the locket. On a phone the locket lies at the foot | Gear, Echoes, Bangboo, Safes, Events, Rewards |
+| `Poster` (`Poster.tsx`) | An upright picture with a name on it. Long names get smaller, never broken | Banners, teams, who to get |
+| `Nothing` | A calm empty page: the game's sign, what is missing, and one way to get it | Nothing is known yet |
+| `Wheel` (`Wheel.tsx`) | The great ring the subjects of Settings lie on | Settings only |
+| `Tiles`, `Coins`, `Line`, `Steps` (`Gives.tsx`) | What something gives, with the games' own icons | Anything that pays |
+
+- **One bold thing on a page.** The clock or the figure is it. Everything else is words, space and thin lines. Only one button on a page is metal; all others are quiet.
+- **Words:** no small label above a heading, nothing in capitals, no dots between facts. A line doesn't repeat what the heading above it says.
+- **The round corner cut inwards** (`corner-shape: scoop`) belongs to things that can be opened or pressed.
+- **Small windows.** Measure by the page, not by the window: `@container app`. The steps are 1240, 1120, 1000, 930 and 760. Under 930 the figure steps aside so words keep a calm wall. What holds up to 760 stands in `hand.css`, and that file is always loaded last.
+- **On a phone** the figure comes up in front at the top, the clock stands before it, and the rest follows below.
+- **Light look (Porcelain).** The games' signs sit in small dark settings, like stones, because most were drawn for a dark ground. `data-style` sits on `.app` itself, so a rule reads `[data-style="porcelain"] .thing`.
+- **Cards over the game.** Stamina and the pull counter are round watches without a plate behind them (`over.css`). They stand still, and the page under them does nothing until a number changes.
+- **Movement** has two more kinds in `move()`: `step`, when a figure steps forward into the clock as somebody is opened, and `poster`, when a poster grows into the window. Whoever stands on two pages in a row stays standing while the rest changes.
+- **Blueprints** open on a page of their own with the drawing large on paper (`Prints.tsx`, `prints.css`). Typing one in shows the sheet filling up beside it.
+- **Events and Rewards** are cases. Everything about one of them has a page of its own, with its picture across the top or, without one, somebody beside it.
+- **Where the styles are:** the order in `screens.css` matters. New pieces have their own file or stand in `atelier.css`. Give them names nothing else uses, and take a style out together with the last thing that used it.
+
 ## Whose picture it is
 
 Every character, portrait and game icon can be changed ("Change picture", `design/screens/ArtPicker.tsx`). The person picks a character of that game or a picture of their own, pulls it into place, sizes it, and can always go back to the original.
@@ -65,7 +91,7 @@ The rail on the left holds the opening page, one icon per game, and Settings. In
 | Today | The character and the clock | To do (everything open in one list, with the resets, what to farm, and what is done folded away), gift codes, other accounts | always |
 | Events | The makers' own banners as posters, and the picked one with its days left on the clock. One opens as a full page: what it gives, how it goes, what it takes, step by step | Now, Coming, Banners and rounds, Earlier | always |
 | Characters | A gallery of upright pictures. One opens as a full page with weapon, gear, talents and goal as its parts | | the game file has `collection` |
-| Team | The team builder | | it has something to show |
+| Team | The best team side by side, as tall as the window, and how close it is to the best there is | This team, All teams, Two at once, Who to get, Your characters, Add somebody you have | the game has team data |
 | Wishes (the game's own word) | The pull clock and the counter | Running now, Saving, History, On this banner, Rehearse, Coming up | the game has a pull counter |
 | Rewards | What one version gives, as a ring of arcs round the clock, one arc for each source. Typing in "What gives …" finds everything that gives a thing | Again and again, Only once (folders), Shops, For the game's stamina, Paid | always |
 | Planner | Goals as large cards with the character | Certain days, what is still needed, your own list | the game file has `collection` |

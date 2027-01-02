@@ -17,6 +17,7 @@ These rules hold for every game. What differs per game stands in that game's own
    - Guides back it: every partner stands in some known team of that fighter, or it is a known team with one person changed, and that person makes the main fighter hit at least as hard as before.
    - The main fighter does the most in it. Phainon beside Aventurine Waveflair isn't a Phainon team, however strong it looks.
    - Every partner is worth more there than an ordinary character would be.
+   - Somebody leaked or just released, whom no guide has a team for yet, does without the guides' part. That ends as soon as a guide names one.
 8. **Look for the mistake in the calculator first,** when it puts a known team low or one of its own far above. Read the kits of whoever makes the difference. If the text doesn't explain it, fix the calculator, never a single pair by hand. A team of its own that comes out more than 15% above the best known one is held back until that is explained: the tools list them as "too good to believe".
 
    What was found out goes into the game's `reasons.json`, with the guide page that backs it: why a big gain is real, or that a guide says outright that two characters don't help each other (`against`). Nothing goes in there without such a page.

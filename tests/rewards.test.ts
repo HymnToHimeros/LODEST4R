@@ -55,6 +55,11 @@ describe("what goes on, from all sides together", () => {
     expect(unsaid.gives[0]!.much).toBeUndefined();
     expect(e.left.money).toContain("1,780 Primogems");
   });
+  it("opens a page of the maker and nobody else's", () => {
+    const link = (url: string) => { const t = setup("genshin"); (t.live.happenings!.find((h) => h.id === "feast") as { link?: string }).link = url; return t.events().rooms[0]!.shelves[0]!.items.find((e) => e.id === "feast")!.page; };
+    expect(link("https://act.hoyoverse.com/x")).toBe("https://act.hoyoverse.com/x");
+    for (const bad of ["http://act.hoyoverse.com/x", "https://nothoyoverse.com/", "https://hoyoverse.com.example.org/", "javascript:alert(1)"]) expect(link(bad)).toBeUndefined();
+  });
   it("calls an end that only follows from the version a guess", () => {
     const t = setup("genshin"), g = goingOf(t.pack, 1, t.d, t.live).find((x) => x.id === "endless")!;
     expect(g.guess).toBe(true);

@@ -74,7 +74,7 @@ This covers HoYoLAB (live stamina, daily sign-in), SKPORT for Endfield, Wutherin
 - Version 1.0.0 is a complete redesign: large character art, one arc with a travelling star for everything that fills up, and the games' own icons everywhere. New app icon, installer pictures and first start too.
 - Before all that, the plan was: the rest of the everyday things: live resin with the game closed, daily sign-in, timers, checklist, wish history, pity and odds
 - Then leaks and planning: upcoming characters and banners, saving pulls for them, your collection, what to farm, and the backlog
-- The team scores come last, in their own thread
+- The team scores came last, in their own thread, and are part of 1.0
 
 Leaks are tagged "leaked, unconfirmed" with their source and date. When something officially releases, the real data replaces the leak.
 
@@ -228,7 +228,7 @@ How it is:
 
 ## How your trickier ideas would work
 
-**Team scores.** 100% is the strongest team the app can find from the characters you own. Every score shows its reasons, such as "strong reactions, weak healing". Scores are estimates. We test them against teams already known to be good before you rely on them. Your game data feeds this part.
+**Team scores.** Built for all six games, as the page Team. 100% is the strongest team of that game with everybody well built, so you see how close yours are. Every score shows its reasons, such as "strong reactions, weak healing". Scores are estimates. We test them against teams already known to be good before you rely on them. Your game data feeds this part.
 
 **Map.** Alt+4 lays exploration pins over your own in-game map. The design and its rules are in [MAP.md](MAP.md).
 
@@ -264,6 +264,6 @@ One folder for each thing, with a short note inside saying what it holds. A fold
 
 1. **The phone page's address.** LODEST4R on the phone from anywhere needs GitHub's free page for this project switched on, once, by you.
 2. **Logins with your own account.** HoYoLAB signing itself back in is tried against a made-up HoYoverse only, and nobody knows how long its key lasts. The daily check-in with the PC off is tried with made-up logins only. HoYoLAB let a server do it in LODEST4R's previous version. For SKPORT nobody knows yet.
-3. **The look.** Himeros found the first three styles cheap and rough and asked for cool, luxurious and refined. The second version has fine lines, elegant lettering and a star dial, in three colourings: Midnight, Porcelain and Emerald. Himeros liked it at first, then asked for a complete overhaul on 28 December 2026. That is version 1.0's design ([PAGES.md](PAGES.md)); the direction still waits for their verdict.
+3. **The look.** Himeros found the first three styles cheap and rough and asked for cool, luxurious and refined. The second version has fine lines, elegant lettering and a star dial, in three colourings: Midnight, Porcelain and Emerald. Himeros liked it at first, then asked for a complete overhaul on 28 December 2026. On 1 January 2027 they asked for it once more, more luxurious, on every tab. Since then every page is built like the stamina page they like best: what you do on the left, somebody from the game on the right, the game's own clock behind them ([PAGES.md](PAGES.md)). It waits for their verdict.
 
 The socket for other apps is planned for both Himeros's own tools and other people's apps.
