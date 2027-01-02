@@ -20,12 +20,14 @@ const soon = (x: EventView) => !x.left.startsWith("begins") && (/^(hour|minute)/
 /** An amount is exact where nothing else is said. */
 const doubt = (x: { sure: string }) => (x.sure === "Exact" ? "" : x.sure);
 
+/** A card is at least so much wider than high. What its maker drew taller is cut there, and whole on its own page. */
+const FLAT = 1.6;
 /** The maker's picture with its name painted in. Without one, a few of the things it gives lie there. */
 function Painted({ game, e, shape }: { game: Game; e: EventView; shape: number }) {
   const { Mark } = game.skin;
   const [wide, set] = useState(() => shapes.get(e.pic ?? "") ?? 0), [lost, lose] = useState(false), things = e.gives.filter((g) => g.pic || g.sign).slice(0, 3);
   return (
-    <span class={`painted ${e.pic && !lost ? "" : "laid-out"}`} style={{ "--wide": wide || shape, "--at": e.gone }}>
+    <span class={`painted ${e.pic && !lost ? "" : "laid-out"}`} style={{ "--wide": Math.max(FLAT, wide || shape), "--at": e.gone }}>
       {e.pic && !lost
         ? <Picture of={e.pic} width={WIDTH} height={0} failed={() => lose(true)} ready={async (img) => { const w = img.naturalWidth / Math.max(1, img.naturalHeight); shapes.set(e.pic!, w); set(w); }} />
         : things.length ? things.map((g) => (g.sign ? <Glyph key={g.name} game={game} of={g.sign} size={52} /> : <Picture key={g.name} of={g.pic} width={96} />)) : <i class="pin"><Mark /></i>}
