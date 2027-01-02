@@ -32,11 +32,13 @@ async function read(id: string, v: string) {
     if (game === "star-rail") { const r = d.refinements, s = last(d.stats, 9); say(d.base_type, d.rarity, "at level 80:", JSON.stringify(s && { atk: s.base_attack + s.base_attack_add * 79, hp: s.base_hp + s.base_hp_add * 79, def: s.base_defence + s.base_defence_add * 79 })); for (const l of ["1", "5"]) say(`S${l}:`, numbered(r?.desc, r?.level?.[l]?.param_list)); }
     else say(clean(JSON.stringify(d)).slice(0, 6000));
   } else if (game === "star-rail") {
+    // Some older characters were strengthened later. Everybody plays that version, so it takes the place of the old one.
+    const more = Object.values(d.enhanced ?? {}).at(-1) as Any; if (more) { say("strengthened later"); for (const k of ["ranks", "skills", "skill_trees"]) d[k] = more[k] ?? d[k]; }
     const s = last(d.stats, 9); say(d.rarity, d.base_type, d.damage_type, "energy", d.sp_need, "| level 80: atk", n(s.attack_base + s.attack_add * 79, 1), "hp", n(s.hp_base + s.hp_add * 79, 1), "def", n(s.defence_base + s.defence_add * 79, 1), "spd", s.speed_base);
     const skill = (x: Any) => { const p = last(x.level, /Normal/.test(x.type ?? "") ? 6 : 10)?.param_list; say(`--- ${x.name} [${x.type_name ?? ""} ${x.type ?? ""} ${x.tag ?? ""}]`, x.sp_base != null ? `energy ${x.sp_base}` : "", x.bp_need != null && x.bp_need >= 0 ? `costs ${x.bp_need}` : "", x.bp_add ? `gives ${x.bp_add}` : "", "toughness", JSON.stringify(x.show_stance_list)); say(numbered(x.desc, p)); for (const e of Object.values(x.extra ?? {}) as Any[]) say(`    (${clean(e.name)}: ${numbered(e.desc, e.param_list)})`); };
     Object.values(d.skills).forEach(skill); if (d.memosprite && Object.keys(d.memosprite).length) { say("=== memosprite", d.memosprite.name, JSON.stringify(Object.fromEntries(Object.entries(d.memosprite).filter(([k, v]) => k !== "skills" && typeof v !== "object")))); Object.values(d.memosprite.skills ?? {}).forEach(skill); }
     const gains: Record<string, number> = {}; for (const t of Object.values(d.skill_trees) as Any[]) { const x = last(t, 1); for (const g of x.status_add_list ?? []) gains[g.property_type] = (gains[g.property_type] ?? 0) + g.value; if (x.point_desc) say(`--- trace ${x.point_name}:`, numbered(x.point_desc, x.param_list)); } say("traces give", JSON.stringify(gains));
-    for (const [k, r] of Object.entries(d.ranks) as [string, Any][]) say(`--- E${k} ${r.name}:`, numbered(r.desc, r.param_list)); if (d.enhanced && Object.keys(d.enhanced).length) say("There is an enhanced version as well:", Object.keys(d.enhanced).join());
+    for (const [k, r] of Object.entries(d.ranks) as [string, Any][]) say(`--- E${k} ${r.name}:`, numbered(r.desc, r.param_list));
     say("the game itself suggests: relics", d.relics?.set4_id_list?.join(), "ornaments", d.relics?.set2_id_list?.join(), "light cones", d.lightcones?.join(), "teams", (d.teams ?? []).map((t: Any) => t.member_list?.join("+")).join("; "));
   } else if (game === "genshin") {
     const m = d.stats_modifier, up = (m.ascension ?? []).at(-1) ?? {}, at90 = (k: string) => n(d[`base_${k}`] * (m[k]?.["90"] ?? 1) + (up[`fight_prop_base_${{ hp: "hp", atk: "attack", def: "defense" }[k]}`] ?? 0), 0);
@@ -64,6 +66,17 @@ async function read(id: string, v: string) {
   }
 }
 
+/** In test versions the Chinese texts are renewed first, and the English ones can show old numbers for weeks. Prints every text whose numbers differ. Small whole numbers don't count, because they are often written as words. */
+async function renewed(id: string, v: string) {
+  const [en, zh] = [await get(`${at![0]}/${v}/en/${kind}/${id}.json`), await get(`${at![0]}/${v}/zh/${kind}/${id}.json`)], sum = (x: string) => (clean(x.replace(/<Term[^>]*><\/Term>/g, "").replace(/(\d),(\d{3})/g, "$1$2")).match(/\d+(\.\d+)?%?/g) ?? []).filter((y) => /[.%]|\d\d/.test(y)).sort().join(" "), found = new Set<string>();
+  const walk = (a: Any, b: Any, name: string) => {
+    if (typeof a === "string" && typeof b === "string") { if (/\p{Script=Han}/u.test(b) && !b.includes("{param") && sum(a) !== sum(b)) found.add(`--- ${name}: ${clean(b)}`); }
+    else if (a && b && typeof a === "object" && typeof b === "object") for (const k of Object.keys(b)) { const [x, y] = k === "level" || k === "promote" ? [last(a[k], 99), last(b[k], 99)] : [a[k], b[k]]; walk(x, y, typeof a.name === "string" ? a.name : name); }
+  };
+  for (const k of ["skills", "skill", "passives", "passive", "constellations", "talent"]) walk(en[k], zh[k], k);
+  if (found.size) say(`\nThese Chinese texts have other numbers than the English ones above. They are renewed first, so go by them:\n${[...found].join("\n")}`);
+}
+
 const now = await list(versions.latest), live = versions.live === versions.latest ? now : await list(versions.live);
 if (!who) {
   say(`${game}: live ${versions.live}, newest ${versions.latest}`);
@@ -73,6 +86,7 @@ if (!who) {
   const id = now[who] ? who : Object.entries(now).find(([, x]) => String(x.en ?? x.name).toLowerCase() === who.toLowerCase())?.[0]; if (!id) throw new Error(`Nobody called ${who} there.`);
   // Who is out already counts the way they are in the running version.
   const v = live[id] ? versions.live : versions.latest; await read(id, v);
+  if (kind === "character" && v !== versions.live && ["genshin", "zenless"].includes(game)) await renewed(id, v);
   if (what === "since") {
     const fresh = out; out = []; await read(id, than!); const old = out; out = []; const only = (a: string[], b: string[]) => a.slice(1).filter((x) => !b.includes(x) && !x.startsWith("its numbers"));
     // A text with the same numbers in it was only put into other words.

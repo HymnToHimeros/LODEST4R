@@ -2,7 +2,7 @@
 import { invent, judge, shares, type Judge, type Learned } from "./learned.ts";
 import { rank, type Rated } from "./rank.ts";
 
-export interface Person { id: string; name: string; element?: string; weapon?: string; rarity?: number; /** Keeps the team alive: 2 fully, 1 partly, 0 not. */ stays?: number; how?: "heals" | "protects"; unreleased?: boolean; /** The day somebody comes out, as announced: 2027-01-04. From then on they count as out, and as new for as long as no guide has a team with them. */ out?: string; /** The version the abilities of somebody unreleased were read from, because they can still change. */ seen?: string; /** Can't be in a team yet, because they need a kind of ability the calculator doesn't know. Says which, and when the person was told. */ waits?: string }
+export interface Person { id: string; name: string; element?: string; weapon?: string; rarity?: number; /** Keeps the team alive: 2 fully, 1 partly, 0 not. */ stays?: number; how?: "heals" | "protects"; unreleased?: boolean; /** The day somebody comes out, as announced: 2027-01-04. From then on they count as out, and as new for as long as no guide has a team with them. */ out?: string; /** The version the abilities of somebody unreleased were read from, because they can still change. */ seen?: string; /** Can't be in a team yet, because they need a kind of ability the calculator doesn't know. Says which, and when the person was told. */ waits?: string; /** The running version their abilities here are from, while the next one is going to change them. */ until?: string }
 export interface Known { team: string[]; /** Guide pages that list this team. */ from: string[] }
 export interface Strength {
   team: string[]; dps: number; lead: string; share: number[];
