@@ -16,8 +16,8 @@ const drawn = (g: GiftView) => Boolean(g.sign || g.pic);
 /** The thing itself, on a tile. */
 const Thing = ({ game, g, size }: { game: Game; g: GiftView; size: number }) => (g.sign ? <span class="token"><Glyph game={game} of={g.sign} size={Math.round(size * 0.62)} /></span> : <Token game={game} of={g.pic} size={size} />);
 
-/** What somebody gets, as things: each on its tile, and below it how many. Where there is room, `named` says what it is as well. */
-export function Tiles({ game, of, most = 5, named }: { game: Game; of: GiftView[]; most?: number; named?: boolean }) {
+/** What somebody gets, as things: each on its tile, and below it how many. Where there is room, `named` says what it is as well. `sure` says how far the numbers can be trusted. */
+export function Tiles({ game, of, most = 5, named, sure }: { game: Game; of: GiftView[]; most?: number; named?: boolean; sure?: string }) {
   const [all, show] = useState(false);
   const tiles = named ? of : of.filter(drawn), shown = all ? tiles : tiles.slice(0, most);
   const rest = named ? [] : [...tiles.slice(most), ...of.filter((g) => !drawn(g))], more = named ? tiles.length - shown.length : 0;
@@ -26,7 +26,7 @@ export function Tiles({ game, of, most = 5, named }: { game: Game; of: GiftView[
       {shown.length > 0 && <ul class={`tiles ${named ? "named" : ""}`}>{shown.map((g, i) => (
         <li key={`${g.name}${i}`} title={told(g)}><Thing game={game} g={g} size={64} /><b>{g.much ?? "?"}</b>{named ? <span>{g.name}</span> : <span class="unseen">{g.name}</span>}</li>
       ))}</ul>}
-      {rest.length > 0 && <p class="and-more">{shown.length > 0 && "and "}{join([...rest.slice(0, rest.length > 3 ? 2 : 3).map(inWords), ...(rest.length > 3 ? [`${rest.length - 2} more`] : [])])}</p>}
+      {(rest.length > 0 || sure) && <p class="and-more">{rest.length > 0 && <>{shown.length ? (rest.length > 2 ? `and ${rest.length} more things` : `and ${join(rest.map(inWords))}`) : join([...rest.slice(0, 3).map(inWords), ...(rest.length > 3 ? [`${rest.length - 3} more`] : [])])}. </>}{sure && <Sure>{sure}</Sure>}</p>}
       {more > 0 && <button type="button" class="link" onClick={() => show(true)}>Show {more} more</button>}
     </>
   );
@@ -94,7 +94,7 @@ export function About({ game, back, here, title, face, share, picture, say, fact
           <div class="its-time"><Dial share={Math.max(0, Math.min(1, share))}>{face}</Dial></div>
           <div class="its-name">
             <h1>{title}</h1>
-            {say && <p class="say">{say}</p>}
+            {say && <p class="say">{say} <Sure>{known.sure}</Sure></p>}
             {facts && <p>{facts}</p>}
           </div>
           {children && <div class="its-doing">{children}</div>}

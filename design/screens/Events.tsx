@@ -3,7 +3,7 @@ import { Case } from "./Case";
 import { About, Coins, Coming, Line, Tiles } from "./Gives";
 import { Ground, Nothing } from "./Ground";
 import { move } from "./move";
-import { Form, Head, Sure, Token, useKept, type PageProps } from "./parts";
+import { Form, Glyph, Head, Sure, Token, useKept, type PageProps } from "./parts";
 import { Picture } from "./Picture";
 import { ToolsHere } from "./Prints";
 import type { EventView, Game, PayView } from "./types";
@@ -23,12 +23,12 @@ const doubt = (x: { sure: string }) => (x.sure === "Exact" ? "" : x.sure);
 /** The maker's picture with its name painted in. Without one, a few of the things it gives lie there. */
 function Painted({ game, e, shape }: { game: Game; e: EventView; shape: number }) {
   const { Mark } = game.skin;
-  const [wide, set] = useState(() => shapes.get(e.pic ?? "") ?? 0), [lost, lose] = useState(false), pics = e.gives.flatMap((g) => (g.pic ? [g.pic] : [])).slice(0, 3);
+  const [wide, set] = useState(() => shapes.get(e.pic ?? "") ?? 0), [lost, lose] = useState(false), things = e.gives.filter((g) => g.pic || g.sign).slice(0, 3);
   return (
     <span class={`painted ${e.pic && !lost ? "" : "laid-out"}`} style={{ "--wide": wide || shape, "--at": e.gone }}>
       {e.pic && !lost
         ? <Picture of={e.pic} width={WIDTH} height={0} failed={() => lose(true)} ready={async (img) => { const w = img.naturalWidth / Math.max(1, img.naturalHeight); shapes.set(e.pic!, w); set(w); }} />
-        : pics.length ? pics.map((p) => <Picture key={p} of={p} width={96} />) : <i class="pin"><Mark /></i>}
+        : things.length ? things.map((g) => (g.sign ? <Glyph key={g.name} game={game} of={g.sign} size={52} /> : <Picture key={g.name} of={g.pic} width={96} />)) : <i class="pin"><Mark /></i>}
     </span>
   );
 }
@@ -81,8 +81,7 @@ const Said = ({ game, e, open }: { game: Game; e: EventView; open: () => void })
     <p class="set-kind">{e.kind}</p>
     <h2>{e.name}</h2>
     {e.days && <p>{e.days}</p>}
-    {e.who ? <Who game={game} of={e.who} /> : e.gives.length > 0 ? <Tiles game={game} of={e.gives} /> : e.ticks && <p>Nobody says what it gives.</p>}
-    {e.gives.length > 0 && <Sure>{e.sure}</Sure>}
+    {e.who ? <Who game={game} of={e.who} /> : e.gives.length > 0 ? <Tiles game={game} of={e.gives} sure={e.sure} /> : e.ticks && <p>Nobody says what it gives.</p>}
     <div class="buttons"><Doing game={game} e={e} /><button type="button" class="quiet" onClick={open}>Everything about it</button></div>
   </>
 );
@@ -103,15 +102,15 @@ function Whole({ game, e, back }: { game: Game; e: EventView; back: () => void }
 }
 
 /** All the events there ever were, as far as the game's own tables remember them. */
-function Earlier({ game, at, pick, seen }: { game: Game; at: string; pick: (id: string) => void; seen: (all: PayView[]) => void }) {
+function Earlier({ game, now, at, pick, seen }: { game: Game; /** The names of those that are on the other shelves. */ now: string[]; at: string; pick: (id: string) => void; seen: (all: PayView[]) => void }) {
   const [find, look] = useState(""), [many, more] = useState(40);
   const long = game.act.list?.("events") ?? { state: "none" as const, why: "", parts: [] }, word = find.trim().toLowerCase();
-  const all = long.parts.flatMap((p) => p.items.map((x) => ({ x, part: p.name }))), some = word ? all.filter(({ x }) => [x.name, ...x.gives.map((g) => g.name)].join(" ").toLowerCase().includes(word)) : all;
+  const all = long.parts.flatMap((p) => p.items.map((x) => ({ x, part: p.name }))).filter(({ x }) => !now.includes(x.name.toLowerCase())), some = word ? all.filter(({ x }) => [x.name, ...x.gives.map((g) => g.name)].join(" ").toLowerCase().includes(word)) : all;
   useEffect(() => seen(all.map((a) => a.x)), [long.parts]);
   return (
     <>
       <Coming of={long} />
-      {all.length > 0 && <input class="find" type="search" aria-label="Search earlier events" placeholder="Search" value={find} onInput={(e) => { look(e.currentTarget.value); more(40); }} />}
+      {all.length > 0 && <div class="tools with-count"><input class="find" type="search" aria-label="Search earlier events" placeholder="A name, or what it gave" value={find} onInput={(e) => { look(e.currentTarget.value); more(40); }} /><small>{some.length === 1 ? "One event" : `${some.length} events`}</small></div>}
       <ul class="lines-of">{some.slice(0, many).map(({ x, part }) => <Line key={x.id} game={game} id={x.id} name={x.name} note={[part, doubt(x)].filter(Boolean).join(", ")} gives={x.gives} here={x.id === at} pick={pick} />)}</ul>
       {word && !some.length && <p class="note">No earlier event has that in its name or gives it.</p>}
       {some.length > many && <div class="buttons"><button type="button" class="quiet" onClick={() => more(many + 60)}>Show more</button></div>}
@@ -143,7 +142,7 @@ export function Events({ game, offer }: PageProps) {
   const empty = e.rooms.every((r) => !r.shelves.length) && !e.done.length;
   if (empty && !e.earlier) return <><Ground game={game} quiet /><Head title="Events" />{offer}<Nothing game={game} title="No events yet"><p>{e.read}</p>{typing}</Nothing></>;
 
-  const items = here.shelves.flatMap((s) => s.items), mine = [...items, ...(here.id === "now" ? e.done : [])].find((x) => x.id === at) ?? items.find((x) => x.money) ?? items[0], former = here.id === "earlier" ? past.find((x) => x.id === at) ?? past[0] : undefined;
+  const items = here.shelves.flatMap((s) => s.items), mine = [...items, ...(here.id === "now" ? e.done : [])].find((x) => x.id === at) ?? (here.id === "now" ? items.find((x) => x.money) : undefined) ?? items[0], former = here.id === "earlier" ? past.find((x) => x.id === at) ?? past[0] : undefined;
   const locket = former ? <Given game={game} x={former} open={() => to(former.id)} /> : mine && <Said game={game} e={mine} open={() => to(mine.id)} />;
   return (
     <>
@@ -157,7 +156,7 @@ export function Events({ game, offer }: PageProps) {
         </>
       }>
         <div class="room-of" key={here.id}>
-          {here.id === "earlier" ? <Earlier game={game} at={former?.id ?? ""} pick={pick} seen={remember} /> : here.shelves.map((s) => <Shelf key={s.name} game={game} name={s.name} side={s.side} items={s.items} at={mine?.id} pick={pick} />)}
+          {here.id === "earlier" ? <Earlier game={game} now={every.map((x) => x.name.toLowerCase())} at={former?.id ?? ""} pick={pick} seen={remember} /> : here.shelves.map((s) => <Shelf key={s.name} game={game} name={s.name} side={s.side} items={s.items} at={mine?.id} pick={pick} />)}
           {here.id === "now" && !here.shelves.length && <p class="note">{e.done.length ? "Nothing is left to do in any of them." : "Nothing runs that anybody knows of."}</p>}
         </div>
         <footer class="shelf-foot">
@@ -171,7 +170,7 @@ export function Events({ game, offer }: PageProps) {
 }
 
 const Given = ({ game, x, open }: { game: Game; x: PayView; open: () => void }) => (
-  <><p class="set-kind">Earlier event</p><h2>{x.name}</h2><Tiles game={game} of={x.gives} /><Sure>{x.sure}</Sure><div class="buttons"><button type="button" class="quiet" onClick={open}>Everything about it</button></div></>
+  <><p class="set-kind">Earlier event</p><h2>{x.name}</h2><Tiles game={game} of={x.gives} sure={x.sure} /><div class="buttons"><button type="button" class="quiet" onClick={open}>Everything about it</button></div></>
 );
 const Former = ({ game, x, back }: { game: Game; x: PayView; back: () => void }) => (
   <About game={game} back={[["Events", back]]} title={x.name} face={<i class="pin"><game.skin.Mark /></i>} share={1} say={x.money ? `It gave ${x.money}` : undefined} facts="An earlier event" gives={x.gives} how={x.how} needs={x.needs} steps={x.parts} known={x} />
