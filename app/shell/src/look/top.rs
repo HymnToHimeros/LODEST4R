@@ -18,10 +18,11 @@ const WHILE_PLAYING: Duration = Duration::from_secs(12);
 #[derive(Serialize, Clone)]
 struct Top { title: String, words: Vec<screen::Word>, again: Vec<screen::Word>, foot: Vec<screen::Word>, width: u32, height: u32 }
 
-/// The strip at the top right, and the one along the bottom.
+/// The strip at the top right, and the one along the bottom. The upper one begins right of the app's own bar, which stands in the middle:
+/// its words next to the game's number made the text reader miss that number.
 fn strips(r: Rect) -> [Rect; 2] {
-    let (half, high, low) = (r.width / 2, r.height * 12 / 100, r.height * 6 / 100);
-    [Rect { x: r.x + half as i32, width: r.width - half, height: high, ..r }, Rect { y: r.y + (r.height - low) as i32, height: low, ..r }]
+    let (left, high, low) = (r.width * 3 / 5, r.height * 12 / 100, r.height * 6 / 100);
+    [Rect { x: r.x + left as i32, width: r.width - left, height: high, ..r }, Rect { y: r.y + (r.height - low) as i32, height: low, ..r }]
 }
 
 /// "143/240", or what the text reader makes of it when it takes the stroke for a letter or a one.
@@ -90,7 +91,7 @@ mod tests {
     #[test]
     fn looks_only_at_the_two_edges_of_the_game() {
         let [top, foot] = strips(Rect { x: 100, y: 50, width: 1920, height: 1080 });
-        assert_eq!((top.x, top.y, top.width, top.height), (1060, 50, 960, 129));
+        assert_eq!((top.x, top.y, top.width, top.height), (1252, 50, 768, 129));
         assert_eq!((foot.x, foot.y, foot.width, foot.height), (100, 1066, 1920, 64));
     }
 
