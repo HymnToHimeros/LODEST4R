@@ -18,7 +18,7 @@ const TOPS = [
   { game: "endfield", title: "Endfield", of: "sanity", value: 150, most: 150, url: "https://www.powerpyx.com/wp-content/uploads/arknights-endfield-building-an-outpost-9.jpg", small: true },
 ];
 
-const open = async (main, game) => { await main.click(`.switcher button[title*='${game}']`); await main.click(".more button:has-text('Connections')"); await main.click(".parts button:has-text('Everything at once')"); await main.waitForSelector(".at-once .ring"); };
+const open = async (main, game) => { await main.click(`.switcher button[title*='${game}']`); await main.click(".more button:has-text('Connections')"); await main.click(".parts button:has-text('Everything')"); await main.waitForSelector(".at-once .ring"); };
 const head = (main) => main.locator(".at-once h2").first().innerText();
 const until = async (ok, ms, wait) => { const start = Date.now(); while (Date.now() - start < ms) { if (await ok()) return Date.now() - start; await wait(150); } return -1; };
 const lit = (main) => main.locator(".ring-text b").innerText().then(Number);
@@ -38,11 +38,13 @@ export async function checkPress({ main, home, shot, check, wait, log, connect }
   const asked = [];
   for (const [site, folder, host] of [["HoYoLAB", "genshin-main_hoyolab", "hoyolab.com"], ["SKPORT", "endfield-main_skport", "skport.com"]]) {
     const there = await until(async () => (await head(main)).includes(site), 30000, wait);
-    const b = await connect(join(home, "logins", folder));
-    await wait(5000);
+    const b = await connect(join(home, "logins", folder)), shows = () => b.contexts().flatMap((c) => c.pages()).some((p) => p.url().includes(host));
+    // The website itself takes its time on some days.
+    await until(shows, 60000, wait);
+    await wait(3000);
     asked.push((await head(main)).replace(/\s+/g, " "));
     shot(`12-${site.toLowerCase()}`);
-    check(`the press opens ${site}'s own sign-in page`, there >= 0 && b.contexts().flatMap((c) => c.pages()).some((p) => p.url().includes(host)), asked.at(-1));
+    check(`the press opens ${site}'s own sign-in page`, there >= 0 && shows(), asked.at(-1));
     await main.click(".at-once button:has-text('Skip this one')");
   }
   const form = await main.waitForSelector(".at-once form input[type=password]", { timeout: 20000 }).then(() => true, () => false);
@@ -86,7 +88,9 @@ export async function checkTop({ main, home, out, args, shot, check, wait, log, 
   const saved = async (job) => JSON.parse((await main.evaluate(() => window.__TAURI_INTERNALS__.invoke("load_state"))).text).data[`${job.game}-main`];
   const data = async (job) => (await saved(job))?.stamina?.[job.of];
   // What Windows read, so that a mistake can be looked into later.
-  await main.evaluate(() => { const t = window.__TAURI_INTERNALS__; window.tops = []; return t.invoke("plugin:event|listen", { event: "top-words", target: { kind: "Any" }, handler: t.transformCallback((e) => window.tops.push(e.payload)) }); });
+  await main.evaluate(() => { const t = window.__TAURI_INTERNALS__; window.tops = []; return t.invoke("plugin:event|listen", { event: "top-words", target: { kind: "Any" }, handler: t.transformCallback((e) => window.tops.push({ ...e.payload, came: Date.now() })) }); });
+  // The app looks once in twelve seconds, and the first look can come before the game has drawn anything.
+  const LOOKS = 50000;
   let stand, now = "";
   try {
     for (const [i, job] of TOPS.entries()) {
@@ -96,7 +100,7 @@ export async function checkTop({ main, home, out, args, shot, check, wait, log, 
         // This one grows with the account, and can't be told apart before it is known.
         await main.click(`.switcher button[title*='${job.title}']`);
         await main.click(".more button:has-text('Connections')");
-        await main.click(".parts button:has-text('Everything at once')");
+        await main.click(".parts button:has-text('Everything')");
         check(`${what}the highest one is asked for first`, (await main.locator(".needs-you").allInnerTexts()).join(" ").includes("Your highest Sanity"));
         await main.click(".needs-you button:has-text('Open Today')");
         await main.click("button:has-text('My maximum')");
@@ -119,7 +123,7 @@ export async function checkTop({ main, home, out, args, shot, check, wait, log, 
         now = job.title;
       }
       if (job.typed) {
-        const asks = await until(async () => (await saved(job))?.pending?.[job.of]?.value === job.value, 25000, wait), kept = await data(job);
+        const asks = await until(async () => (await saved(job))?.pending?.[job.of]?.value === job.value, LOOKS, wait), kept = await data(job);
         check(`${what}what somebody typed stays until they say otherwise`, asks >= 0 && kept.source === "typed" && kept.value === job.typed, JSON.stringify(kept));
         await open(main, job.title);
         const row = main.locator(".needs-you li", { hasText: "Numbers you typed in yourself" });
@@ -128,10 +132,10 @@ export async function checkTop({ main, home, out, args, shot, check, wait, log, 
         await row.locator("button").click();
       }
       // The same number may be known from before, so Windows has to have read one now.
-      const took = await until(async () => (await data(job))?.value === job.value && (await main.evaluate(() => window.tops.length)) > 0, 25000, wait), got = await data(job);
+      const from = Date.now(), took = await until(async () => (await data(job))?.value === job.value && (await main.evaluate(() => window.tops.length)) > 0, LOOKS, wait), got = await data(job);
       const read = await main.evaluate(() => window.tops.splice(0));
       writeFileSync(join(out, `top-${i}.json`), JSON.stringify(read));
-      log(`       ${what} ${JSON.stringify(got)} after ${took} ms, read ${read.flatMap((r) => r.words.map((w) => w.t)).join(" ").slice(0, 160)}`);
+      log(`       ${what} ${JSON.stringify(got)} after ${took} ms, looked after ${read.map((r) => r.came - from).join(", ")} ms, read ${read.flatMap((r) => r.words.map((w) => w.t)).join(" ").slice(0, 160)}`);
       if (took >= 0 || !job.small) check(`${what}the number on the screen comes into the app`, took >= 0 && got.source === "imported", JSON.stringify(got));
       if (i === 2) { shot("13-off-the-screen"); check("the game stays in front while it is read", !windows().some((w) => w.front)); }
     }

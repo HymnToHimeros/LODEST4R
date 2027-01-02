@@ -2,10 +2,11 @@
 //   TICKET=… node hand-in.mjs list <game> <list> <items.json>         a short list, which the app always has. Replaces what Claude said about it before.
 //   TICKET=… node hand-in.mjs list <game> <list> <items.json> add     only adds or changes these items
 //   TICKET=… node hand-in.mjs file <lists/genshin-shops.json> <file>  a long list or other data, which the app fetches when somebody needs it
+//   TICKET=… node hand-in.mjs lists <game> <folder>                   everything that server/tables/renew.ts has made for a game
 //   TICKET=… node hand-in.mjs piece <game.json>                       a newer piece of a game. Apps take it by themselves if only the last number of its version went up
 //   node hand-in.mjs newest <game> <game.json>                        puts the server's newest piece of a game into that file, if it is newer than what is there
 //   node hand-in.mjs look <game> [list]                               what the app gets right now
-import { readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const AT = "https://hydvptmlrpbrufzwyxss.supabase.co";
 // Not a secret: it only says which project is meant. The ticket is what opens anything.
@@ -33,18 +34,26 @@ async function put(file, data) {
   if (!r.ok) stop(`The server said ${r.status}: ${(await r.text()).slice(0, 300)}`);
   console.log(`${Math.round(Buffer.byteLength(text) / 1000)} KB are at ${AT}/storage/v1/object/public/open/${file}`);
 }
-const [what, a, b, c, d] = process.argv.slice(2);
-
-if (what === "list") {
-  const items = read(c), wrong = [];
-  if (!GAMES.includes(a)) stop(`The game has to be one of ${GAMES.join(", ")}.`);
-  if (!/^[a-z][a-z-]*$/.test(b ?? "")) stop("The list needs a name in small letters.");
+async function hand(game, name, items, whole) {
+  const wrong = [];
+  if (!GAMES.includes(game)) stop(`The game has to be one of ${GAMES.join(", ")}.`);
+  if (!/^[a-z][a-z-]*$/.test(name ?? "")) stop("The list needs a name in small letters.");
   if (!Array.isArray(items) || !items.length) stop("There is nothing in it, so nothing was changed.");
   items.forEach((x, i) => { if (typeof x?.id !== "string" || !x.id || typeof x.name !== "string" || !x.name) wrong.push(i); });
   if (wrong.length) stop(`Everything needs an id and a name. Look at number ${wrong.slice(0, 20).join(", ")}, counted from 0.`);
   const ids = new Set(), twice = items.filter((x) => ids.size === ids.add(x.id).size).map((x) => x.id);
   if (twice.length) stop(`There twice: ${twice.slice(0, 20).join(", ")}`);
-  console.log(JSON.stringify(await ask("hand_in", { game: a, list: b, items, whole: d !== "add" })));
+  console.log(JSON.stringify(await ask("hand_in", { game, list: name, items, whole })));
+}
+const [what, a, b, c, d] = process.argv.slice(2);
+
+if (what === "list") await hand(a, b, read(c), d !== "add");
+else if (what === "lists") {
+  const mine = readdirSync(b).flatMap((f) => { const [, game, name] = /^([a-z-]+)\.([a-z-]+)\.json$/.exec(f) ?? []; return game === a ? [name] : []; });
+  if (!mine.includes("gives")) stop(`There are no lists for ${a} in ${b}.`);
+  for (const name of mine) if (name !== "gives") await put(`lists/${a}-${name}.json`, read(`${b}/${a}.${name}.json`));
+  // This one says which version they are from, so it comes last. If something fails before, the next run does it all again.
+  await hand(a, "gives", read(`${b}/${a}.gives.json`), true);
 } else if (what === "file") await put(a, read(b));
 else if (what === "piece") {
   const piece = read(a), [line] = /^\d+\.\d+(?=\.\d+$)/.exec(piece.version ?? "") ?? [];
@@ -67,4 +76,4 @@ else if (what === "piece") {
 } else if (what === "look") {
   const { lists } = await ask("live", { game: a, ...(b && { only_list: b }) });
   for (const [name, l] of Object.entries(lists)) console.log(`${name}: ${l.items.length}${b ? `\n${JSON.stringify(l.items, null, 1)}` : ` · ${l.items.slice(0, 4).map((x) => x.name).join(" · ")}`}`);
-} else stop("Say list, file, piece, newest or look.");
+} else stop("Say list, lists, file, piece, newest or look.");

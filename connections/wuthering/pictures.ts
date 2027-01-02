@@ -17,7 +17,7 @@ export interface Lists { people: List<Person>; weapons: List<Entry & { type?: nu
 
 /** The game's own labels, with a few of them put together. The first one that fits decides. */
 const KINDS: [name: string, labels: string[]][] = [
-  ["Resonator levels", ["Resonator EXP Material", "Resonator Ascension Material"]], ["Weapon levels", ["Weapon EXP Material"]], ["Weapons and Forte", ["Weapon and Skill Material", "Skill Upgrade Material"]], ["Picked in the wild", ["Ascension Material"]], ["Echoes", ["Echo Development Material"]],
+  ["Resonator levels", ["Resonator EXP Material", "Resonator Ascension Material"]], ["Weapon levels", ["Weapon EXP Material"]], ["Weapons and Forte", ["Weapon and Skill Material", "Skill Upgrade Material"]], ["Picked in the wild", ["Ascension Material"]], ["Echo levels", ["Echo Development Material"]],
   ["Tides and money", ["Convene Token", "Convene Exchange Token", "Premium Currency", "Universal Currency"]], ["Cooking and potions", ["Dish", "Potion", "Cooking Ingredient", "Medicinal Material", "Processed Item"]], ["Helpers", ["Consumable", "Utility", "Supply Chest"]], ["Crafting", ["Crafting Material", "Material"]], ["Shop tokens", ["Token", "Special Token"]],
 ];
 

@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, wri
 import { request } from "node:http";
 import { dirname, join, resolve } from "node:path";
 import { chromium } from "playwright-core";
+import { checkAccount, checkHuman } from "./account.mjs";
 import { checkGlance } from "./glance.mjs";
 import { checkMap } from "./map.mjs";
 import { checkMaps } from "./maps.mjs";
@@ -53,7 +54,7 @@ async function typedAndPictured(main) {
   for (let i = 0; i < 60 && !copies().length; i++) await wait(500);
   check("the large artwork is kept on this computer", copies().some((f) => statSync(join(home, "kept", f)).size > 100_000), copies().join(" "));
   await main.click(".person");
-  await main.waitForSelector(".cover .picture.ready", { timeout: 60000 }).catch(() => {});
+  await main.waitForSelector(".of-one .picture.ready", { timeout: 60000 }).catch(() => {});
   await wait(1200);
   shot("1-character");
   for (const page of ["Wishes", "Planner", "World", "Bag"]) {
@@ -74,7 +75,7 @@ try {
   await main.click(".pick:has-text('Genshin')");
   shot("1-first-start");
   await main.click(".first footer button");
-  await main.waitForSelector(".stage .dial");
+  await main.waitForSelector(".halls .dial");
   await wait(1500);
   shot("1-app");
   await typedAndPictured(main);
@@ -131,19 +132,22 @@ try {
   await main.click("text=I understand, turn it on");
   const site = await connect(join(home, "logins", "genshin-main_hoyolab"));
   const sites = () => site.contexts().flatMap((c) => c.pages());
-  await wait(9000);
+  // A website takes its time on some days, so its page is waited for and not the clock.
+  const comes = async (host, ms) => { const start = Date.now(); while (Date.now() - start < ms) { if (sites().some((p) => p.url().includes(host))) return `after ${Date.now() - start} ms`; await wait(200); } return ""; };
+  const opened = await comes("hoyolab.com", 60000);
+  await wait(3000);
   shot("8-sign-in");
   log(sites().map((p) => p.url().slice(0, 90)), await main.locator(".notice").allTextContents());
-  check("the sign-in window opens", sites().some((p) => p.url().includes("hoyolab.com")));
-  // HoYoLAB takes its time on some days.
+  check("the sign-in window opens", opened, opened);
   let form;
   for (let i = 0; i < 60 && !form; i++, await wait(500)) form = sites()[0]?.frames().find((f) => f.url().includes("login-platform"));
   check("it asks to sign in straight away", form);
   if (form) {
     await form.click(".hyv-third-party-button.google");
-    await wait(5000);
+    const google = await comes("google.com", 30000);
+    await wait(3000);
     shot("9-google");
-    check("a Google sign-in window opens", sites().some((p) => p.url().includes("google.com")), sites().map((p) => p.url().slice(0, 80)).join(" "));
+    check("a Google sign-in window opens", google, sites().map((p) => p.url().slice(0, 80)).join(" "));
     for (const p of sites().filter((x) => x.url().includes("google.com"))) { log(await p.title(), (await p.innerText("body")).slice(0, 300)); await p.close(); }
   }
   // A made-up login. HoYoLAB must be asked with it, and it must not count as signed in.
@@ -287,6 +291,8 @@ try {
     ["the one press", () => checkPress({ main, home, shot, check, wait, log, connect })],
     ["the stamina on the screen", () => checkTop({ main, home, out, args, shot, check, wait, log, windows })],
     ["everything off again", () => checkAllOff({ main, home, shot, check, wait, call })],
+    ["the question whether somebody is human", () => checkHuman({ main, home, shot, check, wait, log, windows, connect })],
+    ["the account", () => checkAccount({ main, home, shot, check, wait, log })],
   ]) await job().catch((e) => { log(e); problems.push(`the check of ${what} broke`); try { shot("broken"); } catch { /* the error above says more */ } });
   check("the permission can be given after everything was off", (await permit(true)) === "done" && (await permitted()) === "yes");
   await checkWhole({ main, check, shot, wait });

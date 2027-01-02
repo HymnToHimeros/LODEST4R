@@ -1,6 +1,7 @@
+import { useState } from "preact/hooks";
 import { Ground, Hall } from "./Ground";
 import { Amount, Form, Sure, Tabs, Token, useKept, type PageProps } from "./parts";
-import { Prints } from "./Prints";
+import { Prints, type Doing } from "./Prints";
 import type { FlowStep, Game } from "./types";
 
 const Step = ({ game, s }: { game: Game; s: FlowStep }) => <li class={s.slow ? "slow" : ""}><Token game={game} of={s.pic} /><strong>{s.name}</strong><small>{s.note}</small></li>;
@@ -8,21 +9,23 @@ const Step = ({ game, s }: { game: Game; s: FlowStep }) => <li class={s.slow ? "
 /** A factory: the lines somebody runs, what a new line takes, and layouts worth keeping. */
 export function Works({ game, offer }: PageProps) {
   const { name, works: w } = game.content;
-  const [view, show] = useKept(`${name}/works`, "lines");
+  const [view, show] = useKept(`${name}/works`, "lines"), [at, open] = useKept(`${name}/print`, ""), [doing, set] = useState<Doing>("");
   if (!w) return null;
   const { plan } = w, { act } = game, [power, machines] = w.sums;
   /** Laid over the game and opened, ready to be ticked off. */
   const build = (name: string, rate: string) => { act.keep?.("build", { name, rate }); show("prints"); };
+  /** One blueprint, a new one and those of others have the whole table to themselves. */
+  const alone = view === "prints" && (doing !== "" || w.prints.some((p) => p.id === at));
   return (
     <>
-      <Ground game={game} place="works" />
-      <Hall game={game} title={w.name} share={power?.share ?? 0} now={power?.value ?? 0} of={power?.of ? `of ${power.of} power` : "power"}>
+      <Ground game={game} place="works" quiet={alone && doing !== "look"} />
+      {!alone && <Hall game={game} title={w.name} share={power?.share ?? 0} now={power?.value ?? 0} of={power?.of ? `of ${power.of} power` : "power"}>
         <Tabs label={w.name} of={[["lines", "Lines"], ["plan", "Plan a line"], ["prints", "Blueprints"]]} at={view} go={show} />
         <p class="say">{w.lines.length === 0 ? "No lines yet" : <>{machines?.value} {machines?.value === "1" ? "machine" : "machines"} in {w.lines.length} {w.lines.length === 1 ? "line" : "lines"}</>}</p>
         <p>{w.lines.length === 0 ? "Plan one, and keep it from there." : power?.note}</p>
         {view === "lines" && <div class="wallet"><Amount id="works-power" label="Power your base has" value={w.power} set={(n) => act.own?.("works", "power", n)} /></div>}
-      </Hall>
-      {offer}
+      </Hall>}
+      {!alone && offer}
       {view === "lines" && (
         <ul class="belts">
           {w.lines.map((l) => (
@@ -47,10 +50,12 @@ export function Works({ game, offer }: PageProps) {
             <button type="button" class="quiet" onClick={() => build(plan.want, String(plan.rate))}>Build it over the game</button>
           </div>
           <h2>What it takes</h2>
-          <div class="meets">
-            <div>{plan.branches.map((b, i) => <ol class="belt" key={i}>{b.map((s) => <Step game={game} key={s.note} s={s} />)}</ol>)}</div>
-            <ol class="belt end"><Step game={game} s={plan.end} /></ol>
-          </div>
+          {plan.branches.length === 1 ? <ol class="belt">{[...plan.branches[0]!, plan.end].map((s) => <Step game={game} key={s.note} s={s} />)}</ol> : (
+            <div class="meets">
+              <div>{plan.branches.map((b, i) => <ol class="belt" key={i}>{b.map((s) => <Step game={game} key={s.note} s={s} />)}</ol>)}</div>
+              <ol class="belt end"><Step game={game} s={plan.end} /></ol>
+            </div>
+          )}
           <dl class="totals">{plan.totals.map((t) => <div key={t.name}><dt>{t.name}</dt><dd>{t.value}</dd></div>)}</dl>
           <p class="note"><Sure>{plan.sure}</Sure></p>
         </section>
@@ -68,7 +73,7 @@ export function Works({ game, offer }: PageProps) {
           </details>
         </>
       )}
-      {view === "prints" && <Prints game={game} />}
+      {view === "prints" && <Prints game={game} at={at} open={open} doing={doing} set={set} />}
     </>
   );
 }

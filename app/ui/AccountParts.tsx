@@ -6,8 +6,8 @@ import { messageOf } from "./Boxes";
 import { Dialog } from "./parts";
 
 /** What the account knows about its devices and days, asked when somebody opens the page. */
-export function useLook({ line }: Keeper) {
-  const [look, see] = useState<Look | null>(null), [wrong, tell] = useState("");
+export function useLook(keeper?: Keeper) {
+  const line = keeper?.line, [look, see] = useState<Look | null>(null), [wrong, tell] = useState("");
   const fresh = () => void line?.door<Look>("account_look").then((l) => { see(l); tell(""); }, (e) => tell(messageOf(e)));
   useEffect(fresh, [line]);
   return { look, wrong, fresh };

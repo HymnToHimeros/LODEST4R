@@ -16,7 +16,10 @@ export interface Place { name: string; url: string }
 export interface Gift {
   /** As the game writes it in English. */
   name: string;
+  /** 0 means that there is some of it, but nobody says how much. */
   amount: number;
+  /** Where it is random: `amount` is the least, this is the most. */
+  most?: number;
   /** If it is one of the currencies in the game's own file, its id there. Only these are added up into pulls. */
   currency?: string;
 }
@@ -36,7 +39,8 @@ interface Said {
   parts?: Part[];
   link?: string;
   sure: Sure;
-  sources: Place[];
+  /** Left out where a whole list comes from one place. */
+  sources?: Place[];
   /** The day somebody last checked it: "2027-01-01". */
   seen?: string;
   /** When the server first heard of it. */
@@ -45,30 +49,54 @@ interface Said {
 
 /** Something that goes on in a game for a while. */
 export interface Happening extends Said {
-  /** "web" is outside the game, "login" only takes signing in, "challenge" is a season of a mode that comes back. */
-  kind: "event" | "web" | "login" | "challenge" | "banner" | "shop";
+  /**
+   * "web" is outside the game, "login" only takes signing in, and "gift" waits in the game's mail.
+   * "challenge" is a season of a mode that comes back and "pass" one of a battle pass. What those two give stands among what pays every time it comes round.
+   */
+  kind: "event" | "web" | "login" | "gift" | "challenge" | "pass" | "banner" | "shop";
   from?: Moment;
   until?: Moment;
+  /** Where its maker names a version instead of a day: it ends together with "5.0", with all of "7.x", or with "this" one, the version that ran when it was written. */
+  ends?: string;
+  /** It stays in the game. Only its beginning is news. */
+  stays?: true;
   /** Until when its rewards can still be picked up, if that is later. */
   claim?: Moment;
   /** Banners: who or what is featured. */
   up?: string[];
+  /** Banners: what else comes more often, such as the 4-stars. */
+  also?: string[];
+  /** The address of its picture at the game's maker or another open place. The app fetches it when somebody looks at it. */
+  picture?: string;
   /** The game's own version it belongs to. */
   version?: string;
+  /** Its id in the long list "events", which knows every single task of it. */
+  tasks?: string;
 }
 
 /** What something pays every time it comes round: dailies, weeklies, shops, passes, quests, achievements. */
 export interface Pays extends Said {
-  /** The heading it stands under, and a smaller one below it. */
-  group: string;
+  /** The heading it stands under, one of GROUPS, and a smaller one below it. */
+  group: Group;
   part?: string;
-  /** A number is that many days. */
-  every: "day" | "week" | "month" | "version" | "once" | number;
+  /** How often it can be had. A number is that many days. */
+  every: Every;
   /** What has to be given for it, in a shop for example. */
   costs?: Gift[];
-  /** How often it can be had each time. Once if missing. */
+  /** How often it can be had each time. Once if missing, and 0 means as often as one likes. */
   times?: number;
+  /** The id of something else that is done in its place, so the two aren't added up. */
+  insteadOf?: string;
+  /** How many steps it has. They are in the long list "steps", under the same id. */
+  steps?: number;
+  /** Where it stands among the others, because the server hands them out by their ids. */
+  order?: number;
 }
+/** One of the long lists there are for a game, and how much is in it. The app fetches it once somebody opens it. */
+export interface Longer { id: "achievements" | "quests" | "shops" | "events"; name: string; count: number; parts: number }
+export const GROUPS = ["day", "week", "rounds", "version", "story", "exploring", "achievements", "firsts", "shops", "passes", "stamina"] as const;
+export type Group = (typeof GROUPS)[number];
+export type Every = "day" | "week" | "month" | "version" | "once" | number;
 
 export interface Code { id: string; name: string; gives: string[]; note?: string; until?: Moment; since?: string; sources?: Place[] }
 
@@ -109,6 +137,7 @@ export interface Live {
   stamps: Record<string, string>;
   happenings?: Happening[];
   gives?: Pays[];
+  longer?: Longer[];
   codes?: Code[];
   newcomers?: Newcomer[];
   leaks?: Leaked[];

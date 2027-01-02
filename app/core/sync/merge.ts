@@ -39,7 +39,7 @@ const HOW: Record<string, How> = {
   "now/own": own, "now/lists": own, "now/typedPieces": own, "now/goals": own, "now/wants": own, "now/wish": own, "now/plan": own, "now/aim": own, "now/help": own, "now/log": own,
   "about/owned": { typed: (v) => v.typed === true }, "about/areas": { typed: (v) => v.typed === true }, "about/needs": { typed: (v) => v.typed === true },
   "about/read": { both: (a, b) => Math.max(num(a), num(b)) }, "about/rest": { at: (v) => v.at },
-  "map/own": own, "self/route": { at: (v) => v.since }, "journal/journal": own,
+  "map/own": own, "self/route": { at: (v) => v.since }, "self/safe": { at: (v) => v.at }, "journal/journal": own,
 };
 
 /** Puts one piece in the place of two. `lost` is what somebody typed and doesn't count. */

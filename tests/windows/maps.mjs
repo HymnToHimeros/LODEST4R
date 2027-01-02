@@ -19,7 +19,7 @@ export async function checkMaps({ main, over, out, desk, args, shot, check, wait
     // A game with more than a map keeps it behind World.
     if (await main.locator(".pages button:has-text('World')").count()) {
       await main.click(".pages button:has-text('World')");
-      await main.click(".gates button:has-text('Explore')");
+      await main.click(".places button:has-text('Explore')");
     } else await main.click(".pages button:has-text('Explore')");
     return main.waitForSelector(".map-bar", { timeout: 90000 }).then(() => true, () => false);
   };

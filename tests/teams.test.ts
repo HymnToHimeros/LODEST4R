@@ -129,6 +129,14 @@ describe("the team page", () => {
     expect([...box.keys()].sort()).toEqual([`lodest4r-teams-${id}`, "something-else"].sort());
   });
 
+  it("keeps no answer that comes after the account is gone, as when somebody signs out while it still thinks", async () => {
+    const { store, box, asked, teams, id } = await setup();
+    teams.open(GAME, id);
+    store.state = { ...store.state, accounts: [] };
+    asked[0]!.hear(answer(false));
+    expect([...box.keys()]).toEqual([]);
+  });
+
   it("counts whom somebody ticked, with extra copies, and leaves out whom they left out", async () => {
     const { store, id } = await setup(), d = () => store.state.data[id]!;
     await store.do({ do: "own", accountId: id, key: countKey("a"), value: countOf(2) }, { do: "own", accountId: id, key: countKey("b"), value: countOf("out") }, { do: "own", accountId: id, key: "print/x", value: 3 });

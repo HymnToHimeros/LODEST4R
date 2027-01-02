@@ -31,7 +31,7 @@ export function Journal({ games, view, whole, book }: { games: Game[]; view: Jou
   const show = (x: SessionView) => { open(x.id); setTimeout(() => document.querySelector(".diary .unfolded")?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 80); };
   return (
     <div class="game-page journal-page">
-      {seen && !story ? <Ground key={seen.game.content.id} game={seen.game} lit now={withWhom(seen)} /> : <Vault />}
+      {seen && !story ? <Ground key={seen.game.content.id} game={seen.game} lit now={withWhom(seen)} /> : games[0] ? <Ground key="nobody yet" game={games[0]} lit now={games[0].content.covers?.[story ? "guide" : "records"] ?? games[0].content.covers?.today} /> : <Vault />}
       <header class="hall of-page">
         <Dial share={view.before ? Math.min(1, view.week / view.before) : view.week ? 1 : 0}><b class="long">{view.week ? time(view.week) : "–"}</b><span>in seven days</span></Dial>
         <div class="hall-text">

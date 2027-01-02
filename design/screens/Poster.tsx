@@ -14,6 +14,7 @@ export function Poster({ game, of, ware, on, press, children }: { game: Game; of
       <span class="poster-text"><strong>{of.name}</strong>{children}</span>
     </>
   );
-  const style = { "--tone": of.tone };
+  // On a narrow poster a long name is set smaller instead of being broken in two.
+  const style = { "--tone": of.tone, "--long": Math.max(...of.name.split(/[\s-]+/).map((x) => x.length)) };
   return press && of.art ? <button type="button" class="poster" aria-pressed={on} title={`Show ${of.name}`} style={style} onClick={press}>{inside}</button> : <div class="poster" style={style}>{inside}</div>;
 }
