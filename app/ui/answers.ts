@@ -1,4 +1,5 @@
 import { when } from "../core/days";
+import { said } from "../core/said";
 import { settle } from "../core/sync/merge";
 import { readOf, same, split } from "../core/sync/pieces";
 import type { AppState, Clash, GamePack } from "../core/types";
@@ -10,16 +11,20 @@ import { shelf } from "./account";
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
 /** Says nothing to anybody: when it was written down, where it came from, and names only the program knows. */
-const DULL = new Set(["id", "at", "source", "found", "typed", "from", "sheet", "does", "read"]);
+const DULL = new Set(["id", "at", "source", "found", "typed", "from", "sheet", "does", "read", "packId", "accountId"]);
 const words = (name: string) => name.replace(/([A-Z])/g, " $1").toLowerCase();
 
-function plainly(v: unknown): string {
-  if (v == null || v === "") return "Nothing";
-  if (typeof v === "number") return v.toLocaleString("en-GB", { maximumFractionDigits: 2 });
-  if (typeof v === "boolean") return v ? "Yes" : "No";
-  if (Array.isArray(v)) return v.length ? v.map(plainly).join(", ") : "Nothing";
-  if (isObj(v)) return Object.entries(v).filter(([k, x]) => x != null && !DULL.has(k)).map(([k, x]) => (k === "name" ? String(x) : `${words(k)} ${plainly(x).toLowerCase()}`)).join(", ") || "Something";
-  return String(v);
+/** `inside` a list of things, where a Yes stands in the middle of a line. */
+function plainly(v: unknown, inside = false): string {
+  const word = (w: string) => (inside ? w.toLowerCase() : w), list = (l: string[]) => l.filter(Boolean).join(", ");
+  if (v == null || v === "") return word("Nothing");
+  // No number a person types is this large. It is a moment.
+  if (typeof v === "number") return v > 1e12 ? when(v) : v.toLocaleString("en-GB", { maximumFractionDigits: 2 });
+  if (typeof v === "boolean") return word(v ? "Yes" : "No");
+  if (typeof v === "string") return /^\d{4}-\d\d-\d\d$/.test(v) ? said(`${v}T12:00`, { day: "numeric", month: "long", year: "numeric" }) : v;
+  // A name with its number, such as "HP 4,780", belongs together. What comes after it only counts.
+  if (Array.isArray(v)) return typeof v[0] === "string" && /^[\d.,%]+$/.test(String(v[1])) ? `${v[0]} ${v[1]}` : list(v.map((x) => plainly(x, inside))) || word("Nothing");
+  return list(Object.entries(v).filter(([k, x]) => x != null && !DULL.has(k)).map(([k, x]) => (k === "name" ? String(x) : `${words(k)} ${plainly(x, true)}`))) || word("Something");
 }
 /** Only what makes the two different, because the rest helps nobody to choose. */
 function apart(a: unknown, b: unknown): [string, string] {
@@ -31,21 +36,26 @@ function apart(a: unknown, b: unknown): [string, string] {
   return [plainly(a), plainly(b)];
 }
 
+const first = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+/** What somebody typed or the game calls it. What only the program calls it has no large letter and no space. */
+const called = (key: string) => { const name = key.slice(key.indexOf("/") + 1); return /^[a-z0-9-]*$/.test(name) ? "" : name; };
+
 /** What a number or a note is called, and how its two answers read. */
 function told(pack: GamePack | undefined, kind: string, [field = "", a = "", b = ""]: string[], v: any): { what: string; of: unknown } {
-  const banner = pack?.banners.find((x) => x.id === a.split("/")[0]), name = typeof v?.name === "string" && v.name;
+  const banner = pack?.banners.find((x) => x.id === a.split("/")[0]), name = typeof v?.name === "string" && v.name, money = (id: string) => pack?.currencies.find((x) => x.id === id)?.name;
   switch (`${kind}/${field}`) {
     case "now/stamina": return { what: pack?.stamina.find((x) => x.id === a)?.name ?? "Stamina", of: v?.now?.value };
     case "now/cap": return { what: `Highest ${pack?.stamina.find((x) => x.id === a)?.name ?? "stamina"}`, of: v?.n };
-    case "now/wallet": return { what: pack?.currencies.find((x) => x.id === a)?.name ?? "Savings", of: v?.n };
-    case "now/count": return { what: `${pack?.pullWords[1] ?? "Pulls"} since the last hit${banner ? `, ${banner.name}` : ""}`, of: v && { pulls: v.n, ...(v.sure !== undefined && { guaranteed: v.sure }) } };
+    case "now/wallet": return { what: money(a) ?? "Savings", of: v?.n };
+    case "now/count": return { what: `${first(pack?.pullWords[1] ?? "pulls")} since the last hit${banner ? `, ${banner.name}` : ""}`, of: v && { pulls: v.n, guaranteed: v.sure ?? false } };
     case "now/goals": return { what: name ? `Your goal: ${name}` : "A goal", of: v };
     case "now/wants": return { what: a ? `What matters for ${a}` : "What matters in your bag", of: v };
     case "now/wish": return { what: `How many you save for${banner ? `, ${banner.name}` : ""}`, of: v };
     case "now/plan": return { what: "What you save until", of: v };
     case "now/aim": return { what: "Who you save for", of: v };
     case "now/help": return { what: "Who looks after the account", of: v };
-    case "now/log": return { what: `What came in, ${a}`, of: v };
+    case "now/log": return { what: `What came in, ${said(`${a}-15`, { month: "long", year: "numeric" }) || a}`, of: Array.isArray(v) ? v.map((x) => [money(x.currency) ?? x.name ?? first(x.currency), plainly(x.amount)]) : v };
+    case "now/own": return a.startsWith("codes/") ? { what: `Gift code ${a.slice(6)}`, of: v == null ? v : v > 0 ? "Used" : "Not used" } : { what: called(a) || "A number you typed in", of: v };
     case "now/typedPieces": return { what: "A piece you typed in", of: v };
     case "map/own": return { what: name ? `Your mark on the map: ${name}` : "A mark on the map", of: v };
     case "journal/journal": return { what: "An evening in your journal", of: v };

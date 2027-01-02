@@ -146,7 +146,7 @@ B. **While you were away.** Leave LODEST4R for more than three hours, then open 
 C. **The way to somebody.** In a game's pulls choose Saving and pick a character. Good: it says whether you make it, and switching something off in the list changes the sum.
 D. **The report.** With an account manager on and a login or listening running for a few days, press "Account manager" at the top right of the game. Good: days they did are ticked, days nobody looked have a question mark. Open "The list to send them", press "Copy it" and paste it into a chat.
 
-E. **Listening from the start.** Genshin, Connections, "Running game": switch it on. Windows asks once, press Yes. Close the game, leave LODEST4R open, start the game and log in. Good: Windows asks nothing, and after the login your name, UID and level stand under Settings, Accounts. Make one wish: within a minute the counter goes up by one.
+E. **Listening from the start.** Genshin, Connections, "Running game": switch it on. Windows asks once, press Yes. Close the game, leave LODEST4R open, start the game and log in. Good: Windows asks nothing, and after the login your name, UID and level stand under Settings, Games. Make one wish: within a minute the counter goes up by one.
 F. **The login.** Star Rail, Connections: switch on "Monthly savings record". Good: it asks for the sign-in once, and the message that the login has stopped working doesn't come back.
 G. **Opacity.** Settings, Over the game, "Opacity". Good: with the game open, bar and cards get clearer and the words stay readable.
 H. **Pictures.** Go through the characters of a game. Good: the face is in view for everyone. Note any name where it isn't.
@@ -198,6 +198,15 @@ AF. **Gift codes by themselves.** Today in any game. Good: codes stand under "Gi
 AG. **Something happened while you were away.** Leave LODEST4R closed until the next day. Good: the line above the posters also names new gift codes, coming characters and new leaks, if there were any.
 AH. **Without the server.** Settings, Your data: switch "The LODEST4R server" off. Good: its leaks and codes go away, and everything of yours is still there. Switch it on again: they come back at once.
 AI. **Without the internet.** Start LODEST4R while the PC is offline. Good: it opens as always, shows what the server said last, and no message about an error appears.
+
+## Your account, new for 1.0
+
+AJ. **Making it.** Settings, Your account, "Make an account": a name and a password. Write the recovery code down, then press "I have written it down". Good: your name stands there, and a moment later "Everything here is in your account". Close LODEST4R and open it again: you are still signed in.
+AK. **Your phone, from anywhere.** On the same page, "Show the code". Point the phone's camera at it and press the link. On an iPhone put the page on the home screen first, as it says there, and open it from there. Good: your games appear. Switch the phone's Wi-Fi off and the PC too: the page still works. Type a number in on the phone, start the PC again: the number is there within a minute. It needs the phone page's address to be switched on first.
+AL. **HoYoLAB signs itself back in.** Settings, Game logins, under HoYoLAB "Sign back in by itself". Read the warning and type in your HoYoverse email and password. HoYoverse may ask for a code from a mail or show a picture puzzle. Good: it says "HoYoLAB signs itself back in from now on". The real proof comes some days later: gift codes go on by themselves, and the same page says when the last new login came. If it says the key is no longer taken, note after how many days. If you always sign in with Google or Apple, set a password in your HoYoverse account first.
+AM. **Check-in with the PC off.** On the same page, "Check in every day, also while this computer is off". Leave the PC off for a day. Good: HoYoLAB's website shows that day as collected, and the page says when it was done. For SKPORT nobody has tried it yet: note what the page says.
+AN. **A second PC,** if you have one. On the first, "Keep my game logins in my account". On the second, install LODEST4R, sign in to your account and turn a connection on. Good: no sign-in window opens, and the numbers come.
+AO. **Two at once.** With the phone offline, type one Resin number there and another one on the PC. Let the phone online again. Good: one of them counts, and "Two answers" on the account page shows the other. Press the one you want.
 
 ## Exploration map
 

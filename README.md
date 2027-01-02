@@ -22,6 +22,7 @@ A companion app and overlay for games. It shows stamina, reset timers, checklist
 - It never touches a running game. It reads only the front window's title and position.
 - Everything can be typed in by hand, and an import never replaces something typed without asking.
 - Nothing is reported anywhere. The app fetches leaks, codes and news from its own server and tells it nothing about you. One switch turns that off.
+- An account is optional. It puts your data on your other devices, locked on your own one first, so that the server can't read it. The one thing it can read is a game login you leave there yourself for the daily check-in.
 
 ## Trying it on Windows
 
