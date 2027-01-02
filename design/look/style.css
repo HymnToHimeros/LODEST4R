@@ -57,7 +57,7 @@
 .star { display: block; width: 20px; height: 20px; fill: var(--metal); }
 
 /* ---- Plates. Their corners curve inwards, like the cut corners of a jewel case. A browser that can't do that rounds them. ---- */
-.panel, .slot, .shelf, .chosen, .notice, .offer, .effort, .start, .running li, .goals > li:not(.more), .week, dialog, .glimpse, .empty > .slot, .app section:not([class]), .record, .part, .cards > .float, .overlay .card { corner-shape: scoop; }
+.panel, .shelf, .notice, .offer, .start, .running li, .week, dialog, .app section:not([class]), .record, .part, .cards > .float, .overlay .card { corner-shape: scoop; }
 
 /* ---- Buttons ---- */
 :is(.app, .overlay, .over-stage) button, .file { font: 600 16px/1.2 var(--text); min-height: 44px; padding: 10px 22px; border: 1px solid transparent; border-radius: 7px; corner-shape: scoop; background: linear-gradient(170deg, var(--metal-a), var(--metal) 55%, var(--metal-b)) border-box; color: var(--on-metal); cursor: pointer; transition: opacity .2s, border-color .2s, color .2s, background-color .2s, filter .2s, scale .22s var(--settle); }
