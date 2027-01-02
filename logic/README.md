@@ -22,7 +22,7 @@ It finds the best teams for the characters one account owns, its own as well as 
 
 | Game | State |
 | --- | --- |
-| [Genshin Impact](genshin/README.md) | Working with gcsim: 133 characters, 2,104 known teams and 17 of its own |
+| [Genshin Impact](genshin/README.md) | Working with gcsim: 133 characters, 2,104 known teams and 25 of its own |
 | [Star Rail](star-rail/README.md) | Working with our own calculator: 96 characters, 1,110 known teams and 7 of its own |
 | [Zenless Zone Zero](zenless/README.md) | Working with our own calculator: 67 characters, 568 known teams and 8 of its own |
 | [Wuthering Waves](wuthering-waves/README.md) | Working with our own calculator: 63 characters, 364 known teams and 11 of its own |

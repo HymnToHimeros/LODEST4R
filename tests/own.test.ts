@@ -9,6 +9,11 @@ const all = (g: Ready, ask: Ask): Told[] => [...advise(g.data, g.table, ask)];
 const named = (t: Told) => [...t.teams.flatMap((x) => [...x.seats.map((s) => s.id), ...x.lifts.map((l) => l.who)]), ...t.fighters.flatMap((f) => [f.id, ...(f.best?.with ?? []), ...f.builds.flatMap((b) => b.with)]), ...t.wished.flatMap((w) => [w.id, ...w.with]), ...t.others];
 
 describe.each(GAMES)("an account in %s", (game) => {
+  it("never names somebody unreleased while leaks are off", async () => {
+    const g = await open(game), people = g.data.people.filter((p) => !p.unreleased), leaked = new Set(g.data.people.filter((p) => p.unreleased).map((p) => p.id));
+    const ask = { ...account(game, g, 4, 1), people: people.map((p) => ({ id: p.id, name: p.name, rarity: p.rarity ?? 5, level: 90, rank: 0 })) } as Ask;
+    for (const t of all(g, { ...ask, leaks: false })) { expect(t.fighters.length).toBeGreaterThan(10); expect(named(t).filter((id) => leaked.has(id))).toEqual([]); }
+  }, 60000);
   it("gets teams it can play, with numbers that fit together and names that exist", async () => {
     const g = await open(game); reseed(5); const acc = account(game, g, 18, 0.7), have = new Set(acc.people.map((p) => p.id)), gone = acc.people[3]!.id, steps = all(g, { ...acc, out: [gone] });
     expect(steps.length).toBe(3); expect(steps.map((s) => !!s.more)).toEqual([true, true, false]);
