@@ -147,7 +147,7 @@ export function wholeOf(store: Store, host: Host, state: AppState, games: OpenGa
         const pics = pictures?.(g.pack.id);
         const items: LaneItem[] = [
           ...(d.about.running ?? []).filter((r) => r.ends > now).map((r): LaneItem => ({ id: `banner ${r.name} ${r.prizes.join()}`, kind: "banner", name: r.prizes[0] ? r.prizes.slice(0, 2).join(", ") : r.name, note: `${r.name && `${r.name}, `}${duration(r.ends - now)} left`, at: Math.min(r.ends, until), runs: true, sure: SURE.exact, ...reach(r.ends), faces: r.prizes.slice(0, 2).flatMap((p) => pics?.person(p)?.face ?? pics?.gear(p) ?? []) })),
-          ...(d.about.events ?? []).filter((e) => !e.done && inside(e.ends)).map((e): LaneItem => ({ id: `event ${e.name}`, kind: "event", name: e.name, note: `Ends in ${duration(e.ends - now)}`, at: e.ends, runs: true, sure: e.guess ? SURE.estimated : SURE.exact })),
+          ...(d.about.events ?? []).filter((e) => !e.done && e.kind !== "gift" && inside(e.ends)).map((e): LaneItem => ({ id: `event ${e.name}`, kind: "event", name: e.name, note: `Ends in ${duration(e.ends - now)}`, at: e.ends, runs: true, sure: e.guess ? SURE.estimated : SURE.exact })),
           ...(d.about.trials ?? []).filter((t) => t.done < t.of && inside(t.ends)).map((t): LaneItem => ({ id: `trial ${t.name}`, kind: "trial", name: t.name, note: `${t.done} of ${t.of} ${t.unit}, ends in ${duration(t.ends - now)}`, at: t.ends, runs: true, sure: SURE.exact })),
           ...(g.pack.versions ? comingUp(g.pack.versions, now).filter((m) => inside(m.at)) : []).map((m): LaneItem => ({
             id: `version ${m.at} ${m.what}`, kind: "version", at: m.at, sure: m.known ? "Announced" : SURE["rule of thumb"],

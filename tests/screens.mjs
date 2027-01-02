@@ -30,7 +30,7 @@ const live = {
   transform(code, id) {
     const file = id.split("?")[0].replaceAll("\\", "/");
     const swap = (...pairs) => pairs.reduce((c, [a, b]) => { const n = c.replace(a, b); if (n === c) throw new Error(`${file} changed, so tests/screens.mjs must follow it: ${a}`); return n; }, code);
-    if (file.endsWith("app/preview/main.tsx")) return swap(["const store = new Store(host);", "const store = new Store(host); (window as any).store = store;"]);
+    if (file.endsWith("app/preview/main.tsx")) return swap(["const store = new Store(host);", "const store = new Store(host); (window as any).store = store;"], ['kept: async () => { throw new Error("This only works in the Windows app."); },', 'kept: async (name: string) => { const text = localStorage.getItem(`made-up/${name}`); if (!text) throw new Error("Not there."); return text; },']);
     if (file.endsWith("app/ui/pictures.ts")) return swap(["if (!inside()) return Promise.resolve(url);", ""], [/invoke<ArrayBuffer>\("picture", [^)]*\)/, 'new Promise((g) => setTimeout(g, 90)).then(() => fetch(url, { redirect: "error" })).then((r) => { if (!r.ok) throw new Error("no picture"); return r.arrayBuffer(); })']);
   },
 };
@@ -43,7 +43,8 @@ const browser = await chromium.launch({ args: ["--disable-web-security"], ...(pr
 async function fill([sources, dir]) {
   const from = (p) => import(/* @vite-ignore */ `/@fs/${dir}/${p}`.replace("/@fs//", "/@fs/"));
   const { store } = window, now = Date.now(), DAY = 86_400_000, s = structuredClone(store.state), who = {};
-  const { emptyData } = await from("app/core/state.ts");
+  const { emptyData } = await from("app/core/state.ts"), { mergeLive } = await from("app/core/live.ts"), { answer, madeUp } = await from("tests/made-up.ts");
+  s.settings.server = true;
   for (const a of s.accounts) {
     const look = await (await from(`connections/${sources[a.packId]}/pictures.ts`)).default.load(async (_, url) => (await fetch(url)).text());
     const all = look.everyone.map((name) => ({ name, ...look.person(name) })), top = all.filter((p) => p.rarity === Math.max(...all.map((x) => x.rarity ?? 0)));
@@ -51,6 +52,10 @@ async function fill([sources, dir]) {
     const shape = (url) => new Promise((done) => { const i = new Image(); i.onload = () => done(i.naturalWidth / i.naturalHeight); i.onerror = () => done(0); i.src = url; });
     who[a.packId] = top.at(-1).name;
     for (const p of top.slice(-4)) if ((await shape(p.art)) > (await shape(all.find((x) => x.name === who[a.packId]).art)) + 0.1) who[a.packId] = p.name;
+    // Events and rewards come from the server. Here they are made up, and only two of them have a picture.
+    const pack = s.packs[a.packId].pack, made = madeUp(pack, now, top.slice(0, 2).map((p) => p.art));
+    localStorage.setItem(`lodest4r-live-${a.packId}`, JSON.stringify(mergeLive(undefined, answer(a.packId, now, made.short), now)));
+    for (const [name, items] of Object.entries(made.lists)) localStorage.setItem(`made-up/list-${a.packId}-${name}.json`, JSON.stringify(items));
     const d = (s.data[a.id] ??= emptyData()), banner = s.packs[a.packId].pack.banners[0].id;
     const arms = { genshin: "Mistsplitter Reforged", "star-rail": "In the Night", zenless: "Steel Cushion", "wuthering-waves": "Verdant Summit" }[a.packId];
     d.about = {
@@ -134,7 +139,9 @@ for (const [width, height] of sizes) {
       const doors = await page.locator("main .doors button strong, main .doors button b, main .doors button span:first-child").evaluateAll((x) => [...new Set(x.map((e) => e.textContent))]).catch(() => []);
       for (const door of doors) {
         const b = page.locator("main .doors button", { hasText: door }).first();
-        if (await b.isVisible().catch(() => false)) { await b.click({ timeout: 3000 }).catch(() => found.push(`${width}x${height} | ${id} ${tab} | Can't be pressed: ${door}`)); await page.waitForTimeout(700); await look(`${id} ${tab} ${door}`); }
+        if (await b.isVisible().catch(() => false)) { await b.click({ timeout: 3000 }).catch(() => found.push(`${width}x${height} | ${id} ${tab} | Can't be pressed: ${door}`)); await page.waitForTimeout(700); await look(`${id} ${tab} ${door}`);
+          // Some doors lead to a page of their own. Back from there, the next one can be tried.
+          if (!(await page.locator("main .doors").count())) { await page.locator("main .crumbs button").first().click({ timeout: 3000 }).catch(() => {}); await page.waitForTimeout(600); } }
       }
     }
     await page.locator(".more button", { hasText: "Connections" }).click(); await page.waitForTimeout(900);

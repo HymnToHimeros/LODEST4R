@@ -50,15 +50,15 @@ function Got({ game, what, name, word }: { game: Game; what: Gotten; name: strin
 
 type From = { list: LongListName; part: string };
 /** Lines of things that pay, with a tick for what is there only once. */
-function Pays({ game, of, at, pick, from, thing }: { game: Game; of: PayView[]; at?: string; pick: (id: string) => void; from?: From; thing?: boolean }) {
+function Pays({ game, of, at, pick, from, thing, under }: { /** What stands above them, which the lines needn't say again. */ under?: string;  game: Game; of: PayView[]; at?: string; pick: (id: string) => void; from?: From; thing?: boolean }) {
   return <ul class="lines-of">{of.map((p) => { const what = gottenOf(p, from); return (
-    <Line key={p.id} game={game} id={p.id} name={p.name} note={from ? [p.how, p.sure !== "Exact" && p.sure.toLowerCase()].filter(Boolean).join(". ") : often(p)} gives={thing ? p.costs ?? [] : p.gives} thing={thing} pic={p.gives[0]?.pic} here={p.id === at} pick={pick} mark={p.once && game.act.hasGot?.(what)}>
+    <Line key={p.id} game={game} id={p.id} name={p.name} note={from ? [p.how, p.sure !== "Exact" && p.sure.toLowerCase()].filter(Boolean).join(". ") : p.often && p.often === under ? (p.sure === "Exact" ? undefined : p.sure) : often(p)} gives={thing ? p.costs ?? [] : p.gives} thing={thing} pic={p.gives[0]?.pic} here={p.id === at} pick={pick} mark={p.once && game.act.hasGot?.(what)}>
       {p.once && <Got game={game} what={what} name={p.name} />}
     </Line>
   ); })}</ul>;
 }
 
-const Shelves = ({ of, ...rest }: { of: { name: string; items: PayView[] }[]; game: Game; at?: string; pick: (id: string) => void }) => <>{of.map((s) => <section class="event-shelf" key={s.name}>{s.name && <h2>{s.name}</h2>}<Pays of={s.items} {...rest} /></section>)}</>;
+const Shelves = ({ of, ...rest }: { of: { name: string; items: PayView[] }[]; game: Game; at?: string; pick: (id: string) => void }) => <>{of.map((s) => <section class="event-shelf" key={s.name}>{s.name && <h2>{s.name}</h2>}<Pays of={s.items} under={s.name} {...rest} /></section>)}</>;
 
 /** What is said about one of them under the clock. */
 function Told({ game, p, source, from, open, each }: { game: Game; p: PayView; source?: PaySource; from?: From; open: () => void; each?: () => void }) {

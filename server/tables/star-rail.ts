@@ -103,7 +103,7 @@ export function read(root: string, _version: string, today = new Date().toISOStr
     const ranks = table("PlayerLevelConfig").map((r) => ({ name: `Trailblaze Level ${r.Level}`, gives: pays(r.LevelRewardID) }));
     gives.push(made({ id: "trailblaze-level", group: "firsts", part: "Levels", name: "Trailblaze Level", every: "once", parts: filled(ranks), gives: whole(ranks) }));
     const rises = table("AvatarPromotionReward").map((r) => ({ name: `Ascension ${r.Promotion}`, gives: pays(r.PromotionRewardId) }));
-    gives.push(made({ id: "ascension", group: "firsts", part: "Levels", name: "Ascending one character", how: "Each character once.", every: "once", parts: filled(rises), gives: whole(rises) }));
+    gives.push(made({ id: "ascension", group: "firsts", part: "Levels", name: "Ascending one character", how: "Each character once.", every: "once", times: 0, parts: filled(rises), gives: whole(rises) }));
     const tips = table("TutorialGuideGroup").filter((g) => pays(g.RewardID).length);
     gives.push(made({ id: "tutorials", group: "firsts", part: "Reading", name: `All ${tips.length} tutorials`, how: "Open each one once.", every: "once", gives: pays(...tips.map((g) => g.RewardID)) }));
     const party = table("TrainPartyRewardConfig").map((r) => ({ name: say(r.Name) || `Level ${r.Level}`, gives: pays(r.RewardID) }));

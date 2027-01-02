@@ -143,7 +143,7 @@ export function read(root: string, version: string): Lists {
   });
 
   part("Engraved Medals", () => {
-    const groups = new Map<string, string>(rows("AchievementTypeTable").flatMap((t) => t.achievementGroupData.map((g: Row) => [g.groupId, `${say(t.categoryName)}, ${say(g.groupName)}`] as [string, string])));
+    const groups = new Map<string, string>(rows("AchievementTypeTable").flatMap((t) => t.achievementGroupData.map((g: Row) => [g.groupId, [say(t.categoryName), say(g.groupName)].filter(Boolean).join(", ")] as [string, string])));
     for (const a of rows("AchievementTable")) {
       const name = say(a.name), steps = Object.values(a.levelInfos as Record<string, Row>).map((l) => l.conditions.map((c: Row) => say(c.desc)).filter(Boolean).join(", ")).filter(Boolean);
       if (name) achievements.push(made({ id: `medal-${slug(a.achieveId)}`, group: "achievements", part: groups.get(a.groupId) ?? "Others", name, how: steps.join(" / ") || undefined, every: "once", gives: [{ name: "Engraved Medal", amount: 1 }] }));

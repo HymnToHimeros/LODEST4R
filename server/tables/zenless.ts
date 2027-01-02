@@ -112,13 +112,13 @@ export function read(root: string): Lists {
     for (const [name, title, what] of [["AvatarLevelAdvance", "Promoting one Agent", "Each Agent once."], ["BuddyLevelAdvance", "Promoting one Bangboo", "Each Bangboo once."]] as const) {
       const rows = table(name), pay = bundle(rows), first = rows.filter((r) => pays(r[pay]).length).slice(0, 12), who = Object.keys(first[0]!).find((k) => number(first[0]![k]) && first[0]![k] > 1000 && k !== pay)!;
       const mine = first.filter((r) => r[who] === first[0]![who]).map((r, i) => ({ name: `Promotion ${i + 1} with a gift`, gives: pays(r[pay]) }));
-      gives.push(made({ id: name.toLowerCase(), group: "firsts", part: "Levels", name: title, how: what, every: "once", parts: mine, gives: whole(mine) }));
+      gives.push(made({ id: name.toLowerCase(), group: "firsts", part: "Levels", name: title, how: what, every: "once", times: 0, parts: mine, gives: whole(mine) }));
     }
     part("Time with Agents", () => {
       const dates = table("PartnerDateReward"), pay = bundle(dates), whose = field(dates, (v) => number(v) && v > 100_000 && v < 1_000_000);
       // Every Agent gives the same, so the first one is enough. Names of Agents who aren't out yet stay out of it.
       const one = sum(...dates.filter((r) => r[whose] === dates[0]![whose]).map((r) => pays(r[pay])));
-      gives.push(made({ id: "trust", group: "firsts", part: "Agents", name: "Time with one Agent", how: "Outings and events. Each Agent once.", every: "once", gives: one }));
+      gives.push(made({ id: "trust", group: "firsts", part: "Agents", name: "Time with one Agent", how: "Outings and events. Each Agent once.", every: "once", times: 0, gives: one }));
     });
     const MORE = [["TreasureRewardConfig", "treasures", "Exploring", "Treasures in the Hollows", "pieces"], ["TraningReward", "vr-levels", "Training", "VR Training, levels", "levels"], ["BabelTowerReward", "battle-trial-goals", "Training", "Simulated Battle Trial, goals", "goals"], ["PermanentRewards", "permanent-events", "Permanent events", "Events that stayed", "goals"], ["GeneralGameplayReward", "game-modes", "Permanent events", "Bosses and modes that stayed", "goals"], ["ArpeggioStaticReward", "arpeggio", "Permanent events", "Arpeggio Fault", "goals"], ["ZKResearchReward", "zero-key", "Permanent events", "Zero Key, research", "goals"]] as const;
     for (const [name, id, folder, title, what] of MORE) part(title, () => {
