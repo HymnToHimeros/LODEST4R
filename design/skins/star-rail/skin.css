@@ -12,3 +12,5 @@
 
 /* A light cone is a painting of its own: it fills the whole poster, and its white frame stays outside. */
 .app .skin-star-rail .poster .ware { inset: -5% -6%; } .skin-star-rail .poster .ware img { object-fit: cover; object-position: 50% 30%; filter: none; }
+/* Its portraits show half the person, so a small round one goes closer. */
+.skin-star-rail .of-face .round img { scale: 1.45; transform-origin: 50% 16%; }
