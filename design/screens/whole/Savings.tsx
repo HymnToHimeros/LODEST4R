@@ -53,6 +53,7 @@ function One({ v, typeLog, offer, back }: { v: SavingsView; typeLog: Whole["type
       <Hall game={game} title="Savings" share={way(v)} now={n(v.saved)} of={word(v, v.saved)}>
         <p class="say">{!v.goal ? "Nothing wished for yet" : missing(v) ? <><strong>{n(missing(v))}</strong> more for what you want{v.goal.when && `, ${v.goal.when}`}</> : "Enough for what you want"}</p>
         {v.usual !== undefined && <p>{n(v.usual)} come in during a usual month. <Sure>Estimated</Sure></p>}
+        {game.content.rewards?.version.pulls && <p>One version gives about {game.content.rewards.version.pulls} without paying. <Sure>{game.content.rewards.version.sure}</Sure></p>}
         {months.length > 1 && <p>{n(sum("spent"))} spent since {months[0]!.name}{months.every((x) => x.earned) && `, ${n(sum("earned"))} earned`}.</p>}
       </Hall>
       {offer?.(game.content.id)}

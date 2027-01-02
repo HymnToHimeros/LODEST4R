@@ -5,6 +5,7 @@ import type { Host, Store } from "../core/host";
 import { byDay } from "../core/journal";
 import { choresOf, lengthOf, planRoute, startsGame } from "../core/route";
 import { matters, tempoOf } from "../core/tempo";
+import { withEvents } from "../core/events";
 import { flowOf, offsetOf } from "../core/flow";
 import { aimable, savedBy } from "../core/goal";
 import { pace, savingsLog } from "../core/savings";
@@ -65,7 +66,7 @@ export function wholeOf(store: Store, host: Host, state: AppState, games: OpenGa
     ...(startsGame({ steps }, i) && starts[c.packId] && { opens: starts[c.packId] }),
   }));
   const plan = (minutes: number, without: string[]) => {
-    const all = games.flatMap((g) => choresOf(g.pack, g.account, dataOf(g), state.pace, now).filter((c) => matters(tempoOf(state, g.pack.id, now), g.pack, c)));
+    const all = games.flatMap((g) => choresOf(g.pack, g.account, withEvents(g.pack, offsetOf(g.pack, g.account), dataOf(g), state.live?.[g.pack.id], now), state.pace, now).filter((c) => matters(tempoOf(state, g.pack.id, now), g.pack, c)));
     const steps = planRoute(all.filter((c) => !without.includes(keyOf(c))), starts, minutes);
     const inside = new Set(steps.map(keyOf));
     return { steps, more: new Set(all.map(keyOf).filter((k) => !inside.has(k))).size };
@@ -132,7 +133,8 @@ export function wholeOf(store: Store, host: Host, state: AppState, games: OpenGa
     return {
       from, days: DAYS,
       lanes: games.map((g) => {
-        const d = dataOf(g), first = g.pack.banners[0], c = first?.counters[0];
+        // The lanes show whatever goes on, whoever knows it. What is saved is counted from the account alone.
+        const d = withEvents(g.pack, offsetOf(g.pack, g.account), dataOf(g), state.live?.[g.pack.id], now), first = g.pack.banners[0], c = first?.counters[0];
         const inside = (at: number) => at > now && at < until;
         const chance = (n: number, later: boolean) => {
           if (!first || !c || !aimable(c)) return undefined;
