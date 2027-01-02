@@ -1,1 +1,0 @@
-var e=[{lead:`arcane`,with:`kay`,against:!0,why:`Prydwen's guide for Kay says that Arcane as the main damage dealer gets very little out of Kay.`,from:`https://www.prydwen.gg/arknights-endfield/characters/kay`}];export{e as default};
