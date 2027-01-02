@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "genshin",
-  "version": "1.16.0",
+  "version": "1.16.1",
   "name": "Genshin Impact",
   "shortName": "Genshin",
   "badge": "GI",
@@ -486,7 +486,7 @@
       "id": "hoyolab-notes",
       "name": "Live Resin",
       "ticks": ["commissions", "bosses", "expeditions", "realm", "transformer"],
-      "short": "Resin that is right with the game closed, updated every 10 minutes. Ticks off commissions and weekly bosses too.",
+      "short": "Resin that is right with the game closed, updated every hour and right after you played. Ticks off commissions and weekly bosses too.",
       "pages": [
         "today"
       ],
@@ -494,7 +494,7 @@
       "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password.",
       "sentTo": "Only HoYoLAB and HoYoverse's own servers (hoyolab.com and mihoyo.com).",
       "couldGoWrong": "This isn't an official way in, so it can break or ask you to prove you're human. HoYoverse could object to it. Anyone who stole the cookie could use your HoYoLAB account.",
-      "gives": "Resin that is right even with the game closed, updated every 10 minutes while LODEST4R runs. It also ticks off commissions and weekly bosses. If Real-Time Notes is off in HoYoLAB, this switches it on for you.",
+      "gives": "Resin that is right even with the game closed, updated every hour while LODEST4R runs, and right after you played. It also ticks off commissions and weekly bosses. If Real-Time Notes is off in HoYoLAB, this switches it on for you.",
       "instead": "Type your Resin in. It counts up by itself from there."
     },
     {

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "endfield",
-  "version": "1.9.1",
+  "version": "1.9.2",
   "name": "Arknights: Endfield",
   "shortName": "Endfield",
   "badge": "EF",
@@ -839,7 +839,7 @@
       "id": "endfield-notes",
       "name": "Live Sanity",
       "ticks": ["activity", "routine"],
-      "short": "Sanity that is right with the game closed, updated every 10 minutes. Ticks off your daily activity and weekly routine too.",
+      "short": "Sanity that is right with the game closed, updated every hour and right after you played. Ticks off your daily activity and weekly routine too.",
       "pages": [
         "today"
       ],
@@ -847,7 +847,7 @@
       "uses": "Your SKPORT sign-in, a saved proof that you're signed in. You sign in on SKPORT's own page inside LODEST4R, which picks it up by itself, and it never sees your password.",
       "sentTo": "Only Gryphline's own servers (skport.com and gryphline.com).",
       "couldGoWrong": "In March 2026 Gryphline told players not to sign in through unofficial tools, and this is one. It can break, and they could object to it. I know of no account that was punished for reading SKPORT, but that proves nothing. Anyone who stole the sign-in could use your Gryphline account.",
-      "gives": "Sanity and your own maximum, right even with the game closed, updated every 10 minutes while LODEST4R runs. It also ticks off the daily activity and the weekly routine. It also says when somebody last signed in to the game and when it was last saved, by SKPORT's own times.",
+      "gives": "Sanity and your own maximum, right even with the game closed, updated every hour while LODEST4R runs, and right after you played. It also ticks off the daily activity and the weekly routine. It also says when somebody last signed in to the game and when it was last saved, by SKPORT's own times.",
       "instead": "Type your Sanity and your maximum in. It counts up by itself from there. Gryphline's own launcher shows the number too."
     },
     {
