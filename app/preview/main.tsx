@@ -2,7 +2,7 @@ import "../../design/look/style.css";
 import "../../design/screens/screens.css";
 import { render } from "preact";
 import { useState } from "preact/hooks";
-import { Store, type FoundGame, type Host, type OverlayMode, type Versions } from "../core/host";
+import { Store, type FoundGame, type Host, type Newer, type OverlayMode, type Versions } from "../core/host";
 import { Overlay } from "../overlay/Overlay";
 import { here } from "../ui/advisor.work";
 import { available, homeServer } from "../ui/catalog";
@@ -22,7 +22,7 @@ let along = false;
 let memory: string | null = null;
 try { memory = localStorage.getItem(KEY); } catch { /* The page still works, it just forgets. */ }
 /** What there would be to find on a PC, made up to try the pages with. */
-const made = (): { found?: Record<string, FoundGame>; newest?: Record<string, Versions>; photos?: Record<string, { name: string; at: number }[]>; open?: string[] } => { try { return JSON.parse(localStorage.getItem("lodest4r-pc") ?? "{}"); } catch { return {}; } };
+const made = (): { found?: Record<string, FoundGame>; newest?: Record<string, Versions>; photos?: Record<string, { name: string; at: number }[]>; open?: string[]; newer?: Newer } => { try { return JSON.parse(localStorage.getItem("lodest4r-pc") ?? "{}"); } catch { return {}; } };
 const host: Host = {
   speaker: pageSpeaker,
   forgetGuide: async () => {},
@@ -59,6 +59,11 @@ const host: Host = {
   photosOf: async (id, since) => (made().photos?.[id] ?? []).filter((p) => p.at >= since),
   onOpen: (cb) => cb(made().open ?? []),
   stopHelper: async () => {},
+  ...(made().newer && { update: {
+    look: async () => made().newer!,
+    go: async (share: (n: number) => void) => { for (let n = 0; n <= 100; n += 4) { share(n); await new Promise((r) => setTimeout(r, 120)); } throw new Error("Updating only works in the Windows app."); },
+    was: async () => null,
+  } }),
   zoom: async (share) => { document.documentElement.style.setProperty("--size", String(share)); },
   startsAlong: async () => along,
   startAlong: async (on) => { along = on; },

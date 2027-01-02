@@ -41,9 +41,21 @@ What an account is and how it is locked stands in `docs/SPEC.md`, 14e. Its part 
 - **The database** (`database/100_accounts.sql`) keeps locked papers, how they stood on the last few days, the locked keys, codes for phones, and the logins somebody left. Nothing can be reached from outside except through the functions there, and each of them asks first who is there. Step `101_accounts_tighter.sql` draws that tighter: a password only changes with a permit that the function `account` gives after the old password or the recovery code was right, open codes end with any device that is signed out, one account can only save so much an hour and a day, and only whoever came in with the password may leave game logins here. Step 102 repairs that: with a code still open and several devices signed in, an account couldn't be erased.
 - **The function `account`** (`functions/account/index.ts`) does what the database can't: making an account, letting a phone in with a code, getting back in with the recovery code, a new password, a new code, and erasing. It lets an address try each of them only so often.
 - **The function `maps`** (`functions/maps/index.ts`) passes on the maps that only let their own website read them, to the phone page, for somebody who is signed in. It fetches only the addresses it knows.
-- These two stand at Supabase as they are here, not by commit. Whoever changes one puts it there anew, and runs `npx vitest run --root . sync web` first.
+- These two, and `release`, stand at Supabase as they are here, not by commit. Whoever changes one puts it there anew, and runs `npx vitest run --root . sync web update` first.
 - **Renewing logins** is not the server's job. It can't, because it never gets what that takes. `login_fresh` is there and unused.
 - **Trying it out:** the trial on Windows makes accounts that begin with "check-" and erases them. If one of them broke off, its account stays behind, locked and empty. Nobody can tell it from others by its name, only by its age and size.
+
+## A new version of the program
+
+Every LODEST4R from 1.0.1 on looks here for a newer one. The function `release` (`functions/release/index.ts`) and the folder `updates` are for that alone. What it protects against stands in `docs/SPEC.md`, 14f.
+
+1. Raise the number in `package.json`, `app/shell/tauri.conf.json`, `app/shell/Cargo.toml` and in the lodest4r entry of `app/shell/Cargo.lock`. `npm test` says if one was forgotten.
+2. Wait for a build of exactly that commit in which all four jobs are green. `seal` has the server sign the installer, `update` really updates a Windows from a lower number to it.
+3. Fetch its `LODEST4R-installer` and `LODEST4R-seal`. Write a short text file with what is new, in plain words, one thing on each line.
+4. Get a ticket (`select public.ticket('claude')`) and run `TICKET=… node server/tools/release.mjs out <installer.exe> <seal.txt> <notes.txt>` from that commit. It checks the seal, puts the file there, reads it back and only then announces it. From that moment every LODEST4R offers it. It can't be taken back, only followed by a higher number.
+5. `node server/tools/release.mjs look` shows what is out. The newest three stay, older ones are deleted by themselves.
+
+The key in the vault is called `update key`. Never make it anew: every installed LODEST4R believes this one alone.
 
 ## Changing something
 

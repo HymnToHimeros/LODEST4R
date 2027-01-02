@@ -134,3 +134,4 @@
 
 /* Who sounds how */
 .settings .voices select { flex: 0 1 260px; min-width: 0; text-overflow: ellipsis; } .settings .voices { margin-top: 14px; }
+.own-update .news { display: grid; gap: 8px; margin: 0 0 18px; padding: 0; list-style: none; } .own-update .news li { position: relative; padding-inline-start: 22px; } .own-update .news li::before { content: ""; position: absolute; inset: .62em auto auto 3px; width: 6px; height: 6px; rotate: 45deg; background: var(--metal); }

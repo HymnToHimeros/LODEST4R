@@ -430,6 +430,20 @@ For the person: step 16. For the server: `server/README.md`. Here is how it hold
 - **Limits**, so that one person can't fill the server: 60 MB an hour and 300 MB a day of saving for each account, 4 MB for each account, and as much again for its earlier days. New accounts stop before the server is full. Five new accounts a day from one address, and few tries with codes. For that the address isn't written down, only a sum of it that is another one each day. The sign-in service itself (Supabase) keeps the address of each signed-in device for as long as it is signed in.
 - **If the server is gone:** every device goes on with what it has. Nothing is only there.
 
+## 14f. LODEST4R brings itself up to date (built 2 January 2027)
+Asked for by Himeros on 2 January 2027, so that nobody has to fetch an installer for every repair. How it works was left to us.
+
+- **For the person:** when a newer version is there, one line at the foot of the page says so, with "Update now", "What is new" and "Later". One press fetches it, LODEST4R closes for a few seconds and opens again by itself. Settings, About shows the same and can look at once. Nothing is installed without that press.
+- **When it looks:** shortly after it opens and every six hours. Never while a game is open: then it neither looks, fetches nor installs, and the button says which game has to be closed first. What was fetched before a game came in between is kept. The switch for the LODEST4R server turns the looking off too, but not the button in About.
+- **What it asks:** one public file on the server. Nothing goes along, not even which version is asking. As with every website, the server sees the internet address.
+- **Numbers:** people see "1.0, update 3", inside it is 1.0.3. 2.0.x came before 1.0 although its number is higher, but nothing before 1.0.1 can update itself, so those two never meet. Only a higher number counts as newer, and the server refuses to put out a lower one.
+- **Is it really ours:** each installer is sealed, and the program only takes one whose seal fits the key built into it and names exactly the version that was announced. The other half of that key was made in the server's vault and has never left it. It only seals what this repository's own build on GitHub made, which proves itself with a paper GitHub writes for each run. So no secret lies on GitHub, in a project file or with a person.
+- **Who could still misuse it:** somebody who gets into the Supabase account itself, or who can change this repository and has a ticket of the server.
+- **If that key is ever lost** (the server's project deleted), no LODEST4R out there can update itself any more. Then a new key goes into the program and everybody installs by hand once.
+- **If something goes wrong:** until the seal was checked, nothing that is installed is touched. If the installer doesn't get through, the next start says so and offers it again. Left over: if the PC loses power in the seconds in which files are being replaced, the installer has to be run by hand. Numbers and logins lie elsewhere and are safe then too.
+- **Listening:** the permission for it is for exactly one state of the listening part. It now only runs out if that part, or something it is made of, really changed. So most updates don't make Windows ask.
+- **Putting one out:** `server/README.md`, "A new version of the program".
+
 ## 15. Repository layout (tidy **Decided**, folders **Proposed**)
 ```
 README.md        what it is, how to install, credits

@@ -73,6 +73,9 @@ export interface FoundGame { by: "chosen" | "steam" | "epic" | "game" | "maker" 
 /** The newest version, and the next one while it can be downloaded ahead. */
 export interface Versions { now: string; soon: string | null }
 
+/** A newer version of LODEST4R itself. `notes` is what is new, one thing on each line. */
+export interface Newer { version: string; notes: string }
+
 /** The door for the person's phone: what the phone has to open, and how many seconds ago one last asked. */
 export interface PhoneHere { on: boolean; links: string[]; seen: number | null }
 
@@ -196,6 +199,14 @@ export interface Host {
   speaker?: Speaker;
   /** Erases what the websites in the small window remember. */
   forgetGuide?(): Promise<void>;
+  /** Missing where LODEST4R can't renew itself. */
+  update?: {
+    look(): Promise<Newer | null>;
+    /** Fetches it and installs it. If that works, it never comes back from here. */
+    go(share: (percent: number) => void): Promise<void>;
+    /** How the update before this start went, told once. */
+    was(): Promise<{ from: string; worked: boolean } | null>;
+  };
   /** Missing where there is no way to the account. */
   account?: AccountHere;
   /** The page on the person's own phone. */
@@ -260,6 +271,8 @@ export class Store {
   async do(...actions: Action[]): Promise<void> {
     await this.change((s) => actions.reduce((x, a) => act(x, a, Date.now()), s));
   }
+  /** Once everything that was changed so far is saved. */
+  async settled(): Promise<void> { await this.queue; }
   /** Puts in what another device of this person changed. False if that couldn't be saved. */
   join(fn: (s: AppState) => AppState): Promise<boolean> { return this.change(fn); }
 

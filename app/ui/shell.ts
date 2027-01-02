@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { Voice } from "../core/dialogue";
-import type { FoundGame, Glanced, GuideNow, GuideWindow, HelperLook, Host, OverlayMode, PhoneHere, Reader, Speaker, StoryDay, TopSeen, Versions } from "../core/host";
+import type { FoundGame, Glanced, GuideNow, GuideWindow, HelperLook, Host, Newer, OverlayMode, PhoneHere, Reader, Speaker, StoryDay, TopSeen, Versions } from "../core/host";
 import { OWN } from "./pictures";
 
 const fail = (e: unknown) => {
@@ -44,6 +44,11 @@ export const guideWindow: GuideWindow = {
 
 export const shellHost: Host = {
   speaker,
+  update: {
+    look: () => invoke<Newer | null>("update_look").catch(fail),
+    go: async (share) => { const off = hear<number>("update-share", share); try { await invoke<void>("update_go").catch(fail); } finally { off(); } },
+    was: () => invoke<{ from: string; worked: boolean } | null>("update_was").catch(fail),
+  },
   forgetGuide: () => invoke<void>("guide_forget").catch(fail),
   load: () => invoke("load_state"),
   save: (text, baseRev) => invoke<boolean>("save_state", { text, baseRev }).catch(fail),

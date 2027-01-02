@@ -24,6 +24,7 @@ mod secrets;
 mod start;
 mod store;
 mod trail;
+mod update;
 
 use std::{collections::HashMap, str::FromStr, sync::Mutex, time::Duration};
 
@@ -882,6 +883,7 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show_main(app)))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(Mutex::new(Shell::default()))
         .manage(look::Looking::default())
         .manage(helper::Shared::default())
@@ -889,6 +891,7 @@ fn main() {
         .manage(phone::Phone::default())
         .manage(guide::Guide::default())
         .manage(say::Mouth::default())
+        .manage(Mutex::new(update::Updating::default()))
         .invoke_handler(tauri::generate_handler![
             load_state, save_state, set_titles, set_hotkeys, games_seen, overlay_mode_now, overlay_done, overlay_hold, kept, picture, own_picture, own_picture_drop, save_image, save_backup, zoom, starts_along, start_along, wallpaper, copy_text, open_page, find_history,
             look::look_map, look::look_follow, look::look_collect, look::glance::look_piece, look::story::look_story, look::story::look_words, look::top::look_top,
@@ -896,7 +899,8 @@ fn main() {
             login_open, login_look, login_close, login_ask, login_typed, login_renew, login_settle, login_prove, login_forget, browser_forget,
             remind::remind, open_ask, helper_start, helper_look, helper_stop, helper_ready, helper_last, helper_permitted, helper_permit, games_open, link_set, phone_set, phone_renew, phone_look, phone_tell, phone_done,
             account_ask, account_keep, account_kept, account_note, account_notes, account_key, account_shut, account_open, account_give,
-            game_look, game_start, games_disallow, game_direct, game_choose, game_unchoose, game_newest, game_photos, photo_wallpaper, set_tray
+            game_look, game_start, games_disallow, game_direct, game_choose, game_unchoose, game_newest, game_photos, photo_wallpaper, set_tray,
+            update::update_look, update::update_go, update::update_was
         ])
         .on_window_event(|w, e| {
             // Closing the app window keeps the overlay and timers going from the tray.
@@ -909,7 +913,8 @@ fn main() {
         })
         .setup(|app| {
             // Started by Windows, it waits in the tray. The window is made hidden, so it never flashes up.
-            if !along::quietly() {
+            let updated = update::begin(app.handle(), &store::dir(app.handle())?);
+            if updated || !along::quietly() {
                 if let Some(w) = app.get_webview_window("main") {
                     w.show()?;
                 }
