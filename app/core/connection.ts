@@ -85,11 +85,14 @@ export interface LoginPlan {
   alone?: string;
   /** Asks the website whether the login really works. */
   works(ask: (a: Ask) => Promise<string>): Promise<boolean>;
-  /** The UIDs in this connection's game that belong to the login. Only where one sign-in serves several games, so that none of them gets somebody else's. */
-  whose?(ask: (a: Ask) => Promise<string>): Promise<string[]>;
+  /** Who the login is in this connection's game. Only where one sign-in can serve several games, so that none of them gets somebody else's without the person having said so. */
+  whose?(ask: (a: Ask) => Promise<string>): Promise<Theirs[]>;
   /** For one press on everything: what LODEST4R then does with this account, also in the person's name, and what could go wrong. */
   once: { does: string; wrong: string };
 }
+
+/** An account in a game, as a website knows it. */
+export interface Theirs { uid: string; name?: string; level?: number }
 
 /** What a connection found out. Everything is optional. */
 export interface Reading {
@@ -248,4 +251,8 @@ export class NeedsPerson extends Error {
     super(message);
     this.where = where;
   }
+}
+/** The login works, but it belongs to somebody else than the account here. Nothing that it says counts. */
+export class WrongSignIn extends NeedsPerson {
+  constructor(message: string) { super(message, "sign in"); }
 }

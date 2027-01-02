@@ -6,9 +6,10 @@ import type { AppState } from "../../core/types";
 import type { Left } from "../../ui/account";
 import { useLook } from "../../ui/AccountParts";
 import { messageOf, useJob } from "../../ui/Boxes";
-import type { Connector } from "../../ui/connections";
+import type { Connector, Use } from "../../ui/connections";
 import type { SignIn } from "../../ui/logins";
 import { Dialog, Switch } from "../../ui/parts";
+import { OtherOne } from "../Everything";
 import type { Renew } from "../SignBackIn";
 import { STAR } from "../../../design/screens/Orbit";
 import { Glyph } from "../../../design/screens/parts";
@@ -20,7 +21,7 @@ const gamesOf = (s: SignIn) => and(s.uses.map((x) => x.pack.shortName ?? x.pack.
 
 /** Every sign-in for the games in one place: whether it renews itself, and who may use it besides this computer. */
 export function GameLogins({ host, store, state, connector, keeper, games, logins, renew, wires, toAccount }: Props) {
-  const all = logins.signIns(), inside = Boolean(keeper?.name), [asking, ask] = useState<{ what: "keep" } | { what: "leave"; s: SignIn } | null>(null);
+  const all = logins.signIns(), inside = Boolean(keeper?.name), [asking, ask] = useState<{ what: "keep" } | { what: "leave"; s: SignIn } | { what: "other"; x: Use } | null>(null);
   const { look, fresh } = useLook(keeper), { busy, wrong, run, tell } = useJob();
   const say = (job: Promise<unknown>) => void job.catch((e) => store.say(messageOf(e)));
   const close = () => { tell(""); ask(null); };
@@ -42,10 +43,13 @@ export function GameLogins({ host, store, state, connector, keeper, games, login
           <section key={browser} class={`login ${lost ? "is-lost" : ""}`}>
             <header>
               <span class="of-games">{games.filter((g) => s.uses.some((x) => x.pack.id === g.content.id)).map((g) => <Glyph key={g.content.id} game={g} of="game" size={40} />)}</span>
-              <div><h2>{name}{twice && `, ${s.uses[0]!.account.name}`}</h2><p><svg class={`light is-${lost ? "wrong" : "good"}`} viewBox="-10 -10 20 20" aria-hidden="true"><path d={STAR} /></svg>{lost ? "Signed out" : "Signed in"} for {gamesOf(s)}{lost && `. ${connector.trouble.get(`${lost.account.id}/${lost.id}`)!.text}`}</p></div>
+              <div><h2>{name}{twice && `, ${s.plan.whose ? gamesOf(s) : s.uses[0]!.account.name}`}</h2><p><svg class={`light is-${lost ? "wrong" : "good"}`} viewBox="-10 -10 20 20" aria-hidden="true"><path d={STAR} /></svg>{lost ? "Signed out" : "Signed in"} for {gamesOf(s)}{lost && `. ${connector.trouble.get(`${lost.account.id}/${lost.id}`)!.text}`}</p></div>
               <button type="button" class={lost ? "" : "quiet"} onClick={open}>{lost ? "Sign in" : typed ? "Connections" : `Open ${name}`}</button>
             </header>
             <ul class="rows">
+              {s.plan.whose && [...new Map(s.uses.map((x) => [x.account.id, x])).values()].map((x) => { const game = x.pack.shortName ?? x.pack.name; return (
+                <li key={x.account.id}><span>{game}{state.accounts.filter((a) => a.packId === x.pack.id).length > 1 && `, ${x.account.name}`}<small>{x.account.uid ? `UID ${x.account.uid}${x.account.level ? `, level ${x.account.level}` : ""}` : "Its UID isn't known yet"}</small></span><button type="button" class="quiet" aria-label={`Use another account for ${game}`} onClick={() => ask({ what: "other", x })}>Use another account</button></li>
+              ); })}
               {again && host.renewing ? (
                 <li><span>Sign back in by itself<small class={s.again?.over ? "wrong" : ""}>{s.again?.over ? `${name} no longer takes the key it gave for this. Type your login in once more` : s.again ? `The last new login came ${when(s.again.at)}` : again.why}</small></span>
                   {s.again?.over && <button type="button" onClick={() => renew(s)}>Type it in</button>}
@@ -74,6 +78,7 @@ export function GameLogins({ host, store, state, connector, keeper, games, login
             {inside ? <Switch id="keep-logins" on={logins.kept} label="Keep my game logins in my account" onChange={(on) => (on ? ask({ what: "keep" }) : say(logins.keepAll(false)))} /> : <button type="button" class="quiet" onClick={toAccount}>Your account</button>}</li>
         </ul>
       </section>}
+      {asking?.what === "other" && <OtherOne pack={asking.x.pack} account={asking.x.account} site={asking.x.plan.name} close={close} go={() => { const { x } = asking; close(); void connector.another(x.pack, x.account, x.id).catch((e) => store.say(`Nothing was changed. ${messageOf(e)}`)); }} />}
       {asking?.what === "keep" && (
         <Dialog title="Keep your game logins in your account?" onClose={() => busy || close()}>
           <p class="risk medium">Some risk</p>

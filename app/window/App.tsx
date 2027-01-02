@@ -42,7 +42,7 @@ import { useUpkeep } from "../ui/upkeep";
 import { wholeOf } from "../ui/whole";
 import { Accounts } from "./Accounts";
 import { ALL, Connections, listOf, Offer } from "./Connections";
-import { saidAfter, TurnOn, whoOf } from "./Everything";
+import { saidAfter, TurnOn, WhichDialog, whoOf } from "./Everything";
 import { SettingsPage } from "./Settings";
 import { toSignIn } from "./settings/YourAccount";
 import { useDoor } from "./door";
@@ -218,6 +218,7 @@ export function App({ store, host, advisor }: { store: Store; host: Host; /** Wo
         {store.notice && <div class="notice" role="status"><p>{store.notice}</p><button type="button" class="quiet" onClick={() => store.say("")}>Close</button></div>}
         {finding && <Find games={games} own={FINDS} close={() => find(false)} open={(f) => move(() => { for (const [k, v] of f.opens ?? []) keep(k, v); again(jump + 1); go({ game: f.game?.content.id, page: f.page }); })} />}
         {renewing && <SignBackIn s={renewing} logins={logins} host={host} store={store} close={() => renew(null)} />}
+        {connector.choice && !everything.going && <WhichDialog c={connector.choice} connector={connector} />}
         {asking && <TurnOn {...{ state, connector, everything, games }} close={() => ask(false)} begin={(groups) => {
           ask(false);
           wires(game?.pack.id ?? games[0]!.pack.id, ALL);
@@ -232,7 +233,7 @@ export function App({ store, host, advisor }: { store: Store; host: Host; /** Wo
         )}
         {at.page === "home" && (games.length ? (
           <Home games={games} day={today.toLocaleDateString("en-GB", { weekday: "long" })} date={today.toLocaleDateString("en-GB", { day: "numeric", month: "long" })} open={(id, page = "today") => go({ game: id, page })} away={awayView(state, games, now, pictures)} read={() => void store.do({ do: "caughtUp" })} route={{ open: () => go({ page: "route" }), going: Boolean(state.route && !state.route.ended) }}
-            hint={clashes > seen ? { text: clashes === 1 ? "Two of your devices said something different." : `Two of your devices said ${clashes} things differently.`, name: "Choose what counts", go: toAccount, later: () => see(clashes) } : later || everything.going || Object.keys(state.connections).length > 0 ? undefined : { text: "Sign in once, and all your games fill themselves in.", name: "Turn everything on…", go: press.turnOn, later: () => { localStorage.setItem(LATER, "1"); leave(true); } }} />
+            hint={clashes > seen ? { text: clashes === 1 ? "Two of your devices said something different." : `Two of your devices said ${clashes} things differently.`, name: "Choose what counts", go: toAccount, later: () => see(clashes) } : later || everything.going || Object.keys(state.connections).length > 0 ? undefined : { text: "Sign in to your accounts, and all your games fill themselves in.", name: "Turn everything on…", go: press.turnOn, later: () => { localStorage.setItem(LATER, "1"); leave(true); } }} />
         ) : (
           <Start store={store} state={state} icons={icons} own={() => { keep("settings", "games"); go({ page: "settings" }); }} signIn={keeper && !keeper.name ? () => { toSignIn(); toAccount(); } : undefined} />
         ))}

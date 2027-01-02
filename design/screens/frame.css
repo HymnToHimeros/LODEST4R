@@ -38,7 +38,7 @@
 @media (hover: hover) { .app :is(.pages, .more, .rail) button:hover { color: var(--ink); filter: none; } }
 .app main { grid-area: 1 / 1 / 3 / 2; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--hair-2) transparent; padding: 124px var(--side) 70px; }
 .app main:first-child { padding-top: 40px; }
-.app main > :not(.game-page, .home-page, dialog), .game-page > :not(.stage), .sheet > :not(.stage) { margin-inline: 0; }
+.app main > :not(.game-page, .home-page, dialog), .game-page > :not(.stage, dialog), .sheet > :not(.stage, dialog) { margin-inline: 0; }
 
 /* ---- The game's own icons ---- */
 .glyph { flex: none; position: relative; display: inline-grid; place-items: center; width: var(--size); height: var(--size); vertical-align: middle; }

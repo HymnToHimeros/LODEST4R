@@ -206,7 +206,7 @@ describe("HoYoLAB", () => {
     await connector.turnOn(pack, account, "hoyolab-check-in");
     await connector.turnOff(pack, account, "hoyolab-notes");
     // What came in was tried under a name of its own, which is gone again at once.
-    expect(log.splice(0)).toEqual([`open ${id}_hoyolab`, "close", `forget ${id}_hoyolab-new`]);
+    expect(log.splice(0)).toEqual([`erase ${id}_hoyolab`, `open ${id}_hoyolab`, "close", `forget ${id}_hoyolab-new`]);
     await connector.turnOff(pack, account, "hoyolab-check-in");
     expect(log).toEqual([`forget ${id}_hoyolab`, `erase ${id}_hoyolab`]);
   });
@@ -598,7 +598,7 @@ describe("files, the listener and public profiles", () => {
     const { connector, account, log } = await setup({ genAuthKey: [dead, { retcode: 0, data: { authkey: "fresh" } }] });
     await connector.turnOn(pack, account, "hoyolab-redeem");
     // The old sign-in is erased, so the page really asks again.
-    expect(log).toEqual([`open ${id}_hoyolab`, "close", `erase ${id}_hoyolab`, `open ${id}_hoyolab`, "close", `forget ${id}_hoyolab-new`]);
+    expect(log).toEqual([`erase ${id}_hoyolab`, `open ${id}_hoyolab`, "close", `erase ${id}_hoyolab`, `open ${id}_hoyolab`, "close", `forget ${id}_hoyolab-new`]);
   });
   it("reads a public profile without removing anyone else", async () => {
     const shown = [{

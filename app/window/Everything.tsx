@@ -4,8 +4,9 @@ import { STAR } from "../../design/screens/Orbit";
 import { Glyph } from "../../design/screens/parts";
 import { Ring } from "../../design/screens/Ring";
 import type { Store } from "../core/host";
+import type { Theirs } from "../core/connection";
 import type { Account, AppState, GamePack, Risk } from "../core/types";
-import type { Connector } from "../ui/connections";
+import type { Choice, Connector } from "../ui/connections";
 import type { Everything, Group, Part, View, Wait } from "../ui/everything";
 import type { OpenGame } from "../ui/games";
 import { Dialog, Switch } from "../ui/parts";
@@ -49,6 +50,40 @@ export function TypedLogin({ fields, button = "Sign in", wrong, busy, send, leav
   );
 }
 
+/** Who somebody is in a game, as far as it is known. */
+const person = ({ uid, name, level }: Partial<Theirs>) => [name, uid && `UID ${uid}`, level && `level ${level}`].filter(Boolean).join(", ");
+
+/** Something about a sign-in that only the person can say: whether another game's is the right one here too, or whether this is somebody else. */
+export function WhichOne({ c, connector, title: Title, step }: { c: Choice; connector: Connector; title?: "h2"; step?: ComponentChildren }) {
+  const game = nameOf(c.pack), head = c.lends ? `${c.site} for ${game}` : `Another ${game} account`;
+  return <>
+    {Title && <Title>{head} {step}</Title>}
+    {c.lends ? <>
+      <p class="say">Sign in with the account you play {game} with. If it is one you signed in with already, nobody has to do it again.</p>
+      <div class="buttons answers"><button type="button" onClick={() => connector.choose("")}>Sign in for {game}</button>
+        {c.lends.map((l) => <button key={l.holder} type="button" class="quiet" onClick={() => connector.choose(l.holder)}>Same as {and(l.of.map((x) => nameOf(x.pack)))}<small>{person(l.who)}</small></button>)}
+        <button type="button" class="link" onClick={() => connector.choose(null)}>Skip this one</button></div>
+    </> : <>
+      <p class="say">You signed in as {and(c.other!.map(person))}. Here {c.account.name} has UID {c.account.uid ?? c.account.heardAs}. If the new one is right, it takes that place: what {c.site} said about the other one goes, and what you typed and your {c.pack.pullWords[1]} stay.</p>
+      <div class="buttons"><button type="button" onClick={() => connector.choose("")}>It's the right one</button><button type="button" class="quiet" onClick={() => connector.choose(null)}>Leave it out</button></div>
+    </>}
+  </>;
+}
+/** The same wherever somebody is, when a single switch asks for it. */
+export const WhichDialog = ({ c, connector }: { c: Choice; connector: Connector }) => <Dialog kind="which-one" title={c.lends ? `${c.site} for ${nameOf(c.pack)}` : `Another ${nameOf(c.pack)} account`} onClose={() => connector.choose(null)}><WhichOne {...{ c, connector }} /></Dialog>;
+
+/** Puts another account on one game. Said before the window opens, because it changes what stands here. */
+export function OtherOne({ pack, account, site, close, go }: { pack: GamePack; account: Account; site: string; close: () => void; go: () => void }) {
+  const game = nameOf(pack);
+  return (
+    <Dialog title={`Another ${site} account for ${game}`} onClose={close}>
+      <p>{site}'s page opens empty, and you sign in with the account you play {game} with. Your other games keep theirs.</p>
+      <p>Once it works, what {site} said about {account.uid ? `UID ${account.uid}` : "the other one"} goes, and the new one fills it in. What you typed and your {pack.pullWords[1]} stay. Close the window, and nothing changes.</p>
+      <div class="buttons"><button type="button" class="quiet" autofocus onClick={close}>Leave it</button><button type="button" onClick={go}>Open {site}</button></div>
+    </Dialog>
+  );
+}
+
 /** What a way is called, what it does and what could go wrong, for all games together. `bare` are those that no website tells anything about. */
 function told(g: Group, bare: string[]): { name: string; does: string; wrong: string } {
   if (g.once) return { name: `Your ${g.site} account, for ${gamesOf(g.parts)}`, ...g.once };
@@ -80,9 +115,9 @@ export function TurnOn({ state, connector, everything, games, close, begin }: Om
   const all = games.flatMap((game) => state.accounts.filter((a) => a.packId === game.pack.id).map((account, _, mine) => ({ game, account, name: mine.length > 1 ? `${nameOf(game.pack)}, ${account.name}` : nameOf(game.pack) })));
   const chosen = all.filter((x) => who.has(x.account.id)).map(({ game, account }) => ({ pack: game.pack, account })), groups = everything.ways(chosen), start = groups.filter((g) => !without.has(g.id));
   const bare = chosen.filter(({ pack }) => !pack.connections.some((c) => connector.kind(c.id).site)).map(({ pack }) => nameOf(pack));
-  const sites = start.filter((g) => g.way === "site").map((g) => g.site!), typed = start.filter((g) => g.way === "typed").map((g) => g.site!);
+  const typed = start.filter((g) => g.way === "typed").map((g) => g.site!);
   const asks = [
-    sites.length && `You sign in to ${and(sites)} once, on ${sites.length > 1 ? "their own pages" : "its own page"}.`, typed.length && `Your login for ${and(typed)} is typed in here.`,
+    ...start.filter((g) => g.way === "site").map((g) => { const each = and(g.parts.map((p) => nameOf(p.pack))), many = new Set(g.parts.map((p) => p.account.id)).size > 1; return `You sign in to ${g.site} on its own page, ${many ? `one after the other for ${each}` : `for ${each}`}.`; }), typed.length && `Your login for ${and(typed)} is typed in here.`,
     start.some((g) => g.way === "listen") && "Windows asks once whether LODEST4R may listen.", "Everything else happens by itself, and keeps itself up to date from then on.",
   ].filter(Boolean).join(" ");
   return (
@@ -125,7 +160,13 @@ function Need({ w, store, connector, everything, show, renew, type, quiet }: Pic
   const still = `${w.text} Until then ${w.parts.length > 1 ? "these stand" : "this stands"} still: ${whatOf(w.parts)}.`;
   const [title, text, button] = ((): [string, string | undefined, ComponentChildren?] => {
     switch (w.fix) {
-      case "sign in": { const itself = renew(p.account, p.def.id); return [`Sign in to ${site} once more`, still, <>{press("Sign in", open)}{itself && <button type="button" class="link" onClick={itself}>Let it do this by itself…</button>}</>]; }
+      case "whose": {
+        const of = connector.mates(p.account, p.def.id).filter((x) => x.account.id === x.holder && x.account.id !== p.account.id), from = of.length ? `${and(of.map((x) => nameOf(x.pack)))}'s ${site} sign-in` : `another ${site} sign-in`;
+        return [`Is this your ${game} account?`, w.text ?? `${game} uses ${from}${p.account.uid ? `. In ${game} that is ${person(p.account)}` : ""}. If it isn't yours, sign in with the right one. What the wrong one filled in goes, and what you typed stays.`, <div class="buttons">
+          {press(`Sign in for ${game}`, () => connector.another(p.pack, p.account, p.def.id).catch((e: Error) => store.say(`Nothing was changed. ${e.message}`)))}
+          {!w.text && <button type="button" class="quiet" onClick={() => void connector.agree(p.account, connector.kind(p.def.id).login!)}>Yes, it's mine</button>}</div>];
+      }
+      case "sign in": { const itself = renew(p.account, p.def.id); return [`Sign in to ${site} once more${connector.kind(p.def.id).shared ? `, for ${gamesOf(w.parts)}` : ""}`, still, <>{press("Sign in", open)}{itself && <button type="button" class="link" onClick={itself}>Let it do this by itself…</button>}</>]; }
       case "type": return [`Sign in to ${site} once more`, still, press("Sign in", () => type(p))];
       case "website": return [`${site} needs you`, w.text, press(`Open ${site}`, open)];
       case "allow": return ["Windows has to allow the listening once", `For ${gamesOf(w.parts)}. Until then it doesn't start by itself.`, press("Allow it", () => connector.allow().catch((e: Error) => store.say(`Nothing changed. ${e.message}`)))];
@@ -155,6 +196,8 @@ export function AllAtOnce({ store, state, connector, everything, games, turnOn, 
     everything.watched++;
     return () => { everything.watched--; setTimeout(() => { if (!everything.watched && everything.asks && everything.asks.way !== "listen") store.say(`${everything.asks.site} still waits for you, under Connections.`); }, 400); };
   }, [everything, store]);
+  /** With two accounts in a game, its name alone doesn't say which one is meant. */
+  const forWhom = (of: Part[]) => and(of.map((p) => (state.accounts.filter((a) => a.packId === p.pack.id).length > 1 ? `${nameOf(p.pack)}, ${p.account.name}` : nameOf(p.pack))));
   const arcs = games.map((g) => {
     const mine = parts.filter((p) => p.account.id === g.account.id);
     return { id: g.pack.id, name: nameOf(g.pack), skin: g.skin.id, sign: <Glyph game={g} of="game" size={34} />, on: mine.filter((p) => p.on).length, lights: mine.map((p) => ({ id: p.def.id, name: `${nameOf(g.pack)}: ${p.def.name}`, at: p.stand.at })) };
@@ -167,9 +210,9 @@ export function AllAtOnce({ store, state, connector, everything, games, turnOn, 
       <div class="at-once">
         <Ring arcs={arcs} label={`${on} of ${total} connections are on. ${arcs.map((a) => `${a.name} ${a.on} of ${a.lights.length}`).join(", ")}.`} open={show}><b>{on}</b><span>of {total} on</span></Ring>
         <div role="status">
-          {asks?.way === "site" ? <>
-            <h2>Sign in to {asks.site} {step}</h2>
-            <p class="say">A window of theirs has opened. Sign in there once, for {gamesOf(asks.parts)}, and it closes by itself. If Google turns you away, use your email and password.</p>
+          {connector.choice && going ? <WhichOne c={connector.choice} connector={connector} title="h2" step={step} /> : asks?.way === "site" ? <>
+            <h2>{connector.kind(asks.parts[0]!.def.id).shared ? `Sign in to ${asks.site} for ${forWhom(asks.parts)}` : `Sign in to ${asks.site}`} {step}</h2>
+            <p class="say">A window of theirs has opened. Sign in there with the account you play {gamesOf(asks.parts)} with, and it closes by itself. If Google turns you away, use your email and password.</p>
             <div class="buttons"><button type="button" class="quiet" onClick={skip.go}>{skip.name}</button></div>
           </> : asks?.way === "typed" ? <>
             <h2>Sign in to {asks.site} {step}</h2>
@@ -186,7 +229,7 @@ export function AllAtOnce({ store, state, connector, everything, games, turnOn, 
             <p class="say">{waits.length ? `${waits.length === 1 ? "One thing" : `${waits.length} things`} below still ${waits.length === 1 ? "needs" : "need"} you. The rest keeps itself up to date.` : "LODEST4R keeps your games up to date by itself. Nothing needs you."}</p>
           </> : <>
             <h2>{most ? "Most of it is on" : on ? "Turn on the rest" : "Turn everything on"}</h2>
-            <p class="say">{most ? "What is on keeps itself up to date. The rest stays off until you want it." : on ? "What is on already stays as it is. You are only asked for what is still missing." : "Sign in once with your own accounts. From then on LODEST4R fills all your games by itself: stamina, check-ins, gift codes, characters and pulls."}</p>
+            <p class="say">{most ? "What is on keeps itself up to date. The rest stays off until you want it." : on ? "What is on already stays as it is. You are only asked for what is still missing." : "Sign in with your own accounts, one after the other. From then on LODEST4R fills all your games by itself: stamina, check-ins, gift codes, characters and pulls."}</p>
             <div class="buttons"><button type="button" class={most ? "quiet" : ""} onClick={turnOn}>{on ? "Turn on the rest…" : "Turn everything on…"}</button></div>
           </>}
         </div>
@@ -194,7 +237,7 @@ export function AllAtOnce({ store, state, connector, everything, games, turnOn, 
       {!going && waits.length > 0 && <section class="needs-you"><h3>Waiting for you</h3><ul class="rows">{waits.map((w) => <Need key={w.key} {...{ w, store, connector, everything, show, renew, type }} quiet={!most} />)}</ul></section>}
       {!going && apart.length > 0 && <section class="needs-you"><h3>Stayed off</h3><ul class="rows">{apart.map((x) => <li key={x.text}><Sign at="off" /><span><strong>{whatOf(x.parts)}</strong><small>{x.text}</small></span></li>)}</ul></section>}
       {!going && wrong.length > 0 && <section class="needs-you"><h3>Tried again by itself</h3><ul class="rows">{wrong.map((x) => <li key={x.text}><Sign at="wrong" /><span><strong>{whatOf(x.parts)}</strong><small>{x.text}</small></span></li>)}</ul></section>}
-      {ends && <aside class="offer"><p><strong>{site} can sign itself back in.</strong> Part of its sign-in ends every few days. Type your login in once, and LODEST4R does the rest from then on.</p><div class="buttons"><button type="button" class={waits.length ? "quiet" : ""} onClick={renew(ends.account, ends.def.id)}>Show me</button><button type="button" class="quiet" onClick={() => { localStorage.setItem(LATER, "1"); leave(true); }}>Not now</button></div></aside>}
+      {ends && <aside class="offer"><p><strong>{site} can sign itself back in{connector.kind(ends.def.id).shared && ` for ${and(connector.mates(ends.account, ends.def.id).map((x) => nameOf(x.pack)))}`}.</strong> Part of its sign-in ends every few days. Type your login in once, and LODEST4R does the rest from then on.</p><div class="buttons"><button type="button" class={waits.length ? "quiet" : ""} onClick={renew(ends.account, ends.def.id)}>Show me</button><button type="button" class="quiet" onClick={() => { localStorage.setItem(LATER, "1"); leave(true); }}>Not now</button></div></aside>}
       {lit.length > 0 && !going && <p class="all-off"><button type="button" class="link" onClick={() => end(true)}>Turn everything off…</button></p>}
       {typing && (
         <Dialog title={`Sign in to ${connector.kind(typing.def.id).site}`} onClose={() => type(null)}>

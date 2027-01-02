@@ -3,7 +3,7 @@ import { sharesIn, staminaIn, STRANGER, surely, uidIn, type Word } from "../app/
 import { LinkOver, NeedsPerson, type Ask, type Connection, type LoginPlan } from "../app/core/connection";
 import { Store, type Host, type TopSeen } from "../app/core/host";
 import type { ConnectionDef, GamePack, Risk } from "../app/core/types";
-import { Connector } from "../app/ui/connections";
+import { Connector, type Choice } from "../app/ui/connections";
 import { Everything, type Who } from "../app/ui/everything";
 import hoyolab from "../connections/hoyolab";
 import { mine, type Role } from "../connections/hoyolab/site";
@@ -19,7 +19,7 @@ const genshin = genshinRaw as unknown as GamePack;
 const plan = (id: string, game: string, more: Partial<LoginPlan> = {}): LoginPlan => ({
   id, part: id, name: { hub: "Hub", port: "Port", form: "Form" }[id]!, page: `https://${id}.example/${game}`, hosts: [`${id}.example`], cookies: [["base"]], once: { does: "Reads.", wrong: "Breaks." },
   works: async (ask) => (await ask({ method: "GET", url: `https://${id}.example/works`, headers: {} })) === "yes",
-  ...(id === "hub" && { whose: async (ask) => (JSON.parse(await ask({ method: "GET", url: "https://hub.example/whose", headers: {} })) as string[]).filter((u) => u.startsWith(game)) }), ...more,
+  ...(id === "hub" && { whose: async (ask) => (JSON.parse(await ask({ method: "GET", url: "https://hub.example/whose", headers: {} })) as string[]).filter((u) => u.startsWith(game)).map((uid) => ({ uid, name: `Nick ${uid}`, level: Number(uid.at(-1)) * 10 })) }), ...more,
 });
 const codes = (game: string) => plan("hub", game, { part: "hub-codes", cookies: [["base", "codes"]], runsOut: "Hub ends this part every few days.", works: async (ask) => (await ask({ method: "GET", url: "https://hub.example/codes", headers: {} })) === "yes" });
 const order: string[] = [];
@@ -27,7 +27,7 @@ const run = (id: string, whose?: LoginPlan["whose"]): Connection["run"] => async
   order.push(id);
   if ((await ask({ method: "GET", url: `https://x.example/${id}`, headers: {} })) === "over") throw new NeedsPerson("It ended.", "sign in");
   memo.set("ran", "yes");
-  return whose ? { who: { uid: (await whose(ask))[0]! } } : {};
+  return whose ? { who: (await whose(ask))[0]! } : {};
 };
 const modules: Connection[] = ["one", "two"].flatMap((g): Connection[] => [
   { id: `${g}-notes`, everyMinutes: 10, login: plan("hub", g), run: run(`${g}-notes`, plan("hub", g).whose) },
@@ -52,7 +52,7 @@ interface User { uids: string[] }
 const USERS: Record<string, User> = { me: { uids: ["one1", "two1"] }, other: { uids: ["two2"] }, nobody: { uids: [] }, both: { uids: ["one1", "one3"] }, /** Signed in long ago. */ gone: { uids: [] } };
 
 /** A pretend Windows side: browsers that remember who is signed in, saved logins, and a person at the window. */
-async function setup(games: string[], { person = () => "me" as string | null, slow = 0, history = "link", windows = true, stuck = false } = {} as { person?: (site: string, time: number) => string | null; /** How many looks the part for codes comes later. */ slow?: number; history?: string; windows?: boolean; /** The browser doesn't let go of its files. */ stuck?: boolean }) {
+async function setup(games: string[], { person = () => "me" as string | null, slow = 0, history = "link", windows = true, stuck = false, choose = (c) => c.lends?.[0]!.holder ?? null } = {} as { /** What the person says when they are asked whose sign-in it is. Without anything said they have one account for everything. */ choose?: (c: Choice) => string | null; person?: (site: string, time: number) => string | null; /** How many looks the part for codes comes later. */ slow?: number; history?: string; windows?: boolean; /** The browser doesn't let go of its files. */ stuck?: boolean }) {
   let text: string | null = null, allowed: "yes" | "no" = "no", times = 0;
   const log: string[] = [], asked: string[] = [];
   const browsers = new Map<string, { user: string; codes: boolean; since: number }>(), logins = new Map<string, { user: string; codes: boolean }>();
@@ -102,12 +102,13 @@ async function setup(games: string[], { person = () => "me" as string | null, sl
   const packs = games.map(game);
   await store.do(...packs.map((pack) => ({ do: "addPack" as const, pack, server: "europe" })));
   const connector = new Connector(store, host, (x) => modules.find((m) => m.id === x), async () => {});
-  const all = new Everything(connector, store, host);
+  const all = new Everything(connector, store, host), choices: Choice[] = [];
+  store.subscribe(() => { const c = connector.choice; if (c && !choices.includes(c)) { choices.push(c); queueMicrotask(() => connector.choose(choose(c))); } });
   const who = (): Who[] => packs.map((pack) => ({ pack, account: store.state.accounts.find((a) => a.packId === pack.id)! }));
   const on = () => Object.keys(store.state.connections).map((k) => k.split("/")[1]!);
   const stands = () => Object.fromEntries(who().flatMap((w) => w.pack.connections.map((d) => { const s = all.stand({ ...w, def: d }); return [d.id, s.fix ? `${s.at}: ${s.fix}` : s.at]; })));
   order.length = 0;
-  return { store, connector, all, who, on, stands, log, asked, browsers, logins, seen: (t: TopSeen) => top(t), blind: (why: string) => blind(why), press: (...without: string[]) => all.start(all.ways(who()).filter((g) => !without.includes(g.id))) };
+  return { choices, store, connector, all, who, on, stands, log, asked, browsers, logins, seen: (t: TopSeen) => top(t), blind: (why: string) => blind(why), press: (...without: string[]) => all.start(all.ways(who()).filter((g) => !without.includes(g.id))) };
 }
 /** Waits until the person is asked for something. */
 const until = async (ok: () => unknown) => { for (let i = 0; i < 200 && !ok(); i++) await new Promise((r) => setTimeout(r, 1)); expect(ok()).toBeTruthy(); };
@@ -118,12 +119,13 @@ describe("one press on everything", () => {
     expect(t.all.ways(t.who()).map((g) => [g.id, g.way, g.risk, g.parts.length])).toEqual([["hub", "site", "medium", 2], ["port", "site", "medium", 1], ["history", "history", "medium", 1], ["screen", "screen", "low", 1], ["open", "open", "low", 3], ["form", "typed", "high", 1], ["listen", "listen", "high", 1]]);
     expect(t.on()).toEqual([]);
   });
-  it("signs in once for every game on the same website, and keeps a login for each", async () => {
+  it("needs one sign-in for games that the person plays with the same account, and keeps a login for each", async () => {
     const t = await setup(["one", "two"]);
     expect(await t.press()).toBe(16);
-    expect(t.log.filter((l) => /^(open|close|erase|forget)/.test(l))).toEqual(["open one-main_hub", "close"]);
+    expect(t.log.filter((l) => /^(open|close|erase|forget)/.test(l))).toEqual(["erase one-main_hub", "open one-main_hub", "close", "open one-main_hub", "close"]);
+    expect(t.choices).toMatchObject([{ site: "Hub", pack: { id: "two" }, lends: [{ holder: "one-main", who: { uid: "two1", name: "Nick two1", level: 10 } }] }]);
     expect([...t.logins.keys()].sort()).toEqual(["one-main_hub", "one-main_hub-codes", "two-main_hub", "two-main_hub-codes"]);
-    expect(t.store.state.connections["two-main/two-notes"]).toMatchObject({ on: true, via: "one-main" });
+    expect(t.store.state.connections["two-main/two-notes"]).toMatchObject({ on: true, via: "one-main", agreed: true });
     expect(t.store.state.connections["one-main/one-notes"]).not.toHaveProperty("via");
     expect(new Set(Object.values(t.stands()))).toEqual(new Set(["good"]));
     expect([t.all.going, t.all.asks, t.connector.held.size]).toEqual([false, null, 0]);
@@ -176,6 +178,7 @@ describe("one press on everything", () => {
   });
   it("signs in anew when a part of the login has run out, although the page still looks signed in", async () => {
     const t = await setup(["one"]);
+    await t.store.do({ do: "connect", accountId: "one-main", connectionId: "one-notes", warningAccepted: true });
     t.browsers.set("one-main_hub", { user: "me", codes: false, since: 0 });
     await t.press();
     expect(t.log.filter((l) => /^(open|close|erase)/.test(l))).toEqual(["open one-main_hub", "close", "erase one-main_hub", "open one-main_hub", "close"]);
@@ -183,6 +186,7 @@ describe("one press on everything", () => {
   });
   it("opens an empty page by itself when whoever is signed in there from before is of no use", async () => {
     const t = await setup(["one"]);
+    await t.store.do({ do: "connect", accountId: "one-main", connectionId: "one-notes", warningAccepted: true });
     t.browsers.set("one-main_hub", { user: "gone", codes: true, since: 0 });
     await t.press("listen");
     expect(t.log.filter((l) => /^(open|close|erase)/.test(l))).toEqual(["open one-main_hub", "close", "erase one-main_hub", "open one-main_hub", "close"]);
@@ -220,6 +224,7 @@ describe("one sign-in for several games", () => {
   it("leaves a game off that the sign-in doesn't know, and says so", async () => {
     const t = await setup(["one", "two"], { person: () => "other" });
     await t.press("listen");
+    expect(t.choices).toEqual([]);
     expect(t.stands()).toMatchObject({ "one-notes": "off", "two-notes": "good" });
     expect(t.all.stayed.get("one-main/one-notes")).toBe("This Hub sign-in has no Game one account.");
     // The first login was only needed to ask.
@@ -230,6 +235,8 @@ describe("one sign-in for several games", () => {
     await t.store.do({ do: "editAccount", accountId: "two-main", name: "Main", server: "europe", uid: "two9" });
     await t.press("listen");
     expect(t.stands()).toMatchObject({ "one-notes": "good", "two-notes": "off", "two-list": "good" });
+    // The first game's sign-in isn't even offered, and the person's own one is only taken over if they say so.
+    expect(t.choices).toMatchObject([{ pack: { id: "two" }, other: [{ uid: "two1" }] }]);
     expect(t.all.stayed.get("two-main/two-notes")).toBe("This Hub sign-in belongs to Game two UID two1, but Main has UID two9 here.");
   });
   it("says so when every account of a sign-in is here already", async () => {
@@ -252,7 +259,7 @@ describe("one sign-in for several games", () => {
     expect(t.log.filter((l) => l.startsWith("open"))).toEqual(["open two-main_hub", "open one-main_hub"]);
     expect([t.logins.get("two-main_hub")!.user, t.logins.get("one-main_hub")!.user]).toEqual(["other", "me"]);
   });
-  it("uses another game's sign-in for a single switch too", async () => {
+  it("asks for a single switch too whether another game's sign-in is the right one", async () => {
     const t = await setup(["one", "two"]);
     const [one, two] = t.who() as [Who, Who];
     await t.connector.turnOn(one.pack, one.account, "one-notes");
@@ -260,21 +267,6 @@ describe("one sign-in for several games", () => {
     // Nobody had to sign in a second time.
     expect(t.log.filter((l) => l.startsWith("open"))).toEqual(["open one-main_hub", "open one-main_hub"]);
     expect(t.store.state.connections["two-main/two-notes"]!.via).toBe("one-main");
-  });
-  it("brings two sign-ins of the same person together", async () => {
-    const t = await setup(["one", "two"]);
-    const two = t.who()[1]!;
-    await t.connector.turnOn(two.pack, two.account, "two-notes");
-    t.store.state.connections["two-main/two-notes"]!.via = undefined;
-    // The first game has a sign-in of its own from before.
-    await t.store.do({ do: "connect", accountId: "one-main", connectionId: "one-notes", warningAccepted: true });
-    t.logins.set("one-main_hub", { user: "me", codes: true });
-    t.browsers.set("one-main_hub", { user: "me", codes: true, since: 0 });
-    await t.press("listen");
-    expect(t.store.state.connections["two-main/two-notes"]!.via).toBe("one-main");
-    expect(t.log).toContain("erase two-main_hub");
-    expect(t.browsers.has("one-main_hub")).toBe(true);
-    expect(t.stands()).toMatchObject({ "one-codes": "good", "two-codes": "good" });
   });
   it("renews the part that ran out for all of them with one more sign-in", async () => {
     const t = await setup(["one", "two"]);
@@ -288,24 +280,20 @@ describe("one sign-in for several games", () => {
     expect(t.log).toEqual(["erase one-main_hub", "open one-main_hub", "close"]);
     expect(t.stands()).toMatchObject({ "one-codes": "good", "two-codes": "good" });
   });
-  it("brings everything back with one sign-in where each game still had its own", async () => {
+  it("asks for each sign-in by itself where every game has its own", async () => {
     const t = await setup(["one", "two"]);
-    // This is how it was before one sign-in could serve several games.
     for (const g of ["one", "two"]) {
       for (const c of ["notes", "codes", "list"]) await t.store.do({ do: "connect", accountId: `${g}-main`, connectionId: `${g}-${c}`, warningAccepted: true });
       t.browsers.set(`${g}-main_hub`, { user: "me", codes: false, since: 0 });
       for (const part of ["hub", "hub-codes"]) t.logins.set(`${g}-main_${part}`, { user: "me", codes: false });
     }
     await t.connector.tick();
-    expect(t.stands()).toMatchObject({ "one-codes": "you: sign in", "two-codes": "you: sign in", "one-notes": "good" });
-    // It stands there once, for both of them.
-    expect(t.all.view(t.who()).waits).toMatchObject([{ fix: "sign in", site: "Hub", parts: [{ def: { id: "one-codes" } }, { def: { id: "two-codes" } }] }]);
+    expect(t.all.view(t.who()).waits).toMatchObject([{ fix: "sign in", site: "Hub", parts: [{ def: { id: "one-codes" } }] }, { fix: "sign in", site: "Hub", parts: [{ def: { id: "two-codes" } }] }]);
     t.log.length = 0;
     const two = t.who()[1]!;
     await t.connector.openSite(two.pack, two.account, "two-codes");
-    expect(t.log).toEqual(["erase two-main_hub", "open two-main_hub", "close", "erase one-main_hub"]);
-    expect(t.stands()).toMatchObject({ "one-codes": "good", "two-codes": "good", "one-notes": "good" });
-    expect([t.store.state.connections["one-main/one-codes"]!.via, t.store.state.connections["one-main/one-notes"]!.via]).toEqual(["two-main", "two-main"]);
+    expect(t.log).toEqual(["erase two-main_hub", "open two-main_hub", "close"]);
+    expect(t.stands()).toMatchObject({ "one-codes": "you: sign in", "two-codes": "good", "one-notes": "good" });
   });
   it("says so when somebody else signs in there, and keeps what was", async () => {
     const t = await setup(["one", "two"], { person: (_, time) => (time === 1 ? "me" : "other") });
@@ -371,6 +359,120 @@ describe("one sign-in for several games", () => {
     expect(t.log.at(-1)).not.toBe("watch Window one, Window two");
     expect(t.log).toContain("watch nothing");
     expect(t.log.filter((l) => l === "windows asks false")).toHaveLength(1);
+  });
+});
+
+describe("an account of its own for each game", () => {
+  // Three emails: what "me" has in the second game isn't what this person plays there.
+  const own = (site: string, time: number) => ({ 1: "me", 2: "other" })[time] ?? "third";
+  /** How 1.0.0 left it: the second game took the first one's sign-in without asking, and was filled from it. */
+  const old = async (more: Parameters<typeof setup>[1] = {}) => {
+    let was = true;
+    const same = (c: Choice) => c.lends?.[0]!.holder ?? null, t = await setup(["one", "two"], { person: (_, time) => (time === 1 ? "me" : "other"), ...more, choose: (c) => (was ? same : more.choose ?? same)(c) });
+    await t.press("listen");
+    was = false;
+    for (const c of ["notes", "codes"]) delete t.store.state.connections[`two-main/two-${c}`]!.agreed;
+    t.log.length = t.choices.length = 0;
+    return t;
+  };
+  const users = (t: Awaited<ReturnType<typeof setup>>) => Object.fromEntries([...t.logins].map(([k, l]) => [k, l.user]));
+
+  it("is asked for one after the other, by name, each on an empty page", async () => {
+    const t = await setup(["one", "two", "three"], { person: own, choose: () => "" }), steps: string[] = [];
+    t.store.subscribe(() => { const { asks, step, steps: of } = t.all, s = asks?.way === "site" && `${asks.site} ${asks.parts[0]!.pack.id} ${step}/${of}`; if (s && steps.at(-1) !== s) steps.push(s); });
+    await t.press();
+    expect(steps).toEqual(["Hub one 1/4", "Hub two 2/4", "Port three 3/4"]);
+    expect(t.log.filter((l) => /^(open|erase)/.test(l))).toEqual(["erase one-main_hub", "open one-main_hub", "erase two-main_hub", "open two-main_hub", "open three-main_port"]);
+    expect(users(t)).toMatchObject({ "one-main_hub": "me", "one-main_hub-codes": "me", "two-main_hub": "other", "two-main_hub-codes": "other" });
+    expect(t.store.state.accounts.map((a) => a.uid)).toEqual(["one1", "two2", undefined]);
+    expect(t.store.state.connections["two-main/two-notes"]).not.toHaveProperty("via");
+    expect(t.all.view(t.who()).waits).toEqual([]);
+  });
+  it("can be left out when it is asked whose it is, and the rest goes on", async () => {
+    const t = await setup(["one", "two", "three"], { choose: () => null });
+    await t.press("listen");
+    expect(t.stands()).toMatchObject({ "one-notes": "good", "two-notes": "off", "three-notes": "good" });
+    expect(t.all.stayed.get("two-main/two-notes")).toBe("You left it out.");
+    expect(t.log.filter((l) => l.startsWith("open two"))).toEqual([]);
+  });
+  it("is asked about once where 1.0.0 just took another game's", async () => {
+    const t = await old(), waits = () => t.all.view(t.who()).waits.map((w) => [w.fix, w.parts.map((p) => p.def.id)]);
+    expect(waits()).toEqual([["whose", ["two-notes", "two-codes"]]]);
+    await t.connector.agree(t.who()[1]!.account, "hub");
+    expect([waits(), t.log]).toEqual([[], []]);
+  });
+  it("takes the wrong one's place, and only what that one said is gone", async () => {
+    const t = await old({ choose: () => "" }), two = t.who()[1]!, id = "two-main", data = () => t.store.state.data[id]!, now = Date.now();
+    const daily = genshin.checklist.filter((c) => c.reset), [banner] = genshin.banners;
+    expect(t.store.state.accounts[1]).toMatchObject({ uid: "two1", name: "Nick two1", level: 10 });
+    await t.store.do(
+      // Typed.
+      { do: "typeStamina", accountId: id, staminaId: "resin", value: 33 }, { do: "check", accountId: id, itemId: daily[0]!.id, count: 1 }, { do: "addOwned", accountId: id, owned: { id: "mine", name: "Mine", rarity: 5, level: 90, rank: 0 } }, { do: "typeLog", accountId: id, month: "2027-01", what: "earned", pulls: 7 },
+      // Read.
+      { do: "importStamina", accountId: id, staminaId: "resin", value: 190, at: now }, { do: "importDone", accountId: id, itemId: daily[1]!.id, count: 9, by: "two-notes" }, { do: "importWallet", accountId: id, currency: "primogems", amount: 16000 },
+      { do: "importAbout", accountId: id, about: { owned: [{ id: "theirs", name: "Theirs", rarity: 5, level: 1, rank: 0 }], events: [{ name: "E", ends: now + 9e8, done: true }], codes: [{ code: "ABC", gives: [] }], bag: { pieces: [] } as never } },
+      { do: "importEarned", accountId: id, months: { "2027-01": [{ currency: "primogems", amount: 999 }] } }, { do: "redeemed", accountId: id, code: "ABC", what: { how: "done", text: "" } },
+      // From the game itself.
+      { do: "importPulls", accountId: id, banner: banner!.id, records: [["1", 1, "x", 5]] },
+    );
+    expect(await t.connector.another(two.pack, two.account, "two-notes")).toBe(true);
+    expect(t.log.filter((l) => /^(open|erase)/.test(l))).toEqual(["erase two-main_hub", "open two-main_hub"]);
+    expect(users(t)).toEqual({ "one-main_hub": "me", "one-main_hub-codes": "me", "two-main_hub": "other", "two-main_hub-codes": "other" });
+    expect([t.browsers.get("one-main_hub")!.user, t.store.state.accounts[0]!.uid]).toEqual(["me", "one1"]);
+    expect(t.store.state.accounts[1]).toMatchObject({ uid: "two2", name: "Nick two2", level: 20 });
+    const d = data();
+    expect([d.stamina.resin, d.pending, d.checks[daily[0]!.id] !== undefined, d.checks[daily[1]!.id], d.about.owned!.map((o) => o.id), d.about.events, d.about.codes, d.about.bag !== undefined]).toMatchObject([{ value: 33, source: "typed" }, {}, true, undefined, ["mine"], undefined, [{ code: "ABC" }], true]);
+    expect([d.log, d.redeemed, d.own["codes/ABC"], d.wallet.primogems, d.pulls[banner!.id]!.length]).toEqual([{ "2027-01": { earned: 7 } }, {}, undefined, undefined, 1]);
+    expect(t.all.view(t.who()).waits).toEqual([]);
+    expect(t.stands()).toMatchObject({ "two-notes": "good", "two-codes": "good", "one-notes": "good" });
+    expect(t.store.notice).toBe("Game two has the other Hub sign-in now, with UID two2.");
+  });
+  it("keeps a name that the person gave", async () => {
+    const t = await old({ choose: () => "" }), two = t.who()[1]!;
+    await t.store.do({ do: "editAccount", accountId: "two-main", name: "My own", server: "europe" });
+    await t.connector.another(two.pack, two.account, "two-notes");
+    expect(t.store.state.accounts[1]).toMatchObject({ uid: "two2", name: "My own" });
+  });
+  it("changes nothing when the window is closed, or when that game isn't in there either", async () => {
+    for (const [user, says] of [[null, ""], ["nobody", "This Hub sign-in has no Game two account."]] as const) {
+      const t = await old({ person: (_, time) => (time === 1 ? "me" : user) }), two = t.who()[1]!, before = JSON.stringify([t.store.state.accounts, t.store.state.data, t.store.state.connections, users(t)]);
+      expect(await t.connector.another(two.pack, two.account, "two-notes").then((ok) => (ok ? "changed" : ""), (e: Error) => e.message)).toBe(says);
+      expect(JSON.stringify([t.store.state.accounts, t.store.state.data, t.store.state.connections, users(t)])).toBe(before);
+      expect(t.browsers.has("two-main_hub")).toBe(false);
+    }
+  });
+  it("leaves the sign-in to the others when the game it is named after gets another one", async () => {
+    const t = await setup(["one", "two"], { person: (_, time) => (time === 1 ? "me" : "both") }), one = t.who()[0]!;
+    await t.press("listen");
+    await t.store.do({ do: "editAccount", accountId: "one-main", name: "Main", server: "europe", uid: "one9" });
+    await t.connector.another(one.pack, one.account, "one-notes");
+    expect(users(t)).toEqual({ "one-main_hub": "both", "one-main_hub-codes": "both", "two-main_hub": "me", "two-main_hub-codes": "me" });
+    expect([...t.browsers].map(([k, b]) => `${k} ${b.user}`)).toEqual(["one-main_hub me", "one-main-2_hub both"]);
+    // Both can sign in anew, each on a page of its own, and nobody is asked whether that is right.
+    expect(t.all.view(t.who()).waits).toEqual([]);
+    for (const l of [...t.logins.values(), ...t.browsers.values()]) l.codes = false;
+    for (const w of t.who()) await t.connector.run(w.pack, w.account, `${w.pack.id}-codes`).catch(() => {});
+    t.log.length = 0;
+    await t.connector.openSite(one.pack, one.account, "one-codes");
+    expect(t.log.filter((l) => l.startsWith("open"))).toEqual(["open one-main-2_hub"]);
+  });
+  it("helps whoever switched everything off and finds the wrong number still there", async () => {
+    const t = await old({ choose: () => "" });
+    await t.all.off(t.who());
+    expect(t.store.state.accounts[1]!.uid).toBe("two1");
+    await t.press("listen");
+    expect(t.choices.at(-1)).toMatchObject({ pack: { id: "two" }, other: [{ uid: "two2" }] });
+    expect(t.store.state.accounts[1]!.uid).toBe("two2");
+    expect(t.stands()).toMatchObject({ "two-notes": "good", "two-codes": "good" });
+  });
+  it("never lets anything in that somebody else's sign-in says", async () => {
+    const t = await old(), two = t.who()[1]!;
+    // The number was put right on another PC of theirs.
+    await t.store.do({ do: "editAccount", accountId: "two-main", name: "Main", server: "europe", uid: "two2" });
+    await expect(t.connector.run(two.pack, two.account, "two-notes")).rejects.toThrow("This Hub sign-in belongs to Game two UID two1, but Main has UID two2 here.");
+    expect(t.all.view(t.who()).waits.map((w) => [w.fix, w.text])).toEqual([["whose", "This Hub sign-in belongs to Game two UID two1, but Main has UID two2 here."]]);
+    await t.connector.openSite(two.pack, two.account, "two-notes");
+    expect([t.stands()["two-notes"], t.store.state.accounts[1]!.uid]).toEqual(["good", "two2"]);
   });
 });
 
@@ -465,7 +567,7 @@ describe("a HoYoLAB sign-in", () => {
   const ask = async () => JSON.stringify({ retcode: 0, data: { list: roles } });
   it("knows which accounts of each game belong to it", async () => {
     const of = async (id: string) => hoyolab.find((m) => m.id === id)!.login!.whose!(ask);
-    expect([await of("hoyolab-notes"), await of("hoyolab-redeem"), await of("star-rail-notes"), await of("zenless-notes")]).toEqual([["800000001", "700000001"], ["800000001", "700000001"], ["1"], []]);
+    expect([await of("hoyolab-notes"), await of("hoyolab-redeem"), await of("star-rail-notes"), await of("zenless-notes")]).toEqual([[{ uid: "800000001" }, { uid: "700000001" }], [{ uid: "800000001" }, { uid: "700000001" }], [{ uid: "1" }], []]);
   });
   it("reads the account whose number stands here, and puts the server right", async () => {
     expect(await mine(genshinSite, ask, "europe")).toMatchObject({ role: { game_uid: "700000001" }, moved: {} });

@@ -48,7 +48,7 @@ Add Star Rail in Settings, Games first. Its login is separate from Genshin's, so
 
 ## Zenless Zone Zero
 
-These need Zenless and your own HoYoLAB account. Add Zenless in Settings, Games first. Everything below is on its Connections page. Whoever signed in to HoYoLAB for Genshin or Star Rail doesn't have to do it again.
+These need Zenless and your own HoYoLAB account. Add Zenless in Settings, Games first. Everything below is on its Connections page. If you use the same HoYoLAB account as in another game, a button does it.
 
 - **Live Battery.** Turn it on, sign in, and compare the number with the game. Good: it is the same, and errands and the scratch card are ticked if you did them.
 - **Daily check-in.** Turn it on. Good: it doesn't ask you to sign in again, and HoYoLAB shows today as collected.
@@ -183,10 +183,11 @@ Y. **Story aloud.** Talk to somebody without a voice, with the game in English, 
 
 ## The one press, new for 1.0
 
-Z. **Turn everything on.** Any game, Connections, "Turn everything on…", "I understand, turn it on". Sign in to HoYoLAB and to SKPORT in the windows that open, and type in your Kuro Games login or press "Skip this one". Windows asks once, press Yes. Good: each window closes by itself as soon as you are in, the stars of all your games light up, and at the end it says "Everything is on" or names exactly what still needs you. HoYoLAB asks only once for Genshin, Star Rail and Zenless. Where you typed a number before, "Use theirs" takes the real ones over in all games at once.
+Z. **Turn everything on.** Any game, Connections, "Turn everything on…", "I understand, turn it on". Sign in to HoYoLAB and to SKPORT in the windows that open, and type in your Kuro Games login or press "Skip this one". Windows asks once, press Yes. Good: each window closes by itself as soon as you are in, the stars of all your games light up, and at the end it says "Everything is on" or names exactly what still needs you. HoYoLAB asks for Genshin, Star Rail and Zenless one after the other, and says which one it is. Sign in with the account you use in that game, or press "Same as Genshin" if it is the same. Where you typed a number before, "Use theirs" takes the real ones over in all games at once.
+Z2. **The right account in each game**, if 1.0.0 was installed before. Any game, Connections, Everything. Under "Waiting for you" stands "Is this your Star Rail account?", and the same for Zenless. Press "Sign in for Star Rail" and sign in with the account you use there, then do the same for Zenless. Good: UID, name, level and stamina in both are yours afterwards, Genshin is as it was, and what you typed is still there.
 AA. **The right numbers.** Look at Today in each game. Good: stamina, UID and name are the ones in the game.
 AB. **Stamina off the screen.** Open the map in any game, with the number at the top right in sight, and wait ten seconds. Good: LODEST4R shows the same number, and Connections, "Without signing in" says when it was on the screen. Do it in Silver Palace too, where there is no other way. If a number is wrong, note the game and both numbers.
-AC. **A few days later.** Good: if HoYoLAB has ended its part for gift codes, Connections says so in one line, and one more sign-in brings it back in all three games.
+AC. **A few days later.** Good: if HoYoLAB has ended its part for gift codes, Connections says so in one line, and one more sign-in brings it back, for each HoYoLAB account you use.
 AD. **Everything off.** At the foot of the same page, "Turn everything off…". Good: all stars go out, and what was read so far is still there.
 
 ## From the server, new for 1.0

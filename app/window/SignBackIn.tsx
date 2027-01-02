@@ -10,7 +10,7 @@ export interface Renew { logins: Logins; /** Opens the form for it. */ renew: (s
 
 /** The one time somebody types their login in, so that it signs itself back in from then on. It says first what becomes of it. */
 export function SignBackIn({ s, logins, host, store, close }: { s: SignIn; logins: Logins; host: Host; store: Store; close: () => void }) {
-  const again = s.plan.again!, { name } = s.plan;
+  const again = s.plan.again!, { name } = s.plan, games = new Intl.ListFormat("en-GB").format([...new Set(s.uses.map((x) => x.pack.shortName ?? x.pack.name))]);
   const { busy, wrong, run } = useJob(), [asks, ask] = useState<{ said: string; wrong?: string } | null>(null);
   const answer = useRef<{ give: (code: string) => void; stop: () => void } | null>(null), here = useRef(true);
   const code = (said: string, wrong?: string) => new Promise<string>((give, no) => { answer.current = { give, stop: () => no(new Error("It was left out.")) }; ask({ said, wrong }); });
@@ -31,6 +31,7 @@ export function SignBackIn({ s, logins, host, store, close }: { s: SignIn; login
       </> : null}
       <div hidden={Boolean(asks)}>
         <p class="risk high">{RISK.high}</p>
+        {s.plan.whose && <p>This is for the account you use in {games}.</p>}
         <p>{again.why}</p>
         <dl>
           <dt>What becomes of it</dt><dd>{again.keeps}</dd>

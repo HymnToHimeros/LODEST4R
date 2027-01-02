@@ -36,14 +36,16 @@ export async function checkPress({ main, home, shot, check, wait, log, connect }
   check("it says beforehand what each way does and what could go wrong", warned >= 6 && (await main.locator("dialog.turn-on .way-on .risk").count()) === warned, `${warned} ways`);
   await main.click("text=I understand, turn it on");
   const asked = [];
-  for (const [site, folder, host] of [["HoYoLAB", "genshin-main_hoyolab", "hoyolab.com"], ["SKPORT", "endfield-main_skport", "skport.com"]]) {
+  // Each HoYoverse game is asked for by name, in a browser of its own.
+  const hoyo = [["Genshin", "genshin"], ["Star Rail", "star-rail"], ["Zenless", "zenless"]].map(([game, id]) => [`HoYoLAB for ${game}`, `${id}-main_hoyolab`, "hoyolab.com"]);
+  for (const [site, folder, host] of [...hoyo, ["SKPORT", "endfield-main_skport", "skport.com"]]) {
     const there = await until(async () => (await head(main)).includes(site), 30000, wait);
     const b = await connect(join(home, "logins", folder)), shows = () => b.contexts().flatMap((c) => c.pages()).some((p) => p.url().includes(host));
     // The website itself takes its time on some days.
     await until(shows, 60000, wait);
     await wait(3000);
     asked.push((await head(main)).replace(/\s+/g, " "));
-    shot(`12-${site.toLowerCase()}`);
+    shot(`12-${site.toLowerCase().replaceAll(" ", "-")}`);
     check(`the press opens ${site}'s own sign-in page`, there >= 0 && shows(), asked.at(-1));
     await main.click(".at-once button:has-text('Skip this one')");
   }

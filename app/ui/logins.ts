@@ -1,4 +1,4 @@
-import type { Again, LoginPlan, Person } from "../core/connection";
+import type { Again, Ask, LoginPlan, Person } from "../core/connection";
 import type { Host, Store } from "../core/host";
 import { DOOR } from "../core/live";
 import type { Keeper } from "../core/sync/keeper";
@@ -98,13 +98,19 @@ export class Logins implements Renewal {
     if (this.connector.signingIn) throw new Busy("Somebody is signing in right now, so this waits a moment.");
     const uses = slotsOf(this.connector.using(x.holder, x.plan.id)), got = new Set<string>();
     let silent: Error | undefined;
-    for (const [slot, u] of uses) if (await this.take(slot, u.plan).catch((e: Error) => { silent ??= e; return false; })) got.add(slot);
+    for (const [slot, u] of uses) if (await this.take(slot, u).catch((e: Error) => { silent ??= e; return false; })) got.add(slot);
+    // Another PC of theirs gave this game a sign-in of its own meanwhile.
+    for (const slot of got) { const { via, agreed } = this.store.state.safe?.[slot] ?? {}; if (via && via !== x.holder) await this.moved(slot, x, via, agreed); }
     if (!got.has(keyOf(x))) await this.renew(x, uses, got).catch((e: Error) => { silent ??= e; });
     await this.replaced(got, uses);
     if (silent && !got.has(keyOf(x))) throw silent;
     return got;
   }
 
+  private async moved(slot: string, { holder, plan }: Use, via: string, agreed?: true) {
+    for (const u of this.connector.using(holder, plan.id)) if (keyOf(u) === slot) await this.connector.connect(u.account, u.id, via, agreed);
+    if (!this.connector.using(holder, plan.id).length) { await this.left(`${holder}_${plan.id}`); await this.host.forgetBrowser(`${holder}_${plan.id}`).catch(() => {}); }
+  }
   /** Lets the key bring new logins for everything that lives from this sign-in. */
   private async renew(x: Use, uses: Map<string, Use>, got: Set<string>) {
     const browser = browserOf(x), { again } = x.plan;
@@ -126,15 +132,16 @@ export class Logins implements Renewal {
     if (!again.read(answer)) return { works: [], came: 0, over: true };
     const works: string[] = [];
     let silent: Error | undefined;
-    for (const slot of slots) if (await this.tried(slot, uses.get(slot)!.plan).catch((e: Error) => { silent ??= e; return false; })) works.push(slot);
+    for (const slot of slots) if (await this.tried(slot, uses.get(slot)!.plan, false, uses.get(slot)!.account.id).catch((e: Error) => { silent ??= e; return false; })) works.push(slot);
     if (silent && !works.length) throw silent;
     return { works, came: slots.length };
   }
 
   /** Tries the login that waits beside a saved one. It takes that place if the website accepts it, and is thrown away if not. */
-  private async tried(slot: string, plan: LoginPlan, first = false): Promise<boolean> {
+  private async tried(slot: string, plan: LoginPlan, first = false, /** Whose it has to be. Another PC may still hold somebody else's. */ accountId?: string): Promise<boolean> {
     let good = false;
-    try { good = await plan.works((a) => this.host.ask(slot + NEXT, a)); } finally { good = await this.host.renewing!.settle(slot, good, first); }
+    const ask = (a: Ask) => this.host.ask(slot + NEXT, a), me = this.store.state.accounts.find((a) => a.id === accountId), own = [me?.uid?.trim(), me?.heardAs].filter((x) => x);
+    try { good = (await plan.works(ask)) && (!plan.whose || !own.length || (await plan.whose(ask)).some((t) => own.includes(t.uid))); } finally { good = await this.host.renewing!.settle(slot, good, first); }
     return good;
   }
 
@@ -174,6 +181,7 @@ export class Logins implements Renewal {
   }
   /** Erases the key. The login itself stays for as long as it lasts. */
   end({ browser }: SignIn) { return this.left(browser); }
+  copied(browser: string) { return this.signIns().some((s) => s.browser === browser && s.uses.some((x) => this.markOf(keyOf(x)).given)); }
 
   async left(browser: string) {
     if (this.notes.again[browser]) {
@@ -186,10 +194,10 @@ export class Logins implements Renewal {
   // ------------------------------------------------------------------ logins in the account, for the person's other PCs
 
   /** Takes a login out of the account if it isn't the one this PC knows. Only with `first` there may be none here yet. */
-  private async take(slot: string, plan: LoginPlan, first = false): Promise<boolean> {
+  private async take(slot: string, { plan, account: { id } }: Slip, first = false): Promise<boolean> {
     const it = this.store.state.safe?.[slot], { account, renewing } = this.host;
     if (!it || !account || !renewing || this.dead.get(slot) === it.mark || (!first && this.markOf(slot).safe === it.mark)) return false;
-    const good = await account.open(slot, it.text).then(() => true, () => false) && (await this.tried(slot, plan, first));
+    const good = await account.open(slot, it.text).then(() => true, () => false) && (await this.tried(slot, plan, first, id));
     if (good) await this.note(slot, { safe: it.mark }); else this.dead.set(slot, it.mark);
     return good;
   }
@@ -207,7 +215,7 @@ export class Logins implements Renewal {
     for (const [slot, x] of new Map(wanted.map((x) => [keyOf(x), x]))) {
       const it = this.store.state.safe?.[slot];
       if (!it || x.plan.alone) continue;
-      let good = await this.take(slot, x.plan, true).catch(() => false);
+      let good = await this.take(slot, x, true).catch(() => false);
       const { account, renewing } = this.host, use: Use = { ...x, holder: it.via };
       if (!good && account && renewing) {
         // It ran out while it waited there. The key beside it may still bring a new one, and that needs to know whose it was.
@@ -218,7 +226,7 @@ export class Logins implements Renewal {
         if (there && !good) await this.host.forgetLogin(slot);
       }
       if (!good) continue;
-      for (const w of wanted) if (keyOf(w) === slot) await this.connector.connect(w.account, w.id, it.via);
+      for (const w of wanted) if (keyOf(w) === slot) await this.connector.connect(w.account, w.id, it.via, it.agreed);
       await this.takeKey(browserOf(use)).catch(() => {});
       await this.replaced([slot], new Map([[slot, use]]));
     }
@@ -248,7 +256,7 @@ export class Logins implements Renewal {
       // Switched off meanwhile?
       if (!now || !this.connector.using(x.holder, x.plan.id).some((u) => u.id === x.id && u.account.id === x.account.id)) continue;
       if (state.safe?.[slot] && this.markOf(slot).safe === now.mark) continue;
-      if (state.safe?.[slot]?.mark !== now.mark) await this.store.do({ do: "safeLogin", slot, is: { at: Date.now(), mark: now.mark, text: now.text, via: x.holder } });
+      if (state.safe?.[slot]?.mark !== now.mark) await this.store.do({ do: "safeLogin", slot, is: { at: Date.now(), mark: now.mark, text: now.text, via: x.holder, ...(x.agreed && { agreed: true }) } });
       await this.note(slot, { safe: now.mark });
     }
   }
