@@ -153,6 +153,11 @@ pub fn read_again(p: &Picture, high: u32) -> Result<Vec<Word>, String> {
     sized(p, (2300.0 / high as f32).clamp(1.3, 3.3))
 }
 
+/// A size between the two, for a picture where the first one found nothing.
+pub fn read_between(p: &Picture, high: u32) -> Result<Vec<Word>, String> {
+    sized(p, (1950.0 / high as f32).clamp(1.2, 2.9))
+}
+
 fn sized(p: &Picture, by: f32) -> Result<Vec<Word>, String> {
     if by <= 1.1 {
         return placed(p);

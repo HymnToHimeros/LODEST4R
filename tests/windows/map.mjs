@@ -88,7 +88,7 @@ export async function checkMap({ main, over, home, out, desk, args, shot, check,
       const start = Date.now();
       let last = 9999;
       while (Date.now() - start < ms) { last = await off(want); if (last < 6) break; await wait(40); }
-      // Cut off, not rounded: 5.97 is near enough, and "6.0" would be read as too far below.
+      // Cut off, not rounded: 5.97 is near enough, but written as "6.0" it would count as too far.
       return `${(Math.floor(last * 10) / 10).toFixed(1)} px off after ${((Date.now() - start) / 1000).toFixed(1)} s`;
     };
     const good = (t) => Number(t.split(" ")[0]) < 6;

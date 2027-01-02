@@ -48,10 +48,12 @@ pub fn look_top(app: AppHandle, window: WebviewWindow, titles: Vec<String>) -> R
         screen::step_back();
         let mut read: Option<Gray> = None;
         let mut looked: Option<Instant> = None;
+        // The last picture showed no number. The text reader misses one now and then, and would miss it again in the same picture.
+        let mut missed = false;
         while app.state::<Looking>().top.load(Relaxed) == me {
             std::thread::sleep(Duration::from_millis(500));
             let there = { app.state::<Mutex<Shell>>().lock().unwrap().front.clone() };
-            let Some((title, r)) = there.filter(|(t, _)| titles.contains(t)) else { (read, looked) = (None, None); continue };
+            let Some((title, r)) = there.filter(|(t, _)| titles.contains(t)) else { (read, looked, missed) = (None, None, false); continue };
             if looked.is_some_and(|t| t.elapsed() < if screen::pointer() { IN_A_MENU } else { WHILE_PLAYING }) {
                 continue;
             }
@@ -59,20 +61,24 @@ pub fn look_top(app: AppHandle, window: WebviewWindow, titles: Vec<String>) -> R
             let [top, foot] = strips(r);
             let Some(p) = screen::take(top) else { continue };
             let now = sketch(&p);
-            if read.as_ref().is_some_and(|g| !differs(g, &now)) {
+            // A picture that stands still is read once, and once more at other sizes if nothing was found.
+            let still = read.as_ref().is_some_and(|g| !differs(g, &now));
+            if still && !missed {
                 continue;
             }
             read = Some(now);
             // Places count from the corner of the game's window, like everywhere else.
             let placed = |words: Vec<screen::Word>, at: Rect| words.into_iter().map(|w| screen::Word { x: w.x + (at.x - r.x) as f32, y: w.y + (at.y - r.y) as f32, ..w }).collect::<Vec<_>>();
-            let found = screen::read(&p, r.height).and_then(|words| {
+            let first = if still { screen::read_again(&p, r.height) } else { screen::read(&p, r.height) };
+            let found = first.and_then(|words| {
                 if !words.iter().any(|w| like_a_share(&w.t)) {
                     return Ok(None);
                 }
-                let again = screen::read_again(&p, r.height)?;
+                let again = if still { screen::read_between(&p, r.height) } else { screen::read_again(&p, r.height) }?;
                 let low = screen::take(foot).map(|p| screen::read(&p, r.height)).transpose()?.unwrap_or_default();
                 Ok(Some(Top { title, words: placed(words, top), again: placed(again, top), foot: placed(low, foot), width: r.width, height: r.height }))
             });
+            missed = !still && matches!(found, Ok(None));
             match found {
                 Ok(None) => {}
                 Ok(Some(seen)) => { let _ = app.emit_to("main", "top-words", seen); }
