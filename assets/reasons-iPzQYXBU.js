@@ -1,0 +1,1 @@
+var e=[{lead:`aventurine-waveflair`,with:`aha`,why:`Aha came out after the guides' team lists for Aventurine • Waveflair were made, and Prydwen's guide for Aventurine • Waveflair recommends Aha in teams like this one.`,from:`https://www.prydwen.gg/star-rail/characters/aventurine-waveflair`}];export{e as default};

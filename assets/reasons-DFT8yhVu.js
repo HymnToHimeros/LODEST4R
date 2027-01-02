@@ -1,0 +1,1 @@
+var e=[{lead:`razor`,with:`durin`,why:`Prydwen's guide for Durin calls Durin one of the best partners for Razor.`,from:`https://www.prydwen.gg/genshin-impact/characters/durin`}];export{e as default};
