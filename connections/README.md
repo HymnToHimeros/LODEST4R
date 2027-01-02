@@ -29,6 +29,8 @@ One folder for each place numbers can come from by themselves. Every connection 
 
 `starts.json` is not a connection. It says for each game where it is usually installed, what starts it, where it keeps its pictures, and which address names its newest version.
 
+`makers.json` is not a connection either. It holds the addresses of the makers' own websites: a link that came from the server is only opened if it leads to one of them.
+
 Every id must be used once only, across all games: the app finds a connection by its id alone.
 
 A connection never sees the login. It says what to ask, and the Windows side adds the login and refuses any website that isn't on the connection's own short list.

@@ -1,11 +1,11 @@
 import type { EventsView, EventView } from "../../design/screens/types";
+import MAKERS from "../../connections/makers.json";
 import { begun, goingOf, isOver, isToDo, eventKey, addMoney, type Going } from "../core/events";
 import type { Happening } from "../core/live";
 import type { Pictures } from "../core/pictures";
 import type { Account, AccountData, AppState, GamePack } from "../core/types";
 import { duration } from "../core/calc";
 import { offsetOf } from "../core/flow";
-import makersPages from "../../connections/makers.json";
 import { Giver, known } from "./gifts";
 import { count, DAY, dayText, span, when } from "./words";
 
@@ -15,8 +15,7 @@ const KIND: Record<Happening["kind"], string> = { event: "Event", web: "On the w
 const WEEK = 7 * DAY;
 
 /** A page of the game's maker. Anything else isn't opened from here. */
-const isMaker = (host: string) => makersPages.some((m) => host === m || host.endsWith(`.${m}`));
-const makers = (url?: string) => { try { const u = new URL(url ?? ""); return u.protocol === "https:" && isMaker(u.hostname) ? u.href : undefined; } catch { return undefined; } };
+const makers = (url?: string) => { try { const u = new URL(url ?? ""); return u.protocol === "https:" && MAKERS.some((m) => u.hostname === m || u.hostname.endsWith(`.${m}`)) ? u.href : undefined; } catch { return undefined; } };
 
 function viewOf(g: Going, give: Giver, d: AccountData, now: number, pictures: boolean): EventView {
   const { pics } = give, on = begun(g, now), end = g.until, gives = give.all(g.gives);
