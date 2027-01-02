@@ -199,6 +199,10 @@ AG. **Something happened while you were away.** Leave LODEST4R closed until the 
 AH. **Without the server.** Settings, Your data: switch "The LODEST4R server" off. Good: its leaks and codes go away, and everything of yours is still there. Switch it on again: they come back at once.
 AI. **Without the internet.** Start LODEST4R while the PC is offline. Good: it opens as always, shows what the server said last, and no message about an error appears.
 
+AJ. **Events.** Any game, Events. Good: the events that run in the game right now stand there with their pictures, and the clock shows the days left. Press "Everything about it": the amounts are those in the game. Note any event that is missing, or any amount that is wrong.
+AK. **Done with one.** Press "Done with it?". Good: it is folded away at the foot, is gone from Today and the Calendar, and only after "Add to savings" do your savings change.
+AL. **Rewards.** Any game, Rewards. Press an arc of the ring: it says what that source gives. Open "Only once", Story, and tick something. Good: the clock on that page goes up. Type a material into "What gives …": the list says where it comes from, the most first.
+
 ## Exploration map
 
 Have Genshin open in borderless window mode. The build on GitHub tries the shortcut, the mouse, following and marking over a picture that stands in for the game. The real game is up to you.
