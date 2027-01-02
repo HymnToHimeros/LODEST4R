@@ -5,7 +5,7 @@ Do this, and nothing else:
 1. With the Supabase connector, run on the project hydvptmlrpbrufzwyxss: select public.ticket('claude');
    It gives back a word that opens the leaks for one hour. Use it only in the commands below, where it says THE-WORD.
 2. In the shell:
-   curl -fsSL https://raw.githubusercontent.com/HymnToHimeros/LODEST4R/COMMIT/server/tools/leaks.mjs -o /tmp/leaks.mjs
+   curl -fsSL https://raw.githubusercontent.com/HymnToHimeros/LODEST4R/79753937ab3281185df45c3253e68e78b0ce3eeb/server/tools/leaks.mjs -o /tmp/leaks.mjs
    TICKET=THE-WORD node /tmp/leaks.mjs get /tmp/leaks
    It lists every leak nobody has looked at yet and puts the pictures on sheets, /tmp/leaks/sheet-01.jpg and so on. If there is nothing new, go to step 5.
 3. Look at every sheet with the Read tool. Open a single picture only when it holds text or numbers worth telling that can't be read on the sheet.
@@ -17,7 +17,7 @@ Do this, and nothing else:
 An entry is one of these four:
 {"n": 3, "game": "genshin", "version": "7.4", "kind": "Story", "name": "A night scene from a world quest", "note": "A short video shows ...", "spoiler": true}
 {"n": 8, "other": true}   about another game than the six, such as Honkai Impact 3rd, Nexus Anima, Petit Planet or Varsapura
-{"n": 1, "hide": true}   no leak: greetings, birthdays, shop news, adverts, jokes and talk. Official posts that everybody sees anyway go too, except what they say about a coming version: its days, banners, gifts and new characters are worth keeping
+{"n": 1, "hide": true}   no leak: greetings, birthdays, shop news, adverts, jokes, talk, and official posts that everybody sees anyway
 {"n": 4, "with": 5}   goes on with an earlier leak (the higher number), because one thing was posted in parts
 
 game: genshin, star-rail, zenless, wuthering-waves, endfield or silver-palace. If neither the words, the pictures nor the leak right before it say which game it is, hide it.
