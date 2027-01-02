@@ -4,10 +4,11 @@ import type { Keeper } from "../../core/sync/keeper";
 import type { AppState } from "../../core/types";
 import { enter } from "../../../design/screens/parts";
 import { Dialog, Switch } from "../../ui/parts";
+import { PAGE } from "../../ui/account";
 import { Code } from "./Code";
 import { PhoneIn } from "./YourAccount";
 
-/** The two ways onto the person's own phone: with their account from anywhere, and without one over the Wi-Fi at home. That door is off until they open it, and shut again with one press. */
+/** The ways onto the person's own phone: without an account over the Wi-Fi at home, and with one from anywhere, if there is a page for that. The door at home is off until they open it, and shut again with one press. */
 export function YourPhone({ host, store, state, keeper }: { host: Host; store: Store; state: AppState; keeper?: Keeper }) {
   const { phone } = host, on = state.settings.phone;
   const [warned, warn] = useState(false);
@@ -27,7 +28,7 @@ export function YourPhone({ host, store, state, keeper }: { host: Host; store: S
   const connected = near && showing;
   return (
     <>
-      {host.account && (
+      {PAGE && host.account && (
         <section>
           <h2>Anywhere</h2>
           <p class="lede">{keeper?.name ? "Your phone shows your games wherever you are, also while this computer is off. What you change on one is on the other a moment later." : "With a LODEST4R account your phone shows your games wherever you are, also while this computer is off."}</p>
@@ -36,7 +37,7 @@ export function YourPhone({ host, store, state, keeper }: { host: Host; store: S
       )}
       <section>
         <h2>Beside the keyboard</h2>
-        <p class="lede">At home it also works without an account. Your phone then shows stamina, checklist, characters, guide and the map, and opens the game you are playing by itself.</p>
+        <p class="lede">{PAGE ? "At home it also works without an account. Your phone then shows" : "Lay your phone beside the keyboard. Over your Wi-Fi at home it shows"} stamina, checklist, characters, guide and the map, and opens the game you are playing by itself.</p>
         {phone ? (
           <ul class="rows">
             <li><span>Show LODEST4R on my phone<small>{!on ? "Off. Nothing on this computer can be reached from outside" : near ? "Your phone is connected" : "On. No phone is looking right now"}</small></span><Switch id="phone-on" on={on} label="Show LODEST4R on my phone" onChange={(to) => (to ? warn(true) : void store.do({ do: "settings", change: { phone: false } }))} /></li>
@@ -53,7 +54,7 @@ export function YourPhone({ host, store, state, keeper }: { host: Host; store: S
           <li>Logins and connections are a matter for this computer. No phone can see them or switch one on.</li>
         </ul>
       </section>
-      {inviting && keeper && <PhoneIn keeper={keeper} host={host} store={store} close={() => invite(false)} />}
+      {PAGE && inviting && keeper && <PhoneIn keeper={keeper} host={host} store={store} close={() => invite(false)} />}
       {warned && (
         <Dialog title="Before you turn it on" onClose={() => warn(false)}>
           <p>Whoever has the code and is on the same Wi-Fi can see what LODEST4R knows about your games, and tick things off. What goes to your phone isn't locked on the way, so use this at home and not on a public Wi-Fi.</p>

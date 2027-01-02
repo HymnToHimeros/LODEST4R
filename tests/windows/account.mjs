@@ -28,11 +28,8 @@ export async function checkAccount({ main, home, shot, check, wait, log }) {
   const open = saved(home).filter((f) => { const text = readFileSync(f); return [password, recovery].some((w) => text.includes(w) || text.includes(Buffer.from(w, "utf16le"))); });
   check("neither the password nor the recovery code lies on this computer", !open.length, open.join(" "));
 
-  await press("Show the code");
-  check("a code for a phone is there", await sees("dialog .phone-code", 20000));
-  await wait(500);
-  shot("22-code-for-a-phone");
-  await press("Done");
+  // The phone page on the internet is on hold, so nothing may lead there.
+  check("no code for a phone is offered", !(await main.locator("button:text-is('Show the code')").count()));
   await main.evaluate(() => location.reload());
   await main.waitForSelector(".rail");
   await page("Your account");

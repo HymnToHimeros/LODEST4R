@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { PAGE } from "../app/ui/account";
 import { beforeEach, describe, expect, it } from "vitest";
 import { isClosed, mapFor } from "../app/map/source";
 import { read as readPins } from "../connections/hoyolab-map/map";
@@ -64,4 +66,15 @@ it("cuts pictures on a phone as the PC does", () => {
   expect(partOf(40, 100, 40, 40)).toMatchObject({ x: 0, y: 0, width: 40, height: 40 });
   // A large upright one is closed in on head and shoulders.
   expect(partOf(1000, 2000, 100, 100)).toEqual({ x: 100, y: 20, width: 800, height: 800, w: 100, h: 100 });
+});
+
+/** On hold since 2 January 2027: the person doesn't want a page that anybody can open. */
+describe("the phone page while it has no address", () => {
+  it("is offered nowhere in the program", () => {
+    expect(PAGE).toBe("");
+    const [account, phone] = ["YourAccount", "YourPhone"].map((f) => readFileSync(`app/window/settings/${f}.tsx`, "utf8"));
+    // Every way to the code asks first whether there is an address.
+    expect([account!.match(/\{PAGE && asking === "phone" && <PhoneIn/g)?.length, account!.match(/<PhoneIn/g)?.length]).toEqual([1, 1]);
+    expect([phone!.match(/\{PAGE && inviting && keeper && <PhoneIn/g)?.length, phone!.match(/<PhoneIn/g)?.length]).toEqual([1, 1]);
+  });
 });

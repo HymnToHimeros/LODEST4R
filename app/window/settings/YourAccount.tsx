@@ -17,7 +17,7 @@ import { keep, useKept } from "../../../design/screens/parts";
 import { Code } from "./Code";
 
 const PASSWORD = "At least 10 letters. A few words in a row are good and easy to remember";
-const ANYWHERE = "Your games, numbers and goals are the same on this computer and on your phone, also while this computer is off.";
+const ANYWHERE = PAGE ? "Your games, numbers and goals are the same on this computer and on your phone, also while this computer is off." : "Your games, numbers and goals are the same on every computer where you sign in, and they are safe if one of them breaks.";
 
 /** The recovery code, for the only time anybody can see it. */
 function Recovery({ code, host, store, done }: { code: string; host: Host; store: Store; done: () => void }) {
@@ -76,8 +76,8 @@ function Outside({ keeper, come }: { keeper: Keeper; /** Signs this computer in,
   return (
     <>
       <section class="calm-page">
-        <Both />
-        <h2>{keeper.trouble ? "You were signed out here" : "LODEST4R on every device"}</h2>
+        <Both phone={Boolean(PAGE)} />
+        <h2>{keeper.trouble ? "You were signed out here" : PAGE ? "LODEST4R on every device" : "LODEST4R on every computer"}</h2>
         <p class="lede">{keeper.trouble ? `${keeper.trouble} Everything on this computer is still here.` : ANYWHERE}</p>
         <div class="buttons"><button type="button" onClick={() => to(keeper.trouble ? "enter" : "make")}>{keeper.trouble ? "Sign in again" : "Make an account"}</button></div>
         <p><button type="button" class="link" onClick={() => to(keeper.trouble ? "make" : "enter")}>{keeper.trouble ? "Make a new account" : "I have one already"}</button></p>
@@ -155,11 +155,11 @@ function Inside({ keeper, host, store, state, showCode }: { keeper: Keeper; host
         <div><h2>{name}</h2><p class={keeper.trouble ? "wrong" : "lede"} role="status">{standsOf(keeper)}</p></div>
       </section>
       <TwoAnswers store={store} state={state} />
-      <section>
+      {PAGE && <section>
         <ul class="rows">
           <li><span>Use LODEST4R on your phone<small>Anywhere, also while this computer is off. It needs no app, only its camera once</small></span><button type="button" onClick={() => ask("phone")}>Show the code</button></li>
         </ul>
-      </section>
+      </section>}
       <Devices {...{ keeper, look, wrong, fresh }} say={(t) => store.say(t)} />
       <section>
         <h2>Your account</h2>
@@ -171,7 +171,7 @@ function Inside({ keeper, host, store, state, showCode }: { keeper: Keeper; host
           <li><span>Erase the account<small>Everything that is on the server, for good</small></span><button type="button" class="quiet" onClick={() => ask("erase")}>Erase it…</button></li>
         </ul>
       </section>
-      {asking === "phone" && <PhoneIn keeper={keeper} host={host} store={store} close={() => { close(); fresh(); }} />}
+      {PAGE && asking === "phone" && <PhoneIn keeper={keeper} host={host} store={store} close={() => { close(); fresh(); }} />}
       {asking === "password" && <WithPassword title="Change your password" fields={[{ name: "old", label: "The password you have now", secret: "old" }, { name: "next", label: "The new one", secret: "new", note: PASSWORD }]} button="Change it" wait="Changing it…" close={close} go={async ({ old, next }) => {
         const no = wrongPassword(next!, name);
         if (no) throw new Error(no);
@@ -186,7 +186,7 @@ function Inside({ keeper, host, store, state, showCode }: { keeper: Keeper; host
           <div class="buttons"><button type="button" class="quiet" autofocus onClick={close}>Stay signed in</button><button type="button" onClick={() => { close(); void keeper.out().catch((e: Error) => store.say(e.message)); }}>Sign out</button></div>
         </Dialog>
       )}
-      {asking === "erase" && <WithPassword title="Erase the account?" text="Everything on the server is erased for good: your games, the earlier days, every signed-in device and every game login left there. What is on this computer stays. What is on your phone goes." fields={[{ name: "password", label: "Your password", secret: "old" }]} button="Erase everything" wait="Erasing…" danger close={close} go={async ({ password }) => {
+      {asking === "erase" && <WithPassword title="Erase the account?" text={`Everything on the server is erased for good: your games, the earlier days, every signed-in device and every game login left there. What is on this computer stays.${PAGE ? " What is on your phone goes." : ""}`} fields={[{ name: "password", label: "Your password", secret: "old" }]} button="Erase everything" wait="Erasing…" danger close={close} go={async ({ password }) => {
         await erase(way, name, password!);
         await keeper.out(true);
         store.say("Your account is erased, and everything you had in it. What is on this computer is still here.");

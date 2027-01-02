@@ -214,7 +214,7 @@ Himeros asked for an account system of LODEST4R's own: the data on the account a
 
 - **Settings, Your account:** making one (a name and a password, nothing else), signing in, every signed-in device with a way to sign it out, a new password, a new recovery code, going back to an earlier day, signing out here, and erasing everything on the server.
 - **Data on every device.** What changes on one is on the others a moment later. Two devices may change things at the same time, also without the internet, and both changes stay. Only where both changed the very same thing, one of them counts, and if the other one was typed in by hand, the app asks which one it should be ("Two answers", on the account page and on the phone). Nothing typed is ever lost without a word.
-- **The phone from anywhere (14a).**
+- **The phone from anywhere (14a):** built, and on hold since 2 January 2027. The program doesn't offer it.
 - **HoYoLAB signs itself back in.** Settings, Game logins, or the link beside "Sign in" on the Connections page. Off by default, **high risk**, with its own warning: the HoYoverse email and password are typed into LODEST4R once, locked so that only HoYoverse can read them, and sent there. HoYoverse gives a key for them, as it does to HoYoLAB's phone app. Only the key is kept, encrypted by Windows, and only HoYoverse's sign-in service ever gets it. Whenever a login has run out, the key brings new ones for Genshin, Star Rail and Zenless at once, and each is tried before it takes the place of the old one. This is the one place where LODEST4R sees a HoYoverse password, so nothing else ever switches it on, the one press of step 15 included.
   - Written after genshin.py 1.7.32 (MIT). HoYoverse's answer to a made-up key and to a made-up address was seen on 1 January 2027. **Unchecked:** how long such a key lasts. When it ends, the page says so and asks for the login once more.
   - If HoYoverse wants a code from a mail, the app asks for it. If it wants to know whether somebody is human, its own question opens in a window, and the person answers it. Nothing in the app does.
@@ -354,8 +354,8 @@ How it reasons: `logic/RULES.md`. How somebody new is added: `logic/ADDING.md`. 
 - The link has its own version number, so app updates don't break connected apps without notice.
 - File export and import work without the link.
 
-## 14a. The phone (built 31 December 2026, from anywhere since 1 January 2027)
-There are two ways, and neither needs the other: at home beside the PC without an account, and anywhere with one.
+## 14a. The phone (built 31 December 2026)
+At home beside the PC, without an account. A second way, from anywhere with an account, is built and on hold.
 
 **Beside the PC**
 - The same pages as in the app window, on the person's own phone over their own Wi-Fi. No app to install, no server and nothing over the internet. `app/shell/src/phone.rs` is the door (port 47115), `app/phone/` the page.
@@ -366,14 +366,15 @@ There are two ways, and neither needs the other: at home beside the PC without a
 - The phone follows the game: when one comes to the front, its page opens, unless the phone was touched in the last 20 seconds.
 - Pictures and map pins come through the PC. What only the phone has fetched is kept under names of its own, so it never replaces what the app relies on.
 
-**Anywhere, with an account** (`app/web`)
-- A page of plain files at `https://hymntohimeros.github.io/LODEST4R/`, made by `npm run phone-page`. It is the same program as on the PC without anything that needs Windows, and the PC can be off. **Open:** it is only there once Himeros has switched GitHub's page on.
+**Anywhere, with an account** (`app/web`), **on hold** (**Decided** by Himeros, 2 January 2027)
+- Himeros doesn't want the page on GitHub, because anybody could open it there. Nothing of it is published. `PAGE` in `app/ui/account.ts` is empty, and as long as it is, no button, code or sentence in the program leads there. Whoever picks it up again needs a place where only somebody who was let in can open it, asks Himeros first, and fills that one line in. What follows describes what is built.
+- A page of plain files, made by `npm run phone-page`. It is the same program as on the PC without anything that needs Windows, and the PC can be off.
 - "Show the code" on the PC makes a code of 16 letters that lets one phone in, once, within a quarter of an hour. The camera reads it as an address, or it is typed in. The part of the address with the code never reaches the website. Name and password work too.
 - Typed numbers, ticks, goals and everything else go both ways. The maps of all six games and the team builder work there. Connections, games, accounts and backups stay with the PC.
 - It opens without the internet, and what is typed then is sent later. What works the teams out is large (about 7 MB), so it is only fetched once somebody opens Team, and then stays.
 - The phone keeps its key in the browser's own store in a form that not even the page can read out again. Signing out, there or from another device, erases everything of it on the phone.
 - Two maps only let their own website read them. The server passes those on, for somebody who is signed in and for these map addresses alone (`server/functions/maps`).
-- **What to know about the place:** whoever can change this repository's published branch could change that page, and other pages of the same GitHub account share its store in the browser. So nothing else belongs there.
+- **What to know about any place for it:** whoever can change what lies there could change that page, and other pages under the same address share its store in the browser. So nothing else belongs there.
 
 ## 14b. The server (**Decided**, built 1 January 2027)
 How it works and how to change it: `server/README.md`. Here is what was decided and why.

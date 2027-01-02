@@ -146,7 +146,6 @@ Leaks are tagged "leaked, unconfirmed" with their source and date. When somethin
 **Step 12: your own account, for 1.0**
 
 - A LODEST4R account with a name and a password, no email. Your data is then in the account as well as on your PC. Without an account everything works as before
-- LODEST4R on your phone wherever you are, also with the PC off: point the camera at a code once. What you change on one is on the other a moment later
 - Two devices can change things at the same time. Nothing you typed gets lost: if both say something different, you choose
 - HoYoLAB signs itself back in when its login runs out. For that you type your HoYoverse login into LODEST4R once. It is swapped for a key, and the password isn't kept
 - If you want, your game logins go along, locked, so a second PC is signed in at once. And the daily check-in can happen with the PC off
@@ -159,7 +158,7 @@ Connecting other apps opens once Genshin's everyday things work, so there is som
 Hold every new idea against this list first. If it is only a quicker way to something here, it isn't a new feature.
 
 - **Connecting:** one press that turns everything on in every game, one sign-in for each service, HoYoLAB's sign-in renewing itself
-- **Your account:** the same data on every device, the phone from anywhere, going back to an earlier day, check-in with the PC off
+- **Your account:** the same data on every computer, going back to an earlier day, check-in with the PC off
 - **Every day:** stamina, resets, checklist, events, codes, reminders, account manager, "I have 20 minutes", what was left open
 - **Pulls:** history, real odds, savings by a date, the way to a character
 - **Characters and gear:** who you have, builds typed in or imported, how good each piece is (also at a glance in the game), the farming planner
@@ -262,7 +261,7 @@ One folder for each thing, with a short note inside saying what it holds. A fold
 
 ## Still open
 
-1. **The phone page's address.** LODEST4R on the phone from anywhere needs GitHub's free page for this project switched on, once, by you.
+1. **The phone away from home.** It is built and on hold: Himeros doesn't want a page that anybody can open. Until there is a closed place for it, the phone works over your own Wi-Fi only.
 2. **Logins with your own account.** HoYoLAB signing itself back in is tried against a made-up HoYoverse only, and nobody knows how long its key lasts. The daily check-in with the PC off is tried with made-up logins only. HoYoLAB let a server do it in LODEST4R's previous version. For SKPORT nobody knows yet.
 3. **The look.** Himeros found the first three styles cheap and rough and asked for cool, luxurious and refined. The second version has fine lines, elegant lettering and a star dial, in three colourings: Midnight, Porcelain and Emerald. Himeros liked it at first, then asked for a complete overhaul on 28 December 2026. On 1 January 2027 they asked for it once more, more luxurious, on every tab. Since then every page is built like the stamina page they like best: what you do on the left, somebody from the game on the right, the game's own clock behind them ([PAGES.md](PAGES.md)). It waits for their verdict.
 
