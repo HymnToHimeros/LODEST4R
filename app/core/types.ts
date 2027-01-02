@@ -738,6 +738,8 @@ export interface LoginNotes {
   again: Record<string, { at: number; over?: true }>;
   /** What was agreed on last about a saved login: with the account, and with the copy the server checks in with. */
   marks: Record<string, { safe?: string; given?: string }>;
+  /** The person said on this PC that its logins may go into their account. Another device can't say that for it. */
+  keep?: true;
 }
 
 /** Something typed on one device while another one typed something else. */

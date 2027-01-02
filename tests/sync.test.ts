@@ -140,6 +140,11 @@ describe("the locks", () => {
     expect(new Set([a.pass, c.pass, d.pass]).size).toBe(3);
     expect([a.who, a.pass]).toEqual([expect.stringMatching(/^[0-9a-f]{40}$/), expect.stringMatching(/^[A-Za-z0-9_-]{43}$/)]);
   });
+  it("still opens every account that was ever made", async () => {
+    // Whoever changes these two locks everybody out.
+    const { who, pass } = await fromPassword("Himeros", "green lamp under water");
+    expect([who, pass]).toEqual(["c8f1f38addcd097153dd19676a3b471b52a56c58", "-LTQhJBrpAd49JqHCYj55Q2h-Ykxa90YXABdI-dMdSs"]);
+  });
   it("makes codes that can be read out and typed in sloppily", () => {
     const [r, i] = [newRecovery(), newInvite()];
     expect([grouped(r), grouped(i)]).toEqual([expect.stringMatching(/^(\w{5}-){4}\w{5}$/), expect.stringMatching(/^(\w{4}-){3}\w{4}$/)]);

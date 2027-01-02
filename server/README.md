@@ -34,7 +34,7 @@ What needs judgement is done by Claude in scheduled tasks of the project, not by
 
 What an account is and how it is locked stands in `docs/SPEC.md`, 14e. Its part of the server:
 
-- **The database** (`database/100_accounts.sql`) keeps locked papers, how they stood on the last few days, the locked keys, codes for phones, and the logins somebody left. Nothing can be reached from outside except through the functions there, and each of them asks first who is there.
+- **The database** (`database/100_accounts.sql`) keeps locked papers, how they stood on the last few days, the locked keys, codes for phones, and the logins somebody left. Nothing can be reached from outside except through the functions there, and each of them asks first who is there. Step `101_accounts_tighter.sql` draws that tighter: a password only changes with a permit that the function `account` gives after the old password or the recovery code was right, open codes end with any device that is signed out, one account can only save so much an hour and a day, and only whoever came in with the password may leave game logins here.
 - **The function `account`** (`functions/account/index.ts`) does what the database can't: making an account, letting a phone in with a code, getting back in with the recovery code, a new password, a new code, and erasing. It lets an address try each of them only so often.
 - **The function `maps`** (`functions/maps/index.ts`) passes on the maps that only let their own website read them, to the phone page, for somebody who is signed in. It fetches only the addresses it knows.
 - These two stand at Supabase as they are here, not by commit. Whoever changes one puts it there anew, and runs `npx vitest run --root . sync web` first.

@@ -180,7 +180,7 @@ export class Keeper {
     this.had.clear();
     this.last = 0;
     // Logins that were locked for this account can't be opened in another one. Those that this PC itself uses stay.
-    await this.store.join((s) => (s.safe || s.settings.keepLogins || s.logins ? { ...s, safe: undefined, logins: s.logins && { ...s.logins, marks: {} }, settings: { ...s.settings, keepLogins: false }, rev: s.rev + 1 } : s));
+    await this.store.join((s) => (s.safe || s.settings.keepLogins || s.logins ? { ...s, safe: undefined, logins: s.logins && { ...s.logins, marks: {}, keep: undefined }, settings: { ...s.settings, keepLogins: false }, rev: s.rev + 1 } : s));
   }
   private floor() { return Math.max(0, ...[...this.had.values()].map((n) => n.rev ?? 0)); }
   private write(of: string, what: unknown) { return this.ground.note(of, JSON.stringify(what)); }

@@ -17,6 +17,8 @@ export function ThisPhone({ keeper, store, state, out }: { keeper: Keeper; store
     // What was typed a moment ago goes to the account first.
     if (!stuck && keeper.changed()) {
       await keeper.turn();
+      // It may have been on its way already, without the last thing typed.
+      if (keeper.changed()) await keeper.turn();
       if (keeper.changed()) return stick(true);
     }
     await out();

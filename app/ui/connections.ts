@@ -52,7 +52,7 @@ export interface Renewal {
   gone(slot: string): Promise<void>;
   /** Nothing lives from the sign-in in this browser any more. */
   left(browser: string): Promise<void>;
-  /** Waits until nothing is being replaced. */
+  /** Waits until nothing is being replaced or erased. */
   quiet(): Promise<unknown>;
   tick(): Promise<void>;
 }
@@ -129,6 +129,14 @@ export class Connector {
   /** Tidying up. Files that are still in use go the next time LODEST4R starts, which is no reason for anything else to fail. */
   private async erase(holder: string, site: string) { await this.host.forgetBrowser(`${holder}_${site}`).catch(() => {}); }
   private async eraseUnused(holder: string, site: string) { if (!this.using(holder, site).length) { await this.erase(holder, site); await this.renewal?.left(`${holder}_${site}`); } }
+  /** Erases the logins of an account that is gone from here without anybody having pressed it on this PC. `taken` says that another game account has its name now, and what the person's account holds is that one's. */
+  async orphaned(pack: GamePack, account: Account, taken: boolean) {
+    if (!taken) return this.forgetAll(pack, [account]);
+    const logins = pack.connections.flatMap((c) => this.find(c.id)?.login ?? []), slots = new Set(logins.map((l) => loginKey(account, l.part)));
+    for (const slot of slots) await this.host.forgetLogin(slot);
+    this.replaced(slots);
+    for (const site of new Set(logins.map((l) => l.id))) if (!this.using(account.id, site).length) await this.erase(account.id, site);
+  }
   /** Forgets a saved login, and whatever was made of it. */
   private async forget(slot: string) { this.memos.delete(slot); await this.host.forgetLogin(slot); await this.renewal?.gone(slot); }
   /** Other logins stand under these names now. What had lost its own is asked again with the next tick. */

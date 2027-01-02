@@ -69,8 +69,9 @@ export function GameLogins({ host, store, state, connector, keeper, games, login
       {host.account && host.renewing && <section>
         <h2>On your other computers</h2>
         <ul class="rows">
-          <li><span>Keep my game logins in my account<small>{!inside ? "With a LODEST4R account, another computer of yours is signed in for your games at once" : state.settings.keepLogins ? kept ? `${kept === 1 ? "One login is" : `${kept} logins are`} there, locked. Turn a connection on on another computer, and nobody has to sign in` : "Nothing is there yet. Each login goes there as soon as it was used" : "Then nobody has to sign in again on another computer of yours"}</small></span>
-            {inside ? <Switch id="keep-logins" on={state.settings.keepLogins} label="Keep my game logins in my account" onChange={(on) => (on ? ask({ what: "keep" }) : say(logins.keepAll(false)))} /> : <button type="button" class="quiet" onClick={toAccount}>Your account</button>}</li>
+          <li><span>Keep my game logins in my account<small>{!inside ? "With a LODEST4R account, another computer of yours is signed in for your games at once" : state.settings.keepLogins && !logins.kept ? `Another computer of yours keeps its logins there${kept ? `, ${kept === 1 ? "one" : kept} so far` : ""}. Those of this computer stay here` : state.settings.keepLogins ? kept ? `${kept === 1 ? "One login is" : `${kept} logins are`} there, locked. Turn a connection on on another computer, and nobody has to sign in` : "Nothing is there yet. Each login goes there as soon as it was used" : "Then nobody has to sign in again on another computer of yours"}</small></span>
+            {inside && state.settings.keepLogins && !logins.kept && <button type="button" class="quiet" onClick={() => say(logins.keepAll(false))}>Take them all out</button>}
+            {inside ? <Switch id="keep-logins" on={logins.kept} label="Keep my game logins in my account" onChange={(on) => (on ? ask({ what: "keep" }) : say(logins.keepAll(false)))} /> : <button type="button" class="quiet" onClick={toAccount}>Your account</button>}</li>
         </ul>
       </section>}
       {asking?.what === "keep" && (

@@ -212,6 +212,8 @@ function withSelf(s: AppState, o: Obj, shelf: Shelf): AppState {
     settings: { ...s.settings, ...o.settings, ...Object.fromEntries([...HERE].map((k) => [k, s.settings[k]])) },
     tempo: o.tempo, pace: o.pace, route: o.route, finds: o.finds, clashes: o.clashes, safe: safeIn(o, there),
     journal: s.journal?.filter((x) => there.has(x.accountId)),
+    // Switched off on any device, the person has to say it on this PC once more.
+    logins: s.logins?.keep && !(o.settings?.keepLogins) ? { ...s.logins, keep: undefined } : s.logins,
   };
 }
 
