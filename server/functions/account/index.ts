@@ -1,7 +1,7 @@
 // Accounts of LODEST4R: making one, letting a phone in, getting back in with the recovery code, a new password, and erasing everything.
 //
 // Neither the name nor the password ever arrives here. `who` is worked out from the name and `pass` from the password, on the person's own device.
-// Everything else a device does goes straight to the database, through the doors in server/database/100_accounts.sql.
+// Everything else a device does goes straight to the database, through the doors in server/database/100_accounts.sql and what comes after it.
 
 declare const Deno: { env: { get(name: string): string | undefined }; serve(answer: (req: Request) => Promise<Response>): void };
 
@@ -61,6 +61,8 @@ const locksOf = (b: Bag) => {
 async function change(id: string, locks: { pass: string; code: string }, password: string) {
   const had = await door<Bag>("account_locks_of", { id });
   await door("account_relock", { id, locks: { ...locks, was: had.pass } });
+  // The database lets nobody else set a password, not even a device that is signed in.
+  await door("account_permit", { id });
   const r = await ask(`/auth/v1/admin/users/${id}`, { method: "PUT", body: { password } });
   if (!r.ok) throw new No(500, "The new password couldn't be saved. The old one still works.");
   await door("account_relock", { id, locks });
