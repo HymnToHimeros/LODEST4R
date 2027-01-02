@@ -29,7 +29,8 @@ for (const s of out.filter((s) => !listed.has(key(s.team))).sort((a, b) => b.dps
 const odd = out.filter((s) => !listed.has(key(s.team)) && gain(now, s) > BIG && !reason(now, s) && fits(now, s, undefined, true));
 if (odd.length) console.log(`too good to believe, held back:\n${odd.map((s) => `  ${s.team.join("+")} +${Math.round(gain(now, s) * 100)}%`).join("\n")}`);
 out.splice(0, out.length, ...known, ...kept);
-writeFileSync(new URL("../genshin/finds.json", import.meta.url), "[\n" + kept.map((s) => "  " + JSON.stringify([s.lead, ...s.team.filter((x) => x !== s.lead)])).join(",\n") + "\n]\n");
+// In the order they were written down: who does something first follows from it, so another order would be another fight.
+writeFileSync(new URL("../genshin/finds.json", import.meta.url), "[\n" + kept.map((s) => "  " + JSON.stringify(finds.find((t) => key(t) === key(s.team)))).join(",\n") + "\n]\n");
 // Teams with somebody the calculator doesn't know yet are guessed from the played teams they share the most people with.
 // With a main fighter we know, that fighter's teams count. Otherwise the best team of every fighter those partners also carry.
 const middle = (l: number[]) => l.sort((a, b) => a - b)[(l.length - 1) >> 1]!, played = [...out];

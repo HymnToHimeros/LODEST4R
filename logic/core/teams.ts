@@ -137,13 +137,15 @@ function base(d: Data, lead: string): Base {
   }
   return all.get(lead) ?? { teams: [], partners: new Set() };
 }
+/** The bar for a team are teams people can play as well: one with somebody unreleased only counts for teams that have that same person. */
+const playable = (people: Map<string, Person>, team: string[]) => (k: Strength) => k.team.every((id) => !people.get(id)?.unreleased || team.includes(id));
 /** What a team keeps when nobody, somebody or enough people keep it alive. */
 const kept = (d: Data, people: Map<string, Person>, team: string[]) => (d.rules.alive ?? ALIVE)[Math.min(2, team.reduce((a, id) => a + (people.get(id)?.stays ?? 0), 0))]!;
 /** From here on a gain over the guides is more likely a mistake of ours than a discovery. Such a team is held back until somebody has explained it. */
 export const BIG = 0.15;
 /** How far a team of ours comes out above the best known team in which the same fighter does the most, or nearly. */
 export function gain(d: Data, s: Strength): number {
-  const people = new Map(d.people.map((p) => [p.id, p])), all = base(d, s.lead).teams, main = all.filter((k) => k.lead === s.lead || (k.share.length > 0 && k.share[k.team.indexOf(s.lead)]! >= Math.max(...k.share) * 0.8)), best = Math.max(0, ...(main.length ? main : all).map((k) => k.dps * kept(d, people, k.team)));
+  const people = new Map(d.people.map((p) => [p.id, p])), all = base(d, s.lead).teams.filter(playable(people, s.team)), main = all.filter((k) => k.lead === s.lead || (k.share.length > 0 && k.share[k.team.indexOf(s.lead)]! >= Math.max(...k.share) * 0.8)), best = Math.max(0, ...(main.length ? main : all).map((k) => k.dps * kept(d, people, k.team)));
   return best ? s.dps * kept(d, people, s.team) / best - 1 : 0;
 }
 /** What was found out about a gain that big. */
@@ -190,9 +192,9 @@ export function fits(d: Data, s: Strength, account?: Account, soon = false): boo
   if (d.reasons?.some((r) => r.against && r.lead === s.lead && s.team.includes(r.with))) return false;
   if (!soon && gain(d, s) > BIG && !reason(d, s)) return false;
   const safe = (t: string[]) => Math.min(2, t.reduce((n, id) => n + (people.get(id)?.stays ?? 0), 0));
-  const top = b.teams.filter((k) => !account || k.team.every((id) => account[id] !== undefined)).sort((x, y) => value(y) - value(x))[0];
+  const now = playable(people, s.team), bar = b.teams.filter((k) => account ? k.team.every((id) => account[id] !== undefined) : now(k)), top = [...bar].sort((x, y) => value(y) - value(x))[0];
   if (top && safe(s.team) < safe(top.team)) return false;
-  if (b.teams.some((k) => (!account || k.team.every((id) => account[id] !== undefined)) && (value(k) > value(s) || (!s.share.length && !soon)))) return false;
+  if (bar.some((k) => value(k) > value(s) || (!s.share.length && !soon))) return false;
   if (by === "swap" && !soon) {
     const near = b.teams.filter((k) => k.share.length && k.team.filter((x) => s.team.includes(x)).length === s.team.length - 1).sort((x, y) => value(y) - value(x))[0];
     if (!s.share.length || !near || mine * s.dps < near.share[near.team.indexOf(s.lead)]! * near.dps) return false;

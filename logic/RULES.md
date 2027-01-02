@@ -10,7 +10,7 @@ These rules hold for every game. What differs per game stands in that game's own
 4. **Fight the best ones out in full** before calling them a find. An idea that wasn't fought out stays marked as an idea and gets the measured discount.
 5. **Popularity is a fact to show, never a reason to rank higher.**
 
-6. **The guides' teams are the base.** (`fits` in `core/teams.ts`) Decided by the owner on 31 December 2026: Prydwen's teams are the floor for every character in every game. A team of the core's own that is worse than them is wrong and comes off.
+6. **The guides' teams are the base.** (`fits` in `core/teams.ts`) Decided by the owner on 31 December 2026: Prydwen's teams are the floor for every character in every game. A team of the core's own that is worse than them is wrong and comes off. A guide team with somebody unreleased only counts as the floor for teams with that same person.
 7. **The calculator alone never overrules them.** A team of the core's own stays only when all of this holds:
    - It is at least as strong as the best known team of that main fighter which the account can play.
    - It has at least as much healing and shielding as the best known team. The fights here can't show how hard it is to survive without, so a gain from leaving the healer out doesn't count.

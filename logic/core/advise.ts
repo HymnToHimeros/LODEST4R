@@ -64,6 +64,8 @@ export function* advise(from: Data, t: Table, ask: Ask): Generator<Told> {
     const k = `${id}|${lead}|${g.join("|")}`, had = fits.get(k); if (had) return had; const f = fit(t, id, x.c, lead, known, ask.weapons, g); fits.set(k, f); return f;
   }, of = (s: Strength, what: "left" | "built") => s.team.reduce((a, id) => a * (as(s, id)?.[what] ?? 1), 1);
   const mates: Told["mates"] = Object.fromEntries(d.people.filter((p) => ask.leaks || !p.unreleased || have.has(p.id)).map((p) => [p.id, { name: p.name, ...(called.get(p.id) && called.get(p.id) !== p.name ? { as: called.get(p.id)! } : / \(.+\)$/.test(p.name) && !called.has(p.id) ? { as: p.name.replace(/ \(.+\)$/, "") } : {}), rarity: p.rarity ?? 0, ...(p.element ? { element: p.element } : {}), ...(p.unreleased ? { leaked: true } : {}) }]));
+  // Builds only follow from teams everybody in which may be named.
+  const open: Data = { ...d, strengths: d.strengths.filter((s) => s.team.every((id) => mates[id])) };
   const others = missing.filter((id) => !out.has(id));
 
   const stat = (m: string, id: string) => m.split("+").map((x) => (x === "own" ? `${title(people.get(id)?.element ?? "their own")} DMG` : t.facts.words.stats[x] ?? `${title(x)}${/^(crit|atk|hp|def)/i.test(x) ? "" : " DMG"}`)).join(" and ");
@@ -110,7 +112,7 @@ export function* advise(from: Data, t: Table, ask: Ask): Generator<Told> {
         id: x.id, ...(out.has(x.id) ? { out: true } : {}), ...(x.ticked ? { ticked: true } : {}), ...(x.c && !x.c.typed ? { ready: Math.round(role.left * 100) / 100 } : {}), ...(st ? { state: st } : {}), ...(u ? { unknown: u } : {}),
         ...(best && !out.has(x.id) ? { best: { id: best.id, now: pc(share(best.now)), once: pc(share(Math.max(...valued.filter((v) => v.members.includes(x.id)).map((v) => v.once)))), with: best.members.filter((m) => m !== x.id) } } : {}),
         lifts: best ? [...role.todo].slice(0, 5).map((y) => ({ who: x.id, text: y.text, to: pc(share(best.now * (1 + y.more))) })).filter((l) => l.to > pc(share(best.now))) : [],
-        builds: buildsFor(d, x.id).slice(0, 4).map((b) => ({ weapon: b.weapon, set: b.set, stats: stats(b.main, x.id), with: b.with.slice(0, 4), teams: b.teams, ...(x.c?.gear && plain(x.c.gear.name) === plain(b.weapon) ? { worn: true } : {}) })),
+        builds: buildsFor(open, x.id).slice(0, 4).map((b) => ({ weapon: b.weapon, set: b.set, stats: stats(b.main, x.id), with: b.with.slice(0, 4), teams: b.teams, ...(x.c?.gear && plain(x.c.gear.name) === plain(b.weapon) ? { worn: true } : {}) })),
         swaps: o ? [...(held.length > 1 ? [{ name: "Weapons you have", list: list(held, 5) }] : []), { name: "Other weapons", list: list(Object.entries(o.weapons).map(([id, v]) => [id, v[0]]), 6) }, { name: "Other sets", list: list(Object.entries(o.sets), 5) }, ...(o.extra && t.facts.words.extra ? [{ name: t.facts.words.extra.replace(/^The |:$/g, ""), list: list(Object.entries(o.extra), 4) }] : [])] : [],
       };
     });

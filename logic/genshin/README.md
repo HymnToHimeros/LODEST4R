@@ -1,6 +1,6 @@
 # Genshin Impact
 
-**State:** working: 133 characters, 2,104 known teams and 17 of its own. Pingmo and Qingping come from the test version 7.3.52 and can still change.
+**State:** working: 133 characters, 2,104 known teams and 25 of its own. Pingmo and Qingping come from the test version 7.3.52 and can still change. The abilities ten Liyue characters get with 7.4 on 27 January already count in teams with those two.
 
 - **Team size:** 4
 - **The fight:** every team is fought out in full by [gcsim](https://gcsim.app), a separate program that plays Genshin's fights frame by frame: about 80 seconds against one enemy of level 100 that stands still, with 10% resistance. Nothing of gcsim is in here, only the numbers that come out.
