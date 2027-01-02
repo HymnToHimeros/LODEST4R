@@ -241,3 +241,7 @@
 @keyframes appear { to { opacity: 1; } }
 /* It follows the hand and moves nothing, so it stays when less motion is asked for. */
 @media (prefers-reduced-motion: reduce) { .app .room > .top.top::before { animation: appear linear both !important; animation-timeline: --page !important; animation-range: 0 70px !important; } }
+/* A newer version of LODEST4R: the same quiet line, with how far it has come. */
+.app .notice.update { gap: 26px; } .app .notice.update .buttons { display: flex; flex: none; align-items: center; gap: 14px; margin: 0; } .app .notice.update .buttons > button { margin: 0; white-space: nowrap; }
+.how-far { display: block; width: min(360px, 60vw); height: 2px; margin: 10px 0 4px; background: linear-gradient(90deg, var(--metal) calc(var(--at) * 100%), var(--hair-2) 0); }
+@container app (max-width: 760px) { .app .notice.update { left: 50%; flex-wrap: wrap; justify-content: center; max-width: calc(100% - 28px); text-align: center; } }

@@ -6,6 +6,7 @@ import type { Connector } from "../ui/connections";
 import type { Keeper } from "../core/sync/keeper";
 import type { Renew } from "./SignBackIn";
 import type { Starts } from "../ui/starts";
+import type { Updates } from "../ui/update";
 import { Switch } from "../ui/parts";
 import { Games } from "./Games";
 import { About } from "./settings/About";
@@ -22,7 +23,7 @@ import { YourPhone } from "./settings/YourPhone";
 import { YourData } from "./settings/YourData";
 
 /** One subject after the other along the edge of a great ring: the person's own things, the window, the game, and the rest. */
-export function SettingsPage({ host, store, state, connector, icons, games, manage, wires, starts, keeper, toAccount, ...renew }: Renew & { /** Goes to the page for the person's own account. */ toAccount: () => void; host: Host; starts?: Starts; /** The person's own account, where there can be one. */ keeper?: Keeper; store: Store; state: AppState; connector: Connector; icons: (id: string) => string | undefined; games: Game[]; /** Opens a game's account manager. */ manage: (gameId: string) => void; /** Opens a game's connections. */ wires: (gameId: string) => void }) {
+export function SettingsPage({ host, store, state, connector, icons, games, manage, wires, starts, keeper, toAccount, updates, ...renew }: Renew & { updates?: Updates; /** Goes to the page for the person's own account. */ toAccount: () => void; host: Host; starts?: Starts; /** The person's own account, where there can be one. */ keeper?: Keeper; store: Store; state: AppState; connector: Connector; icons: (id: string) => string | undefined; games: Game[]; /** Opens a game's account manager. */ manage: (gameId: string) => void; /** Opens a game's connections. */ wires: (gameId: string) => void }) {
   const all = { host, store, state, games };
   return (
     <div class="settings">
@@ -42,7 +43,7 @@ export function SettingsPage({ host, store, state, connector, icons, games, mana
           {host.newestGame && <section><h2>Updates of your games</h2><ul class="rows"><li><span>Tell me before I start a game that needs an update<small>Asks the makers a few times a day which version is the newest, without a login. Not every game can be asked</small></span><Switch id="versions-on" on={state.settings.versions} label="Tell me before I start a game that needs an update" onChange={(versions) => store.do({ do: "settings", change: { versions } })} /></li></ul></section>}
         </> },
         { id: "apps", name: "Other apps", leaf: () => <OtherApps store={store} state={state} /> },
-        { id: "about", name: "About", own: true, leaf: () => <About host={host} store={store} /> },
+        { id: "about", name: "About", own: true, leaf: () => <About host={host} store={store} updates={updates} /> },
       ]} />
     </div>
   );

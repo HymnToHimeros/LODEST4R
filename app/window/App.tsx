@@ -38,6 +38,7 @@ import { Lists } from "../ui/lists";
 import { Teams } from "../ui/teams";
 import type { Advisor } from "../ui/advisor";
 import { toolsFor } from "../ui/tools";
+import { Updates } from "../ui/update";
 import { useUpkeep } from "../ui/upkeep";
 import { wholeOf } from "../ui/whole";
 import { Accounts } from "./Accounts";
@@ -47,6 +48,7 @@ import { SettingsPage } from "./Settings";
 import { toSignIn } from "./settings/YourAccount";
 import { useDoor } from "./door";
 import { Start } from "./Start";
+import { UpdateLine } from "./Update";
 
 /** Where it is remembered that somebody would rather not switch everything on. */
 const LATER = "later/all/home";
@@ -171,6 +173,16 @@ export function App({ store, host, advisor }: { store: Store; host: Host; /** Wo
     return () => clearInterval(t);
   }, [content, here, server]);
 
+  // Newer versions of LODEST4R itself. Never while a game is open.
+  const updates = useMemo(() => new Updates(store, host), [store, host]);
+  useEffect(() => {
+    void updates.begin();
+    const look = () => void updates.tick(starts.playing);
+    // The games' windows are looked for first.
+    const first = setTimeout(look, 8_000), t = setInterval(look, 60_000);
+    return () => { clearTimeout(first); clearInterval(t); };
+  }, [updates, starts]);
+
   useDoor(store, host, state);
   // The person's own account, if they made one. Without it nothing is asked and nothing is sent.
   const keeper = useMemo(() => keeperFor(store, host), [store, host]);
@@ -216,6 +228,7 @@ export function App({ store, host, advisor }: { store: Store; host: Host; /** Wo
         mine={[...(game?.content.helper ? [{ id: "manager", name: "Account manager" }] : []), ...(game?.pack.connections.length ? [{ id: "connections", name: "Connections" }] : [])]}
         account={parts && <Accounts store={store} state={state} pack={parts.pack} account={parts.account} connector={connector} manage={game.content.helper ? () => go({ game: game.pack.id, page: "manager" }) : undefined} />}>
         {store.notice && <div class="notice" role="status"><p>{store.notice}</p><button type="button" class="quiet" onClick={() => store.say("")}>Close</button></div>}
+        {!store.notice && at.page !== "settings" && <UpdateLine updates={updates} about={() => { keep("settings", "about"); again(jump + 1); go({ page: "settings" }); }} />}
         {finding && <Find games={games} own={FINDS} close={() => find(false)} open={(f) => move(() => { for (const [k, v] of f.opens ?? []) keep(k, v); again(jump + 1); go({ game: f.game?.content.id, page: f.page }); })} />}
         {renewing && <SignBackIn s={renewing} logins={logins} host={host} store={store} close={() => renew(null)} />}
         {asking && <TurnOn {...{ state, connector, everything, games }} close={() => ask(false)} begin={(groups) => {
@@ -241,7 +254,7 @@ export function App({ store, host, advisor }: { store: Store; host: Host; /** Wo
         {games.length > 0 && at.page === "savings" && <Savings views={whole.savings()} typeLog={whole.typeLog} offer={(id) => { const g = games.find((x) => x.pack.id === id)!; return <Offer key={g.account.id} page="savings" all={() => go({ game: id, page: "connections" })} {...press} store={store} state={state} connector={connector} host={host} pack={g.pack} account={g.account} />; }} />}
         {games.length > 0 && at.page === "journal" && <Journal games={games} view={whole.journal()} whole={whole} {...(host.speaker && { book: { read: host.speaker.story, drop: host.speaker.drop, keys: state.settings.hotkeys.voice } })} />}
         {games.length > 0 && at.page === "sky" && <Sky parts={whole.sky()} savePicture={whole.savePicture} wallpaper={whole.wallpaper} />}
-        {at.page === "settings" && <SettingsPage key={jump} starts={starts} keeper={keeper} logins={logins} renew={renew} toAccount={toAccount} host={host} store={store} state={state} connector={connector} icons={icons} games={games} manage={(id) => go({ game: id, page: "manager" })} wires={(id) => move(() => go({ game: id, page: "connections" }))} />}
+        {at.page === "settings" && <SettingsPage key={jump} updates={updates} starts={starts} keeper={keeper} logins={logins} renew={renew} toAccount={toAccount} host={host} store={store} state={state} connector={connector} icons={icons} games={games} manage={(id) => go({ game: id, page: "manager" })} wires={(id) => move(() => go({ game: id, page: "connections" }))} />}
       </Frame>
     </ToolsHere.Provider></PictureLoader.Provider>
   );

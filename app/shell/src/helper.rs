@@ -93,6 +93,15 @@ pub fn stop(shared: &Shared) {
     h.said = Said { state: "off".into(), ..Default::default() };
 }
 
+/// The same, and says whether one was there at all.
+pub fn stop_all(shared: &Shared) -> bool {
+    let there = { let h = shared.lock().unwrap(); h.line.is_some() || !matches!(h.said.state.as_str(), "" | "off" | "failed") };
+    if there {
+        stop(shared);
+    }
+    there
+}
+
 /// How it is going. `known` is the number of the file the asker already has.
 pub fn look(shared: &Shared, known: u64) -> Said {
     let mut said = shared.lock().unwrap().said.clone();

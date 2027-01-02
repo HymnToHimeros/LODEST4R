@@ -65,6 +65,7 @@ export class Starts {
     if (closed.length) void this.look(Object.values(this.store.state.packs).filter((p) => p.enabled).map((p) => p.pack.id));
   }
 
+  get playing() { return this.open.length > 0; }
   isOpen = (pack: GamePack) => pack.windowTitles.some((t) => this.open.includes(t));
 
   /** `through` opens the makers' launcher instead of the game. */

@@ -183,6 +183,7 @@ Built on 1 January 2027. It is a small place on the internet that belongs to LOD
 
 - **Leaks.** It looks once a day at one public Telegram channel, [Seele Leaks](https://t.me/Seele_Leaks), including posts it forwards from other channels. Each forwarded post keeps the name of the channel it came from. Right after, Claude looks at the new ones, pictures included, and writes in plain words what they show.
 - **What is new in the games.** Gift codes, characters that are coming, events and what they give, and the dates of new versions. The app takes them by itself, without a new installer.
+- **New versions of LODEST4R itself.** From 1.0, update 1 on it finds them by itself. You press one button, it closes for a moment and comes back up to date.
 - **The daily check-in with the PC off.** It is off until you switch it on, because a copy of your login is then kept on the server.
 - **Your account**, if you make one. Everything in it is locked before it arrives there.
 
