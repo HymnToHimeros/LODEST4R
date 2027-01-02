@@ -1,6 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { Album } from "./Album";
 import { Bag } from "./Bag";
+import { Events } from "./Events";
 import { Explore, Regions } from "./Explore";
 import { Ground, Hall } from "./Ground";
 import { Icon } from "./Icons";
@@ -19,7 +20,7 @@ import { Works } from "./Works";
 import { Workshop } from "./Workshop";
 import type { Game } from "./types";
 
-const PAGES = { today: Today, people: Roster, team: Team, pulls: Pulls, planner: Planner, album: Album, workshop: Workshop, works: Works, guide: Guide, town: Town, records: Records, explore: Explore, bag: Bag, manager: Manager };
+const PAGES = { today: Today, events: Events, people: Roster, team: Team, pulls: Pulls, planner: Planner, album: Album, workshop: Workshop, works: Works, guide: Guide, town: Town, records: Records, explore: Explore, bag: Bag, manager: Manager };
 type PageId = keyof typeof PAGES;
 
 export interface PageName { id: string; name: string; /** The pages behind this one. */ rooms?: { id: string; name: string }[] }
@@ -35,6 +36,7 @@ export function pagesOf({ content: c, map }: Pick<Game, "content" | "map">): Pag
   const world = [...(map || c.backlog ? [{ id: "explore", name: "Explore" }] : []), ...(["works", "guide", "town", "records"] as const).flatMap((id) => (c[id] ? [{ id, name: c[id].name }] : []))];
   return [
     { id: "today", name: "Today" },
+    ...(c.events ? [{ id: "events", name: "Events" }] : []),
     ...(c.roster ? [{ id: "people", name: c.roster.many }] : []),
     ...(c.team ? [{ id: "team", name: "Team" }] : []),
     ...(c.pulls ? [{ id: "pulls", name: c.pulls.title ?? c.pulls.many }] : []),
