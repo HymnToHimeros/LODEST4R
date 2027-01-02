@@ -38,11 +38,13 @@ export async function checkPress({ main, home, shot, check, wait, log, connect }
   const asked = [];
   for (const [site, folder, host] of [["HoYoLAB", "genshin-main_hoyolab", "hoyolab.com"], ["SKPORT", "endfield-main_skport", "skport.com"]]) {
     const there = await until(async () => (await head(main)).includes(site), 30000, wait);
-    const b = await connect(join(home, "logins", folder));
-    await wait(5000);
+    const b = await connect(join(home, "logins", folder)), shows = () => b.contexts().flatMap((c) => c.pages()).some((p) => p.url().includes(host));
+    // The website itself takes its time on some days.
+    await until(shows, 60000, wait);
+    await wait(3000);
     asked.push((await head(main)).replace(/\s+/g, " "));
     shot(`12-${site.toLowerCase()}`);
-    check(`the press opens ${site}'s own sign-in page`, there >= 0 && b.contexts().flatMap((c) => c.pages()).some((p) => p.url().includes(host)), asked.at(-1));
+    check(`the press opens ${site}'s own sign-in page`, there >= 0 && shows(), asked.at(-1));
     await main.click(".at-once button:has-text('Skip this one')");
   }
   const form = await main.waitForSelector(".at-once form input[type=password]", { timeout: 20000 }).then(() => true, () => false);
