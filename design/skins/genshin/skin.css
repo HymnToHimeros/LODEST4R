@@ -5,3 +5,5 @@
 .dial.astrolabe .arc { stroke: var(--metal); stroke-width: 2; stroke-dasharray: var(--at) 1; transform: rotate(-90deg); }
 .dial.astrolabe .inner { transform: rotate(calc(var(--at) * 360deg)); opacity: .55; }
 .dial.astrolabe .dot { fill: var(--metal); }
+/* Its weapons are drawn small in a large empty picture. */
+.app.skin-genshin .poster .ware img { scale: 1.45; }
