@@ -9,6 +9,7 @@ import { Devices, standsOf, useLook } from "../ui/AccountParts";
 import { useJob } from "../ui/Boxes";
 import { Dialog } from "../ui/parts";
 import { TwoAnswers } from "../ui/TwoAnswers";
+import { named } from "../ui/update";
 
 /** The one page about this phone: how it stands with the account, where two devices disagree, and the way out. */
 export function ThisPhone({ keeper, store, state, out }: { keeper: Keeper; store: Store; state: AppState; /** Signs out and erases everything here. */ out: () => Promise<void> }) {
@@ -44,7 +45,7 @@ export function ThisPhone({ keeper, store, state, out }: { keeper: Keeper; store
           <ul class="plain-list">
             <li>Without the internet everything still opens, and what you type is sent once there is a connection.</li>
             <li>Game logins, connections and the overlay stay on your computer. Your password and the way back to an earlier day are there too, under Settings, Your account.</li>
-            <li>The games, their characters and their pictures belong to the companies that make them. None of them has anything to do with LODEST4R, which is free and for nobody's profit. Version {version}.</li>
+            <li>The games, their characters and their pictures belong to the companies that make them. None of them has anything to do with LODEST4R, which is free and for nobody's profit. Version {named(version)}.</li>
           </ul>
         </section>
       </div>

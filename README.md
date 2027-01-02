@@ -2,7 +2,7 @@
 
 A companion app and overlay for games. It shows stamina, reset timers, checklists and pull odds, either in a normal window or as a thin bar and small cards over the game.
 
-**Where it stands:** version 1.0.0 covers Genshin Impact, Honkai: Star Rail, Zenless Zone Zero, Wuthering Waves, Arknights: Endfield and Silver Palace, in a new design. Everything can be typed in by hand, and each game has optional connections that fill it in. Most connections haven't met a real account yet; [PC-CHECKS.md](docs/PC-CHECKS.md) lists what is still to be tried.
+**Where it stands:** version 1.0 covers Genshin Impact, Honkai: Star Rail, Zenless Zone Zero, Wuthering Waves, Arknights: Endfield and Silver Palace, in a new design. Everything can be typed in by hand, and each game has optional connections that fill it in. Most connections haven't met a real account yet; [PC-CHECKS.md](docs/PC-CHECKS.md) lists what is still to be tried.
 
 ## What is where
 

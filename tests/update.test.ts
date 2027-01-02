@@ -16,8 +16,8 @@ function setUp(update: Partial<NonNullable<Host["update"]>> = {}) {
 }
 
 describe("a newer version of the program", () => {
-  it("has a name people can follow", () => {
-    expect(["1.0.0", "1.0.1", "1.0.12", "1.1.0"].map(named)).toEqual(["1.0", "1.0, update 1", "1.0, update 12", "1.1"]);
+  it("is called 1.0 for everybody, whatever it counts up to inside", () => {
+    expect(["1.0.0", "1.0.1", "1.0.12", "1.1.0"].map(named)).toEqual(["1.0", "1.0", "1.0", "1.1"]);
   });
 
   it("is looked for at the start and every six hours, and never while a game is open or the server is switched off", async () => {

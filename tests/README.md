@@ -6,6 +6,6 @@ Checks that games slot in and out cleanly, the numbers are right, and the rules 
 
 `node tests/web.mjs` opens the page a phone gets from the internet in a browser the size of a phone, with a made-up PC and a made-up server on the other side: coming in with a code, typing, being offline, a second tab, two answers, teams, signing out. `node tests/web.mjs maps` opens all six maps there with the real websites.
 
-`node tests/windows/update.mjs` is run by the build: it updates a real Windows from the same program under a lower number to the installer that was just made, by way of the real server, and tries a spoilt one first.
+`node tests/windows/update.mjs` is run by the build: it updates a real Windows from the version people have to the installer that was just made, by way of the real server, and tries a spoilt one first.
 
 Nobody real is ever asked about in the tests. `account-server.ts` is a made-up LODEST4R server, `hoyoverse.ts` a made-up HoYoverse with a made-up Windows beside it, and `maps-function.ts` runs the server's own program for the maps. The trial on Windows (`windows/`) does go to the real LODEST4R server: it makes an account whose name begins with "check-", and erases it at the end.

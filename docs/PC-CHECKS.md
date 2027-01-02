@@ -227,9 +227,9 @@ AV. **Through the pages.** Open any game and press one tab after the other, with
 AW. **Over the game.** Start a game with the stamina and pull cards on. Good: both lie on the game as round watches, you can read them at a glance, and the game runs as smoothly as with LODEST4R closed.
 AX. **The light look.** Settings, Look, Porcelain. Good: every name and number is easy to read, also on the posters of the start page.
 
-## Updating itself, new with update 1
+## Updating itself
 
-AY. **The first update.** Only once an update after this one is out. Open LODEST4R with no game running and wait about ten seconds. Good: a line at the foot says that a newer version is ready. Press "Update now". Good: a small window shows the progress, LODEST4R is back within half a minute, says that it is up to date, and your numbers and sign-ins are as before. If Windows or your virus scanner says anything on the way, note the words.
+AY. **The first update.** Open LODEST4R with no game running and wait about ten seconds. Good: a line at the foot says that a newer version is ready. Press "Update now". Good: a small window shows the progress, LODEST4R is back within half a minute, says that it is up to date, and Settings, About says "Version 1.0". Your numbers and sign-ins are as before. If Windows or your virus scanner says anything on the way, note the words.
 
 ## Exploration map
 

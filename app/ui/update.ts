@@ -6,11 +6,8 @@ import type { Host, Newer, Store } from "../core/host";
 const EVERY = 6 * 3_600_000;
 const AGAIN = 15 * 60_000;
 
-/** "1.0.3" counts on behind the name the version has for everybody: 1.0, update 3. */
-export function named(version: string): string {
-  const [big, small, count] = version.split(".");
-  return !count || count === "0" ? `${big}.${small ?? 0}` : `${big}.${small}, update ${count}`;
-}
+/** What the version is called for everybody: 1.0, whatever it counts up to inside. */
+export const named = (version: string) => version.split(".").slice(0, 2).join(".");
 
 export class Updates {
   found: Newer | null = null;

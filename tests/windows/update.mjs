@@ -1,4 +1,4 @@
-// Updates LODEST4R on a real Windows, the way a person does it: from the program as it is now, only under a lower number, to the very installer this build made.
+// Updates LODEST4R on a real Windows, the way a person does it: from the version people have to the very installer this build made.
 // The update comes from the LODEST4R server, out of a corner that only this build may write in.
 //   node tests/windows/update.mjs <old installer> <new installer> <seal>
 import { execFileSync, spawn } from "node:child_process";
@@ -124,11 +124,28 @@ try {
   check("it still starts with Windows", startLine() === before.line, startLine());
   check("the folder holds only LODEST4R and its uninstaller", readdirSync(dirname(exe)).filter((f) => f.endsWith(".exe")).sort().join(" ") === "lodest4r.exe uninstall.exe");
   const listed = ps("(Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*' | ? DisplayName -eq 'LODEST4R').DisplayVersion");
-  check("Windows lists it once, as the new one", listed === target, listed);
+  check("Windows lists it once, and calls it 1.0", listed === "1.0", listed);
   check("one LODEST4R runs, not two", running().length === 1, running().join(" "));
   await about(main);
   shot("u5-about");
-  console.log(await main.innerText(".colophon"));
+  const colophon = await main.innerText(".colophon"), whole = await main.innerText(".own-update");
+  check("it calls itself 1.0 and nothing more", colophon.includes("Version 1.0, by") && !`${colophon} ${whole} ${said}`.match(/\d\.\d\.\d|update \d/), colophon.replace(/\s+/g, " "));
+  await look(main);
+  check("and says that it is the newest one", (await note(main)).startsWith("You have the newest one."), await note(main));
+
+  // The next update comes over a list entry that only says 1.0. The same installer once more, the way an update calls it.
+  for (const id of running()) process.kill(Number(id));
+  await wait(2000);
+  execFileSync(newer, ["/P", "/UPDATE"]);
+  check("another update gets over it just as well", numberOf(exe) === target && locked() === before.locked && JSON.stringify(Object.values(state().data).map((d) => d.about)) === before.people && signedIn() === 3);
+  // And by hand, up to the page that asks how.
+  const hand = spawn(newer, [], { stdio: "inherit" });
+  await wait(4000);
+  shot("u6-by-hand");
+  ps("$s = New-Object -ComObject WScript.Shell; if ($s.AppActivate('LODEST4R')) { Start-Sleep -Milliseconds 500; $s.SendKeys('{ENTER}') }");
+  await wait(2500);
+  shot("u7-by-hand-next");
+  hand.kill();
 } catch (e) { console.log(e); problems.push("the trial broke off"); try { shot("u-broken"); } catch { /* the error above says more */ } }
 game?.kill();
 for (const id of running()) try { process.kill(Number(id)); } catch { /* gone already */ }

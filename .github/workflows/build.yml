@@ -44,18 +44,6 @@ jobs:
           name: LODEST4R-installer
           path: app/shell/target/release/bundle/nsis/*.exe
           if-no-files-found: error
-      # The same program under a lower number, so that there is something to update from. Nobody ever gets this one.
-      # Once a version that updates itself is out, its installer can take this one's place in the job "update", by its run-id.
-      - run: |
-          rm -rf app/shell/target/release/bundle
-          npm run tauri -- build --config '{"version":"1.0.0"}'
-        shell: bash
-      - uses: actions/upload-artifact@v4
-        with:
-          name: LODEST4R-before
-          path: app/shell/target/release/bundle/nsis/*.exe
-          if-no-files-found: error
-          retention-days: 3
   # Has the LODEST4R server sign the installer, so that every LODEST4R takes it for a genuine one. This job runs nothing but our own few lines, because only GitHub's word for it opens the server.
   seal:
     needs: windows
@@ -85,12 +73,20 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
+      actions: read
       id-token: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: made
+      # The version people have now (1.0.1), the very file they got. This is the way their own update goes.
+      - uses: actions/download-artifact@v4
+        with:
+          name: LODEST4R-installer
+          path: made/LODEST4R-before
+          run-id: 53327854791
+          github-token: ${{ github.token }}
       - run: ./tests/windows/update.ps1
       - run: node server/tools/release.mjs sweep
         if: always()
@@ -113,13 +109,13 @@ jobs:
         with:
           name: LODEST4R-installer
           path: installer
-      # Version 1.0.0 as the person has it, so that the new one is really installed over it. Without it the rest is still tried.
+      # The version people have now (1.0.1), so that the new one is really installed over it. Without it the rest is still tried.
       - uses: actions/download-artifact@v4
         continue-on-error: true
         with:
           name: LODEST4R-installer
           path: installer-before
-          run-id: 53235455554
+          run-id: 53327854791
           github-token: ${{ github.token }}
       - run: ./tests/windows/run.ps1
       - uses: actions/upload-artifact@v4

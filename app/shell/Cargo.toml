@@ -3,7 +3,7 @@ members = ["../../connections/ears", "../../connections/traffic/shared", "../../
 
 [package]
 name = "lodest4r"
-version = "1.0.1"
+version = "1.0.2"
 edition = "2021"
 description = "LODEST4R desktop shell"
 
