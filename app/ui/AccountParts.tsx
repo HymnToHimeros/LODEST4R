@@ -1,7 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { when } from "../core/days";
 import type { Keeper } from "../core/sync/keeper";
-import { deviceName, type Look } from "./account";
+import { deviceName, PAGE, type Look } from "./account";
 import { messageOf } from "./Boxes";
 import { Dialog } from "./parts";
 
@@ -29,7 +29,7 @@ export function Devices({ keeper, look, wrong, fresh, say }: { keeper: Keeper; l
       ) : <p class={wrong ? "wrong" : "note"}>{wrong || "One moment."}</p>}
       {asking && (
         <Dialog title={`Sign out the ${asking.name}?`} onClose={() => ask(null)}>
-          <p>It sees nothing new any more, and a phone erases what it shows as soon as somebody opens it there. You can let it in again any time.</p>
+          <p>It sees nothing new any more{PAGE && ", and a phone erases what it shows as soon as somebody opens it there"}. You can let it in again any time.</p>
           <div class="buttons"><button type="button" class="quiet" autofocus onClick={() => ask(null)}>Leave it in</button><button type="button" onClick={() => { const { id } = asking; ask(null); void keeper.line?.door("device_end", { device: id }).then(fresh, (e) => say(messageOf(e))); }}>Sign it out</button></div>
         </Dialog>
       )}

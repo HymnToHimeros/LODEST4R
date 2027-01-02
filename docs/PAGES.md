@@ -119,7 +119,7 @@ The rail on the left holds the opening page, one icon per game, and Settings. In
 - Every setting stands under the subject somebody would look for it, and each subject has a file in `app/window/settings/`. A new one also gets a line in `FINDS` (`app/window/App.tsx`), so the search finds it.
 - Show what it does instead of describing it. The overlay is the real one, in small and ready to be arranged; the reminders are the ones that are really coming; the look shows in the pictures of the looks.
 - One of a few is `Pick`, more or less of something is `Slide`, on or off is `Switch` (`app/ui/parts.tsx`).
-- **Your account** is a calm page with one thing to press until somebody is signed in. Then it says whose it is and how things stand, and has the code for the phone, the devices, and every way out.
+- **Your account** is a calm page with one thing to press until somebody is signed in. Then it says whose it is and how things stand, and has the devices and every way out.
 - **Game logins** has one block for each website somebody is signed in to: whether it stands, whether it renews itself, and whether the server checks in with it. Each of these is a switch with a warning of its own, and nothing else in the app turns one on.
 - What is typed in goes through `Boxes` (`app/ui/Boxes.tsx`): labels that stay, the mistake under the boxes, and nothing typed gets lost when something goes wrong.
 
@@ -127,7 +127,7 @@ The rail on the left holds the opening page, one icon per game, and Settings. In
 
 The phone shows the very same pages (`app/phone/Phone.tsx`), so every page has to stand up at 390 dots wide with nothing running off the side. What needs Windows, such as signing in, starting a game or putting a picture on the desktop, isn't offered there: leave the function out of what the page is given, and its button disappears.
 
-`app/phone/Pages.tsx` draws them for both ways onto a phone: beside the PC (`app/phone/Phone.tsx`) and from anywhere with an account (`app/web/Web.tsx`). Only the second has pages of its own: coming in (`ComeIn.tsx`) and "Your account" (`ThisPhone.tsx`), which also holds the two answers and signing out. `node tests/web.mjs` walks through it like somebody with a phone.
+`app/phone/Pages.tsx` draws them for both ways onto a phone: beside the PC (`app/phone/Phone.tsx`) and from anywhere with an account (`app/web/Web.tsx`, on hold, see SPEC 14a). Only the second has pages of its own: coming in (`ComeIn.tsx`) and "Your account" (`ThisPhone.tsx`), which also holds the two answers and signing out. `node tests/web.mjs` walks through it like somebody with a phone.
 
 ## What a game has to bring
 

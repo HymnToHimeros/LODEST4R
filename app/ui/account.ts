@@ -5,8 +5,9 @@ import { available } from "./catalog";
 
 // What the windows need of the person's LODEST4R account. The account itself is in app/core/sync.
 
-/** The page a phone opens, wherever it is. What stands behind the # never leaves the phone. */
-export const PAGE = "https://hymntohimeros.github.io/LODEST4R/";
+/** The page a phone opens, wherever it is (app/web). What stands behind the # never leaves the phone.
+ *  Empty while there is no such page: then nothing in the program offers it, and a phone is shown LODEST4R over the Wi-Fi alone. */
+export const PAGE: string = "";
 
 export interface Device { id: string; here: boolean; what: string; since: string; seen: string }
 /** A game login the server may use, and what came of it the last time. */
