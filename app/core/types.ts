@@ -432,7 +432,7 @@ export interface About {
   owned?: Owned[];
   areas?: Area[];
   /** Things to do that end. `pays` is what is left to earn, in one of the game's currencies. */
-  events?: { name: string; ends: number; done: boolean; /** Nobody said when it ends, so that is worked out. */ guess?: true; pays?: { currency: string; amount: number } }[];
+  events?: { name: string; ends: number; done: boolean; /** Nobody said when it ends, so that is worked out. */ guess?: true; pays?: { currency: string; amount: number }; /** What else it gives to pull with, by currency. */ also?: Record<string, number>; /** Under which it can be ticked off, and how it is taken part in. Only known once everything was put together, see events.ts. */ id?: string; kind?: "web" | "login" | "gift" }[];
   trials?: { name: string; ends: number; done: number; of: number; unit: string }[];
   /** Everything in the bag, worn or not. */
   bag?: Bag;
@@ -647,6 +647,8 @@ export interface Chore {
   ends: number;
   /** Doesn't need the game to run. */
   outside?: true;
+  /** The events that are ticked off with it. */
+  events?: string[];
 }
 /** A way through the games that was begun. `at` is the step one is on, since `since`. */
 export interface Route { began: number; minutes: number; steps: (Chore & { done?: "yes" | "left"; took?: number })[]; at: number; since: number; ended?: number }

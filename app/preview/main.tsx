@@ -7,6 +7,7 @@ import { Overlay } from "../overlay/Overlay";
 import { here } from "../ui/advisor.work";
 import { available, homeServer } from "../ui/catalog";
 import { useStore } from "../ui/hooks";
+import { Lists } from "../ui/lists";
 import { Teams } from "../ui/teams";
 import { skinFor } from "../../design/skins";
 import { App } from "../window/App";
@@ -69,7 +70,7 @@ const host: Host = {
 const store = new Store(host);
 await store.start();
 // In the app this happens beside the window. This page is a single file, so it has to think for itself and stands still for a moment.
-const advisor = here(), teams = new Teams(store, host, advisor, true);
+const advisor = here(), teams = new Teams(store, host, advisor, true), lists = new Lists(store, host);
 
 // Every real game is slotted in at the start, with nothing typed in yet.
 if (memory === null) for (const pack of available.filter((p) => !p.madeUp)) await store.do({ do: "addPack", pack, server: homeServer(pack) });
@@ -104,7 +105,7 @@ function Preview() {
             {mode === "look" && current?.collection?.panel && <Piece col={current.collection} at={piece} />}
             {(voice || mode === "find") && <Talk />}
             <div class="stand-in-guide" />
-            {current ? <Overlay store={store} mode={overlay} done={() => setMode("play")} copy={host.copy} reader={pageReader} guide={pageGuide} speaker={pageSpeaker} teams={teams} /> : <p class="none">No game is switched on, so the overlay draws nothing. Add one in Settings, Games.</p>}
+            {current ? <Overlay store={store} mode={overlay} done={() => setMode("play")} copy={host.copy} reader={pageReader} guide={pageGuide} speaker={pageSpeaker} teams={teams} lists={lists} /> : <p class="none">No game is switched on, so the overlay draws nothing. Add one in Settings, Games.</p>}
           </div>
           <footer>
             <button type="button" disabled={!current} onClick={() => setMode(mode === "deck" ? "play" : "deck")}>Full-screen view</button>
