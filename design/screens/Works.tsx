@@ -8,11 +8,13 @@ const Step = ({ game, s }: { game: Game; s: FlowStep }) => <li class={s.slow ? "
 /** A factory: the lines somebody runs, what a new line takes, and layouts worth keeping. */
 export function Works({ game, offer }: PageProps) {
   const { name, works: w } = game.content;
-  const [view, show] = useKept(`${name}/works`, "lines");
+  const [view, show] = useKept(`${name}/works`, "lines"), [at, open] = useKept(`${name}/print`, "");
   if (!w) return null;
   const { plan } = w, { act } = game, [power, machines] = w.sums;
   /** Laid over the game and opened, ready to be ticked off. */
   const build = (name: string, rate: string) => { act.keep?.("build", { name, rate }); show("prints"); };
+  // One blueprint has the whole table to itself.
+  if (view === "prints" && w.prints.some((p) => p.id === at)) return <><Ground game={game} place="works" quiet /><Prints game={game} at={at} open={open} /></>;
   return (
     <>
       <Ground game={game} place="works" />
@@ -47,10 +49,12 @@ export function Works({ game, offer }: PageProps) {
             <button type="button" class="quiet" onClick={() => build(plan.want, String(plan.rate))}>Build it over the game</button>
           </div>
           <h2>What it takes</h2>
-          <div class="meets">
-            <div>{plan.branches.map((b, i) => <ol class="belt" key={i}>{b.map((s) => <Step game={game} key={s.note} s={s} />)}</ol>)}</div>
-            <ol class="belt end"><Step game={game} s={plan.end} /></ol>
-          </div>
+          {plan.branches.length === 1 ? <ol class="belt">{[...plan.branches[0]!, plan.end].map((s) => <Step game={game} key={s.note} s={s} />)}</ol> : (
+            <div class="meets">
+              <div>{plan.branches.map((b, i) => <ol class="belt" key={i}>{b.map((s) => <Step game={game} key={s.note} s={s} />)}</ol>)}</div>
+              <ol class="belt end"><Step game={game} s={plan.end} /></ol>
+            </div>
+          )}
           <dl class="totals">{plan.totals.map((t) => <div key={t.name}><dt>{t.name}</dt><dd>{t.value}</dd></div>)}</dl>
           <p class="note"><Sure>{plan.sure}</Sure></p>
         </section>
@@ -68,7 +72,7 @@ export function Works({ game, offer }: PageProps) {
           </details>
         </>
       )}
-      {view === "prints" && <Prints game={game} />}
+      {view === "prints" && <Prints game={game} at={at} open={open} />}
     </>
   );
 }

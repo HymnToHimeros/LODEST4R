@@ -1,7 +1,8 @@
 import { createContext, type ComponentChildren } from "preact";
 import { useContext, useRef, useState } from "preact/hooks";
 import { Picture } from "./Picture";
-import { useKept } from "./parts";
+import { move } from "./move";
+import { Crumbs } from "./parts";
 import type { Game, Print, PrintFind, WorksView } from "./types";
 
 /** What only whoever shows a screen can do. Anything missing isn't offered. */
@@ -19,16 +20,15 @@ export interface Tools {
 }
 export const ToolsHere = createContext<Tools>({});
 
-/** The layout on squared paper, with its measures along the edges like a surveyor's sheet. */
-export function Sheet({ game, print: p, width, plain }: { game: Game; print: Pick<Print, "name" | "pic" | "size">; width: number; /** Without the measures. */ plain?: boolean }) {
-  const { Mark } = game.skin;
-  const [w, d] = p.size ?? [];
+/** The layout on squared paper, with its measures along the edges like a surveyor's sheet. Without a picture the machines it needs lie on it. */
+export function Sheet({ game, print: p, width, plain }: { game: Game; print: Pick<Print, "name" | "pic" | "size"> & { parts?: Print["parts"] }; width: number; /** Without the measures. */ plain?: boolean }) {
+  const { Mark } = game.skin, [w, d] = p.size ?? [], machines = p.pic ? [] : (p.parts ?? []).filter((x) => x.pic).slice(0, plain ? 3 : 4);
   return (
     <figure class={`plan-sheet ${p.pic ? "" : "bare"}`} style={{ "--across": w ?? 24, "--deep": d ?? 14 }}>
       {w && !plain && <figcaption class="mark-wide"><span>{w}</span></figcaption>}
       {d && !plain && <figcaption class="mark-deep"><span>{d}</span></figcaption>}
-      <div class="ground">
-        {p.pic ? <Picture of={p.pic} width={width} height={0} class="whole" alt={`Picture of ${p.name}`} /> : <span class="pin"><Mark /></span>}
+      <div class="paper">
+        {p.pic ? <Picture of={p.pic} width={width} height={0} class="whole" alt={`Picture of ${p.name}`} /> : machines.length > 0 ? <span class="machines" aria-hidden="true">{machines.map((x) => <Picture key={x.id} of={x.pic} width={plain ? 52 : 84} />)}</span> : <span class="pin"><Mark /></span>}
       </div>
     </figure>
   );
@@ -99,7 +99,7 @@ export function PrintPage({ game, works: w, print: p, back, edit }: { game: Game
   const pinned = w.pinned?.id === p.id;
   return (
     <article class={`print ${pinned ? "is-over" : ""}`}>
-      <button type="button" class="back link" onClick={back}>All blueprints</button>
+      <Crumbs of={[["All blueprints", back]]} />
       <div class="print-look">
         <Sheet game={game} print={p} width={620} />
         <div class="over-game">
@@ -113,14 +113,18 @@ export function PrintPage({ game, works: w, print: p, back, edit }: { game: Game
         </div>
       </div>
       <div class="print-facts">
-        <h2>{p.name}</h2>
-        <p class="note">{facts({ ...p, by: undefined })}</p>
-        {p.power && <p class="draws"><b>{p.power.value}</b> power<small>{p.power.sure}</small></p>}
+        <h1>{p.name}</h1>
+        {(p.by || p.link) && <p class="note">{p.by && `By ${p.by}. `}{p.link && (openPage ? <button type="button" class="link" onClick={() => openPage(p.link!)}>{p.typed.site ? `See it on ${p.typed.site}` : "Open its page"}</button> : p.typed.site && `From ${p.typed.site}.`)}</p>}
+        <dl class="print-of">
+          {p.makes && <div><dt>Makes</dt><dd>{p.makes}</dd></div>}
+          {p.size && <div><dt>Size</dt><dd>{p.size[0]} by {p.size[1]} tiles</dd></div>}
+          {p.power && <div><dt>Power</dt><dd>{p.power.value}<small>{p.power.sure}</small></dd></div>}
+          {p.server && <div><dt>Made on</dt><dd>{p.server}</dd></div>}
+        </dl>
         {p.foreign && <p class="wrong">{p.foreign}</p>}
         {p.codes.length > 0 && <ul class="codes">{p.codes.map((c) => <Code key={c.code} {...c} />)}</ul>}
         {p.codes.length > 0 && !p.foreign && w.sharing && <p class="note">{w.sharing.how}</p>}
         {p.note && <p class="say">{p.note}</p>}
-        {(p.by || p.link) && <p class="note">{p.by && `By ${p.by}. `}{p.link && (openPage ? <button type="button" class="link" onClick={() => openPage(p.link!)}>{p.typed.site ? `See it on ${p.typed.site}` : "Open its page"}</button> : p.typed.site && `From ${p.typed.site}.`)}</p>}
         {p.parts.length > 0 ? <Parts game={game} print={p} /> : <p class="note">{edit ? "Nobody has written down what it needs. Tap Change and type the machines in, and you can tick them off here." : "Nobody has written down what it needs. You can type that in, in the LODEST4R window."}</p>}
         {edit && <div class="buttons"><button type="button" class="quiet small" onClick={edit}>Change</button><button type="button" class="quiet small" onClick={() => { prints?.drop(p.id); back(); }}>Remove</button></div>}
       </div>
@@ -235,16 +239,15 @@ export function PrintSearch({ game, works: w, open }: { game: Game; works: Works
 }
 
 /** The blueprints page in the app window, where there is a keyboard. */
-export function Prints({ game }: { game: Game }) {
+export function Prints({ game, at, open: turn }: { game: Game; /** Which one is open. */ at: string; open: (id: string) => void }) {
   const w = game.content.works!;
   const { prints } = game.act;
   const { found, dropPicture } = useContext(ToolsHere);
-  const [at, open] = useKept(`${game.content.name}/print`, "");
   const [doing, set] = useState<"" | "add" | "edit" | "look">("");
   const [find, setFind] = useState("");
   const print = w.prints.find((p) => p.id === at);
   const makes = w.plan?.choices ?? [];
-  const go = (id: string) => { set(""); open(id); };
+  const open = (id: string) => { turn(id); document.querySelector("main")?.scrollTo(0, 0); }, go = (id: string) => move(() => { set(""); open(id); });
   const kept = (typed?: Record<string, string>) => {
     if (typed && prints) {
       const id = prints.save(typed, doing === "edit" ? print?.id : undefined);
@@ -254,7 +257,7 @@ export function Prints({ game }: { game: Game }) {
     set("");
   };
   if (doing === "add" || (doing === "edit" && print)) return <PrintForm key={doing} works={w} print={doing === "edit" ? print : undefined} makes={makes} done={kept} />;
-  if (print) return <PrintPage game={game} works={w} print={print} back={() => open("")} edit={() => set("edit")} />;
+  if (print) return <PrintPage game={game} works={w} print={print} back={() => go("")} edit={() => set("edit")} />;
   const plain = (s: string) => s.toLowerCase();
   const shown = w.prints.filter((p) => plain([p.name, p.by, p.makes, p.note, ...p.parts.map((x) => x.name)].join(" ")).includes(plain(find)));
   return (

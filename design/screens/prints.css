@@ -1,58 +1,61 @@
 /* A layout on squared paper, its measures along the edges. The rest of the page keeps quiet around it. */
-.plan-sheet { --edge: 22px; position: relative; margin: 0; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto; color: var(--soft); }
-.plan-sheet .ground { grid-area: 2 / 1; position: relative; display: grid; place-items: center; overflow: hidden; border: 1px solid var(--hair-2);
-  background: linear-gradient(var(--hair) 1px, transparent 1px) 0 0 / 100% calc(100% / var(--deep)), linear-gradient(90deg, var(--hair) 1px, transparent 1px) 0 0 / calc(100% / var(--across)) 100%, color-mix(in srgb, var(--field) 70%, transparent); }
-.plan-sheet.bare .ground { aspect-ratio: var(--across) / var(--deep); max-height: 420px; }
-.plan-sheet .pin { width: 26px; height: 26px; color: var(--metal); opacity: .6; }
+.plan-sheet { position: relative; margin: 0; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto; color: var(--soft); }
+.plan-sheet .paper { grid-area: 2 / 1; position: relative; display: grid; place-items: center; overflow: hidden; border: 1px solid color-mix(in srgb, var(--metal) 42%, var(--hair)); border-radius: 12px; corner-shape: scoop;
+  background: linear-gradient(var(--hair) 1px, transparent 1px) 0 0 / 100% calc(100% / var(--deep)), linear-gradient(90deg, var(--hair) 1px, transparent 1px) 0 0 / calc(100% / var(--across)) 100%, radial-gradient(90% 120% at 30% 10%, color-mix(in oklab, var(--raise), var(--light) 46%), color-mix(in srgb, var(--field) 86%, transparent) 78%); }
+.plan-sheet.bare .paper { aspect-ratio: var(--across) / var(--deep); max-height: 460px; }
+.plan-sheet .pin { width: 34px; height: 34px; color: var(--metal); opacity: .7; }
 .plan-sheet .pin svg { fill: currentColor; width: 100%; height: 100%; }
+/* Without a drawing, the machines it needs lie ready on the paper. */
+.machines { display: flex; align-items: center; justify-content: center; gap: 4%; width: 78%; } .machines .picture { flex: 0 1 124px; aspect-ratio: 1; } .machines .picture img { object-fit: contain; filter: drop-shadow(0 10px 14px color-mix(in srgb, var(--bg) 70%, transparent)); }
 .picture.whole { width: 100%; min-height: 60px; }
 .picture.whole img { height: auto; max-height: 64vh; object-fit: contain; }
-.plan-sheet figcaption { position: relative; justify-self: stretch; margin: 0; max-width: none; display: grid; place-items: center; font: 400 15px/1 var(--display); font-variant-numeric: tabular-nums; }
-.plan-sheet figcaption span { position: relative; padding: 0 7px; color: var(--ink); }
-.plan-sheet .mark-wide { grid-area: 1 / 1; height: var(--edge); background: linear-gradient(90deg, var(--metal) 0 calc(50% - 16px), transparent 0 calc(50% + 16px), var(--metal) 0) center / 100% 1px no-repeat; border-inline: 1px solid var(--metal); }
-.plan-sheet .mark-deep { grid-area: 2 / 2; width: var(--edge); background: linear-gradient(var(--metal) 0 calc(50% - 12px), transparent 0 calc(50% + 12px), var(--metal) 0) center / 1px 100% no-repeat; border-block: 1px solid var(--metal); }
-.plan-sheet .mark-deep span { writing-mode: vertical-rl; padding: 5px 0; }
-.plan-sheet .mark-wide { margin-bottom: 5px; height: 14px; } .plan-sheet .mark-deep { margin-inline-start: 5px; width: 14px; }
+.plan-sheet figcaption { position: relative; justify-self: stretch; margin: 0; max-width: none; display: grid; place-items: center; font: 400 17px/1 var(--display); font-variant-numeric: tabular-nums; }
+.plan-sheet figcaption span { position: relative; padding: 0 8px; color: var(--ink); }
+.plan-sheet .mark-wide { grid-area: 1 / 1; margin-bottom: 9px; height: 15px; background: linear-gradient(90deg, var(--metal) 0 calc(50% - 18px), transparent 0 calc(50% + 18px), var(--metal) 0) center / 100% 1px no-repeat; border-inline: 1px solid var(--metal); }
+.plan-sheet .mark-deep { grid-area: 2 / 2; margin-inline-start: 9px; width: 15px; background: linear-gradient(var(--metal) 0 calc(50% - 15px), transparent 0 calc(50% + 15px), var(--metal) 0) center / 1px 100% no-repeat; border-block: 1px solid var(--metal); }
+.plan-sheet .mark-deep span { writing-mode: vertical-rl; padding: 6px 0; }
 
 /* All of them */
-:is(.app, .desk) .print-tray { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 30px 26px; margin-top: 26px; }
+:is(.app, .desk) .print-tray { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 38px 28px; margin-top: 30px; }
 :is(.app, .desk) .print-tray button { all: unset; box-sizing: border-box; width: 100%; display: grid; gap: 4px; cursor: pointer; color: var(--ink); }
-.print-tray .plan-sheet { height: 150px; margin-bottom: 8px; } .print-tray .plan-sheet .ground { height: 150px; aspect-ratio: auto !important; border-color: var(--hair); }
+.print-tray .plan-sheet { --tall: 172px; margin-bottom: 10px; } .print-tray .plan-sheet .paper { height: var(--tall); max-height: none; aspect-ratio: auto; border-color: var(--hair); transition: border-color .25s, translate .3s var(--settle); }
 .print-tray .picture.whole { height: 100%; } .print-tray .picture.whole img { height: 100%; max-height: none; object-fit: cover; }
-:is(.app, .desk) .print-tray strong { font: 400 18px/1.25 var(--display); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+:is(.app, .desk) .print-tray strong { font: 400 21px/1.25 var(--display); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .print-tray small { line-height: 1.35; }
-.print-tray .pinned .ground { border-color: var(--metal); } .print-tray .pinned small { color: var(--metal); }
+.print-tray .pinned .paper { border-color: var(--metal); } .print-tray .pinned small { color: var(--metal); }
 .print-tray button:focus-visible { outline: 2px solid var(--metal) !important; outline-offset: 6px !important; }
-@media (hover: hover) { .print-tray button:hover .ground { border-color: var(--metal); } }
+@media (hover: hover) { .print-tray button:hover .paper { border-color: var(--metal); translate: 0 -3px; } }
 .print-bar { display: flex; flex-wrap: wrap; gap: 12px; }
 .app .print-bar input { flex: 1 1 240px; width: auto; }
 .print-search { margin-top: 26px; padding-bottom: 34px; border-bottom: 1px solid var(--hair); }
 .app .print-search .wanted { margin-top: 20px; } .app .print-search .wanted input { width: min(320px, 100%); text-align: start; }
 
-/* One of them */
-.print { padding: 28px 30px 30px; border: 1px solid var(--hair); border-radius: 14px; background: var(--raise); display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr); gap: 22px 52px; align-items: start; }
-.print > .back { grid-column: 1 / -1; justify-self: start; }
-.print-look { display: grid; gap: 18px; }
-.over-game { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+/* One of them: the drawing stays where it is while the list beside it is ticked off. */
+.print { display: grid; gap: 20px; }
+.app .print { grid-template-columns: minmax(0, 1.34fr) minmax(330px, 1fr); gap: 0 clamp(34px, 4.600cqw, 78px); align-items: start; }
+.app .game-page > .print { max-width: none; } .app .print > .crumbs { grid-column: 1 / -1; margin-bottom: 20px; }
+.app .print-look { position: sticky; top: 0; display: grid; gap: 22px; }
+.over-game { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
 :is(.app, .desk) .over-game .chips { margin: 0; } .over-game label { display: flex; align-items: center; gap: 12px; color: var(--soft); }
 :is(.app, .desk) .over-game input { width: 130px; min-height: 32px; padding: 0; accent-color: var(--metal); }
-.print-facts { display: grid; gap: 14px; }
-:is(.app, .desk) .print-facts h2 { font: 400 32px/1.15 var(--display); overflow-wrap: anywhere; }
-:is(.app, .desk) .print-facts > .note { margin: 0; font-size: 15px; color: var(--soft); }
+.print-facts { display: grid; gap: 16px; }
+.app .print-facts h1 { font: 400 clamp(36px, 3.700cqw, 54px)/1.06 var(--display); overflow-wrap: anywhere; text-wrap: balance; }
+:is(.app, .desk) .print-facts > .note { margin: 0; font-size: 16px; color: var(--soft); }
+.print-of { display: grid; } .print-of > div { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; padding: 11px 0; border-bottom: 1px solid var(--hair); } .print-of > div:first-child { border-top: 1px solid var(--hair); }
+:is(.app, .desk) .print-of dt { color: var(--soft); } :is(.app, .desk) .print-of dd { margin: 0; text-align: end; font: 400 20px/1.25 var(--display); color: var(--ink); } .print-of dd small { display: block; font: 400 15px/1.3 var(--text); color: var(--soft); }
 :is(.app, .desk) .print .wrong { color: var(--hot); }
-.draws b { font: 400 26px/1 var(--display); color: var(--ink); } .draws small { display: block; }
-.say { white-space: pre-line; }
+.app .print-facts .say { font: 400 17px/1.5 var(--text); white-space: pre-line; }
 .codes { display: grid; gap: 8px; }
 .codes li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 7px 7px 7px 14px; border: 1px solid var(--hair-2); border-radius: 7px; background: var(--field); }
 .codes code { font: 500 15px/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--metal); overflow-wrap: anywhere; user-select: text; }
 .codes small { grid-column: 1 / -1; }
-.placing { margin-top: 10px; }
+.placing { margin-top: 16px; }
 .placing header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
-:is(.app, .desk) .placing h3 { flex: 1; font: 400 21px/1.2 var(--display); color: var(--ink); }
+:is(.app, .desk) .placing h3 { flex: 1; font: 400 25px/1.2 var(--display); color: var(--ink); } .app .placing .track { margin: 12px 0 6px; }
 .placing header p { color: var(--soft); font-size: 15px; }
 .placing li { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--hair); }
-:is(.app, .desk) .placing .tick { flex: 1; width: auto; min-width: 0; min-height: 54px; display: flex; align-items: center; gap: 12px; padding: 7px 0; border: 0; border-radius: 0; background: none; color: var(--ink); font: 500 17px/1.3 var(--text); text-align: start; }
-.placing .tick span:not(.picture) { flex: 1; } .placing .tick .picture.tile { flex: none; width: 38px; border: 1px solid var(--hair); border-radius: 7px; }
+:is(.app, .desk) .placing .tick { flex: 1; width: auto; min-width: 0; min-height: 66px; display: flex; align-items: center; gap: 14px; padding: 8px 0; border: 0; border-radius: 0; background: none; color: var(--ink); font: 500 17px/1.3 var(--text); text-align: start; }
+.placing .tick span:not(.picture) { flex: 1; } .placing .tick .picture.tile { flex: none; width: 48px; border: 1px solid var(--hair); border-radius: 11px; corner-shape: scoop; } .placing .done .tick .picture.tile { border-color: var(--metal); }
 .placing .tick b { font: 400 22px/1 var(--display); font-variant-numeric: tabular-nums; } .placing .tick b i { all: unset; color: var(--soft); font-size: 15px; }
 .placing .done .tick { color: var(--soft); } .placing .done .tick b { color: var(--metal); }
 :is(.app, .desk) .placing .less { min-height: 34px; min-width: 34px; padding: 4px 9px; font-size: 15px; border-radius: 7px; border-color: var(--hair); }
