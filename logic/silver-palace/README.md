@@ -1,6 +1,6 @@
 # Silver Palace
 
-**State:** working, on our own calculator: 20 characters, 21 known teams and 8 of its own.
+**State:** working, on our own calculator: 20 characters, 39 known teams and 11 of its own.
 
 - **Team size:** 4
 - **The fight:** real time against one boss with 950 DEF and 10% resistance. Players film their wins with fights of half a minute to a minute and a half, so what counts is the average over 40, 55, 70, 85 and 100 seconds. People keep swapping while attacks finish. Reactor Energy and Tactical Assaults, parries, stuns, Executions, Vulnerability and the seven Resonances are all played (`../core/live.ts`, "swaps"). Every team is played with each main damage dealer and 112 ways of sharing the time. The best one is then changed step by step for as long as that helps (`../core/ways.ts`), for the teams on the final list the eight best ones. Every step is played at four slightly different speeds and the average counts, so that nobody wins by a lucky tenth of a second.

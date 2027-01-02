@@ -25,6 +25,8 @@ One folder for each place numbers can come from by themselves. Every connection 
 - **hoyolab-map, hoyolab-map-star-rail, skport-map, kurobbs-map:** pins and pictures for the exploration map of one game each, from its official map. No login, nothing to switch on.
 - **zenless-map, silver-palace-map:** the same for games without such a map. They start empty and hold the person's own pins.
 
+`makers.json` is not a connection: it lists the addresses of the games' own makers, the only ones an event's page is opened at.
+
 `starts.json` is not a connection. It says for each game where it is usually installed, what starts it, where it keeps its pictures, and which address names its newest version.
 
 `makers.json` is not a connection either. It holds the addresses of the makers' own websites: a link that came from the server is only opened if it leads to one of them.

@@ -1,6 +1,6 @@
 # Genshin Impact
 
-**State:** working: 133 characters, 2,084 known teams and 19 of its own. Pingmo and Qingping come from the test version 7.3.52 and can still change.
+**State:** working: 133 characters, 2,104 known teams and 17 of its own. Pingmo and Qingping come from the test version 7.3.52 and can still change.
 
 - **Team size:** 4
 - **The fight:** every team is fought out in full by [gcsim](https://gcsim.app), a separate program that plays Genshin's fights frame by frame: about 80 seconds against one enemy of level 100 that stands still, with 10% resistance. Nothing of gcsim is in here, only the numbers that come out.
@@ -68,4 +68,4 @@ Guides compare teams with each other in groups: the same main character with dif
 - Good guide teams that still come out too low are listed in [MISSES.md](../MISSES.md).
 - With 37 comparisons, the order among the set-aside teams can move by three either way by chance.
 - One enemy that stands still. Groups of enemies favour other teams.
-- Your own weapons and artifacts aren't counted yet.
+- Your own artifacts count by their set, main stats and good rolls, measured one thing at a time (`own.json`, estimated). Two odd things at once can come out a little differently than a full fight would show.

@@ -214,6 +214,12 @@ AP. **Events.** Any game, Events. Good: the events that run in the game right no
 AQ. **Done with one.** Press "Done with it?". Good: it is folded away at the foot, is gone from Today and the Calendar, and only after "Add to savings" do your savings change.
 AR. **Rewards.** Any game, Rewards. Press an arc of the ring: it says what that source gives. Open "Only once", Story, and tick something. Good: the clock on that page goes up. Type a material into "What gives …": the list says where it comes from, the most first.
 
+## Teams, new for 1.0
+
+AS. **Your best team.** Any game, Team. Good: after a few seconds your best team stands there with a percent, made of characters you have. Press "Once built": the percent shows what the same people could reach. Note any team that looks silly to you, with its game.
+AT. **Your own gear counts.** Team, "Your characters", press somebody. Good: level, weapon and gear are the ones you gave them, and "What helps them most" names something you can really do.
+AU. **Somebody missing.** At the foot of the page, "Add somebody you have": press a character. Good: they count from then on, and "I don't have them" takes them out again.
+
 ## Exploration map
 
 Have Genshin open in borderless window mode. The build on GitHub tries the shortcut, the mouse, following and marking over a picture that stands in for the game. The real game is up to you.

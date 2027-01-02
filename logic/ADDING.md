@@ -10,6 +10,22 @@ Most new characters are a twist on something that exists: other numbers, a new m
 - **It can't**: that is the new kind of ability. Say in one or two sentences what is new and ask. The word is then added to the calculator once and works for everybody after that.
 - **Check on its own**: every number of the kit must be found in the ability text, and the results are laid next to known teams of the same role. Only a clear outlier is held back and shown to a person.
 
+## The weekly task, and the tools it uses
+
+[TASK.md](TASK.md) is the whole way, step by step. The tools, all in `logic/tools`:
+
+| Tool | What it does |
+| --- | --- |
+| `news.ts` | says who is new, who came out and whose abilities changed, and takes in newer data from the server |
+| `kit.ts` | shows somebody's abilities with the numbers at the right level, and what changed since the version written down. For test versions it compares the Chinese text, because the English one is renewed later |
+| `zenless-numbers.ts`, `waves-numbers.ts` | take the numbers of every attack from the game's own tables |
+| `known.ts` | enters teams a guide names |
+| `own.ts` (Genshin: `own-full.ts`) | measures what other weapons, sets and stats are worth, for people's own gear |
+| `changed.ts` | compares with before and says what is hard to believe |
+| `pack.ts` | writes `made.json`, and the files for the server. Needed after every change |
+
+Four marks in `characters.json`: `out` is the day somebody comes out, `seen` the test version their abilities were read from, `waits` says that they can't be in a team yet because of a new kind of ability, and `until` names the running version whose abilities are written here while the next one changes them. When `seen` moves on, renew the attack numbers too, not only the abilities.
+
 ## A new character
 
 **A game on our own calculator (Star Rail, Zenless, Wuthering Waves, Endfield, Silver Palace).** Write the kit in `<game>/kits.txt`, check its numbers against the ability text, add the line to `characters.json` and base values to `base.json`, then run the five commands in that game's `README.md`. That is all.
