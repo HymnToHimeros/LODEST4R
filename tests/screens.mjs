@@ -89,10 +89,10 @@ async function check() {
   for (const e of root.querySelectorAll("ul.running > li")) if (seen(e) && box(e).top < innerHeight - 40 && !e.querySelector(".ready, [data-stand-in]")) say("Banner without a picture", e);
   // In a window of the usual size every door of a page is in sight. Smaller ones may fade the row out at its edge.
   for (const e of root.querySelectorAll(".doors")) if (innerWidth >= 1000 && seen(e) && e.scrollWidth > e.clientWidth + 1) say(`Doors that don't fit (${e.scrollWidth - e.clientWidth} too many)`, e.lastElementChild);
-  // What a field says while it is empty has to fit into it.
+  // What a field says while it is empty has to fit into it. A search keeps room for the cross that empties it.
   for (const e of root.querySelectorAll("input[placeholder]")) if (seen(e) && !e.value) {
-    const c = getComputedStyle(e), pen = document.createElement("canvas").getContext("2d"); pen.font = c.font;
-    if (pen.measureText(e.placeholder).width > e.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) + 1) found.push(`Words cut off in a field: ${e.placeholder}`);
+    const c = getComputedStyle(e), pen = document.createElement("canvas").getContext("2d"); pen.font = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`;
+    if (pen.measureText(e.placeholder).width > e.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) - (e.type === "search" ? 20 : 0)) found.push(`Words cut off in a field: ${e.placeholder}`);
   }
   const tiles = [...root.querySelectorAll(".person .bust .picture.ready img")].filter(seen), round = [];
   for (const e of tiles) {
