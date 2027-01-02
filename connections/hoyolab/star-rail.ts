@@ -64,7 +64,7 @@ export function readNotes(n: Notes, secondsPerPoint: number, now: number): Readi
 const notes: Connection = {
   id: "star-rail-notes",
   login,
-  everyMinutes: 10,
+  everyMinutes: 60,
   async run({ uid, others, pack, server, ask }) {
     const { role, moved } = await mine(site, ask, server, uid, others);
     const look = () => get<Notes>(ask, { method: "GET", url: `${RECORD}/note?${new URLSearchParams({ server: role.region, role_id: role.game_uid })}`, headers: stamped() }, [0, NOTES_OFF]);
