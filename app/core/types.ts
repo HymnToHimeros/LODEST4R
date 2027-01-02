@@ -565,6 +565,8 @@ export interface ConnectionState {
   warningAcceptedAt?: number;
   /** The account whose sign-in it lives from, if that isn't its own. One sign-in on a website can serve several games. */
   via?: string;
+  /** The person said that this sign-in is the right one here too. Version 1.0.0 took another game's without asking. */
+  agreed?: true;
 }
 
 export type LinkScope = "stamina" | "resets" | "checklist" | "pulls" | "collection" | "plans" | "leaks";
@@ -730,6 +732,8 @@ export interface SafeLogin {
   text: string;
   /** The account whose sign-in it is. One sign-in can serve several games. */
   via: string;
+  /** The person said that this game may live from it. */
+  agreed?: true;
 }
 export interface LoginNotes {
   /** What this PC calls itself towards a website, always the same. */

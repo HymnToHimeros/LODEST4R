@@ -46,7 +46,7 @@ export function hoyoverse() {
         const { l, c } = it.login();
         return { said: { retcode: 0, message: "OK", data: { tokens: [{ token_type: 2, token: l }, { token_type: 4, token: c }] } } };
       }
-      if (path === "getUserGameRolesByCookie") return { said: it.main.has(cookie.ltoken_v2) ? { retcode: 0, data: { list: it.games.map((game_biz, i) => ({ game_biz, region: "os_euro", game_uid: `70000000${i}` })) } } : { retcode: -100, message: "login" } };
+      if (path === "getUserGameRolesByCookie") return { said: it.main.has(cookie.ltoken_v2) ? { retcode: 0, data: { list: it.games.map((game_biz, i) => ({ game_biz, region: "os_euro", /* Who it is stands in the login itself. */ game_uid: `${(cookie.ltuid_v2 as string)[0]}0000000${i}` })) } } : { retcode: -100, message: "login" } };
       if (path === "genAuthKeyByCookieToken") return { said: it.codes.has(cookie.cookie_token_v2) ? { retcode: 0, data: { authkey: "k" } } : { retcode: -100, message: "login" } };
       throw new Error(`Nobody answers ${path}.`);
     },
@@ -95,7 +95,7 @@ export function windows(hoyo: ReturnType<typeof hoyoverse>, { way, person = () =
       // Nobody leaves a window open for ever.
       if (!person() || looks > 30) { open = null; return "closed"; }
       const old = logins.get(key);
-      if (old && hoyo.main.has(old.cookie.ltoken_v2!)) return "same";
+      if (old?.cookie.ltuid_v2 === hoyo.aid && hoyo.main.has(old.cookie.ltoken_v2!)) return "same";
       const { l, c } = hoyo.login();
       const all: Record<string, string> = { ltoken_v2: l, ltuid_v2: hoyo.aid, ltmid_v2: hoyo.mid, cookie_token_v2: c, account_id_v2: hoyo.aid, account_mid_v2: hoyo.mid };
       logins.set(key, { hosts: plan.hosts, open: plan.open ?? [], typed: false, cookie: Object.fromEntries(plan.cookies[0]!.map((x) => [x, all[x]!])) });

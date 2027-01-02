@@ -120,7 +120,7 @@ The rail on the left holds the opening page, one icon per game, and Settings. In
 - Show what it does instead of describing it. The overlay is the real one, in small and ready to be arranged; the reminders are the ones that are really coming; the look shows in the pictures of the looks.
 - One of a few is `Pick`, more or less of something is `Slide`, on or off is `Switch` (`app/ui/parts.tsx`).
 - **Your account** is a calm page with one thing to press until somebody is signed in. Then it says whose it is and how things stand, and has the devices and every way out.
-- **Game logins** has one block for each website somebody is signed in to: whether it stands, whether it renews itself, and whether the server checks in with it. Each of these is a switch with a warning of its own, and nothing else in the app turns one on.
+- **Game logins** has one block for each sign-in, so three for HoYoLAB if every game has an account of its own: who it is in each game with "Use another account", whether it stands, whether it renews itself, and whether the server checks in with it. Each of these is a switch with a warning of its own, and nothing else in the app turns one on.
 - What is typed in goes through `Boxes` (`app/ui/Boxes.tsx`): labels that stay, the mistake under the boxes, and nothing typed gets lost when something goes wrong.
 
 ## On the phone

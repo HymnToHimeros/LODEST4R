@@ -22,7 +22,7 @@ const plans: Record<string, LoginPlan> = { one: loginFor("hk4e_global", "https:/
 const codesOf = (g: string, biz: string) => accountPart({ biz, login: plans[g]! }, "hoyolab-codes", ["sg-hk4e-api.hoyoverse.com"]);
 const ran: string[] = [];
 const modules: Connection[] = Object.entries({ one: "hk4e_global", two: "hkrpg_global" }).flatMap(([g, biz]): Connection[] => [
-  { id: `${g}-notes`, everyMinutes: 10, login: plans[g]!, away: "hoyolab", run: async ({ ask }) => { ran.push(`${g}-notes`); await roles(ask); return {}; } },
+  { id: `${g}-notes`, everyMinutes: 10, login: plans[g]!, away: "hoyolab", run: async ({ ask }) => { ran.push(`${g}-notes`); await roles(ask); return g === "two" ? { who: (await plans[g]!.whose!(ask))[0]! } : {}; } },
   { id: `${g}-codes`, everyMinutes: 60, login: codesOf(g, biz), run: async ({ ask }) => { ran.push(`${g}-codes`); if (!(await codesOf(g, biz).works(ask))) throw new NeedsPerson("It ended.", "sign in"); return {}; } },
 ]).concat([{ id: "one-other", everyMinutes: 10, login: { ...plans.one!, id: "port", part: "port", name: "Port", again: undefined, alone: "It changes with every use." }, run: async ({ ask }) => { await roles(ask); return {}; } }]);
 const def = (id: string): ConnectionDef => ({ id, name: id, risk: "medium", uses: "", sentTo: "", couldGoWrong: "", gives: "", instead: "" });
@@ -33,12 +33,22 @@ async function pc(hoyo = hoyoverse(), more: Parameters<typeof windows>[1] & { se
   await store.start();
   const find = (id: string) => modules.find((m) => m.id === id);
   await store.do(...["one", "two"].map((g) => ({ do: "addPack" as const, pack: game(g), server: "europe" })));
-  const connector = new Connector(store, w.host, find, async () => {}), keeper = w.host.account && new Keeper(store, w.host.account, () => undefined);
+  const connector = new Connector(store, w.host, find, async () => {});
+  // Everybody in here has one account for both games, and says so.
+  store.subscribe(() => void (connector.choice && queueMicrotask(() => connector.choose(t.same ? connector.choice?.lends?.[0]?.holder ?? null : ""))));
+  const keeper = w.host.account && new Keeper(store, w.host.account, () => undefined);
   const logins = new Logins(store, w.host, connector, keeper);
   const who = (g: string) => ({ pack: store.state.packs[g]!.pack, account: store.state.accounts.find((a) => a.packId === g)! });
   const t = {
     ...w, hoyo, store, connector, keeper, all: logins, saved: w.logins,
     on: async (...ids: string[]) => { for (const id of ids) { const { pack, account } = who(id.split("-")[0]!); await connector.turnOn(pack, account, id); } },
+    /** The second game gets an account of its own: somebody else signs in for it. */
+    other: async () => {
+      const { aid, mid } = hoyo, { pack, account } = who("two");
+      [hoyo.aid, hoyo.mid, t.same] = ["888", "mid_two", false];
+      try { return await connector.another(pack, account, "two-notes"); } finally { [hoyo.aid, hoyo.mid, t.same] = [aid, mid, true]; }
+    },
+    same: true,
     off: (id: string) => { const { pack, account } = who(id.split("-")[0]!); return connector.turnOff(pack, account, id); },
     run: (id: string) => { const { pack, account } = who(id.split("-")[0]!); return connector.run(pack, account, id).then(() => "", (e: Error) => e.message); },
     trouble: (id: string) => connector.trouble.get(`${id.split("-")[0]}-main/${id}`),
@@ -326,6 +336,23 @@ describe("logins in the account, for a second PC", () => {
     await a.off("one-notes"); await a.off("one-codes"); await both();
     expect(inAccount(b)).toEqual([]);
   });
+  it("bring the right one to the other PC too, once a game got an account of its own", async () => {
+    const { hoyo, a, b, both } = await two();
+    await b.on("one-notes", "two-notes"); await a.run("two-notes"); await b.run("two-notes"); await both();
+    const uid = (t: typeof a) => t.store.state.accounts.find((x) => x.id === "two-main")!.uid, aid = (t: typeof a) => t.saved.get("two-main_hoyolab")!.cookie.ltuid_v2;
+    expect([uid(a), uid(b), aid(b)]).toEqual(["700000001", "700000001", "777"]);
+    expect(await a.other()).toBe(true);
+    await both();
+    // The other PC asks once more with the old one before it knows, and that never comes back here.
+    for (let i = 0; i < 2; i++) { await b.run("two-notes"); await both(); await a.run("two-notes"); await both(); }
+    expect([uid(a), uid(b), aid(a), aid(b), a.trouble("two-notes"), b.trouble("two-notes")]).toEqual(["800000001", "800000001", "888", "888", undefined, undefined]);
+    expect([a, b].map((t) => t.store.state.connections["two-main/two-notes"]!.via)).toEqual([undefined, undefined]);
+    expect([b.log.filter((l) => l.startsWith("open")), b.saved.get("one-main_hoyolab")!.cookie.ltuid_v2, await b.run("one-notes")]).toEqual([[], "777", ""]);
+    // Each keeps its own way of renewing itself: the first game's key does nothing for the second.
+    hoyo.endAll();
+    expect([await a.run("one-notes"), await a.run("two-notes"), a.trouble("two-notes")?.signIn]).toEqual(["", expect.stringContaining("Sign in again"), true]);
+    expect([aid(a), a.saved.has("two-main_hoyolab-again")]).toEqual(["888", false]);
+  });
   it("are gone from this PC too once the account is erased, and its own logins stay", async () => {
     const { a } = await two(), saved = [...a.saved.keys()];
     await a.all.leave(a.hub);
@@ -427,5 +454,16 @@ describe("a copy for the daily check-in", () => {
     await t.off("one-notes");
     expect([...t.there().keys()]).toEqual(["two-main_hoyolab"]);
     expect(t.hub.away!.slot).toBe("two-main_hoyolab");
+  });
+  it("stays with the sign-in it was left for when a game gets another one", async () => {
+    const t = await one();
+    // The one that was left is the second game's, which now turns out to be somebody else.
+    await t.all.leave({ ...t.hub, away: { slot: "two-main_hoyolab", site: "hoyolab" } });
+    const first = t.saved.get("one-main_hoyolab")!.cookie;
+    await t.other();
+    expect([...t.there()].map(([slot, l]) => [slot, l.cookies])).toEqual([["one-main_hoyolab", first]]);
+    expect(t.store.notice).toContain("The daily check-in with this computer off is a switch of its own for it");
+    await t.run("two-notes");
+    expect([...t.there().keys()]).toEqual(["one-main_hoyolab"]);
   });
 });

@@ -222,6 +222,7 @@ pub async fn forget(app: &AppHandle, dir: &Path, key: &str) -> Result<(), String
 }
 
 /// Erases what a sign-in that was cut short left behind, and then browser folders that no saved login belongs to any more. A login's name starts with its folder's name.
+/// An account whose own folder serves other games has a second one, with a number behind its name (see `room` in app/ui/connections.ts).
 pub fn sweep(dir: &Path) {
     let Ok(all) = std::fs::read_dir(dir.join("logins")) else { return };
     let (folders, files): (Vec<_>, Vec<_>) = all.flatten().map(|f| f.path()).partition(|f| f.is_dir());
@@ -231,7 +232,13 @@ pub fn sweep(dir: &Path) {
     for f in tried {
         let _ = std::fs::remove_file(f);
     }
-    for f in folders.iter().filter(|f| !files.iter().any(|x| name(x).starts_with(&name(f)))) {
+    let first = |f: &str| -> Option<String> {
+        let (account, site) = f.rsplit_once('_')?;
+        let (account, n) = account.rsplit_once('-')?;
+        n.bytes().all(|b| b.is_ascii_digit()).then(|| format!("{account}_{site}"))
+    };
+    let used = |f: &str| files.iter().any(|x| name(x).starts_with(f));
+    for f in folders.iter().filter(|f| !used(&name(f)) && !first(&name(f)).is_some_and(|x| used(&x))) {
         let _ = std::fs::remove_dir_all(f);
     }
 }
@@ -625,15 +632,18 @@ mod tests {
     #[test]
     fn sweeps_only_folders_without_a_login() {
         let d = std::env::temp_dir().join(format!("lodest4r-sweep-{}", std::process::id()));
-        for f in ["keep", "more", "gone"] {
+        for f in ["keep", "more", "gone", "one-main_site", "one-main-2_site", "two-main-2_site"] {
             std::fs::create_dir_all(folder(&d, f)).unwrap();
         }
         std::fs::write(d.join("logins").join("keep.bin"), "x").unwrap();
         std::fs::write(d.join("logins").join("more-account.bin"), "x").unwrap();
+        std::fs::write(d.join("logins").join("one-main_site-account.bin"), "x").unwrap();
         std::fs::write(d.join("logins").join("gone-new.bin"), "x").unwrap();
         std::fs::write(d.join("logins").join("keep-next.bin"), "x").unwrap();
         sweep(&d);
         assert!(folder(&d, "keep").exists() && folder(&d, "more").exists() && !folder(&d, "gone").exists());
+        // The second folder of an account goes with its login, like the first.
+        assert!(folder(&d, "one-main_site").exists() && folder(&d, "one-main-2_site").exists() && !folder(&d, "two-main-2_site").exists());
         assert!(d.join("logins").join("keep.bin").exists() && !d.join("logins").join("gone-new.bin").exists() && !d.join("logins").join("keep-next.bin").exists());
         std::fs::remove_dir_all(d).unwrap();
     }

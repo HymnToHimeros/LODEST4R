@@ -8,7 +8,7 @@ import type { Connector } from "../ui/connections";
 import { Dialog, Switch } from "../ui/parts";
 import { when } from "../core/days";
 import { wentWell } from "../ui/listened";
-import { AllAtOnce, RISK, TypedLogin, whoOf, type Press } from "./Everything";
+import { AllAtOnce, OtherOne, RISK, TypedLogin, whoOf, type Press } from "./Everything";
 
 interface Props extends Press { store: Store; state: AppState; connector: Connector; host: Host; pack: GamePack; account: Account }
 
@@ -125,7 +125,7 @@ function groupsOf(connector: Connector, pack: GamePack) {
   const kinds = pack.connections.map((def) => ({ def, kind: connector.kind(def.id) }));
   const sites = [...new Set(kinds.flatMap((k) => k.kind.site ?? []))];
   return [
-    ...sites.map((site) => ({ name: site, note: kinds.some((k) => k.kind.site === site && k.kind.typed) ? "You type your login in once. Only what comes back for it is kept, encrypted on this computer." : "You sign in once, on their own page. After that each of these has its own switch.", of: kinds.filter((k) => k.kind.site === site) })),
+    ...sites.map((site) => ({ name: site, note: kinds.some((k) => k.kind.site === site && k.kind.typed) ? "You type your login in once. Only what comes back for it is kept, encrypted on this computer." : "You sign in on their own page. After that each of these has its own switch.", of: kinds.filter((k) => k.kind.site === site) })),
     { name: ALONE, note: "", of: kinds.filter((k) => !k.kind.site && !k.kind.helper) },
     { name: "Running game", note: "", of: kinds.filter((k) => k.kind.helper) },
     // Typing a password in is the last resort, so it stands last.
@@ -138,7 +138,7 @@ export const listOf = (connector: Connector, pack: GamePack) => groupsOf(connect
 /** Everything that can fill this account by itself, grouped by where it comes from. */
 export function Connections(props: Props) {
   const { state, connector, everything, games, pack, account, renew } = props;
-  const w = useWires(props);
+  const w = useWires(props), [other, change] = useState<ConnectionDef | null>(null);
   // Windows may have been told something else since the last time.
   useEffect(() => void connector.lookAllowed(), [connector]);
   const groups = groupsOf(connector, pack), whole = everything.view(whoOf(games));
@@ -207,10 +207,12 @@ export function Connections(props: Props) {
         <section>
           <h2 class="unseen">{g.name}</h2>
           {g.note && <p class="lede">{g.note}</p>}
+          {((on) => on && <p class="whose-login">Signed in for {account.name}{account.uid && `, UID ${account.uid}`}. <button type="button" class="link" onClick={() => change(on.def)}>Use another account…</button></p>)(g.of.find((k) => k.kind.shared && isOn(state, account.id, k.def.id)))}
           <ul class="wires">{g.of.map(row)}</ul>
         </section>
       ) }))]} />
       {w.dialog}
+      {other && <OtherOne pack={pack} account={account} site={connector.kind(other.id).site!} close={() => change(null)} go={() => { change(null); void connector.another(pack, account, other.id).catch((e: Error) => props.store.say(`Nothing was changed. ${e.message}`)); }} />}
     </>
   );
 }
@@ -231,7 +233,7 @@ export function Offer({ page, all, ...props }: Props & { page: string; all: () =
   // The very first visit: one press that fills in this game and all the others.
   if (page === "today" && !gone && !props.everything.going && !props.pack.connections.some((c) => isOn(props.state, props.account.id, c.id))) return (
     <aside class="offer">
-      <p><strong>{props.pack.shortName ?? props.pack.name} can fill itself in{props.games.length > 1 && ", and so can your other games"}.</strong> You sign in once, and from then on LODEST4R keeps {props.games.length > 1 ? "them" : "it"} up to date by itself.</p>
+      <p><strong>{props.pack.shortName ?? props.pack.name} can fill itself in{props.games.length > 1 && ", and so can your other games"}.</strong> You sign in with your account{props.games.length > 1 && "s"}, and from then on LODEST4R keeps {props.games.length > 1 ? "them" : "it"} up to date by itself.</p>
       <div class="buttons"><button type="button" onClick={props.turnOn}>Turn everything on…</button><button type="button" class="quiet" onClick={hide}>Not now</button></div>
     </aside>
   );

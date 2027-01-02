@@ -23,6 +23,10 @@
 .needs-you .light { flex: none; width: 24px; height: 24px; align-self: start; margin-top: 1px; overflow: visible; } .needs-you .light path { transform: scale(.55) !important; }
 .app .leaf .needs-you { margin-top: 44px; } .app .leaf .needs-you h3 { font: 400 23px/1.2 var(--display); margin-bottom: 4px; } .app .leaf .needs-you > .note { margin: 0 0 6px; }
 .leaf .needs-you .rows li { min-height: 0; padding: 16px 0; flex-wrap: nowrap; gap: 20px; } .leaf .needs-you .rows li > span { flex: 1 1 0; } .leaf .needs-you .rows small { margin-top: 3px; max-width: 62ch; } .app .leaf .needs-you .rows .inline { margin: 0; flex: 0 0 auto; flex-wrap: nowrap; } .app .leaf .needs-you .rows .inline input { flex: none; width: 150px; } .app .needs-you .rows button { flex: none; min-height: 40px; padding-block: 7px; }
+.app .leaf .needs-you .rows li > .buttons { display: grid; gap: 8px; flex: none; margin: 0; justify-items: stretch; }
+/* Whose sign-in it is: one answer below the other, and who that would be stands in it. */
+.app .buttons.answers { display: grid; justify-content: start; justify-items: stretch; gap: 10px; } .app .buttons.answers button small { display: block; margin-top: 2px; font-size: 14px; font-weight: 400; color: var(--soft); } .app .buttons.answers .quiet { padding-block: 9px; } .app .buttons.answers .link { justify-self: start; margin-top: 4px; }
+.app dialog.which-one .say { font: 400 17px/1.45 var(--text); } .app .leaf .whose-login { margin: 0 0 18px; }
 .leaf .all-off { margin-top: 30px !important; }
 
 /* The one warning before it */

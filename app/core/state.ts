@@ -131,7 +131,11 @@ export type Action =
   | { do: "typePiece"; accountId: string; piece: BagPiece & { id: string } }
   | { do: "dropPiece"; accountId: string; id: string }
   | { do: "setWallet"; accountId: string; currency: string; amount: number }
-  | { do: "connect"; accountId: string; connectionId: string; warningAccepted: boolean; /** The account whose sign-in it uses. */ via?: string }
+  | { do: "connect"; accountId: string; connectionId: string; warningAccepted: boolean; /** The account whose sign-in it uses. */ via?: string; /** The person said that it is the right one here too. */ agreed?: boolean }
+  /** The person said that the sign-in these live from is the right one for this account. */
+  | { do: "agree"; accountId: string; connectionIds: string[] }
+  /** A sign-in belonged to somebody else, and the right one is there now. What was read about the other one goes, and what the person typed stays. `was` is what the other one is called, and `since` when it came. */
+  | { do: "otherAccount"; accountId: string; who: { uid?: string; name?: string; level?: number }; was?: string; since?: number }
   | { do: "disconnect"; accountId: string; connectionId: string }
   /** What this PC notes about its logins. Nothing in the place of something takes it away. */
   | { do: "noteLogin"; device?: string; again?: [browser: string, is: { at: number; over?: true } | null]; mark?: [slot: string, is: { safe?: string; given?: string } | null]; keep?: true }
@@ -767,7 +771,23 @@ export function act(old: AppState, a: Action, now: number): AppState {
       const known = packOf(a.accountId)?.connections.some((c) => c.id === a.connectionId);
       // Off by default, and only ever on after its own warning was accepted.
       if (!known || !a.warningAccepted) return old;
-      s.connections[`${a.accountId}/${a.connectionId}`] = { on: true, warningAcceptedAt: now, ...(a.via && a.via !== a.accountId && { via: a.via }) };
+      s.connections[`${a.accountId}/${a.connectionId}`] = { on: true, warningAcceptedAt: now, ...(a.via && a.via !== a.accountId && { via: a.via, ...(a.agreed && { agreed: true as const }) }) };
+      break;
+    }
+    case "agree":
+      for (const id of a.connectionIds) { const c = s.connections[`${a.accountId}/${id}`]; if (c?.via) c.agreed = true; }
+      break;
+    case "otherAccount": {
+      const acc = s.accounts.find((x) => x.id === a.accountId), { uid, name, level } = a.who;
+      if (!acc) return old;
+      const free = name && !s.accounts.some((x) => x !== acc && x.packId === acc.packId && x.name === name);
+      // A name the person gave it stays.
+      if (acc.name === "Main" || (a.was && acc.name === a.was)) acc.name = free ? name : "Main";
+      acc.uid = uid;
+      acc.level = level;
+      delete acc.heardAs;
+      s.data[acc.id] = withoutRead(data(acc.id), a.since);
+      s.journal = s.journal?.map((x) => (x.accountId === acc.id && !x.typed && (x.was || x.from >= (a.since ?? Infinity)) ? { ...x, was: undefined, got: [] } : x));
       break;
     }
     case "disconnect":
@@ -993,6 +1013,27 @@ function useCount(d: AccountData, key: string, found: { since: number; sure?: bo
 function typedCount(d: AccountData, key: string) {
   delete d.counted[key];
   delete d.countPending[key];
+}
+
+/** What is left of an account's data without anything a website said about it. Pulls stay: they come from the game on this PC, and nobody gets old ones back. So does the bag, for the same reason.
+ *  Days and guesses don't say where they come from, so those go that are younger than `since`. */
+function withoutRead(d: AccountData, since = Infinity): AccountData {
+  const keep = <T,>(all: Record<string, T> | undefined, ok: (k: string, v: T) => unknown) => Object.fromEntries(Object.entries(all ?? {}).filter(([k, v]) => ok(k, v)));
+  const day = since < Infinity ? new Date(since).toISOString().slice(0, 10) : "9999", typed = <T extends { typed?: true }>(all?: T[]) => all?.filter((x) => x.typed);
+  // Whoever looked last at a task says whose tick it is.
+  const theirs = new Set([...Object.keys(d.backRead ?? {}), ...Object.entries(d.rounds ?? {}).flatMap(([k, all]) => { const last = all.at(-1); return last && last.by !== "me" ? [k] : []; })]), mine = (k: string) => !theirs.has(k);
+  const { owned, areas, needs, events: _1, trials: _2, running: _3, marks: _4, got: _5, ...rest } = d.about, used = Object.entries(d.redeemed ?? {}).flatMap(([code, r]) => (r.how === "done" || r.how === "had" ? [`codes/${code}`] : []));
+  const about = { ...rest, ...Object.fromEntries(Object.entries({ owned: typed(owned), areas: typed(areas), needs: typed(needs) }).filter(([, v]) => v?.length)) };
+  return {
+    ...d, about, aboutAt: keep(d.aboutAt as Record<string, number>, (k) => k in rest),
+    stamina: keep(d.stamina, (_, e) => e.source === "typed"), pending: {}, caps: keep(d.caps, (k) => !d.capsRead[k]), capsRead: {},
+    wallet: keep(d.wallet, (k) => !d.walletRead[k]), walletAt: keep(d.walletAt, (k) => !d.walletRead[k]), walletRead: {}, walletPending: {},
+    checks: keep(d.checks, mine), counts: keep(d.counts, mine), backRead: {}, rounds: Object.fromEntries(Object.entries(d.rounds ?? {}).map(([k, all]) => [k, all.filter((r) => r.by === "me")]).filter(([, all]) => all!.length)),
+    own: keep(d.own, (k) => !used.includes(k)), redeemed: {}, seen: {},
+    gains: d.gains?.filter((g) => g.by === "done" && mine(g.id)), plays: d.plays?.filter((p) => p.to < since),
+    log: Object.fromEntries(Object.entries(d.log ?? {}).flatMap(([m, { read: _, ...l }]) => (Object.keys(l).length ? [[m, l]] : []))),
+    wasted: Object.fromEntries(Object.entries(d.wasted ?? {}).map(([k, days]) => [k, keep(days, (x) => x < day)])), purse: Object.fromEntries(Object.entries(d.purse ?? {}).flatMap(([x, had]) => { const left = x < day ? had : keep(had, (k) => !d.walletRead[k]); return Object.keys(left).length ? [[x, left]] : []; })),
+  };
 }
 
 export const isOn = (s: AppState, accountId: string, connectionId: string) =>

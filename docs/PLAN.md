@@ -79,7 +79,7 @@ This covers HoYoLAB (live stamina, daily sign-in), SKPORT for Endfield, Wutherin
 Leaks are tagged "leaked, unconfirmed" with their source and date. When something officially releases, the real data replaces the leak.
 
 **Step 4: Star Rail, then Zenless**
-- They share the HoYoLAB login with Genshin, but each gets its own rules, teams and gear.
+- Each has a HoYoLAB sign-in of its own, or shares one with another game if you say so. Each gets its own rules, teams and gear.
 - Star Rail: Power and Reserve, timers, checklist, warps and odds, everything through HoYoLAB, the public profile, files from other tools and the planner are built. None of it has met a real account yet. It fills the new app layout, with character pictures from Enka.Network and Nanoka. It has no Explore page, because HoYoLAB only counts chests there
 - Zenless: the game file and its connections are built (Battery, check-in, Agents, events, the endgame, search history, savings, public profile, file import, what goals cost). It has its pages and pictures too. Not yet tried with a real account
 - Listening to the game's traffic also works for Star Rail and Zenless since 1.0. Wuthering Waves, Endfield and Silver Palace lock theirs with keys nobody may publish, and getting them would mean reading the game's memory, which LODEST4R never does
@@ -138,7 +138,7 @@ Leaks are tagged "leaked, unconfirmed" with their source and date. When somethin
 
 **Step 11: one press for everything, for 1.0**
 
-- One button on the Connections page turns everything on in all your games. You sign in once for each service: HoYoLAB for Genshin, Star Rail and Zenless, SKPORT for Endfield, and your Kuro Games login for Wuthering Waves. From then on LODEST4R fills your games by itself
+- One button on the Connections page turns everything on in all your games. You sign in to HoYoLAB for Genshin, Star Rail and Zenless one after the other, each with its own account, to SKPORT for Endfield, and with your Kuro Games login for Wuthering Waves. If two games use the same account, a button does it. Each game can change its account later. From then on LODEST4R fills your games by itself
 - What still needs you stands in one list with the button for it. What stayed off says why
 - Your stamina is read off the game's own screen while you play, in all six games. For Silver Palace that is the only way
 - Starting Endfield and Silver Palace without their launcher is not part of it and keeps its own switch
@@ -157,7 +157,7 @@ Connecting other apps opens once Genshin's everyday things work, so there is som
 
 Hold every new idea against this list first. If it is only a quicker way to something here, it isn't a new feature.
 
-- **Connecting:** one press that turns everything on in every game, one sign-in for each service, HoYoLAB's sign-in renewing itself
+- **Connecting:** one press that turns everything on in every game, a sign-in of its own for each game, HoYoLAB's sign-in renewing itself
 - **Your account:** the same data on every computer, going back to an earlier day, check-in with the PC off
 - **Every day:** stamina, resets, checklist, events, codes, reminders, account manager, "I have 20 minutes", what was left open
 - **Pulls:** history, real odds, savings by a date, the way to a character
@@ -253,7 +253,7 @@ One folder for each thing, with a short note inside saying what it holds. A fold
 ## Good to know
 
 - Live resin works only while your computer is on and LODEST4R is running. So does the daily sign-in, unless you let the server do it.
-- HoYoverse ends the part of a sign-in that gift codes need every few days. LODEST4R then asks you to sign in once more, for all three games together, unless you let it do that by itself (Settings, Game logins).
+- HoYoverse ends the part of a sign-in that gift codes need every few days. LODEST4R then asks you to sign in once more, for each account you use, unless you let it do that by itself (Settings, Game logins).
 - The password of your LODEST4R account can't be looked up or sent to you. Your recovery code is the only other way in. If you lose both, what is on your devices stays there, and you make a new account.
 - The connections to HoYoLAB and to SKPORT, Endfield's companion site, are unofficial. They can break after an update, and sign-in can sometimes ask for a "prove you're human" check that you do yourself.
 - Wuthering Waves' fan rules leave software out, so they don't give the app permission. Endfield's and Silver Palace's don't mention software. The app says clearly that it is unofficial.

@@ -12,7 +12,7 @@ export interface Part extends Who { def: ConnectionDef }
 export type Way = "site" | "typed" | "history" | "screen" | "open" | "listen";
 export interface Group { /** The website's id, or the way itself. */ id: string; way: Way; site?: string; once?: { does: string; wrong: string }; risk: Risk; parts: Part[] }
 /** What only the person can do about a connection. */
-export type Fix = "sign in" | "type" | "website" | "allow" | "numbers" | "history" | "uid" | "cap";
+export type Fix = "whose" | "sign in" | "type" | "website" | "allow" | "numbers" | "history" | "uid" | "cap";
 /** How a connection is doing. "next" and "now" only happen while many are switched on, "you" waits for the person, and "wrong" is tried again by itself. */
 export interface Stand { at: "off" | "next" | "now" | "good" | "you" | "wrong"; text?: string; fix?: Fix }
 /** One thing the person can do, and everything that it helps. */
@@ -34,7 +34,7 @@ export type Asks =
 
 const RISKS: Risk[] = ["low", "medium", "high"];
 /** What helps most comes first. */
-const FIRST: Fix[] = ["sign in", "type", "allow", "website", "numbers", "history", "cap", "uid"];
+const FIRST: Fix[] = ["whose", "sign in", "type", "allow", "website", "numbers", "history", "cap", "uid"];
 /** What needs nobody comes first here, and what the person is most careful with comes last. */
 const ORDER: Way[] = ["site", "history", "screen", "open", "typed", "listen"];
 const keyOf = (p: Part) => `${p.account.id}/${p.def.id}`;
@@ -109,7 +109,8 @@ export class Everything {
       // Each game's lists on their own, so that a slow website holds up nobody else.
       for (const { account } of byAccount(easy)) lanes.push(this.fill(easy.filter((p) => p.account.id === account.id && !past.includes(p))));
 
-      const sites = of("site").flatMap((g) => (this.connector.kind(g.parts[0]!.def.id).shared ? [g.parts] : byAccount(g.parts).map((t) => g.parts.filter((p) => p.account.id === t.account.id))));
+      // Each game is asked for its own sign-in, by its name. Only those that share one already need it once.
+      const sites = of("site").flatMap((g) => { const all = new Map<string, Part[]>(); for (const p of g.parts) { const k = this.connector.browser(p.account, p.def.id); all.set(k, [...(all.get(k) ?? []), p]); } return [...all.values()]; });
       const forms = of("typed").flatMap((g) => g.parts), ears = of("listen").flatMap((g) => g.parts);
       this.steps = sites.length + forms.length + (ears.length ? 1 : 0);
       for (const parts of sites) {
@@ -154,7 +155,8 @@ export class Everything {
   typed(values: Record<string, string>) { this.answer?.(values); }
   /** Leaves out what is being asked right now. The rest goes on. */
   async skip() {
-    if (this.asks?.way === "site") await this.host.closeLogin();
+    if (this.connector.choice) this.connector.choose(null);
+    else if (this.asks?.way === "site") await this.host.closeLogin();
     else this.answer?.(null);
   }
 
@@ -237,11 +239,22 @@ export class Everything {
   /** How all of it stands in these games. */
   view(of: Who[]): View {
     const parts = this.parts(of).map((p) => ({ ...p, stand: this.stand(p), on: isOn(this.store.state, p.account.id, p.def.id) })), waits = new Map<string, Wait>();
+    const unsure = new Set<string>();
+    for (const { stand: _1, on, ...p } of parts) {
+      const k = this.connector.kind(p.def.id), key = `whose/${p.account.id}/${k.login}`, { other, text } = this.connector.trouble.get(keyOf(p)) ?? {};
+      if (!on || !k.shared || !(other || this.connector.unsure(p.account, p.def.id))) continue;
+      const w = waits.get(key) ?? { key, fix: "whose" as const, site: k.site, parts: [] };
+      w.parts.push(p);
+      if (other) w.text = text;
+      waits.set(key, w);
+      unsure.add(keyOf(p));
+    }
     for (const { stand: { at, fix, text }, on: _, ...p } of parts) {
-      if (at !== "you" || !fix) continue;
+      // Whoever hasn't got the right sign-in yet needs nothing else from it.
+      if (at !== "you" || !fix || (unsure.has(keyOf(p)) && (fix === "website" || this.connector.trouble.get(keyOf(p))?.other))) continue;
       const k = this.connector.kind(p.def.id), past = fix === "history" ? this.connector.past(p.pack).link : "";
       // One sign-in, one yes to Windows or one sentence is enough for all that wait for the same.
-      const key = [fix, ...(fix === "sign in" ? [k.shared ? k.login : this.connector.browser(p.account, p.def.id)] : fix === "website" ? [this.connector.browser(p.account, p.def.id), text] : fix === "allow" || (past && past !== "other") ? [] : [p.account.id])].join("/");
+      const key = [fix, ...(fix === "sign in" ? [this.connector.browser(p.account, p.def.id)] : fix === "website" ? [this.connector.browser(p.account, p.def.id), text] : fix === "allow" || (past && past !== "other") ? [] : [p.account.id])].join("/");
       const w = waits.get(key) ?? { key, fix, site: k.site, text, parts: [] };
       w.parts.push(p);
       waits.set(key, w);
