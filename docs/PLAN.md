@@ -182,7 +182,7 @@ The app keeps its own converted copy, so it doesn't stop when one of these sites
 
 Built on 1 January 2027. It is a small place on the internet that belongs to LODEST4R and costs nothing. It works day and night, also while your PC is off:
 
-- **Leaks.** It looks every half hour at one public Telegram channel, [Seele Leaks](https://t.me/Seele_Leaks), including posts it forwards from other channels. Each forwarded post keeps the name of the channel it came from. Twice a day Claude looks at the new ones, pictures included, and writes in plain words what they show.
+- **Leaks.** It looks once a day at one public Telegram channel, [Seele Leaks](https://t.me/Seele_Leaks), including posts it forwards from other channels. Each forwarded post keeps the name of the channel it came from. Right after, Claude looks at the new ones, pictures included, and writes in plain words what they show.
 - **What is new in the games.** Gift codes, characters that are coming, events and what they give, and the dates of new versions. The app takes them by itself, without a new installer.
 - **The daily check-in with the PC off.** It is off until you switch it on, because a copy of your login is then kept on the server.
 - **Your account**, if you make one. Everything in it is locked before it arrives there.

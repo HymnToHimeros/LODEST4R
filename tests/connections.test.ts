@@ -149,6 +149,8 @@ describe("HoYoLAB", () => {
     await connector.tick();
     expect(asked).toHaveLength(2);
     await connector.tick(Date.now() + 11 * 60_000);
+    expect(asked).toHaveLength(2);
+    await connector.tick(Date.now() + 61 * 60_000);
     expect(asked).toHaveLength(4);
   });
   it("never replaces typed Resin or removes a tick", async () => {

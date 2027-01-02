@@ -53,7 +53,7 @@ const RECORD = "https://sg-public-api.hoyolab.com/event/game_record/genshin/api"
 const notes: Connection = {
   id: "hoyolab-notes",
   login,
-  everyMinutes: 10,
+  everyMinutes: 60,
   async run({ uid, others, pack, server, ask }) {
     const { role, moved } = await mine(site, ask, server, uid, others);
     const look = () => get<Notes>(ask, { method: "GET", url: `${RECORD}/dailyNote?role_id=${encodeURIComponent(role.game_uid)}&server=${role.region}`, headers: stamped() }, [0, NOTES_OFF]);
