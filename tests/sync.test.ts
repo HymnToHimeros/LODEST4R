@@ -252,11 +252,11 @@ describe("an account on several devices", () => {
     await pc.do({ do: "addAccount", account: { id: "genshin-2", packId: pack.id, name: "Second", server: "asia" } }, { do: "own", accountId: "genshin-2", key: "town/rank", value: 9 });
     await pc.turn(); await phone.turn();
     expect(phone.store.state.data["genshin-2"]!.own).toEqual({ "town/rank": 9 });
-    await phone.do({ do: "own", accountId: "genshin-2", key: "town/other", value: 1 });
     await pc.do({ do: "removeAccount", accountId: "genshin-2" });
     await pc.turn(); await phone.turn(); await pc.turn();
     for (const x of [pc, phone]) expect([x.store.state.accounts.map((a) => a.name), x.store.state.data["genshin-2"]]).toEqual([["Main"], undefined]);
-    expect([...[...server.people.values()][0]!.papers.values()].filter((p) => p.body === null).length).toBeGreaterThan(0);
+    // Throwing something away is locked as well, so that the server can't make it up.
+    expect([...[...server.people.values()][0]!.papers.values()].filter((p) => p.body === null)).toEqual([]);
   });
   it("brings together what a second PC held already, and says where both differ", async () => {
     const { server, pc } = await two(), other = await device(server, run(start(), Date.now() - 1e8, { do: "setWallet", accountId: acc, currency: gems, amount: 77 }, { do: "own", accountId: acc, key: "town/rank", value: 2 }));
@@ -327,6 +327,161 @@ describe("an account on several devices", () => {
     for (const [k, v] of old) papers.set(k, v);
     await pc.turn();
     expect([pc.keeper.trouble, pc.d.wallet[gems]]).toEqual([expect.stringContaining("older"), 1]);
+  });
+});
+
+/** Somebody with fresh eyes found each of these on 2 January 2027. */
+describe("what must not get lost", () => {
+  const [gems] = [pack.currencies[0]!.id], banner = pack.banners[0]!.id, pause = () => new Promise((r) => setTimeout(r, 5)), set = (value: number, key = "x/1"): Action => ({ do: "own", accountId: acc, key, value });
+  type Device = Awaited<ReturnType<typeof device>>;
+  const pcs = async (second: AppState = newState()) => {
+    const server = accountServer(), a = await device(server, start());
+    await a.keeper.come(await make(server.way, "Himeros", P1));
+    await a.do({ do: "setWallet", accountId: acc, currency: gems, amount: 1600 }); await a.turn();
+    const more = async (s: AppState) => { const d = await device(server, s); await d.keeper.come(await enter(server.way, "Himeros", P1)); await d.turn(); return d; };
+    const b = await more(second);
+    await a.turn();
+    return { server, a, b, more, me: [...server.people.values()][0]! };
+  };
+  const others = (d: Device) => (d.store.state.clashes ?? []).map((c) => [c.key, c.other]);
+  const one = (uid: string, name: string, pull: string) => run(start(), T, { do: "editAccount", accountId: acc, name, server: "europe", uid }, { do: "importPulls", accountId: acc, banner, records: [[pull, T - 9e6, "Somebody", 5]] }, { do: "connect", accountId: acc, connectionId: pack.connections[0]!.id, warningAccepted: true });
+
+  it("keeps two game accounts apart that only happen to be called the same here", async () => {
+    const { a, more } = await pcs();
+    await a.do({ do: "editAccount", accountId: acc, name: "Main", server: "europe", uid: "700000001" }, { do: "importPulls", accountId: acc, banner, records: [["1001", T, "Her", 5]] }); await a.turn();
+    const d = await more(one("800000002", "Asia one", "9009"));
+    await a.turn();
+    for (const x of [a, d]) {
+      expect(x.store.state.accounts.map((y) => [y.name, y.uid])).toEqual([["Main", "700000001"], ["Asia one", "800000002"]]);
+      const [first, second] = x.store.state.accounts.map((y) => x.store.state.data[y.id]!.pulls[banner]!.map(([id]) => id));
+      expect([first, second]).toEqual([["1001"], ["9009"]]);
+    }
+    // The saved login belongs to the second one, so nothing may ask with it in the name of the first.
+    expect([Object.keys(d.store.state.connections), d.store.notice]).toEqual([[], expect.stringContaining("Asia one")]);
+  });
+  it("still takes the same game account on two PCs for one", async () => {
+    const { a, more } = await pcs();
+    await a.do({ do: "editAccount", accountId: acc, name: "Main", server: "europe", uid: "700000001" }); await a.turn();
+    const d = await more(one("700000001", "My Genshin", "9009"));
+    expect(d.store.state.accounts.length).toBe(1);
+    expect(others(d)).toEqual([]);
+    expect(d.store.state.accounts[0]!.name).toBe("My Genshin");
+  });
+  it("keeps every answer when two devices disagree about the same thing again and again", async () => {
+    const { a, b } = await pcs();
+    for (const [v, w] of [[10, 20], [30, 40]] as const) { await a.do(set(v)); await pause(); await b.do(set(w)); await a.turn(); await b.turn(); await a.turn(); }
+    expect([a.d.own["x/1"], others(a)]).toEqual([40, [["own/x%2F1", 10], ["own/x%2F1", 30]]]);
+    expect(others(b)).toEqual(others(a));
+  });
+  it.each([[403, "<html>blocked</html>"], [401, '{"message":"Invalid API key"}'], [400, '{"error_code":"validation_failed"}'], [429, "{}"]])("doesn't take a %i from something in between for being signed out", async (status, text) => {
+    const { server, b } = await pcs();
+    await b.do(set(4));
+    (b.keeper.line as unknown as { session: { until: number } }).session.until = 0;
+    server.between = (path) => (path.includes("refresh_token") ? { status, text } : undefined);
+    await b.turn();
+    expect([b.keeper.thrownOut, b.keeper.name, b.keeper.waiting]).toEqual([false, "Himeros", true]);
+    server.between = undefined; await b.turn();
+    expect([b.keeper.trouble, b.keeper.waiting]).toEqual(["", false]);
+  });
+  it("brings an account back that was removed elsewhere while somebody typed something for it here", async () => {
+    const { a, b } = await pcs();
+    await b.do(set(9)); await a.do({ do: "removeAccount", accountId: acc }); await a.turn(); await b.turn(); await a.turn();
+    for (const x of [a, b]) expect([x.d.own["x/1"], x.d.wallet[gems], x.store.state.accounts.length]).toEqual([9, 1600, 1]);
+    expect(b.store.notice).toContain("removed on another device");
+  });
+  it("lets it go when only the game's own numbers moved here", async () => {
+    const { a, b } = await pcs(), gone: string[][] = [];
+    b.keeper.dropped = (_, ids) => void gone.push(ids);
+    await b.do({ do: "importStamina", accountId: acc, staminaId: pack.stamina[0]!.id, value: 20 } as Action); await a.do({ do: "removeAccount", accountId: acc }); await a.turn(); await b.turn();
+    expect([b.store.state.accounts.length, gone]).toEqual([0, [[acc]]]);
+  });
+  it("leaves a game away that was taken off this PC, and its numbers stay", async () => {
+    const { a, b } = await pcs();
+    await a.do({ do: "removePack", packId: pack.id, data: "keep" }); await a.turn(); await b.turn(); await a.turn();
+    expect([Object.keys(a.store.state.packs), a.d.wallet[gems], Object.keys(b.store.state.packs)]).toEqual([[], 1600, [pack.id]]);
+    await a.do({ do: "addPack", pack, server: "europe" }); await a.turn();
+    expect([Object.keys(a.store.state.packs), a.d.wallet[gems]]).toEqual([[pack.id], 1600]);
+  });
+  it("goes back to an earlier day with everything, also with what wasn't there yet", async () => {
+    const { a, b, me } = await pcs();
+    me.morning.clear();
+    await a.do({ do: "importPulls", accountId: acc, banner, records: [["1001", T, "Wrong", 5]] }, { do: "setWallet", accountId: acc, currency: gems, amount: 7 }, { do: "map", accountId: acc, change: { map: "saw", ids: ["p1"] } as never }); await a.turn();
+    await a.keeper.back("2027-01-02"); await b.turn();
+    for (const x of [a, b]) expect([x.d.wallet[gems], x.d.pulls[banner] ?? [], x.d.map?.seen ?? []]).toEqual([1600, [], []]);
+  });
+  it("stays signed in where the password was changed, whatever is being sent at that moment", async () => {
+    const { server, a } = await pcs();
+    const going = a.keeper.hold(async () => { const came = await newPassword(server.way, "Himeros", P1, P2); await a.do(set(1)); await a.turn(); return came.session; });
+    await going; await a.turn();
+    expect([a.keeper.name, a.keeper.thrownOut, a.keeper.trouble]).toEqual(["Himeros", false, ""]);
+  });
+  it("takes a plan nobody touched for no answer at all", async () => {
+    const plan = { until: "2027-02-01", extra: 3 }, { b } = await pcs(run(start(), T, { do: "setPlan", accountId: acc, change: plan }));
+    expect([b.d.plan, others(b)]).toMatchObject([plan, []]);
+    const x = await pcs(); await x.a.do({ do: "setPlan", accountId: acc, change: plan }); await x.a.turn();
+    const c = await x.more(start());
+    expect([c.d.plan, others(c)]).toMatchObject([plan, []]);
+  });
+  it("asks nobody to choose between two things they never typed differently on two devices", async () => {
+    const { server, a, b } = await pcs();
+    // The answer to what was sent got lost, and then something else is typed on the same PC.
+    await a.do(set(2000)); server.between = (path) => (path.includes("papers_put") ? { status: 0, text: "", after: true } : undefined); await a.turn(); server.between = undefined;
+    await pause(); await a.do(set(3000)); await a.turn();
+    expect([a.d.own["x/1"], others(a)]).toEqual([3000, []]);
+    // Two PCs read the same monthly record of the game, one a little later.
+    const read = (amount: number) => ({ do: "importEarned", accountId: acc, months: { "2027-01": [{ currency: gems, amount }] } }) as Action;
+    await b.turn(); await a.do(read(900)); await pause(); await b.do(read(960)); await a.turn(); await b.turn();
+    expect(others(b)).toEqual([]);
+  });
+  it("takes an older copy of the saved file for older, and not for the person's wish", async () => {
+    const { a, b } = await pcs(), old = a.disk.text;
+    await a.do(set(2)); await a.turn(); await b.turn();
+    a.disk.text = old; await a.begin(); await a.turn(); await b.turn();
+    for (const x of [a, b]) expect(x.d.own["x/1"]).toBe(2);
+    // And from there it goes on as always.
+    await a.begin(); await b.do({ do: "removeAccount", accountId: acc }); await b.turn(); await a.turn();
+    expect(a.store.state.accounts).toEqual([]);
+  });
+  it("lets the account count where this device lost its note of what both agreed on", async () => {
+    const { a, b } = await pcs();
+    await a.do(set(1)); await a.turn(); await b.turn();
+    b.disk.notes.delete(`now:${acc}`);
+    await a.do(set(2)); await a.turn(); await pause(); await b.begin(); await b.turn();
+    expect([b.d.own["x/1"], others(b)]).toEqual([2, [["own/x%2F1", 1]]]);
+  });
+  it("is helped by signing out and in when the account holds something older, as it says", async () => {
+    const { server, a, me } = await pcs(), old = new Map([...me.papers].map(([k, v]) => [k, { ...v }]));
+    await a.do(set(1)); await a.turn(); for (const [k, v] of old) me.papers.set(k, v);
+    await a.turn(); expect(a.keeper.trouble).toContain("older");
+    await a.keeper.out(); await a.keeper.come(await enter(server.way, "Himeros", P1)); await a.turn();
+    expect([a.keeper.trouble, a.d.own["x/1"]]).toEqual(["", 1]);
+  });
+  it("takes no locked logins along once they were switched off, whoever still adds one", async () => {
+    const { a, b } = await pcs(), login = { at: 1, mark: "m", text: "LOCKED", via: acc };
+    await a.do({ do: "settings", change: { keepLogins: true } }); await a.turn(); await b.turn();
+    await a.do({ do: "safeLogin", slot: `${acc}_x`, is: login }); await b.do({ do: "settings", change: { keepLogins: false } });
+    for (const x of [b, a, b, a]) await x.turn();
+    expect([a.store.state.settings.keepLogins, a.store.state.safe, b.store.state.safe]).toEqual([false, undefined, undefined]);
+    for (const x of [a, b]) expect(x.disk.notes.get("self")).not.toContain("LOCKED");
+  });
+  it("writes nothing down any more once somebody signed out, and sends first what is on its way", async () => {
+    const { server, b } = await pcs();
+    let go!: () => void;
+    const gate = new Promise<void>((r) => { go = r; }), { way } = b.keeper.ground;
+    (b.keeper.line as unknown as { way: typeof way }).way = async (p, x, h) => { const r = await server.way(p, x, h); if (p.includes("papers_put")) await gate; return r; };
+    await b.do(set(4)); const first = b.turn(); await pause();
+    // Whoever asks again meanwhile waits for the same answer.
+    let done = false; const second = b.turn().then(() => { done = true; }); await pause(); expect(done).toBe(false);
+    await b.keeper.out(true); b.disk.notes.clear(); go(); await first; await second;
+    expect([b.disk.notes.size, b.keeper.name, b.keeper.trouble]).toEqual([0, "", ""]);
+  });
+  it("believes no server that says everything was thrown away", async () => {
+    const { a, me } = await pcs();
+    await a.do(set(5)); await a.turn();
+    for (const p of me.papers.values()) Object.assign(p, { version: p.version + 1, body: null });
+    await a.turn();
+    expect([a.store.state.accounts.length, a.d.own["x/1"], a.d.wallet[gems]]).toEqual([1, 5, 1600]);
+    expect(a.keeper.trouble).not.toBe("");
   });
 });
 

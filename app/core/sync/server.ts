@@ -12,6 +12,8 @@ export class ServerNo extends Error { constructor(readonly status: number, text:
 /** This device isn't signed in any more, because somebody signed it out or the account is gone. */
 export class SignedOut extends Error { constructor() { super("This device was signed out of the account."); } }
 
+/** What the sign-in service says when a session is really over. Anything else that refuses, such as a filter on the way, says nothing about that. */
+const OVER = new Set(["refresh_token_not_found", "refresh_token_already_used", "session_not_found", "session_expired", "user_not_found", "user_banned"]);
 const read = (text: string): Record<string, unknown> | null => { try { return JSON.parse(text) as Record<string, unknown>; } catch { return null; } };
 const MINUTE = 60_000;
 const QUIET = "The LODEST4R server doesn't answer properly right now.";
@@ -45,10 +47,10 @@ export class Line {
 
   private async fresh(): Promise<Session> {
     const { status, text } = await this.way("/auth/v1/token?grant_type=refresh_token", { refresh_token: this.session.again }, { apikey: DOOR });
-    const s = status === 200 ? sessionOf(read(text), Date.now()) : null;
+    const got = read(text), s = status === 200 ? sessionOf(got, Date.now()) : null;
     if (!s) {
       // Only a clear no means that it is over. Anything else may be better in a minute.
-      if (status === 400 || status === 401 || status === 403) throw new SignedOut();
+      if (status >= 400 && status < 500 && (OVER.has(String(got?.error_code)) || OVER.has(String(got?.code)))) throw new SignedOut();
       throw new ServerNo(status, QUIET);
     }
     this.session = s;

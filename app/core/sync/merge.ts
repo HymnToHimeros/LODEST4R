@@ -1,3 +1,4 @@
+import { emptyData } from "../state";
 import type { AppState, Clash } from "../types";
 import type { Pieces } from "./locks";
 import { join, readOf, same, split, type Shelf, type Values } from "./pieces";
@@ -16,7 +17,7 @@ export interface Note {
 const num = (v: any): number => (typeof v === "number" ? v : 0);
 interface How {
   /** Somebody typed this themselves. Missing means that nobody types it. */
-  typed?: (v: any) => boolean;
+  typed?: (v: any, key: string) => boolean;
   /** When it was true, where the piece itself says so. */
   at?: (v: any) => number | undefined;
   /** What was read goes beside what was typed, as on one device alone. */
@@ -26,7 +27,10 @@ interface How {
 }
 const always = () => true, own: How = { typed: always };
 const further = (a: any, b: any) => (num(a.done) === num(b.done) ? (num(a.at) >= num(b.at) ? a : b) : num(a.done) > num(b.done) ? a : b);
+const NO_PLAN = emptyData().plan;
 const HOW: Record<string, How> = {
+  // Every first account is called Main until somebody gives it a name.
+  "self/account": { typed: (v, k) => (k.endsWith("/name") ? v !== "Main" : k.endsWith("/uid")) },
   "now/stamina": { typed: (v) => v.now?.source === "typed", at: (v) => v.now?.at, beside: (t, r) => (r.now ? { ...t, found: r.now } : t) },
   "now/wallet": { typed: (v) => !v.read, at: (v) => v.at, beside: (t, r) => (r.n === t.n ? t : { ...t, found: r.n }) },
   "now/count": { typed: (v) => !v.read, beside: (t, r) => (r.n === undefined || r.n === t.n ? t : { ...t, found: { since: r.n, ...(r.sure !== undefined && { sure: r.sure }) } }) },
@@ -36,15 +40,22 @@ const HOW: Record<string, How> = {
   "now/rounds": { both: further },
   "now/wasted": { both: (a, b) => Math.max(num(a), num(b)) },
   "now/heard": { at: (v) => v.at }, "now/seen": { at: (v) => v.at }, "now/redeemed": { at: (v) => v.at },
-  "now/own": own, "now/lists": own, "now/typedPieces": own, "now/goals": own, "now/wants": own, "now/wish": own, "now/plan": own, "now/aim": own, "now/help": own, "now/log": own,
+  "now/own": own, "now/lists": own, "now/typedPieces": own, "now/goals": own, "now/wants": own, "now/wish": own, "now/aim": own, "now/help": own,
+  // Everybody has a plan, and most never touched it.
+  "now/plan": { typed: (v) => !same(v, NO_PLAN) },
+  "now/log": { typed: (_, k) => !k.endsWith("/read") },
   "about/owned": { typed: (v) => v.typed === true }, "about/areas": { typed: (v) => v.typed === true }, "about/needs": { typed: (v) => v.typed === true },
   "about/read": { both: (a, b) => Math.max(num(a), num(b)) }, "about/rest": { at: (v) => v.at },
   "map/own": own, "self/route": { at: (v) => v.since }, "self/safe": { at: (v) => v.at }, "journal/journal": own,
 };
 
+const howOf = (of: string, key: string): How => HOW[`${readOf(of)[0]}/${key.split("/")[0]!}`] ?? {};
+/** Whether somebody typed this piece themselves. */
+export const isTyped = (of: string, key: string, v: unknown) => v != null && !key.endsWith("*") && howOf(of, key).typed?.(v, key) === true;
+
 /** Puts one piece in the place of two. `lost` is what somebody typed and doesn't count. */
-function choose(how: How, mine: any, mineAt: number, theirs: any, theirsAt: number): { is: unknown; at: number; lost?: { is: unknown; at: number } } {
-  const [a, b] = [{ is: mine, at: how.at?.(mine) ?? mineAt, typed: how.typed?.(mine) }, { is: theirs, at: how.at?.(theirs) ?? theirsAt, typed: how.typed?.(theirs) }];
+function choose(how: How, key: string, mine: any, mineAt: number, theirs: any, theirsAt: number): { is: unknown; at: number; lost?: { is: unknown; at: number } } {
+  const [a, b] = [{ is: mine, at: how.at?.(mine) ?? mineAt, typed: how.typed?.(mine, key) ?? false }, { is: theirs, at: how.at?.(theirs) ?? theirsAt, typed: how.typed?.(theirs, key) ?? false }];
   const [first, second] = a.at > b.at ? [a, b] : [b, a];
   if (a.typed !== b.typed) {
     const [t, r] = a.typed ? [a, b] : [b, a];
@@ -67,7 +78,7 @@ export interface Merged {
  * `when` says when a piece was changed on this device.
  */
 export function merge(of: string, note: Note | undefined, theirs: Pieces, mine: Values, when: (key: string) => number, now: number): Merged {
-  const [kind] = readOf(of), pieces: Pieces = {}, clashes: Clash[] = [];
+  const pieces: Pieces = {}, clashes: Clash[] = [];
   let news = false;
   const keep = (key: string, p?: [number, unknown]) => { if (p) pieces[key] = p; };
   for (const key of new Set([...Object.keys(theirs), ...Object.keys(mine), ...Object.keys(note?.pieces ?? {})])) {
@@ -82,9 +93,10 @@ export function merge(of: string, note: Note | undefined, theirs: Pieces, mine: 
     news = true;
     if (t == null || t[1] == null) { keep(key, [when(key), m]); continue; }
     if (key.endsWith("*")) { keep(key, [now, [...new Set([...(t[1] as string[]), ...(m as string[])])]]); continue; }
-    const field = key.split("/")[0]!, { is, at, lost } = choose(HOW[`${kind}/${field}`] ?? {}, m, when(key), t[1], t[0]);
+    const { is, at, lost } = choose(howOf(of, key), key, m, when(key), t[1], t[0]);
     keep(key, [at, is]);
-    if (lost) clashes.push({ id: `${of}/${key}`, of, key, at: now, other: lost.is, when: lost.at });
+    // With its time in the name, so that a second disagreement about the same thing doesn't take the place of the first.
+    if (lost) clashes.push({ id: `${of}/${key}/${lost.at}`, of, key, at: now, other: lost.is, when: lost.at });
   }
   return { pieces, news, clashes };
 }
