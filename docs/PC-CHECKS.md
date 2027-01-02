@@ -199,6 +199,12 @@ AG. **Something happened while you were away.** Leave LODEST4R closed until the 
 AH. **Without the server.** Settings, Your data: switch "The LODEST4R server" off. Good: its leaks and codes go away, and everything of yours is still there. Switch it on again: they come back at once.
 AI. **Without the internet.** Start LODEST4R while the PC is offline. Good: it opens as always, shows what the server said last, and no message about an error appears.
 
+## Teams, new for 1.0
+
+AJ. **Your best team.** Any game, Team. Good: after a few seconds your best team stands there with a percent, made of characters you have. Press "Once built": the percent shows what the same people could reach. Note any team that looks silly to you, with its game.
+AK. **Your own gear counts.** Team, "Your characters", press somebody. Good: level, weapon and gear are the ones you gave them, and "What helps them most" names something you can really do.
+AL. **Somebody missing.** At the foot of the page, "Add somebody you have": press a character. Good: they count from then on, and "I don't have them" takes them out again.
+
 ## Exploration map
 
 Have Genshin open in borderless window mode. The build on GitHub tries the shortcut, the mouse, following and marking over a picture that stands in for the game. The real game is up to you.

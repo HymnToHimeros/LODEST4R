@@ -74,7 +74,7 @@ This covers HoYoLAB (live stamina, daily sign-in), SKPORT for Endfield, Wutherin
 - Version 1.0.0 is a complete redesign: large character art, one arc with a travelling star for everything that fills up, and the games' own icons everywhere. New app icon, installer pictures and first start too.
 - Before all that, the plan was: the rest of the everyday things: live resin with the game closed, daily sign-in, timers, checklist, wish history, pity and odds
 - Then leaks and planning: upcoming characters and banners, saving pulls for them, your collection, what to farm, and the backlog
-- The team scores come last, in their own thread
+- The team scores came last, in their own thread, and are part of 1.0
 
 Leaks are tagged "leaked, unconfirmed" with their source and date. When something officially releases, the real data replaces the leak.
 
@@ -217,7 +217,7 @@ How it is:
 
 ## How your trickier ideas would work
 
-**Team scores.** 100% is the strongest team the app can find from the characters you own. Every score shows its reasons, such as "strong reactions, weak healing". Scores are estimates. We test them against teams already known to be good before you rely on them. Your game data feeds this part.
+**Team scores.** Built for all six games, as the page Team. 100% is the strongest team of that game with everybody well built, so you see how close yours are. Every score shows its reasons, such as "strong reactions, weak healing". Scores are estimates. We test them against teams already known to be good before you rely on them. Your game data feeds this part.
 
 **Map.** Alt+4 lays exploration pins over your own in-game map. The design and its rules are in [MAP.md](MAP.md).
 

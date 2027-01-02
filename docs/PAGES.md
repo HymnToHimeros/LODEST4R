@@ -64,7 +64,7 @@ The rail on the left holds the opening page, one icon per game, and Settings. In
 | Sky | The night sky, edge to edge | | always |
 | Today | The character and the clock | To do (everything open in one list, with the resets, what to farm, and what is done folded away), gift codes, other accounts | always |
 | Characters | A gallery of upright pictures. One opens as a full page with weapon, gear, talents and goal as its parts | | the game file has `collection` |
-| Team | The team builder | | it has something to show |
+| Team | The best team side by side, as tall as the window, and how close it is to the best there is | This team, All teams, Two at once, Who to get, Your characters, Add somebody you have | the game has team data |
 | Wishes (the game's own word) | The pull clock and the counter | Running now, Saving, History, On this banner, Rehearse, Coming up | the game has a pull counter |
 | Planner | Goals as large cards with the character | Certain days, what is still needed, your own list | the game file has `collection` |
 | World | Tall gates, one per page behind it, each with its one number | Map and Areas, Guide, Factory, City, Trials, Gear, Echoes | the game has more than one of them |

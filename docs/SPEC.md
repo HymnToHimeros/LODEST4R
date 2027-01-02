@@ -242,12 +242,18 @@ Tried: made-up accounts for every way it can go wrong. On Windows, 1 January 202
 - **Second source, for new characters and weapons (built):** nanoka.cc, for Genshin, Star Rail, Zenless and Wuthering Waves. Something counts as leaked when it is in the test version and not in the live one. No terms or licence found, so the server asks every three hours, once for everybody, and only takes names, pictures' addresses and a few facts.
 - Himeros can also type in a leak by hand.
 
-## 5. Team logic
-- Character kits are data: role, element, energy needs, field time, buffs, reactions, healing or shielding, constellations.
-- Score: 100% is the best team found from the person's own characters for the chosen content. **Proposed.**
-- Each score lists what raised and lowered it. All scores are labelled estimated.
-- Check before release: compare with a set of known strong teams and with gcsim, an existing Genshin combat simulator, where it covers the characters. gcsim is AGPL since 19 September 2026, so it is used for comparison only. Genshin Optimizer and Fribbels are MIT.
-- Star Rail and Zenless need their own rules; only the display is shared.
+## 5. Team logic (**built** 1 January 2027, `logic/`)
+How it reasons: `logic/RULES.md`. How somebody new is added: `logic/ADDING.md`. Here is how it sits in the app.
+
+- **One page per game, Team.** It works out the best teams from the person's own characters with their level, weapon, gear, skills and copies, as far as the app knows them. Whatever isn't known counts as well built, and the page says so beside the number. Somebody no connection names can be ticked by hand, and anybody can be left out.
+- **Percent (estimated):** 100% is the strongest team of that game with everybody well built, leaked characters not counted. "As you are now" counts the real gear, "Once built" what the same people could reach. Real results lie closer together than damage, so a team with half the damage shows more than 50%.
+- **Every team says** why it works, what is weak, who acts when, what to improve first, and which guide lists it. A team is a known team, our own find (played out in full) or an idea for this account.
+- **More on the page:** two teams that share nobody, who would help the account most, and what to give each character.
+- **Guides' teams are the base (Decided).** A team of our own that is weaker than the guides' best for that character isn't shown.
+- **It runs on the PC,** beside the page, so nothing stands still, and only when somebody opens the page. Nothing about the account leaves the PC.
+- **The data** comes with the program. Newer data comes from the server (14b) and is only taken if it fits this version. Without the server everything works with what is there.
+- **Leaked characters** count only for somebody who has them, or as a wish, always marked, and never with leaks switched off.
+- gcsim is AGPL, so it stays a separate program: it is used to work out Genshin's numbers beforehand and isn't part of the app.
 
 ## 6. Accounts and risky connections
 **Decided:** every connection that uses a login cookie, password or other unofficial access is off by default, is optional, and shows a warning before it is switched on. **Proposed** details:
@@ -353,8 +359,8 @@ How it works and how to change it: `server/README.md`. Here is what was decided 
 - **Secrets** live only in the server's own vault or in the Windows-encrypted store. Never in the repository, logs, backups or chat.
 - **Strangers' words:** posts of leak channels are only material to describe. Neither the server nor Claude follows a link or does what a post says.
 
-## 14c. Team logic core (**to be designed together with the person**)
-Not started on purpose. Game data sources are being researched separately. No scoring code before the person has worked through it.
+## 14c. Team logic core (**built**, see 5)
+The five other games are worked out with our own calculator, Genshin with gcsim. Once a week a scheduled Claude task adds new characters by itself (`logic/TASK.md`), and asks the person only when an ability is of a kind no game had before (**Decided** 31 December 2026).
 
 ## 14d. Game data (**Proposed**)
 - Sources per game are in the table in PLAN.md. Official and leaked data go in separate folders, each record with source, version and date.
