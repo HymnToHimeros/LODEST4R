@@ -169,7 +169,7 @@ export function read(root: string, _version: string, today = new Date().toISOStr
     const cards = table("GCGLevel").filter((r) => r.rewardId).map((r) => ({ name: `Player Level ${r.level}`, gives: pays(r.rewardId) }));
     gives.push(made({ id: "card-level", group: "firsts", part: "Levels", name: "Genius Invokation TCG, Player Level", every: "once", parts: cards, gives: whole(cards) }));
     const rises = (table("Avatar").find((a) => a.avatarPromoteRewardIdList?.length)?.avatarPromoteRewardIdList as number[]).map((id, i) => ({ name: `Phase ${[1, 3, 5][i]}`, gives: pays(id) }));
-    gives.push(made({ id: "ascension", group: "firsts", part: "Levels", name: "Ascending one character", how: "Each character once.", every: "once", parts: filled(rises), gives: whole(rises) }));
+    gives.push(made({ id: "ascension", group: "firsts", part: "Levels", name: "Ascending one character", how: "Each character once.", every: "once", times: 0, parts: filled(rises), gives: whole(rises) }));
     const marks = table("InvestigationTarget");
     for (const i of table("Investigation").filter((x) => x.rewardId)) {
       const name = say(i.titleTextMapHash), all = [...marks.filter((m) => m.investigationId === i.id && m.rewardId).map((m) => ({ name: say(m.infoDesTextMapHash), gives: pays(m.rewardId) })), { name: "The whole page", gives: pays(i.rewardId) }];
@@ -194,7 +194,7 @@ export function read(root: string, _version: string, today = new Date().toISOStr
     const [card] = table("ProductCardDetail");
     gives.push(made({ id: "welkin", group: "passes", name: "Blessing of the Welkin Moon", how: `${card!.days} days. The Primogems come by logging in each day.`, every: card!.days, gives: sum(gift(201, card!.hcoinPerDay * card!.days), gift(203, card!.mcoinBase)) }));
     const packs = table("ProductMcoinDetail"), size = field(packs, (v) => typeof v === "number" && v >= 60 && v <= 6480 && v % 20 === 0, ["mcoinNonFirst"]);
-    for (const p of [...packs].sort((a, b) => a[size] - b[size])) gives.push(made({ id: `crystals-${p[size]}`, group: "passes", name: `${p[size].toLocaleString("en")} Genesis Crystals`, how: `Each crystal can be made into a Primogem. The first time it gives ${(p[size] * 2).toLocaleString("en")}.`, every: "once", times: undefined, gives: gift(203, p[size] + (p.mcoinNonFirst ?? 0)) }));
+    for (const p of [...packs].sort((a, b) => a[size] - b[size])) gives.push(made({ id: `crystals-${p[size]}`, group: "passes", name: `${p[size].toLocaleString("en")} Genesis Crystals`, how: `Each crystal can be made into a Primogem. The first time it gives ${(p[size] * 2).toLocaleString("en")}.`, every: "once", times: 0, gives: gift(203, p[size] + (p.mcoinNonFirst ?? 0)) }));
   });
 
   part("Shops", () => {

@@ -9,3 +9,6 @@
 .dial.orbit .mark { transform: rotate(calc(var(--at) * 360deg)) translateY(-88px) rotate(calc(var(--at) * -360deg)); }
 .dial.orbit .mark circle { fill: var(--metal-a); }
 .dial.orbit .mark ellipse { fill: none; stroke: var(--metal-a); stroke-width: 2; }
+
+/* A light cone is a painting of its own: it fills the whole poster, and its white frame stays outside. */
+.app .skin-star-rail .poster .ware { inset: -5% -6%; } .skin-star-rail .poster .ware img { object-fit: cover; object-position: 50% 30%; filter: none; }

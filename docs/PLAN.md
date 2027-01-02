@@ -41,7 +41,7 @@ Some features need a login cookie (a saved proof that you're signed in) or even 
 - **Off by default.** Nothing connects until you switch it on.
 - **One switch and one plain warning each.** The warning says what it uses, what could go wrong, and what you get for it.
 - **Or one press for all of them.** It shows one warning that names every way, and you can leave any of them out. Decided on 1 January 2027.
-- **Your login stays with you.** It is stored encrypted on your computer and sent only to that game company's own servers. It is never written into logs or given to connected apps. The one exception is the check-in with the PC off, which has its own switch and says so.
+- **Your login stays with you.** It is stored encrypted on your computer and sent only to that game company's own servers. It is never written into logs or given to connected apps. Two switches can change that, each off until you turn it on and each with its own warning: your logins locked in your LODEST4R account for your other computers, and a copy on the server for the check-in with the PC off.
 - **A "Forget this login" button** wipes it from the app.
 - **Typing things in always works instead.**
 
@@ -143,13 +143,23 @@ Leaks are tagged "leaked, unconfirmed" with their source and date. When somethin
 - Your stamina is read off the game's own screen while you play, in all six games. For Silver Palace that is the only way
 - Starting Endfield and Silver Palace without their launcher is not part of it and keeps its own switch
 
+**Step 12: your own account, for 1.0**
+
+- A LODEST4R account with a name and a password, no email. Your data is then in the account as well as on your PC. Without an account everything works as before
+- LODEST4R on your phone wherever you are, also with the PC off: point the camera at a code once. What you change on one is on the other a moment later
+- Two devices can change things at the same time. Nothing you typed gets lost: if both say something different, you choose
+- HoYoLAB signs itself back in when its login runs out. For that you type your HoYoverse login into LODEST4R once. It is swapped for a key, and the password isn't kept
+- If you want, your game logins go along, locked, so a second PC is signed in at once. And the daily check-in can happen with the PC off
+- Everything is locked on your own device first. Whoever looks after the server can't read it, and so can't give you a new password either. A recovery code is for that, so write it down
+
 Connecting other apps opens once Genshin's everyday things work, so there is something to share.
 
 ## What it already does
 
 Hold every new idea against this list first. If it is only a quicker way to something here, it isn't a new feature.
 
-- **Connecting:** one press that turns everything on in every game, one sign-in for each service
+- **Connecting:** one press that turns everything on in every game, one sign-in for each service, HoYoLAB's sign-in renewing itself
+- **Your account:** the same data on every device, the phone from anywhere, going back to an earlier day, check-in with the PC off
 - **Every day:** stamina, resets, checklist, events, codes, reminders, account manager, "I have 20 minutes", what was left open
 - **Pulls:** history, real odds, savings by a date, the way to a character
 - **Characters and gear:** who you have, builds typed in or imported, how good each piece is (also at a glance in the game), the farming planner
@@ -175,11 +185,12 @@ Built on 1 January 2027. It is a small place on the internet that belongs to LOD
 - **Leaks.** It looks every half hour at one public Telegram channel, [Seele Leaks](https://t.me/Seele_Leaks), including posts it forwards from other channels. Each forwarded post keeps the name of the channel it came from. Twice a day Claude looks at the new ones, pictures included, and writes in plain words what they show.
 - **What is new in the games.** Gift codes, characters that are coming, events and what they give, and the dates of new versions. The app takes them by itself, without a new installer.
 - **The daily check-in with the PC off.** It is off until you switch it on, because a copy of your login is then kept on the server.
+- **Your account**, if you make one. Everything in it is locked before it arrives there.
 
 How it is:
 
 - It is its own separate piece in its own folder. The app keeps working without it and shows what it heard last. One switch in Settings, "Your data", turns it off.
-- The app tells it which games you have here, and nothing about you.
+- The app tells it which games you have here, and nothing about you. With an account it also keeps your locked data, which it can't read.
 - Everything that needs a head is done by Claude in scheduled tasks of this project. They count towards your Claude plan, so they run rarely. Nothing else costs money.
 - Secrets such as logins and keys never go into the GitHub page, a chat, a log or a backup. On the PC they stay encrypted. On the server they lie in its own locked storage.
 - Reset times don't need a server. Each region runs on a fixed clock, so the app works them out by itself. The server only tells the app if your PC's clock is wrong.
@@ -242,7 +253,8 @@ One folder for each thing, with a short note inside saying what it holds. A fold
 ## Good to know
 
 - Live resin works only while your computer is on and LODEST4R is running. So does the daily sign-in, unless you let the server do it.
-- HoYoverse ends the part of a sign-in that gift codes need every few days. LODEST4R then asks you to sign in once more, for all three games together.
+- HoYoverse ends the part of a sign-in that gift codes need every few days. LODEST4R then asks you to sign in once more, for all three games together, unless you let it do that by itself (Settings, Game logins).
+- The password of your LODEST4R account can't be looked up or sent to you. Your recovery code is the only other way in. If you lose both, what is on your devices stays there, and you make a new account.
 - The connections to HoYoLAB and to SKPORT, Endfield's companion site, are unofficial. They can break after an update, and sign-in can sometimes ask for a "prove you're human" check that you do yourself.
 - Wuthering Waves' fan rules leave software out, so they don't give the app permission. Endfield's and Silver Palace's don't mention software. The app says clearly that it is unofficial.
 - The overlay needs the game in windowed or borderless mode. It can't draw over exclusive full screen.
@@ -250,7 +262,8 @@ One folder for each thing, with a short note inside saying what it holds. A fold
 
 ## Still open
 
-1. **The server with your own account.** The daily check-in with the PC off is tried with made-up logins only. HoYoLAB let a server do it in LODEST4R's previous version. For SKPORT nobody knows yet.
-2. **The look.** Himeros found the first three styles cheap and rough and asked for cool, luxurious and refined. The second version has fine lines, elegant lettering and a star dial, in three colourings: Midnight, Porcelain and Emerald. Himeros liked it at first, then asked for a complete overhaul on 28 December 2026. That is version 1.0's design ([PAGES.md](PAGES.md)); the direction still waits for their verdict.
+1. **The phone page's address.** LODEST4R on the phone from anywhere needs GitHub's free page for this project switched on, once, by you.
+2. **Logins with your own account.** HoYoLAB signing itself back in is tried against a made-up HoYoverse only, and nobody knows how long its key lasts. The daily check-in with the PC off is tried with made-up logins only. HoYoLAB let a server do it in LODEST4R's previous version. For SKPORT nobody knows yet.
+3. **The look.** Himeros found the first three styles cheap and rough and asked for cool, luxurious and refined. The second version has fine lines, elegant lettering and a star dial, in three colourings: Midnight, Porcelain and Emerald. Himeros liked it at first, then asked for a complete overhaul on 28 December 2026. That is version 1.0's design ([PAGES.md](PAGES.md)); the direction still waits for their verdict.
 
 The socket for other apps is planned for both Himeros's own tools and other people's apps.

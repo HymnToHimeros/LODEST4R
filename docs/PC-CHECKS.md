@@ -146,7 +146,7 @@ B. **While you were away.** Leave LODEST4R for more than three hours, then open 
 C. **The way to somebody.** In a game's pulls choose Saving and pick a character. Good: it says whether you make it, and switching something off in the list changes the sum.
 D. **The report.** With an account manager on and a login or listening running for a few days, press "Account manager" at the top right of the game. Good: days they did are ticked, days nobody looked have a question mark. Open "The list to send them", press "Copy it" and paste it into a chat.
 
-E. **Listening from the start.** Genshin, Connections, "Running game": switch it on. Windows asks once, press Yes. Close the game, leave LODEST4R open, start the game and log in. Good: Windows asks nothing, and after the login your name, UID and level stand under Settings, Accounts. Make one wish: within a minute the counter goes up by one.
+E. **Listening from the start.** Genshin, Connections, "Running game": switch it on. Windows asks once, press Yes. Close the game, leave LODEST4R open, start the game and log in. Good: Windows asks nothing, and after the login your name, UID and level stand under Settings, Games. Make one wish: within a minute the counter goes up by one.
 F. **The login.** Star Rail, Connections: switch on "Monthly savings record". Good: it asks for the sign-in once, and the message that the login has stopped working doesn't come back.
 G. **Opacity.** Settings, Over the game, "Opacity". Good: with the game open, bar and cards get clearer and the words stay readable.
 H. **Pictures.** Go through the characters of a game. Good: the face is in view for everyone. Note any name where it isn't.
@@ -199,11 +199,26 @@ AG. **Something happened while you were away.** Leave LODEST4R closed until the 
 AH. **Without the server.** Settings, Your data: switch "The LODEST4R server" off. Good: its leaks and codes go away, and everything of yours is still there. Switch it on again: they come back at once.
 AI. **Without the internet.** Start LODEST4R while the PC is offline. Good: it opens as always, shows what the server said last, and no message about an error appears.
 
+## Your account, new for 1.0
+
+AJ. **Making it.** Settings, Your account, "Make an account": a name and a password. Write the recovery code down, then press "I have written it down". Good: your name stands there, and a moment later "Everything here is in your account". Close LODEST4R and open it again: you are still signed in.
+AK. **Your phone, from anywhere.** On the same page, "Show the code". Point the phone's camera at it and press the link. On an iPhone put the page on the home screen first, as it says there, and open it from there. Good: your games appear. Switch the phone's Wi-Fi off and the PC too: the page still works. Type a number in on the phone, start the PC again: the number is there within a minute. It needs the phone page's address to be switched on first.
+AL. **HoYoLAB signs itself back in.** Settings, Game logins, under HoYoLAB "Sign back in by itself". Read the warning and type in your HoYoverse email and password. HoYoverse may ask for a code from a mail or show a picture puzzle. Good: it says "HoYoLAB signs itself back in from now on". The real proof comes some days later: gift codes go on by themselves, and the same page says when the last new login came. If it says the key is no longer taken, note after how many days. If you always sign in with Google or Apple, set a password in your HoYoverse account first.
+AM. **Check-in with the PC off.** On the same page, "Check in every day, also while this computer is off". Leave the PC off for a day. Good: HoYoLAB's website shows that day as collected, and the page says when it was done. For SKPORT nobody has tried it yet: note what the page says.
+AN. **A second PC,** if you have one. On the first, "Keep my game logins in my account". On the second, install LODEST4R, sign in to your account and turn a connection on. Good: no sign-in window opens, and the numbers come.
+AO. **Two at once.** With the phone offline, type one Resin number there and another one on the PC. Let the phone online again. Good: one of them counts, and "Two answers" on the account page shows the other. Press the one you want.
+
+## Events and rewards, new for 1.0
+
+AP. **Events.** Any game, Events. Good: the events that run in the game right now stand there with their pictures, and the clock shows the days left. Press "Everything about it": the amounts are those in the game. Note any event that is missing, or any amount that is wrong.
+AQ. **Done with one.** Press "Done with it?". Good: it is folded away at the foot, is gone from Today and the Calendar, and only after "Add to savings" do your savings change.
+AR. **Rewards.** Any game, Rewards. Press an arc of the ring: it says what that source gives. Open "Only once", Story, and tick something. Good: the clock on that page goes up. Type a material into "What gives …": the list says where it comes from, the most first.
+
 ## Teams, new for 1.0
 
-AJ. **Your best team.** Any game, Team. Good: after a few seconds your best team stands there with a percent, made of characters you have. Press "Once built": the percent shows what the same people could reach. Note any team that looks silly to you, with its game.
-AK. **Your own gear counts.** Team, "Your characters", press somebody. Good: level, weapon and gear are the ones you gave them, and "What helps them most" names something you can really do.
-AL. **Somebody missing.** At the foot of the page, "Add somebody you have": press a character. Good: they count from then on, and "I don't have them" takes them out again.
+AS. **Your best team.** Any game, Team. Good: after a few seconds your best team stands there with a percent, made of characters you have. Press "Once built": the percent shows what the same people could reach. Note any team that looks silly to you, with its game.
+AT. **Your own gear counts.** Team, "Your characters", press somebody. Good: level, weapon and gear are the ones you gave them, and "What helps them most" names something you can really do.
+AU. **Somebody missing.** At the foot of the page, "Add somebody you have": press a character. Good: they count from then on, and "I don't have them" takes them out again.
 
 ## Exploration map
 

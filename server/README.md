@@ -23,12 +23,23 @@ What needs judgement is done by Claude in scheduled tasks of the project, not by
 
 ## How it is built
 
-- **One question.** The app asks `live` which of its lists have changed for one game, and gets those. The server hears the name of the game and nothing about the person. Long lists and newer pieces of a game lie as files in a folder called `open`, and are fetched when they are needed. Nothing else can be reached from outside.
+- **One question.** The app asks `live` which of its lists have changed for one game, and gets those. The server hears the name of the game and nothing about the person. Long lists and newer pieces of a game lie as files in a folder called `open`, and are fetched when they are needed. A short list called `longer` says which long ones there are and how much is in them, so the app can offer them before it has any. Nothing else can be reached from outside.
 - **Every place speaks for itself.** The server keeps what each place said last. If one fails, only its own part stays as it was. If two speak about the same thing, the one with the higher rank wins, and Claude's word has the highest.
 - **Claude hands things in** with a ticket that is good for one hour (`select public.ticket('claude')`, which only the owner's own connection to the project can run). `tools/leaks.mjs` is for the leaks, `tools/hand-in.mjs` for everything else.
 - **Newer pieces of a game.** A game's file in `games/` can be renewed without a new installer: raise the last number of its version and run `hand-in.mjs piece`. Apps check it like any other piece and take it only if the first two numbers are the same. They take the facts out of it, such as versions, resets, odds and rewards, and nothing that says whom the app asks or what it opens. Whoever changes a file in `games/` takes over the server's newest piece first.
 - **Logins.** `check-in.ts` only ever sees a login that somebody left on purpose, in an account of LODEST4R. It goes to its own website and nowhere else. Afterwards one plain sentence about how it went stands beside it, never a part of the login. When it runs out, the person's own PC renews it and leaves the fresh one here. What it is renewed with never comes to the server.
 - **Secrets.** There are none in here. The server's own key is given to it by the hosting service. The clock that starts the jobs proves itself with a key that was made in the server's vault and has never left it.
+
+## The accounts
+
+What an account is and how it is locked stands in `docs/SPEC.md`, 14e. Its part of the server:
+
+- **The database** (`database/100_accounts.sql`) keeps locked papers, how they stood on the last few days, the locked keys, codes for phones, and the logins somebody left. Nothing can be reached from outside except through the functions there, and each of them asks first who is there.
+- **The function `account`** (`functions/account/index.ts`) does what the database can't: making an account, letting a phone in with a code, getting back in with the recovery code, a new password, a new code, and erasing. It lets an address try each of them only so often.
+- **The function `maps`** (`functions/maps/index.ts`) passes on the maps that only let their own website read them, to the phone page, for somebody who is signed in. It fetches only the addresses it knows.
+- These two stand at Supabase as they are here, not by commit. Whoever changes one puts it there anew, and runs `npx vitest run --root . sync web` first.
+- **Renewing logins** is not the server's job. It can't, because it never gets what that takes. `login_fresh` is there and unused.
+- **Trying it out:** the trial on Windows makes accounts that begin with "check-" and erases them. If one of them broke off, its account stays behind, locked and empty. Nobody can tell it from others by its name, only by its age and size.
 
 ## Changing something
 

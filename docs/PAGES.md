@@ -63,15 +63,17 @@ The rail on the left holds the opening page, one icon per game, and Settings. In
 | Journal | Two weeks at a glance, then one session at a time, with the pictures taken in it. Its second leaf, Story, has every line that was read aloud | | always |
 | Sky | The night sky, edge to edge | | always |
 | Today | The character and the clock | To do (everything open in one list, with the resets, what to farm, and what is done folded away), gift codes, other accounts | always |
+| Events | The makers' own banners as posters, and the picked one with its days left on the clock. One opens as a full page: what it gives, how it goes, what it takes, step by step | Now, Coming, Banners and rounds, Earlier | always |
 | Characters | A gallery of upright pictures. One opens as a full page with weapon, gear, talents and goal as its parts | | the game file has `collection` |
 | Team | The best team side by side, as tall as the window, and how close it is to the best there is | This team, All teams, Two at once, Who to get, Your characters, Add somebody you have | the game has team data |
 | Wishes (the game's own word) | The pull clock and the counter | Running now, Saving, History, On this banner, Rehearse, Coming up | the game has a pull counter |
+| Rewards | What one version gives, as a ring of arcs round the clock, one arc for each source. Typing in "What gives …" finds everything that gives a thing | Again and again, Only once (folders), Shops, For the game's stamina, Paid | always |
 | Planner | Goals as large cards with the character | Certain days, what is still needed, your own list | the game file has `collection` |
 | World | Tall gates, one per page behind it, each with its one number | Map and Areas, Guide, Factory, City, Trials, Gear, Echoes | the game has more than one of them |
 | Bag (the game's own word) | Folders: weapons by kind, gear by set, materials by what they are for. A folder opens as a tray with the picked thing beside it | | the game file has `collection` |
 | Account manager | Who helps, until when, and one list of what they do, each task with a word on what checks it | The report, and "Counted by itself" | the game file has `rewards` |
 | Connections | Everything: a ring with a star for each connection of every game, the one press beside it, and below it what still needs the person | One leaf for each place this game's numbers come from, each with its switches | the game file has `connections` |
-| Settings | A list of subjects, each saying in a few words how it stands, one open beside it | Look, Starting up, Over the game, Shortcuts, Reminders, Games, Accounts, Other apps, Your data, About | always |
+| Settings | A list of subjects, each saying in a few words how it stands, one open beside it | Your account, Your phone, Game logins, Your data, Look, Starting up, Over the game, Shortcuts, Story and guides, Reminders, Games (with the accounts of each), Other apps, About | always |
 
 ## Rules for a page
 
@@ -91,10 +93,15 @@ The rail on the left holds the opening page, one icon per game, and Settings. In
 - Every setting stands under the subject somebody would look for it, and each subject has a file in `app/window/settings/`. A new one also gets a line in `FINDS` (`app/window/App.tsx`), so the search finds it.
 - Show what it does instead of describing it. The overlay is the real one, in small and ready to be arranged; the reminders are the ones that are really coming; the look shows in the pictures of the looks.
 - One of a few is `Pick`, more or less of something is `Slide`, on or off is `Switch` (`app/ui/parts.tsx`).
+- **Your account** is a calm page with one thing to press until somebody is signed in. Then it says whose it is and how things stand, and has the code for the phone, the devices, and every way out.
+- **Game logins** has one block for each website somebody is signed in to: whether it stands, whether it renews itself, and whether the server checks in with it. Each of these is a switch with a warning of its own, and nothing else in the app turns one on.
+- What is typed in goes through `Boxes` (`app/ui/Boxes.tsx`): labels that stay, the mistake under the boxes, and nothing typed gets lost when something goes wrong.
 
 ## On the phone
 
 The phone shows the very same pages (`app/phone/Phone.tsx`), so every page has to stand up at 390 dots wide with nothing running off the side. What needs Windows, such as signing in, starting a game or putting a picture on the desktop, isn't offered there: leave the function out of what the page is given, and its button disappears.
+
+`app/phone/Pages.tsx` draws them for both ways onto a phone: beside the PC (`app/phone/Phone.tsx`) and from anywhere with an account (`app/web/Web.tsx`). Only the second has pages of its own: coming in (`ComeIn.tsx`) and "Your account" (`ThisPhone.tsx`), which also holds the two answers and signing out. `node tests/web.mjs` walks through it like somebody with a phone.
 
 ## What a game has to bring
 

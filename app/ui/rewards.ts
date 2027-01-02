@@ -27,6 +27,12 @@ export function shelvesOf<T extends { part?: string }>(items: T[], view: (x: T) 
   return [...by].map(([name, items]) => ({ name, items }));
 }
 
+/** What lies in a folder: the few precious things in it, and not what comes by the thousand. */
+function lying(of: PayView[]): string[] {
+  const all = of.flatMap((p) => p.gives.filter((g) => g.pic)), few = all.filter((g) => /^\d?\d$/.test(g.much ?? ""));
+  return [...new Set((few.length ? few : all).map((g) => g.pic!))].slice(0, 3);
+}
+
 const views = new WeakMap<Giver, { longer: unknown; kept: WeakMap<Pays, PayView> }>();
 /** The same view for as long as the record, its pictures and the names of the long lists stay the same. */
 function viewer(give: Giver, lists: Longer[] | undefined) {
@@ -53,6 +59,7 @@ export function rewardsView(state: AppState, pack: GamePack, account: Account, d
     return { id: s.id, name: s.name, often: p ? often(p) : "", pulls: pulls >= 1 ? give.words(pulls) : `less than one ${pack.pullWords[0]}`, money: give.money(s.gives), share: sum ? pulls / sum : 0, sure: SURE[s.sure], ...(p ? { pay: view(p) } : { page: "events" as const }) };
   };
 
+  const whole = { pulls: 0, got: 0 }, gone = (got: number, of: number) => (got ? `${got >= 1 ? `About ${give.words(got)}` : `Less than one ${pack.pullWords[0]}`} of ${Math.floor(of)} ticked off` : "");
   const folder = ([id, name]: [Pays["group"], string]): PayFolder[] => {
     const items = of(id);
     if (!items.length) return [];
@@ -61,17 +68,18 @@ export function rewardsView(state: AppState, pack: GamePack, account: Account, d
     const many = longer.get(id === "story" ? "quests" : "achievements"), names = shelves.map((s) => s.name).filter(Boolean);
     const got = counted.reduce((n, p) => n + Math.max(0, gotOf(d.own, p.each ? gotKey(undefined, p.each) : gotKey(p.id))), 0), sums: Record<string, number> = {};
     for (const p of items) if (p.times !== 0) for (const g of p.gives ?? []) if (g.currency) sums[g.currency] = (sums[g.currency] ?? 0) + g.amount;
+    whole.pulls += pulls; whole.got += got;
     return [{
-      id, name, shelves, money: give.money(sums), pulls: pulls >= 1 ? give.words(pulls) : "", pics: [...new Set(counted.flatMap((p) => p.gives.flatMap((g) => (g.pic ? [g.pic] : []))))].slice(0, 3),
-      note: (id === "story" || id === "achievements") && many ? `${amount(many.count)} ${many.name}` : names.length > 1 ? list([...names.slice(0, 3), ...(names.length > 3 ? [`${names.length - 3} more`] : [])]) : items.length === 1 ? items[0]!.name : `${items.length} of them`,
-      got: pulls ? Math.min(1, got / pulls) : 0, has: got ? `${got >= 1 ? `About ${give.words(got)}` : `Less than one ${pack.pullWords[0]}`} of ${Math.floor(pulls)} ticked off` : "",
+      id, name, shelves, money: give.money(sums), pulls: pulls >= 1 ? give.words(pulls) : "", pics: lying(counted),
+      note: (id === "story" || id === "achievements") && many ? `${amount(many.count)} ${many.name}` : names.length > 1 ? list([...names.slice(0, 3), ...(names.length > 3 ? [`${names.length - 3} more`] : [])]) : items.length === 1 ? items[0]!.name : `${items.length} things`,
+      got: pulls ? Math.min(1, got / pulls) : 0, has: gone(got, pulls),
     }];
   };
-  const sure = v.sources.map((s) => s.sure), worst: Certainty = sure.every((s) => s === "exact") ? "exact" : "estimated";
+  const once = ONCE.flatMap(folder), sure = v.sources.map((s) => s.sure), worst: Certainty = sure.every((s) => s === "exact") ? "exact" : "estimated";
   return {
     version: { name: v.name, days: `${v.days} days`, pulls: sum >= 1 ? give.words(sum) : "", sure: SURE[worst], sources: v.sources.map(source) },
     again: AGAIN.flatMap(([id, name]) => { const items = of(id).map(view); return items.length ? [{ name, items }] : []; }),
-    once: ONCE.flatMap(folder), passes: shelvesOf(of("passes"), view), stamina: shelvesOf(of("stamina"), view),
+    once, whole: { pulls: whole.pulls >= 1 ? give.words(whole.pulls) : "", got: whole.pulls ? Math.min(1, whole.got / whole.pulls) : 0, has: gone(whole.got, whole.pulls) }, passes: shelvesOf(of("passes"), view), stamina: shelvesOf(of("stamina"), view),
     ...(longer.has("shops") && { shops: longer.get("shops")!.count }),
     read: all.length ? freshOf(state, pack.id, now).replace("from the makers' own notice boards", "from the games' own number tables") : freshOf(state, pack.id, now),
   };

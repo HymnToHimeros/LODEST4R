@@ -278,6 +278,30 @@ describe("an account on several devices", () => {
     await phone.turn(); await pc.turn();
     expect([pc.d.own, pc.store.state.clashes ?? []]).toEqual([{ "town/rank": 8 }, []]);
   });
+  it("knows what is only here, so that signing out on a phone loses nothing", async () => {
+    const { server, phone } = await two(), only = () => phone.keeper.changed();
+    expect(only()).toBe(false);
+    // Whether this phone lets others look belongs to it alone.
+    await phone.do({ do: "settings", change: { link: true } });
+    expect([phone.keeper.waiting, only()]).toEqual([true, false]);
+    await phone.do({ do: "own", accountId: acc, key: "town/rank", value: 8 });
+    expect(only()).toBe(true);
+    server.away = true; await phone.turn();
+    expect(only()).toBe(true);
+    server.away = false; await phone.turn();
+    expect(only()).toBe(false);
+    // Put back to what it was before anybody asked, it is no news either.
+    await phone.do({ do: "own", accountId: acc, key: "town/rank", value: 9 }); expect(only()).toBe(true);
+    await phone.do({ do: "own", accountId: acc, key: "town/rank", value: 8 }); expect(only()).toBe(false);
+  });
+  it.each([[false, 0], [true, expect.any(Number)]])("says when something never got to the account before another device signed this one out (%s)", async (typed, since) => {
+    const { server, pc, phone } = await two();
+    if (typed) await phone.do({ do: "own", accountId: acc, key: "town/rank", value: 8 });
+    await pc.keeper.renew((await newPassword(server.way, "Himeros", P1, P2)).session);
+    await phone.turn();
+    expect([phone.keeper.thrownOut, phone.keeper.unsent]).toEqual([true, since]);
+    expect(Boolean(phone.keeper.unsent)).toBe(typed);
+  });
   it("lets somebody back in with the recovery code, and a new one takes its place", async () => {
     const { server, pc, me } = await two(), back = await comeBack(server.way, "himeros", me.recovery, P2);
     expect([...back.data]).toEqual([...me.data]);

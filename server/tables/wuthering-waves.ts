@@ -83,7 +83,7 @@ export function read(root: string): Lists {
     // The last digit of a chest's bundle says what kind it is, and each new region has the same kinds again.
     const chest = (no: number) => pays(1500 + no).map((g) => (g.currency ? g : { ...g, amount: 0 }));
     const kinds = ([[1, "Basic"], [2, "Standard"], [3, "Advanced"], [4, "Premium"]] as const).map(([no, name]) => ({ name: `${name} Supply Chest`, gives: chest(no) }));
-    gives.push(made({ id: "chests", group: "exploring", name: "One Premium Supply Chest", how: "What a chest gives depends on its kind.", every: "once", parts: filled(kinds), gives: kinds[3]!.gives }));
+    gives.push(made({ id: "chests", group: "exploring", name: "One Premium Supply Chest", how: "What a chest gives depends on its kind.", every: "once", times: 0, parts: filled(kinds), gives: kinds[3]!.gives }));
     const levels = table("explore_progress/explorereward").map((r) => ({ name: say(r.ScoreName), gives: pays(r.Drop) }));
     gives.push(made({ id: "pioneer", group: "exploring", name: "Pioneer levels of Huanglong", how: "Waiting at the Pioneer Association.", every: "once", parts: filled(levels), gives: whole(levels) }));
     const topics = new Map(table("FragmentMemory/photomemorytopic").map((t) => [t.Id, say(t.Title)])), shots = table("FragmentMemory/photomemorycollect");

@@ -11,6 +11,8 @@ export const openTodos = (games: Game[]) => todosOf(games).filter((x) => !x.asid
 
 const keyOf = (x: Todo) => `${x.game.content.id}/${x.id}`;
 const about = (n: number) => (n < 0.75 ? "" : n < 60 ? `About ${Math.max(1, Math.round(n))} min.` : `About ${Math.round(n / 30) / 2} h.`);
+/** So many of those that have time are shown at first. */
+const FEW = 4;
 const WHEN = { day: "Today", week: "This week", later: "Later" } as const;
 
 /** The few to begin with. No game takes more than two of the places as long as another one has something. */
@@ -28,6 +30,7 @@ function finish(x: Todo, go: (page: string) => void) {
   if (x.kind === "codes") { keep(`${content.id}/door`, "codes"); return go("today"); }
   if (x.kind === "banner") { keep(`${content.name}/pulls`, "save"); return go("pulls"); }
   const listed = content.lists.flatMap((l) => l.items).find((i) => i.id === x.id) ?? content.challenges?.find((c) => c.id === x.id && c.of === undefined);
+  if (x.events?.length && act.finish) return act.finish(x.events, true);
   // What nobody keeps a tick for is put aside until it is over.
   if (listed) return act.tick(x.id, (x.done ?? 0) + 1);
   act.aside?.(x.id, x.until);
@@ -36,6 +39,7 @@ function finish(x: Todo, go: (page: string) => void) {
 function undo(x: Todo) {
   const { act, content } = x.game;
   if (content.lists.some((l) => l.items.some((i) => i.id === x.id)) || content.challenges?.some((c) => c.id === x.id && c.of === undefined)) return act.tick(x.id, x.done ?? 0);
+  if (x.events?.length && act.finish) return act.finish(x.events, false);
   act.aside?.(x.id, 0);
 }
 const TICKED = new Set(["item", "event", "trial"]);
@@ -86,11 +90,12 @@ export function FirstThree({ list, go }: { list: Done; go: (game: string, page: 
 
 /** The whole list, by how soon it has to be done. `ends` says how long the day and the week still last. */
 export function FirstAll({ list, go, named, all, ends }: { list: Done; go: (game: string, page: string) => void; named?: boolean; all: Todo[]; ends?: { day?: string; week?: string } }) {
-  const aside = all.filter((x) => x.aside && !list.isDone(x));
+  const aside = all.filter((x) => x.aside && !list.isDone(x)), [every, showAll] = useState(false);
   return (
     <div class="all-to-dos">
       {(["day", "week", "later"] as const).map((when) => {
-        const items = list.shown.filter((x) => x.when === when);
+        // What still has weeks is told in a few lines, unless somebody wants all of it.
+        const some = list.shown.filter((x) => x.when === when), items = when === "later" && !every && some.length > FEW + 1 ? some.slice(0, FEW) : some;
         return items.length > 0 && (
           <section class="to-dos-of" key={when}>
             <header><h2>{WHEN[when]}</h2>{items.every((x) => list.isDone(x)) ? <p>All done</p> : when !== "later" && ends?.[when] ? <p><b>{ends[when]}</b> left</p> : null}</header>
@@ -102,6 +107,7 @@ export function FirstAll({ list, go, named, all, ends }: { list: Done; go: (game
                 <Act x={x} list={list} go={(page) => go(x.game.content.id, page)} />
               </li>
             ))}</ul>
+            {some.length > items.length && <button type="button" class="link" onClick={() => showAll(true)}>Show {some.length - items.length} more</button>}
           </section>
         );
       })}
