@@ -151,8 +151,8 @@ export function Rewards({ game, go, offer }: PageProps) {
       <Shelves game={game} of={r.again} at={one} pick={(id) => pick(id === one ? "" : id)} />
     </> }] : []),
     ...(r.once.length ? [{ id: "once", name: "Only once", note: r.whole.pulls ? `${r.whole.pulls} in all` : "", items: [], of: () => <div class="drawers">{r.once.map((f) => <Drawer key={f.id} game={game} name={f.name} count={f.pulls || f.money} note={/^\d/.test(f.note) ? f.note : undefined} pics={f.pics} open={() => open(`once/${f.id}`)} />)}</div> }] : []),
-    ...(r.passes.length ? [{ id: "passes", name: "For money", note: "Passes and packs", items: shelved(r.passes), of: () => <Shelves game={game} of={r.passes} at={one} pick={pick} /> }] : []),
     ...(r.stamina.length ? [{ id: "stamina", name: `For ${game.content.energies[0]?.name ?? "stamina"}`, note: "What a run gives", items: shelved(r.stamina), of: () => <Shelves game={game} of={r.stamina} at={one} pick={pick} /> }] : []),
+    ...(r.passes.length ? [{ id: "passes", name: "Paid", note: "Passes and packs", items: shelved(r.passes), of: () => <Shelves game={game} of={r.passes} at={one} pick={pick} /> }] : []),
   ];
   if (!rooms.length) return <><Ground game={game} quiet /><Head title="Rewards" />{offer}<Nothing game={game} title="Nothing here yet"><p>{r.read}</p></Nothing></>;
 
@@ -171,7 +171,7 @@ export function Rewards({ game, go, offer }: PageProps) {
         <>
           <Head title="Rewards">{act.whatGives && <div class="tools at-side"><input class="find" type="search" aria-label="What gives something" placeholder="What gives …" value={find} onInput={(e) => look(e.currentTarget.value)} /></div>}</Head>
           {offer}
-          {!found && <div class="doors" role="group" aria-label="Rewards">{rooms.map((x) => <button key={x.id} type="button" aria-pressed={x === here} onClick={() => move(() => { enter(x.id); pick(""); })}><strong>{x.name}</strong><small>{x.note}</small></button>)}{r.shops !== undefined && act.list && <button type="button" aria-pressed={false} onClick={() => open("list/shops")}><strong>Shops</strong><small>{num(r.shops)} offers</small></button>}</div>}
+          {!found && <div class="doors" role="group" aria-label="Rewards">{[...rooms.slice(0, 2), ...(r.shops !== undefined && act.list ? [undefined] : []), ...rooms.slice(2)].map((x) => x ? <button key={x.id} type="button" aria-pressed={x === here} onClick={() => move(() => { enter(x.id); pick(""); })}><strong>{x.name}</strong><small>{x.note}</small></button> : <button key="shops" type="button" aria-pressed={false} onClick={() => open("list/shops")}><strong>Shops</strong><small>{num(r.shops!)} offers</small></button>)}</div>}
         </>
       }>
         {found ? (
