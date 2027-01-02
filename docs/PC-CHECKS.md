@@ -220,6 +220,12 @@ AS. **Your best team.** Any game, Team. Good: after a few seconds your best team
 AT. **Your own gear counts.** Team, "Your characters", press somebody. Good: level, weapon and gear are the ones you gave them, and "What helps them most" names something you can really do.
 AU. **Somebody missing.** At the foot of the page, "Add somebody you have": press a character. Good: they count from then on, and "I don't have them" takes them out again.
 
+## The new look, new for 1.0
+
+AV. **Through the pages.** Open any game and press one tab after the other, without hurry. Good: whoever stands on the right stays standing while the rest changes, and nothing jerks or flashes. Say which page you like least.
+AW. **Over the game.** Start a game with the stamina and pull cards on. Good: both lie on the game as round watches, you can read them at a glance, and the game runs as smoothly as with LODEST4R closed.
+AX. **The light look.** Settings, Look, Porcelain. Good: every name and number is easy to read, also on the posters of the start page.
+
 ## Exploration map
 
 Have Genshin open in borderless window mode. The build on GitHub tries the shortcut, the mouse, following and marking over a picture that stands in for the game. The real game is up to you.
