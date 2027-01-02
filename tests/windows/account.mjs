@@ -70,7 +70,8 @@ export async function checkHuman({ main, home, shot, check, wait, log, windows, 
   const there = () => windows().some((w) => w.title.includes("are you human") && w.visible);
   let said = prove();
   const other = await connect(join(home, "logins", browser)), page = () => other.contexts().flatMap((c) => c.pages())[0];
-  const shown = await page().waitForSelector("[class*=geetest_box]", { timeout: 30000 }).then(() => true, () => false);
+  // Which puzzle comes differs each time, and parts of the others lie there hidden. So something of it has to be seen, as large as a puzzle is.
+  const shown = await page().waitForFunction(() => [...document.querySelectorAll("[class*=geetest_]")].some((e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && e.offsetWidth > 200 && e.offsetHeight > 200), null, { timeout: 30000 }).then(() => true, () => false);
   await wait(2500);
   shot("24-are-you-human");
   check("the question whether somebody is human opens with its puzzle", shown && there(), await page().innerText("body"));
