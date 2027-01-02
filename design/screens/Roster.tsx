@@ -71,7 +71,7 @@ export function Roster({ game, offer }: PageProps) {
                   <li key={p.id}>
                     <button type="button" class={`person r${p.rarity}`} style={{ "--tone": p.tone }} aria-current={p === looked ? "true" : undefined} onClick={() => move(() => open(p.id), null, "step")} onPointerEnter={() => glance(p.id)} onFocus={() => glance(p.id)}>
                       <span class="bust"><Picture of={p.face ?? p.card ?? p.art} width={132} class="art" />{p.group && <Glyph game={game} of={p.group} size={26} label={p.group} />}{p.goal && <span class="aim" title="On your Planner"><Icon of="planner" /></span>}</span>
-                      <span class="plaque"><strong>{p.name}</strong><small>Lv. {p.level}<b>{sort === "weak" && p.score ? p.score : p.rank}</b></small></span>
+                      <span class="plaque" style={{ "--long": Math.max(...p.name.split(" ").map((w) => w.length)) }}><strong>{p.name}</strong><small>Lv. {p.level}<b>{sort === "weak" && p.score ? p.score : p.rank}</b></small></span>
                     </button>
                   </li>
                 ))}
