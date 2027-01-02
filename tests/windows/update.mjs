@@ -3,7 +3,7 @@
 //   node tests/windows/update.mjs <old installer> <new installer> <seal>
 import { execFileSync, spawn } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { chromium } from "playwright-core";
 import { startLine } from "./settings.mjs";
@@ -69,6 +69,11 @@ try {
   const locked = () => readdirSync(home, { recursive: true }).map(String).filter((f) => f.endsWith(".bin") && !f.includes("EBWebView")).sort().map((f) => `${f} ${sumOf(join(home, f))}`).join("\n");
   const state = () => JSON.parse(readFileSync(join(home, "state.json"), "utf8"));
   await wait(1500);
+  // A sign-in of its own for three games: what is saved, and the browser each of them happened in. The third took a second browser, because its first served another game.
+  const site = "hoyolab", three = ["one", "two", "three"].map((g) => `${g}-main_${site}`), browsers = [three[0], three[1], `three-main-2_${site}`];
+  for (const k of three) { mkdirSync(join(home, "logins"), { recursive: true }); writeFileSync(join(home, "logins", `${k}.bin`), randomBytes(300)); }
+  for (const b of browsers) { mkdirSync(join(home, "logins", b), { recursive: true }); writeFileSync(join(home, "logins", b, "Cookies"), b); }
+  const signedIn = () => browsers.filter((b) => { try { return readFileSync(join(home, "logins", b, "Cookies"), "utf8") === b; } catch { return false; } }).length;
   const before = { locked: locked(), line: startLine(), people: JSON.stringify(Object.values(state().data).map((d) => d.about)), exe: sumOf(exe) };
   check("there is something to lose", before.locked && before.line && before.people.includes("Furina"), before.line);
 
@@ -115,6 +120,7 @@ try {
   check("it says that it is up to date", said.includes("up to date"), said);
   check("everything typed in is still there", JSON.stringify(Object.values(state().data).map((d) => d.about)) === before.people);
   check("what is locked away is untouched", locked() === before.locked);
+  check("all three sign-ins are still there, each with its own browser", three.every((k) => locked().includes(`${k}.bin`)) && signedIn() === 3, `${signedIn()} of 3`);
   check("it still starts with Windows", startLine() === before.line, startLine());
   check("the folder holds only LODEST4R and its uninstaller", readdirSync(dirname(exe)).filter((f) => f.endsWith(".exe")).sort().join(" ") === "lodest4r.exe uninstall.exe");
   const listed = ps("(Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*' | ? DisplayName -eq 'LODEST4R').DisplayVersion");
