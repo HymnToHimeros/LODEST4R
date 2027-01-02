@@ -9,11 +9,12 @@ import { open } from "./accounts.ts";
 
 const [, , game = "", before = "", who = ""] = process.argv, { data: d, table: t } = await open(game), fresh = who.split(",").filter(Boolean), people = new Map(d.people.map((p) => [p.id, p])), faults: string[] = [], odd: string[] = [], key = (s: string[]) => [...s].sort().join("+");
 const alive = (s: string[]) => (d.rules.alive ?? [0.77, 0.92, 1])[Math.min(2, s.reduce((a, id) => a + (people.get(id)?.stays ?? 0), 0))]!, value = (s: Strength) => s.dps * alive(s.team), top = (l: Strength[]) => l.reduce((a, s) => Math.max(a, value(s)), 0);
-const old = JSON.parse(readFileSync(join(before, "strengths.json"), "utf8")) as Strength[], was = new Map(old.map((s) => [key(s.team), s])), all = d.strengths, pc = (x: number) => `${Math.round(x * 100)}%`, best = top(old);
+const old = JSON.parse(readFileSync(join(before, "strengths.json"), "utf8")) as Strength[], was = new Map(old.map((s) => [key(s.team), s])), all = d.strengths, pc = (x: number) => `${Math.round(x * 100)}%`, best = top(old.filter((s) => !s.team.some((id) => fresh.includes(id) || people.get(id)?.unreleased)));
 
 // Nobody who was there before fights differently because somebody else has come.
 const both = all.filter((s) => was.has(key(s.team))).map((s) => ({ s, by: s.dps / was.get(key(s.team))!.dps - 1 })), moved = both.filter((x) => Math.abs(x.by) > 0.05).sort((a, b) => Math.abs(b.by) - Math.abs(a.by));
 console.log(`${game}: ${old.length} teams before, ${all.length} now. ${moved.length} of the old ones changed by more than 5%.`); for (const { s, by } of moved.slice(0, 8)) console.log(`  ${s.team.join("+")} ${by > 0 ? "+" : ""}${pc(by)}`);
+const gone = old.filter((s) => !all.some((x) => key(x.team) === key(s.team))); if (gone.length) console.log(`${gone.length} teams from before are gone: ${gone.slice(0, 12).map((s) => s.team.join("+")).join(", ")}`); if (gone.length > old.length * 0.02) faults.push("Too many teams from before are gone.");
 if (moved.length > both.length * 0.03) faults.push("Too many old teams have changed. Only the newcomers should have.");
 for (const k of d.known) if (!all.some((s) => key(s.team) === key(k.team))) { faults.push(`The known team ${k.team.join("+")} wasn't played.`); break; }
 
