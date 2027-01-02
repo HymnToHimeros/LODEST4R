@@ -372,7 +372,7 @@
   .app .game-page > .parade { grid-template-columns: minmax(0, 1fr); } .app .parade > .hall.of-page { grid-template-columns: max-content minmax(0, 1fr); --clock: 168px; } .app .lineup .poster { height: clamp(260px, calc(var(--high) * .5), 420px); } .app .game-page:has(> .parade) > .ground { --art: 81; }
   .about-team, .own-people { grid-template-columns: minmax(0, 1fr); } .app .reasons { columns: 1; }
 }
-@container app (max-width: 560px) { .app .lineup { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } .app .parade > .hall.of-page { grid-template-columns: minmax(0, 1fr); } .squads.two { grid-template-columns: minmax(0, 1fr); } }
+@container app (max-width: 560px) { .app .lineup { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } .app .parade > .hall.of-page { grid-template-columns: minmax(0, 1fr); } .squads.two { grid-template-columns: minmax(0, 1fr); } .app .wanted { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .app .wanted .poster { height: 370px; } }
 
 /* A small window: whoever stands there steps aside, so that the words and the numbers keep a calm wall. */
 @container app (min-width: 761px) and (max-width: 930px) {

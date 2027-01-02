@@ -74,7 +74,7 @@ export function* advise(from: Data, t: Table, ask: Ask): Generator<Told> {
     const no = (u: Fit["unknown"][number]) => f.unknown.includes(u), blind = [no("weapon") ? "weapon" : "", no("gear") ? "gear" : ""].filter(Boolean);
     return [
       c.level ? `Level ${c.level}` : "", c.gear?.name ? `${c.gear.name}${c.gear.level ? ` (${c.gear.level})` : ""}` : no("weapon") || no("numbers") ? "" : "no weapon",
-      no("gear") || no("numbers") ? "" : f.set ? t.names[f.set]! : "no full set", f.good ? `${f.good[0]} of ${f.good[1]} good rolls` : "", blind.length ? `${and(blind)} not known` : "",
+      no("gear") || no("numbers") ? "" : f.set ? t.names[f.set]! : "no full set", f.good ? (f.good[0] < f.good[1] ? `${f.good[0]} of ${f.good[1]} good rolls` : `${f.good[0]} good rolls, plenty`) : "", blind.length ? `${and(blind)} not known` : "",
     ].filter(Boolean).join(", ") || undefined;
   };
   const WORD = { level: "level", weapon: "weapon", gear: "gear", "gear stats": "the stats on their gear", abilities: t.facts.words.skills, numbers: "" };
