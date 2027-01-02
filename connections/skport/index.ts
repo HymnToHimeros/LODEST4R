@@ -140,7 +140,7 @@ const CATALOG = "/web/v1/wiki/item/catalog";
 const notes: Connection = {
   id: "endfield-notes",
   login,
-  everyMinutes: 10,
+  everyMinutes: 60,
   async run(job) {
     const { detail, moved } = await card(job);
     const played = readPlayed(detail);

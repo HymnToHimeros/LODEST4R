@@ -3,7 +3,7 @@ import type { About } from "../../app/core/types";
 
 // Gift codes. Open Gacha Codes (https://github.com/torikushiii/OpenGachaCodes) gathers those that still work for five of the games.
 // Silver Palace isn't on it, so its codes come from Silver Palace Lab's open lists (MIT, https://silverpalacelab.com).
-// The LODEST4R server asks both of them once an hour. Only when it is switched off or hasn't answered for a day does this PC ask them itself.
+// The LODEST4R server asks both of them every six hours. Only when it is switched off or hasn't answered for a day does this PC ask them itself.
 
 type Codes = NonNullable<About["codes"]>;
 

@@ -8,16 +8,20 @@ It is a project called LODEST4R at Supabase, a hosting service, in Zurich, on th
 
 | When | What | Where |
 |---|---|---|
-| Every hour, 7 minutes past | **gather:** gift codes every hour. Every three hours the running events from the games' own notice boards, characters and weapons that stand in a test version, and which version of a game runs. Each place keeps to its own rhythm | `gather.ts`, `sources/` |
-| 17 and 47 minutes past | **leaks:** new posts of the public Telegram channel, sorted by simple rules for now | `leaks/` |
+| Every six hours, 04:07 first | **codes:** gift codes only, because some from a livestream run out within a day | `gather.ts`, `sources/codes.ts` |
+| Fridays 02:47 | **gather:** the running and announced events from the games' own notice boards, characters and weapons that stand in a test version, and which version of a game runs. Ten minutes later whatever didn't answer is asked once more | `gather.ts`, `sources/` |
+| On the 1st, 02:47 | **calendars:** what the check-in gives this month | `sources/` |
+| Daily 05:17 | **leaks:** new posts of the public Telegram channel, up to 400 at once, sorted by simple rules for now | `leaks/` |
 | 12:11 and 15:11 UTC | **check-in:** the daily sign-in on HoYoLAB and SKPORT, only for logins somebody left there for it | `check-in.ts` |
 | 03:23 UTC | **tidy:** throws away what is over | `database/` |
+
+Himeros set this rhythm on 2 January 2027, after the first one was far too busy. The clock in the database decides (`database/007_calmer_clock.sql`). The `everyHours` of a place only says how soon it may be asked again at most. A new place with gift codes has to be added to the clock's list too. All times in this table are UTC.
 
 What needs judgement is done by Claude in scheduled tasks of the project, not by the server itself:
 
 | When, in Zurich | What | Its words |
 |---|---|---|
-| 7:41 and 19:41 | Looks at the new leaks and says in plain words what they show | `tasks/leaks.md` |
+| Daily at 7:41 | Looks at the new leaks and says in plain words what they show | `tasks/leaks.md` |
 | Fridays at 5:14 | Looks up the dates of the coming versions, what has changed in each game, and events and rewards no open place publishes | `tasks/upkeep.md` |
 | Saturdays at 5:23, not switched on yet | Adds new characters to the team builder, lets them fight and checks the result | `logic/TASK.md`, which comes with the team builder |
 

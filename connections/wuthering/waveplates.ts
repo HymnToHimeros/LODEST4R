@@ -37,7 +37,7 @@ export function readBase(b: Record<string, unknown>, seconds: { waveplates: numb
 export const waveplates: Connection = {
   id: "wuthering-waveplates",
   login,
-  everyMinutes: 15,
+  everyMinutes: 60,
   async run(job) {
     const { base: b, server } = await base(job);
     const seconds = (id: string) => job.pack.stamina.find((s) => s.id === id)!.secondsPerPoint;

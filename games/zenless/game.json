@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "zenless",
-  "version": "1.12.1",
+  "version": "1.12.2",
   "name": "Zenless Zone Zero",
   "shortName": "Zenless",
   "badge": "ZZ",
@@ -504,7 +504,7 @@
       "id": "zenless-notes",
       "name": "Live Battery",
       "ticks": ["engagement", "scratch-card", "video-store", "bounty", "ridu-weekly"],
-      "short": "Battery that is right with the game closed, updated every 10 minutes. Ticks off errands and more too.",
+      "short": "Battery that is right with the game closed, updated every hour and right after you played. Ticks off errands and more too.",
       "pages": [
         "today"
       ],
@@ -512,7 +512,7 @@
       "uses": "Your HoYoLAB sign-in cookie, a saved proof that you're signed in. You sign in on HoYoLAB's own page inside LODEST4R, which picks the cookie up by itself, and it never sees your password.",
       "sentTo": "Only HoYoLAB and HoYoverse's own servers (hoyolab.com and mihoyo.com).",
       "couldGoWrong": "This isn't an official way in, so it can break or ask you to prove you're human. HoYoverse could object to it. Anyone who stole the cookie could use your HoYoLAB account.",
-      "gives": "Battery Charge that is right even with the game closed, updated every 10 minutes while LODEST4R runs. It also ticks off errands, the scratch card, the video store, bounty commissions and Ridu Weekly. If Real-Time Notes is off in HoYoLAB, this switches it on for you.",
+      "gives": "Battery Charge that is right even with the game closed, updated every hour while LODEST4R runs, and right after you played. It also ticks off errands, the scratch card, the video store, bounty commissions and Ridu Weekly. If Real-Time Notes is off in HoYoLAB, this switches it on for you.",
       "instead": "Type your Battery Charge in. It counts up by itself from there."
     },
     {
