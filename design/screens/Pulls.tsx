@@ -114,7 +114,7 @@ function History({ game, b }: { game: Game; b: Banner }) {
           <p class="say"><strong>{l.better}%</strong> of players needed more {p.many.toLowerCase()} for as many. <Sure>Estimated</Sure></p>
           <dl>
             <div><dd>{l.average}</dd><dt>{word(p, 2)} each on average<small>usual is {l.usual}</small></dt></div>
-            {l.won && <div><dd>{l.won}</dd><dt>were the featured one<small>usual is {l.usualWon}, guaranteed ones left out</small></dt></div>}
+            {l.won && <div><dd>{l.won}</dd><dt>were the featured one<small>usual is {l.usualWon}</small></dt></div>}
             <div><dd>{l.best}</dd><dt>the quickest</dt></div>
             <div><dd>{l.worst}</dd><dt>the longest wait</dt></div>
           </dl>
