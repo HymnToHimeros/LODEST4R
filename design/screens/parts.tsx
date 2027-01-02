@@ -1,4 +1,4 @@
-import type { ComponentChildren } from "preact";
+import type { ComponentChildren, RefObject } from "preact";
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Icon } from "./Icons";
 import { move } from "./move";
@@ -43,6 +43,19 @@ export interface Door { id: string; name: string; note?: string; /** `open` lead
 const doorways = new Map<string, (to: string) => void>();
 export const enter = (id: string, door: string) => doorways.get(id)?.(door);
 
+/** Somebody's portrait, softly squared, with a fine line running round it as far as they have got. Without a `share` it takes the one of whatever it stands in. */
+export const Around = ({ share, children }: { share?: number; children: ComponentChildren }) => <i class="around" style={share === undefined ? undefined : { "--at": Math.max(0, Math.min(1, share)) }}>{children}</i>;
+
+/** The row of doors by itself. Where it is too narrow for all of them it fades out at that edge, and the open one is always brought into sight. */
+export function DoorRow({ label, doors, here, open, line }: { label: string; doors: { id: string; name: string; note?: string | undefined }[]; here?: string | undefined; open: (id: string) => void; line?: RefObject<HTMLDivElement | null> }) {
+  const own = useRef<HTMLDivElement>(null), row = line ?? own;
+  useLayoutEffect(() => {
+    const r = row.current, b = r?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (r && b && r.scrollWidth > r.clientWidth) r.scrollTo({ left: b.offsetLeft - r.offsetLeft - (r.clientWidth - b.offsetWidth) / 2 });
+  }, [here]);
+  return <div class="doors" role="group" aria-label={label} ref={row}>{doors.map((d) => <button key={d.id} type="button" aria-pressed={d.id === here} onClick={() => open(d.id)}><strong>{d.name}</strong>{d.note && <small>{d.note}</small>}</button>)}</div>;
+}
+
 /** A few large doors side by side, and only one room open behind them. So a page never shows everything at once. `seen` hears which one it is. */
 export function Doors({ id, label, doors, seen }: { id: string; label: string; doors: Door[]; seen?: (id: string) => void }) {
   const [at, open] = useKept(id, "");
@@ -55,13 +68,7 @@ export function Doors({ id, label, doors, seen }: { id: string; label: string; d
   if (!here) return null;
   return (
     <>
-      <div class="doors" role="group" aria-label={label} ref={line}>
-        {doors.map((d) => (
-          <button key={d.id} type="button" aria-pressed={d === here} onClick={() => enter(d.id)}>
-            <strong>{d.name}</strong>{d.note && <small>{d.note}</small>}
-          </button>
-        ))}
-      </div>
+      <DoorRow label={label} doors={doors} here={here.id} open={enter} line={line} />
       <div class="room-of" key={here.id}>{here.room(enter)}</div>
     </>
   );

@@ -21,7 +21,7 @@ describe.each(GAMES)("an account in %s", (game) => {
         expect(x.now, x.id).toBeGreaterThan(0); expect(x.once, x.id).toBeLessThanOrEqual(101); expect(x.nowOfLead).toBeGreaterThanOrEqual(x.now); expect(x.onceOfLead).toBeGreaterThanOrEqual(x.once);
         for (const s of x.seats) { expect(have.has(s.id) || mains.has(s.id), s.id).toBe(true); expect(s.id).not.toBe(gone); }
         // What would help must help, and never lift a team above what somebody well built can do.
-        for (const l of x.lifts) { expect(l.to).toBeGreaterThanOrEqual(x.now); expect(l.text).toMatch(/\S/); }
+        for (const l of x.lifts) { expect(l.to).toBeGreaterThan(x.now); expect(l.text).toMatch(/\S/); }
       }
       for (const pair of [t.pair, t.pairOnce]) if (pair) { const [a, b] = pair.map((id) => ids.get(id)!) as [string[], string[]]; expect(a && b).toBeTruthy(); expect(a.filter((id) => b.includes(id))).toEqual([]); }
       for (const id of t.others) expect(have.has(id)).toBe(false); for (const w of t.wished) { expect(have.has(w.id)).toBe(false); expect(w.to[0] + (w.to[1] ?? 0)).toBeGreaterThanOrEqual((w.from?.[0] ?? 0) + (w.from?.[1] ?? 0) - 1); }

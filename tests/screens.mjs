@@ -86,7 +86,14 @@ async function check() {
   // A picture that is larger than its frame only shows a corner of itself, which is only meant that way for artworks. The games' icons beside the page count too.
   for (const e of document.querySelectorAll(".picture.ready:not(.art) > img")) { const f = e.parentElement; if (seen(f) && (e.offsetWidth > f.clientWidth * 1.3 || e.offsetHeight > f.clientHeight * 1.3)) say("Only a corner of a picture shows", f); }
   // A banner card may have its own way of standing in, but it is never just a coloured box.
-  for (const e of root.querySelectorAll("ul.running > li")) if (seen(e) && !e.querySelector(".ready, [data-stand-in]")) say("Banner without a picture", e);
+  for (const e of root.querySelectorAll("ul.running > li")) if (seen(e) && box(e).top < innerHeight - 40 && !e.querySelector(".ready, [data-stand-in]")) say("Banner without a picture", e);
+  // In a window of the usual size every door of a page is in sight. Smaller ones may fade the row out at its edge.
+  for (const e of root.querySelectorAll(".doors")) if (innerWidth >= 1000 && seen(e) && e.scrollWidth > e.clientWidth + 1) say(`Doors that don't fit (${e.scrollWidth - e.clientWidth} too many)`, e.lastElementChild);
+  // What a field says while it is empty has to fit into it.
+  for (const e of root.querySelectorAll("input[placeholder]")) if (seen(e) && !e.value) {
+    const c = getComputedStyle(e), pen = document.createElement("canvas").getContext("2d"); pen.font = c.font;
+    if (pen.measureText(e.placeholder).width > e.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) + 1) found.push(`Words cut off in a field: ${e.placeholder}`);
+  }
   const tiles = [...root.querySelectorAll(".person .bust .picture.ready img")].filter(seen), round = [];
   for (const e of tiles) {
     // Only the part of the picture that the tile shows counts: many portraits are taller than their tile.

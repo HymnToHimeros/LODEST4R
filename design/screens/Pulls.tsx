@@ -3,7 +3,7 @@ import { coverOf } from "./art";
 import { Ground } from "./Ground";
 import { Counted } from "./Helper";
 import { move } from "./move";
-import { Doors, Glyph, Line, Panel, Sure, Toggle, TypeIn, enter, useKept, type Door, type PageProps } from "./parts";
+import { Around, Doors, Glyph, Line, Panel, Sure, Toggle, TypeIn, enter, useKept, type Door, type PageProps } from "./parts";
 import { Leaks } from "./Leaks";
 import { Picture } from "./Picture";
 import { Poster } from "./Poster";
@@ -125,7 +125,7 @@ function History({ game, b }: { game: Game; b: Banner }) {
         <header><h2>Every {b.prize}</h2>{last.length > 0 && <p>{last.length}</p>}</header>
         <ol class="came">{last.slice(0, all ? last.length : FEW).map((x, i) => (
           <li key={i} title={said(x)} class={x.won === false ? "lost" : ""} style={{ "--at": Math.min(1, x.pulls / b.hard) }}>
-            <i><Picture of={x.face} width={76} class="round" /></i><b>{x.pulls}{x.least && "+"}</b><span>{x.name}</span>{x.won === false && <small>not the featured one</small>}
+            <Around><Picture of={x.face} width={76} class="round" /></Around><b>{x.pulls}{x.least && "+"}</b><span>{x.name}</span>{x.won === false && <small>not the featured one</small>}
           </li>
         ))}</ol>
         {last.length > FEW && <button type="button" class="quiet drop" onClick={() => open(!all)}>{all ? "Show fewer" : `Show all ${last.length}`}</button>}

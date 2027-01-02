@@ -3,7 +3,7 @@ import { useState } from "preact/hooks";
 import { coverOf } from "./art";
 import { Ground, Hall } from "./Ground";
 import { move } from "./move";
-import { an, Sure, Token, TypeIn, useKept, type PageProps } from "./parts";
+import { an, Around, Sure, Token, TypeIn, useKept, type PageProps } from "./parts";
 import { Picture } from "./Picture";
 import type { Game, NeedView, Planner as Data } from "./types";
 
@@ -81,7 +81,7 @@ export function Planner({ game, go, offer }: PageProps) {
   const { name, planner: p, roster: r } = game.content;
   const [who, pick] = useKept(`${name}/goal`, "");
   if (!p) return null;
-  const { act } = game, { Dial } = game.skin;
+  const { act } = game;
   const groups = p.week ? p.groups.map((g) => ({ ...g, items: g.items.filter((n) => !n.on) })).filter((g) => g.items.length) : p.groups;
   const at = p.goals.find((g) => g.id === who) ?? p.goals[0], left = at?.steps?.filter((s) => s.now < s.to) ?? [];
   const counted = p.groups.flatMap((g) => g.items).filter((n) => n.of);
@@ -99,8 +99,8 @@ export function Planner({ game, go, offer }: PageProps) {
       {at && (
         <section class="aims" aria-label="Goals">
           <ul>
-            {p.goals.map((g) => <li key={g.id}><button type="button" aria-pressed={g === at} title={g.name} style={{ "--tone": g.tone }} onClick={() => pick(g.id)}><Dial share={reached(g)}><Picture of={g.face} width={96} class="round" /></Dial><span>{g.name}</span></button></li>)}
-            {r && <li><button type="button" class="add" onClick={() => move(() => go("people"))}><Dial share={0}><i class="pin"><game.skin.Mark /></i></Dial><span>Add a goal</span></button></li>}
+            {p.goals.map((g) => <li key={g.id}><button type="button" aria-pressed={g === at} title={g.name} style={{ "--tone": g.tone }} onClick={() => pick(g.id)}><Around share={reached(g)}><Picture of={g.face} width={96} class="round" /></Around><span>{g.name}</span></button></li>)}
+            {r && <li><button type="button" class="add" onClick={() => move(() => go("people"))}><Around share={0}><span class="pin"><game.skin.Mark /></span></Around><span>Add a goal</span></button></li>}
           </ul>
           <header><h2>{at.name}</h2><button type="button" class="link" aria-label={`Remove the goal for ${at.name}`} onClick={() => act.setGoal(at.id, null)}>Remove this goal</button></header>
           {left.length > 0 ? <dl>{left.map((s) => <div key={s.name}><dt>{s.name}</dt><dd><b>{s.now}</b><span>of {s.to}</span></dd><i class="track" style={{ "--at": Math.min(1, s.now / s.to) }} /></div>)}</dl> : <p>{at.steps?.length ? "Everything is reached." : at.text}</p>}

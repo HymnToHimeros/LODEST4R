@@ -28,7 +28,12 @@
 .home-page > :is(.doors, .room-of) { margin-inline: var(--side); }
 
 /* ---- Doors ---- */
-.app .doors { display: flex; gap: clamp(20px, 3.200cqw, 56px); overflow-x: auto; scrollbar-width: none; scroll-margin-top: 100px; border-bottom: 1px solid var(--hair-2); }
+.app .doors { display: flex; gap: clamp(20px, 3.200cqw, 56px); overflow-x: auto; scrollbar-width: none; scroll-margin-top: 100px; border-bottom: 1px solid var(--hair-2);
+  mask: linear-gradient(90deg, rgb(0 0 0 / var(--left-in)), #000 48px calc(100% - 64px), rgb(0 0 0 / var(--right-in))); animation: further both linear; animation-timeline: scroll(self inline); }
+/* Only a row that has more than fits moves along its own scrolling, so only such a row fades, and only at the side where more is to come. */
+@property --left-in { syntax: "<number>"; inherits: false; initial-value: 1; } @property --right-in { syntax: "<number>"; inherits: false; initial-value: 1; }
+@keyframes further { 0% { --left-in: 1; --right-in: 0; } 12%, 88% { --left-in: 0; --right-in: 0; } 100% { --left-in: 0; --right-in: 1; } }
+:root[data-motion="still"] .app .doors { animation: further both linear !important; animation-timeline: scroll(self inline) !important; }
 .app .doors button { position: relative; flex: none; display: grid; gap: 4px; justify-items: start; max-width: 260px; min-height: 0; padding: 26px 0 24px; border: 0; border-radius: 0; background: none; color: var(--soft); text-align: start; }
 .app .doors strong { font: 400 25px/1.1 var(--display); } .doors small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .app .doors button:is([aria-pressed="true"], :hover) { color: var(--ink); filter: none; }
@@ -53,7 +58,7 @@
 
 /* ---- The way back ---- */
 .crumbs { display: flex; align-items: center; gap: 4px 20px; margin-bottom: 14px !important; }
-.app .crumbs button { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 0; border: 0; background: none; color: var(--soft); } .crumbs .icon { width: 16px; height: 16px; } @media (hover: hover) { .app .crumbs button:hover { color: var(--ink); filter: none; } }
+:is(.app, .overlay) .crumbs button { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 0; border: 0; background: none; color: var(--soft); } .crumbs .icon { width: 16px; height: 16px; } @media (hover: hover) { :is(.app, .overlay) .crumbs button:hover { color: var(--ink); filter: none; } }
 
 /* ---- Folders ---- */
 .app .page-head > .find { width: 300px; margin-inline-start: auto; }

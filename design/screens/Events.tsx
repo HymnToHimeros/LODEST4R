@@ -3,7 +3,7 @@ import { Case } from "./Case";
 import { About, Coins, Coming, Line, Tiles } from "./Gives";
 import { Ground, Nothing } from "./Ground";
 import { move } from "./move";
-import { Form, Glyph, Head, Sure, Token, useKept, type PageProps } from "./parts";
+import { DoorRow, Form, Glyph, Head, Sure, Token, useKept, type PageProps } from "./parts";
 import { Picture } from "./Picture";
 import { ToolsHere } from "./Prints";
 import type { EventView, Game, PayView } from "./types";
@@ -112,7 +112,7 @@ function Earlier({ game, now, at, pick, seen }: { game: Game; /** The names of t
   return (
     <>
       <Coming game={game} of={long} />
-      {all.length > 0 && <div class="tools with-count"><input class="find" type="search" aria-label="Search earlier events" placeholder="A name, or what it gave" value={find} onInput={(e) => { look(e.currentTarget.value); more(40); }} /><small>{some.length === 1 ? "One event" : `${some.length} events`}</small></div>}
+      {all.length > 0 && <div class="tools with-count"><input class="find" type="search" aria-label="Search earlier events" placeholder="Name or reward" value={find} onInput={(e) => { look(e.currentTarget.value); more(40); }} /><small>{some.length === 1 ? "One event" : `${some.length} events`}</small></div>}
       <ul class="lines-of">{some.slice(0, many).map(({ x, part }) => <Line key={x.id} game={game} id={x.id} name={x.name} note={[part, doubt(x)].filter(Boolean).join(", ")} gives={x.gives} here={x.id === at} pick={pick} />)}</ul>
       {word && !some.length && <p class="note">No earlier event has that in its name or gives it.</p>}
       {some.length > many && <div class="buttons"><button type="button" class="quiet" onClick={() => more(many + 60)}>Show more</button></div>}
@@ -154,7 +154,7 @@ export function Events({ game, offer }: PageProps) {
           <Head title="Events" />
           {offer}
           <p class="say">{e.left.money ? <><strong>{e.left.money}</strong> still to earn{e.left.pulls && `, about ${e.left.pulls}`}. <Sure>Estimated</Sure></> : e.rooms[0]?.note === "All done" ? "You are done with everything that runs now." : "Nobody puts a number on what runs now."}</p>
-          <div class="doors" role="group" aria-label="Events">{doors.map((r) => <button key={r.id} type="button" aria-pressed={r === here} onClick={() => move(() => enter(r.id))}><strong>{r.name}</strong><small>{r.note}</small></button>)}</div>
+          <DoorRow label="Events" doors={doors} here={here?.id} open={(id) => move(() => enter(id))} />
         </>
       }>
         <div class="room-of" key={here.id}>

@@ -1,7 +1,7 @@
 import { useContext, useEffect, useState } from "preact/hooks";
 import { Ground, Hall } from "./Ground";
 import { move } from "./move";
-import { Amount, Doors, enter, Sure, Tabs, Toggle, useKept, type Door, type PageProps } from "./parts";
+import { Amount, Art, Around, Doors, enter, Sure, Tabs, Toggle, useKept, type Door, type PageProps } from "./parts";
 import { Picture } from "./Picture";
 import { Poster } from "./Poster";
 import { ToolsHere } from "./Prints";
@@ -79,7 +79,7 @@ function About({ game, f, open }: { game: Game; f: Fighter; open: (id: string) =
   const { act } = game, { copies } = game.content.team!;
   return (
     <section class="about-one" key={f.id}>
-      <header>{(f.art ?? f.card) && <span class="art-slip" style={{ "--tone": f.tone }}><Picture of={(f.card ?? f.art)!} width={360} height={0} /></span>}<h2>{f.name}</h2>{f.state && <p>{f.state}</p>}{f.unknown && <p class="hint">{f.unknown}</p>}</header>
+      <header>{(f.art ?? f.card) && <span class="art-slip" style={{ "--tone": f.tone }}><Art of={f.art ?? f.card} face={f.gameFace ?? f.face} /></span>}<h2>{f.name}</h2>{f.state && <p>{f.state}</p>}{f.unknown && <p class="hint">{f.unknown}</p>}</header>
       {act.count && (f.ticked
         ? <div class="wallet">{copies && <Amount id="team-copies" label={copies} max={6} value={f.copies ?? 0} set={(n) => act.count!(f.id, n)} />}<button type="button" class="link" onClick={() => act.count!(f.id, null)}>I don't have {f.name}</button></div>
         : <Toggle id="team-counts" label="Use them in teams" on={!f.out} change={(on) => act.count!(f.id, on ? null : "out")} />)}
@@ -94,14 +94,14 @@ function About({ game, f, open }: { game: Game; f: Fighter; open: (id: string) =
 const MOST = 18;
 /** Everybody the person has, each on a small clock that shows how ready they are. */
 function Own({ game, t, open }: { game: Game; t: TeamsView; open: (id: string) => void }) {
-  const { Dial } = game.skin, [who, pick] = useKept(`${game.content.name}/fighter`, ""), [find, look] = useState(""), [more, show] = useState(false);
+  const [who, pick] = useKept(`${game.content.name}/fighter`, ""), [find, look] = useState(""), [more, show] = useState(false);
   const all = [...t.fighters].sort((a, b) => Number(a.out ?? false) - Number(b.out ?? false) || (b.best?.now ?? 0) - (a.best?.now ?? 0) || b.rarity - a.rarity), word = find.trim().toLowerCase();
   const list = all.filter((f) => f.name.toLowerCase().includes(word)), at = all.find((f) => f.id === who) ?? all[0];
   return (
     <div class="own-people">
       <section class="aims">
         {all.length > MOST && <div class="tools"><input class="find" type="search" aria-label="Search" placeholder="Search" value={find} onInput={(e) => look(e.currentTarget.value)} /></div>}
-        <ul>{list.slice(0, more || word ? list.length : MOST).map((f) => <li key={f.id}><button type="button" aria-pressed={f === at} class={f.out ? "left-out" : ""} title={f.ready === undefined ? f.name : `${f.name}, ${Math.round(f.ready * 100)}% ready`} style={{ "--tone": f.tone }} onClick={() => pick(f.id)}><Dial share={f.out ? 0 : f.ready ?? 1}>{portrait(f) ? <Picture of={portrait(f)} width={96} class="round" /> : <b>{f.name[0]}</b>}</Dial><span>{f.name}</span></button></li>)}</ul>
+        <ul>{list.slice(0, more || word ? list.length : MOST).map((f) => <li key={f.id}><button type="button" aria-pressed={f === at} class={f.out ? "left-out" : ""} title={f.ready === undefined ? f.name : `${f.name}, ${Math.round(f.ready * 100)}% ready`} style={{ "--tone": f.tone }} onClick={() => pick(f.id)}><Around share={f.out ? 0 : f.ready ?? 1}>{portrait(f) ? <Picture of={portrait(f)} width={96} class="round" /> : <b>{f.name[0]}</b>}</Around><span>{f.name}</span></button></li>)}</ul>
         {!more && !word && list.length > MOST && <p class="by-hand"><button type="button" class="quiet" onClick={() => show(true)}>Show all {list.length}</button></p>}
       </section>
       {at && <About game={game} f={at} open={open} />}

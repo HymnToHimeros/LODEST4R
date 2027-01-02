@@ -5,7 +5,7 @@ import { Case } from "./Case";
 import { About, Coins, Coming, Line, Tiles } from "./Gives";
 import { Ground, Nothing } from "./Ground";
 import { move } from "./move";
-import { Crumbs, Head, keep, Sure, useKept, type PageProps } from "./parts";
+import { Crumbs, DoorRow, Head, keep, Sure, useKept, type PageProps } from "./parts";
 import { Picture } from "./Picture";
 import type { Game, Gotten, LongListName, PaySource, PayView } from "./types";
 
@@ -146,13 +146,13 @@ export function Rewards({ game, go, offer }: PageProps) {
 
   const v = r.version, shelved = (of: { items: PayView[] }[]) => of.flatMap((s) => s.items), events = v.sources.find((s) => s.page === "events");
   const rooms: Room[] = [
-    ...(r.again.length ? [{ id: "again", name: "Again and again", note: v.pulls ? `${v.pulls} a version` : "", items: shelved(r.again), of: () => <>
+    ...(r.again.length ? [{ id: "again", name: "Every version", note: v.pulls ? v.pulls : "", items: shelved(r.again), of: () => <>
       {events && <section class="event-shelf"><h2>Events</h2><ul class="lines-of"><li><button type="button" class="line-of" data-id="events" aria-current={one === "events" ? "true" : undefined} onClick={() => pick("events")}><span class="what"><strong>In this version so far</strong><small>{events.sure}</small></span><span class="sum">{events.money}</span></button></li></ul></section>}
       <Shelves game={game} of={r.again} at={one} pick={(id) => pick(id === one ? "" : id)} />
     </> }] : []),
-    ...(r.once.length ? [{ id: "once", name: "Only once", note: r.whole.pulls ? `${r.whole.pulls} in all` : "", items: [], of: () => <div class="drawers">{r.once.map((f) => <Drawer key={f.id} game={game} name={f.name} count={f.pulls || f.money} note={/^\d/.test(f.note) ? f.note : undefined} pics={f.pics} open={() => open(`once/${f.id}`)} />)}</div> }] : []),
-    ...(r.stamina.length ? [{ id: "stamina", name: `For ${game.content.energies[0]?.name ?? "stamina"}`, note: "What a run gives", items: shelved(r.stamina), of: () => <Shelves game={game} of={r.stamina} at={one} pick={pick} /> }] : []),
-    ...(r.passes.length ? [{ id: "passes", name: "Paid", note: "Passes and packs", items: shelved(r.passes), of: () => <Shelves game={game} of={r.passes} at={one} pick={pick} /> }] : []),
+    ...(r.once.length ? [{ id: "once", name: "Only once", note: r.whole.pulls ? r.whole.pulls : "", items: [], of: () => <div class="drawers">{r.once.map((f) => <Drawer key={f.id} game={game} name={f.name} count={f.pulls || f.money} note={/^\d/.test(f.note) ? f.note : undefined} pics={f.pics} open={() => open(`once/${f.id}`)} />)}</div> }] : []),
+    ...(r.stamina.length ? [{ id: "stamina", name: game.content.energies[0]?.name ?? "Stamina", note: "Each run", items: shelved(r.stamina), of: () => <Shelves game={game} of={r.stamina} at={one} pick={pick} /> }] : []),
+    ...(r.passes.length ? [{ id: "passes", name: "Paid", note: "Passes", items: shelved(r.passes), of: () => <Shelves game={game} of={r.passes} at={one} pick={pick} /> }] : []),
   ];
   if (!rooms.length) return <><Ground game={game} quiet /><Head title="Rewards" />{offer}<Nothing game={game} title="Nothing here yet"><p>{r.read}</p></Nothing></>;
 
@@ -171,7 +171,7 @@ export function Rewards({ game, go, offer }: PageProps) {
         <>
           <Head title="Rewards">{act.whatGives && <div class="tools at-side"><input class="find" type="search" aria-label="What gives something" placeholder="What gives …" value={find} onInput={(e) => look(e.currentTarget.value)} /></div>}</Head>
           {offer}
-          {!found && <div class="doors" role="group" aria-label="Rewards">{[...rooms.slice(0, 2), ...(r.shops !== undefined && act.list ? [undefined] : []), ...rooms.slice(2)].map((x) => x ? <button key={x.id} type="button" aria-pressed={x === here} onClick={() => move(() => { enter(x.id); pick(""); })}><strong>{x.name}</strong><small>{x.note}</small></button> : <button key="shops" type="button" aria-pressed={false} onClick={() => open("list/shops")}><strong>Shops</strong><small>{num(r.shops!)} offers</small></button>)}</div>}
+          {!found && <DoorRow label="Rewards" here={here.id} doors={[...rooms.slice(0, 2), ...(r.shops !== undefined && act.list ? [{ id: "shops", name: "Shops", note: `${num(r.shops)} offers` }] : []), ...rooms.slice(2)]} open={(id) => id === "shops" ? open("list/shops") : move(() => { enter(id); pick(""); })} />}
         </>
       }>
         {found ? (

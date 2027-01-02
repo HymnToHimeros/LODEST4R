@@ -8,7 +8,7 @@
 .app .and-more { font-size: 15.5px; }
 
 /* ---- Events: the pictures their makers painted ---- */
-.app .shelves > .say { margin-bottom: 8px; } .app .shelves > .doors { gap: clamp(20px, 2.400cqw, 36px); } .app .shelves > .doors button { padding: 14px 0 16px; gap: 3px; } .app .shelves > .doors strong { font-size: clamp(21px, 1.900cqw, 25px); } .app .shelves > .doors button::after { height: 2px; } .app .shelves > .room-of { min-height: 0; padding-top: 26px; }
+.app .shelves > .say { margin-bottom: 8px; } .app .shelves > .doors { gap: clamp(20px, 2.400cqw, 36px); } .app .shelves > .doors button { padding: 14px 0 16px; gap: 3px; } .app .shelves > .doors strong { font-size: clamp(21px, 1.900cqw, 25px); } .app .shelves > .doors button::after { height: 2px; } @container app (max-width: 1240px) { .app .shelves > .doors:has(> :nth-child(5)) { gap: 18px; } .app .shelves > .doors:has(> :nth-child(5)) strong { font-size: 19.5px; } } .app .shelves > .room-of { min-height: 0; padding-top: 26px; }
 .app .event-shelf { margin-bottom: 38px; } .app .event-shelf > h2 { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; font-size: 21px; } .event-shelf > h2 small { font-family: var(--text); }
 .posters-of { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 226px), 1fr)); gap: 26px 20px; align-items: start; }
 .app button.poster-of { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; align-content: start; gap: 4px; width: 100%; min-height: 0; padding: 0; border: 0; border-radius: 14px; background: none; color: var(--ink); text-align: start; white-space: normal; }

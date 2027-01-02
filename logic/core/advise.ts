@@ -79,7 +79,7 @@ export function* advise(from: Data, t: Table, ask: Ask): Generator<Told> {
   };
   const WORD = { level: "level", weapon: "weapon", gear: "gear", "gear stats": "the stats on their gear", abilities: t.facts.words.skills, numbers: "" };
   const unknown = (f: Fit, strange = f.strange) => [f.unknown.includes("numbers") ? "We haven't measured their gear yet, so only their level counts." : f.unknown.length ? `The app doesn't know ${and(f.unknown.map((u) => (u === "gear stats" ? WORD[u] : `their ${WORD[u]}`)))} yet, so they count as well built there.` : "", strange.length ? `${and(strange)} ${strange.length > 1 ? "aren't" : "isn't"} in our tables and ${strange.length > 1 ? "count" : "counts"} as if without any effect.` : ""].filter(Boolean).join(" ") || undefined;
-  const lifts = (s: Strength, value: number, most: number): Lift[] => s.team.flatMap((id) => (as(s, id)?.todo ?? []).map((x) => ({ x, id }))).sort((a, b) => b.x.more - a.x.more).slice(0, most).map(({ x, id }) => ({ who: id, text: x.text, to: pc(share(value * (1 + x.more))) }));
+  const lifts = (s: Strength, value: number, most: number): Lift[] => s.team.flatMap((id) => (as(s, id)?.todo ?? []).map((x) => ({ x, id }))).sort((a, b) => b.x.more - a.x.more).slice(0, most).map(({ x, id }) => ({ who: id, text: x.text, to: pc(share(value * (1 + x.more))) })).filter((l) => l.to > pc(share(value)));
 
   const listed = new Set(d.strengths.map((s) => key(s.team)));
   const told = (r: Rated<Detail>): Team => {
@@ -109,7 +109,7 @@ export function* advise(from: Data, t: Table, ask: Ask): Generator<Told> {
       return {
         id: x.id, ...(out.has(x.id) ? { out: true } : {}), ...(x.ticked ? { ticked: true } : {}), ...(x.c && !x.c.typed ? { ready: Math.round(role.left * 100) / 100 } : {}), ...(st ? { state: st } : {}), ...(u ? { unknown: u } : {}),
         ...(best && !out.has(x.id) ? { best: { id: best.id, now: pc(share(best.now)), once: pc(share(Math.max(...valued.filter((v) => v.members.includes(x.id)).map((v) => v.once)))), with: best.members.filter((m) => m !== x.id) } } : {}),
-        lifts: best ? [...role.todo].slice(0, 5).map((y) => ({ who: x.id, text: y.text, to: pc(share(best.now * (1 + y.more))) })) : [],
+        lifts: best ? [...role.todo].slice(0, 5).map((y) => ({ who: x.id, text: y.text, to: pc(share(best.now * (1 + y.more))) })).filter((l) => l.to > pc(share(best.now))) : [],
         builds: buildsFor(d, x.id).slice(0, 4).map((b) => ({ weapon: b.weapon, set: b.set, stats: stats(b.main, x.id), with: b.with.slice(0, 4), teams: b.teams, ...(x.c?.gear && plain(x.c.gear.name) === plain(b.weapon) ? { worn: true } : {}) })),
         swaps: o ? [...(held.length > 1 ? [{ name: "Weapons you have", list: list(held, 5) }] : []), { name: "Other weapons", list: list(Object.entries(o.weapons).map(([id, v]) => [id, v[0]]), 6) }, { name: "Other sets", list: list(Object.entries(o.sets), 5) }, ...(o.extra && t.facts.words.extra ? [{ name: t.facts.words.extra.replace(/^The |:$/g, ""), list: list(Object.entries(o.extra), 4) }] : [])] : [],
       };
